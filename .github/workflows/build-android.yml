@@ -1,5 +1,5 @@
 name: Build BURHAN Android APK
-# Rebuild after refreshing the keystore secret.
+# Signed APK build using the permanent BURHAN upload key.
 
 on:
   workflow_dispatch:
