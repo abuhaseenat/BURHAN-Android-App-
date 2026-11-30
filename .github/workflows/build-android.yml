@@ -60,22 +60,25 @@ jobs:
               f.write(data)
           print(f"Keystore text decoded successfully ({len(data)} bytes).")
           PY
-          keytool -list -keystore android/burhan-upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Permanent signing key verified."
-          cat > android/keystore.properties <<EOF
-          storeFile=burhan-upload-key.jks
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
+          STORE_PASS="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          KEY_PASS="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')"
+          KEY_ALIAS_CLEAN="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')"
+          keytool -list -keystore android/burhan-upload-key.jks -storepass "$STORE_PASS" -alias "$KEY_ALIAS_CLEAN" >/dev/null
+          echo "Permanent signing key and credentials verified."
+          {
+            echo "storeFile=burhan-upload-key.jks"
+            echo "storePassword=$STORE_PASS"
+            echo "keyAlias=$KEY_ALIAS_CLEAN"
+            echo "keyPassword=$KEY_PASS"
+          } > android/keystore.properties
           python - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
           s = p.read_text()
+          build_types = s.find("    buildTypes {")
+          if build_types < 0:
+              raise SystemExit("Could not find Android buildTypes block.")
           if "signingConfigs {" not in s:
-              marker = "    buildTypes {"
-              if marker not in s:
-                  raise SystemExit("Could not find Android buildTypes block; signing was not configured.")
               signing = """    signingConfigs {
                   release {
                       def keystoreProperties = new Properties()
@@ -89,12 +92,15 @@ jobs:
               }
 
           """
-              s = s.replace(marker, signing + marker, 1)
+              s = s[:build_types] + signing + s[build_types:]
+              build_types = s.find("    buildTypes {")
           release_marker = "        release {"
-          if release_marker not in s:
-              raise SystemExit("Could not find release build type.")
-          start = s.index(release_marker)
-          close = s.index("\n        }", start)
+          start = s.find(release_marker, build_types)
+          if start < 0:
+              raise SystemExit("Could not find release build type inside buildTypes.")
+          close = s.find("\n        }", start)
+          if close < 0:
+              raise SystemExit("Could not locate end of release build type.")
           block = s[start:close]
           if "signingConfig" not in block:
               s = s[:close] + "\n            signingConfig signingConfigs.release" + s[close:]
