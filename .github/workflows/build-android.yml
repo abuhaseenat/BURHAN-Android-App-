@@ -1,4 +1,5 @@
 name: Build BURHAN Android APK
+# Rebuild after refreshing the keystore secret.
 
 on:
   workflow_dispatch:
