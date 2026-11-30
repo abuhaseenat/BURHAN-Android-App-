@@ -17,10 +17,11 @@
       "disableBackButtonHandler": true
     },
     "SplashScreen": {
-      "launchAutoHide": false,
+      "launchShowDuration": 400,
+      "launchAutoHide": true,
       "backgroundColor": "#061D2B",
       "showSpinner": false,
-      "androidScaleType": "CENTER_CROP"
+      "androidScaleType": "CENTER_INSIDE"
     }
   }
 }
