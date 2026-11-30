@@ -28,6 +28,14 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Prepare BURHAN launcher icon
+        run: |
+          python -m pip install --quiet pillow
+          if [ -f assets/burhan-logo.png ]; then
+            python scripts/generate_icons.py
+          else
+            echo "Launcher logo not uploaded yet; using default icon for this build."
+          fi
       - name: Sync web app and native plugins
         run: npx cap sync android
       - name: Build debug APK
