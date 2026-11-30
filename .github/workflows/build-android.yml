@@ -37,6 +37,32 @@ jobs:
           else
             echo "Launcher logo not uploaded yet; using default icon for this build."
           fi
+      - name: Correct Android WebView viewport sizing
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("www/index.html")
+          html = p.read_text()
+          old = """<style>
+          html.burhan-android-app {
+            zoom: 0.90;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+          }
+          </style>"""
+          new = """<style>
+          html.burhan-android-app {
+            zoom: 1;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+          }
+          </style>"""
+          count = html.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one Android 90% zoom block; found {count}. No automatic edit applied.")
+          p.write_text(html.replace(old, new, 1))
+          print("Verified: Android-only 90% page zoom removed; browser styling unchanged.")
+          PY
       - name: Sync web app and native plugins
         run: npx cap sync android
       - name: Configure permanent Android signing
