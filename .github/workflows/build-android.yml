@@ -89,7 +89,7 @@ jobs:
                       def keystoreProperties = new Properties()
                       def keystorePropertiesFile = rootProject.file("keystore.properties")
                       keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-                      storeFile file(keystoreProperties["storeFile"])
+                      storeFile rootProject.file(keystoreProperties["storeFile"])
                       storePassword keystoreProperties["storePassword"]
                       keyAlias keystoreProperties["keyAlias"]
                       keyPassword keystoreProperties["keyPassword"]
