@@ -1,3 +1,7 @@
+import { App } from '@capacitor/app';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { Capacitor } from '@capacitor/core';
+
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */
 (function () {
@@ -5,10 +9,7 @@
   const root = document.documentElement;
   if (!root.classList.contains('burhan-android-app')) return;
 
-  const isCapacitor = !!(window.Capacitor && window.Capacitor.isNativePlatform?.());
-  const plugin = window.Capacitor?.Plugins || {};
-  const App = plugin.App;
-  const SplashScreen = plugin.SplashScreen;
+  if (!Capacitor.isNativePlatform()) return;
 
   const style = document.createElement('style');
   style.id = 'burhanAndroidRevealStyles';
