@@ -56,6 +56,30 @@ jobs:
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
       - name: Sync web app and native plugins
         run: npx cap sync android
+      - name: Configure password recovery deep link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text()
+          match = re.search(r'<activity\\b(?=[^>]*android:name=["\\'][^"\\']*MainActivity["\\'])[^>]*>[\\s\\S]*?</activity>', xml)
+          if not match:
+              raise SystemExit("MainActivity block not found in AndroidManifest.xml.")
+          block = match.group(0)
+          if "com.burhan.businessstore" not in block:
+              intent = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.burhan.businessstore" android:host="auth" android:path="/recovery" />
+                      </intent-filter>
+          """
+              block = block.replace("</activity>", intent + "        </activity>")
+              xml = xml[:match.start()] + block + xml[match.end():]
+              p.write_text(xml)
+          print("Password recovery deep link registered for com.burhan.businessstore://auth/recovery.")
+          PY
       - name: Configure permanent Android signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
