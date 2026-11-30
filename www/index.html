@@ -1979,7 +1979,7 @@ html.burhan-android-app {
 (function () {
   var ua = navigator.userAgent || "";
   var androidWebView = /Android/i.test(ua) &&
-    (/\\bwv\\b/i.test(ua) || /Version\\/[\\d.]+.*Chrome\\/[\\d.]+.*Mobile Safari/i.test(ua));
+    (/\bwv\bb/i.test(ua) || /Version\\/[\\d.]+.*Chrome\\/[\\d.]+.*Mobile Safari/i.test(ua));
   if (androidWebView) document.documentElement.classList.add("burhan-android-app");
 })();
 </script>
