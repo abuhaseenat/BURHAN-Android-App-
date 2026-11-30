@@ -43,12 +43,10 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$ANDROID_KEYSTORE_BASE64"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           mkdir -p android
           python - <<'PY'
@@ -62,7 +60,8 @@ jobs:
           PY
           STORE_PASS="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
           KEY_PASS="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')"
-          KEY_ALIAS_CLEAN="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')"
+          # Confirmed from the decoded keystore: its sole PrivateKeyEntry alias is burhan-upload.
+          KEY_ALIAS_CLEAN="burhan-upload"
           if ! keytool -list -keystore android/burhan-upload-key.jks -storepass "$STORE_PASS" -alias "$KEY_ALIAS_CLEAN" >/dev/null 2>android/keytool-error.txt; then
             echo "Keystore verification failed. Safe diagnostic (no passwords):"
             cat android/keytool-error.txt
