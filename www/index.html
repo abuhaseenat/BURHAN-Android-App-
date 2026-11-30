@@ -1969,6 +1969,17 @@ body main .burhan-cart-summary{margin-top:12px;padding:13px!important;border-rad
 
 <!-- Android-only display calibration: keep the browser version unchanged. -->
 <style>
+
+/* Android status-bar / camera cutout clearance only. Browser layout is unchanged. */
+html.burhan-android-app #burhanTopHeader.burhan-top-header{
+  padding-top:max(env(safe-area-inset-top, 0px), 28px)!important;
+  min-height:110px!important;
+}
+html.burhan-android-app #burhanTopMenu{
+  top:calc(110px + max(env(safe-area-inset-top, 0px), 28px))!important;
+}
+</style>
+<style>
 html.burhan-android-app {
   zoom: 0.90;
   -webkit-text-size-adjust: 100%;
