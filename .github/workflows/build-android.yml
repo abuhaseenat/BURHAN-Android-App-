@@ -60,13 +60,18 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           xml = p.read_text()
-          match = re.search(r'<activity\b(?=[^>]*android:name=["\'][^"\']*MainActivity["\'])[^>]*>[\s\S]*?</activity>', xml)
-          if not match:
-              raise SystemExit("MainActivity block not found in AndroidManifest.xml.")
-          block = match.group(0)
+          marker = 'android:name=".MainActivity"'
+          pos = xml.find(marker)
+          if pos < 0:
+              raise SystemExit("MainActivity declaration not found in AndroidManifest.xml.")
+          start = xml.rfind("<activity", 0, pos)
+          open_end = xml.find(">", pos)
+          close = xml.find("</activity>", open_end)
+          if start < 0 or open_end < 0 or close < 0:
+              raise SystemExit("Could not identify MainActivity element boundaries.")
+          block = xml[start:close]
           if "com.burhan.businessstore" not in block:
               intent = """            <intent-filter>
                           <action android:name="android.intent.action.VIEW" />
@@ -75,8 +80,7 @@ jobs:
                           <data android:scheme="com.burhan.businessstore" android:host="auth" android:path="/recovery" />
                       </intent-filter>
           """
-              block = block.replace("</activity>", intent + "        </activity>")
-              xml = xml[:match.start()] + block + xml[match.end():]
+              xml = xml[:close] + intent + xml[close:]
               p.write_text(xml)
           print("Password recovery deep link registered for com.burhan.businessstore://auth/recovery.")
           PY
