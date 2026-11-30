@@ -118,7 +118,14 @@ jobs:
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          apksigner verify --verbose "$APK"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "Android SDK apksigner was not found; verifying the APK's JAR signature with the JDK."
+            jarsigner -verify -verbose -certs "$APK"
+          else
+            "$APKSIGNER" verify --verbose "$APK"
+          fi
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
