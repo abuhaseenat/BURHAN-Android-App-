@@ -50,7 +50,17 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           mkdir -p android
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/burhan-upload-key.jks
+          python - <<'PY'
+          import base64, os, re
+          raw = os.environ["ANDROID_KEYSTORE_BASE64"]
+          cleaned = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
+          data = base64.b64decode(cleaned, validate=True)
+          with open("android/burhan-upload-key.jks", "wb") as f:
+              f.write(data)
+          print(f"Keystore text decoded successfully ({len(data)} bytes).")
+          PY
+          keytool -list -keystore android/burhan-upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Permanent signing key verified."
           cat > android/keystore.properties <<EOF
           storeFile=burhan-upload-key.jks
           storePassword=$ANDROID_KEYSTORE_PASSWORD
