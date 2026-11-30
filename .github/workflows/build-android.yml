@@ -63,7 +63,7 @@ jobs:
           import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           xml = p.read_text()
-          match = re.search(r'<activity\\b(?=[^>]*android:name=["\\'][^"\\']*MainActivity["\\'])[^>]*>[\\s\\S]*?</activity>', xml)
+          match = re.search(r'<activity\b(?=[^>]*android:name=["\'][^"\']*MainActivity["\'])[^>]*>[\s\S]*?</activity>', xml)
           if not match:
               raise SystemExit("MainActivity block not found in AndroidManifest.xml.")
           block = match.group(0)
