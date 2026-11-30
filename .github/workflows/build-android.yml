@@ -38,12 +38,68 @@ jobs:
           fi
       - name: Sync web app and native plugins
         run: npx cap sync android
-      - name: Build debug APK
+      - name: Configure permanent Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          mkdir -p android
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/burhan-upload-key.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=burhan-upload-key.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" not in s:
+              marker = "    buildTypes {"
+              if marker not in s:
+                  raise SystemExit("Could not find Android buildTypes block; signing was not configured.")
+              signing = """    signingConfigs {
+                  release {
+                      def keystoreProperties = new Properties()
+                      def keystorePropertiesFile = rootProject.file("keystore.properties")
+                      keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+                      storeFile file(keystoreProperties["storeFile"])
+                      storePassword keystoreProperties["storePassword"]
+                      keyAlias keystoreProperties["keyAlias"]
+                      keyPassword keystoreProperties["keyPassword"]
+                  }
+              }
+
+          """
+              s = s.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in s:
+              raise SystemExit("Could not find release build type.")
+          start = s.index(release_marker)
+          close = s.index("\n        }", start)
+          block = s[start:close]
+          if "signingConfig" not in block:
+              s = s[:close] + "\n            signingConfig signingConfigs.release" + s[close:]
+          p.write_text(s)
+          PY
+      - name: Build signed release APK
         working-directory: android
-        run: ./gradlew assembleDebug
-      - name: Upload APK
+        run: ./gradlew assembleRelease
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          apksigner verify --verbose "$APK"
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: burhan-business-store-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: burhan-business-store-signed-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
