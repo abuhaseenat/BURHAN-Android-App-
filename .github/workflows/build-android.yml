@@ -46,12 +46,14 @@ jobs:
           shell = Path("www/android-shell.js").read_text()
           if "zoom: 0.90" in html:
               raise SystemExit("Android 90% zoom remains in source.")
-          if '<script src="android-shell.js"></script>' not in html:
-              raise SystemExit("Android shell script is not loaded.")
+          if '<script src="android-shell.bundle.js"></script>' not in html:
+              raise SystemExit("Bundled Android shell script is not loaded.")
           if "burhanAndroidBackInstalled" not in shell:
               raise SystemExit("Android back handler source is missing.")
           print("Source checks passed: no 90% zoom; Android shell and back handler are included.")
           PY
+      - name: Bundle native Capacitor bridge
+        run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
       - name: Sync web app and native plugins
         run: npx cap sync android
       - name: Configure permanent Android signing
