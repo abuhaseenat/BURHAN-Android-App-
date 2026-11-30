@@ -1,6 +1,8 @@
 import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Capacitor } from '@capacitor/core';
+import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth';
+import { Preferences } from '@capacitor/preferences';
 
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */
@@ -115,14 +117,230 @@ import { Capacitor } from '@capacitor/core';
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });
 
+
+  // Native app access: Supabase remains the source of account identity/password.
+  // Only the non-secret biometric preference is stored locally.
+  const biometricKey = 'burhan_biometric_unlock_enabled';
+  let locked = false;
+  let backgroundAt = 0;
+  let failedPasswordAttempts = 0;
+  let retryAfter = 0;
+
+  function securityStyles() {
+    const el = document.createElement('style');
+    el.textContent = `
+      #burhanAndroidLock{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 15%,#17384a,#061622 72%);color:#f5fbff}
+      #burhanAndroidLock .lock-card{width:min(100%,390px);padding:25px 21px;border:1px solid rgba(255,171,76,.28);border-radius:24px;background:linear-gradient(155deg,#102f40,#071d2b);box-shadow:0 22px 65px #0008;text-align:center}
+      #burhanAndroidLock .lock-logo{width:82px;height:82px;object-fit:contain;margin:0 auto 12px;filter:drop-shadow(0 6px 16px #ff8a2240)}
+      #burhanAndroidLock h2{margin:4px 0 7px;color:#fff;font-size:22px}
+      #burhanAndroidLock p{margin:0 0 18px;color:#b8cfdb;font-size:13px;line-height:1.5}
+      #burhanAndroidLock input{width:100%;min-height:49px;border-radius:12px;border:1px solid #32748a;background:#041c2a;color:#fff;padding:12px 14px;font-size:16px;margin-bottom:11px}
+      #burhanAndroidLock button{width:100%;min-height:48px;border:0;border-radius:13px;margin-top:8px;font-weight:850;background:linear-gradient(180deg,#ffc54c,#ff8b12);color:#182638}
+      #burhanAndroidLock button.secondary{background:#183b4d;border:1px solid #47768a;color:#f3fbff}
+      #burhanAndroidLock .lock-error{min-height:18px;margin-top:9px;color:#ffb4a9;font-size:12px}
+      #burhanBiometricSetting{width:100%;margin-top:10px}
+      #burhanRecoveryLayer{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:18px;background:#061622ed;color:#f5fbff}
+      #burhanRecoveryLayer .recovery-card{width:min(100%,390px);padding:23px;border-radius:22px;background:#102f40;border:1px solid #b66a2b}
+      #burhanRecoveryLayer h3{margin:0 0 8px;color:white}
+      #burhanRecoveryLayer p{color:#c1d4df;font-size:13px;line-height:1.5}
+      #burhanRecoveryLayer input{width:100%;min-height:48px;margin:7px 0;padding:12px;border-radius:11px;border:1px solid #47768a;background:#061d2a;color:#fff}
+      #burhanRecoveryLayer button{width:100%;min-height:46px;margin-top:9px;border:0;border-radius:12px;background:linear-gradient(180deg,#ffc54c,#ff8b12);font-weight:850;color:#182638}
+      #burhanRecoveryLayer button.secondary{background:#183b4d;border:1px solid #47768a;color:#fff}
+    `;
+    document.head.appendChild(el);
+  }
+
+  function addRecoveryEntry() {
+    const form = document.getElementById('burhanAuthForm');
+    if (!form || document.getElementById('burhanAndroidForgot')) return;
+    const link = document.createElement('button');
+    link.id = 'burhanAndroidForgot';
+    link.type = 'button';
+    link.className = 'btn secondary';
+    link.textContent = 'Forgot password?';
+    link.style.cssText = 'width:100%;margin-top:9px';
+    form.appendChild(link);
+    link.addEventListener('click', () => showRecovery('request'));
+  }
+
+  function showRecovery(mode, message='') {
+    document.getElementById('burhanRecoveryLayer')?.remove();
+    const layer = document.createElement('div');
+    layer.id = 'burhanRecoveryLayer';
+    const request = mode === 'request';
+    layer.innerHTML = request
+      ? '<div class="recovery-card"><h3>Recover your password</h3><p>Enter the email address registered to your BURHAN account. We will send a secure password-reset link.</p><input id="burhanRecoveryEmail" type="email" autocomplete="email" placeholder="Account email"><div id="burhanRecoveryMessage" role="status"></div><button id="burhanRecoverySend">Send recovery link</button><button class="secondary" id="burhanRecoveryCancel">Back to sign in</button></div>'
+      : '<div class="recovery-card"><h3>Set a new password</h3><p>Your recovery link has been verified. Choose a new password for your BURHAN account.</p><input id="burhanRecoveryNew" type="password" autocomplete="new-password" placeholder="New password"><input id="burhanRecoveryConfirm" type="password" autocomplete="new-password" placeholder="Confirm new password"><div id="burhanRecoveryMessage" role="status"></div><button id="burhanRecoverySave">Update password</button></div>';
+    document.body.appendChild(layer);
+    const msg = layer.querySelector('#burhanRecoveryMessage');
+    if (msg) { msg.textContent = message; msg.style.color = message ? '#ffd18b' : '#c1d4df'; }
+    layer.querySelector('#burhanRecoveryCancel')?.addEventListener('click',()=>layer.remove());
+    layer.querySelector('#burhanRecoverySend')?.addEventListener('click',async()=>{
+      const email=layer.querySelector('#burhanRecoveryEmail')?.value.trim();
+      const client=window.BURHAN_SUPABASE;
+      if(!email||!client){msg.textContent='Enter your account email and try again.';return;}
+      const btn=layer.querySelector('#burhanRecoverySend');btn.disabled=true;btn.textContent='Sending…';
+      try{
+        const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'com.burhan.businessstore://auth/recovery'});
+        if(error)throw error;
+        msg.textContent='If this email belongs to a BURHAN account, a recovery link has been sent. Check your inbox.';
+      }catch(e){msg.textContent=e?.message||'Recovery email could not be sent.';}
+      finally{btn.disabled=false;btn.textContent='Send recovery link';}
+    });
+    layer.querySelector('#burhanRecoverySave')?.addEventListener('click',async()=>{
+      const a=layer.querySelector('#burhanRecoveryNew')?.value||'';
+      const b=layer.querySelector('#burhanRecoveryConfirm')?.value||'';
+      if(a.length<8){msg.textContent='Use at least 8 characters for the new password.';return;}
+      if(a!==b){msg.textContent='The passwords do not match.';return;}
+      const btn=layer.querySelector('#burhanRecoverySave');btn.disabled=true;btn.textContent='Updating…';
+      try{
+        const {error}=await window.BURHAN_SUPABASE.auth.updateUser({password:a});
+        if(error)throw error;
+        layer.remove();
+        const status=document.getElementById('burhanAuthMessage');
+        if(status)status.textContent='Password updated successfully. You can now sign in with your new password.';
+      }catch(e){msg.textContent=e?.message||'Password could not be updated.';}
+      finally{btn.disabled=false;btn.textContent='Update password';}
+    });
+  }
+
+  async function handleRecoveryUrl(url) {
+    if(!url || !url.startsWith('com.burhan.businessstore://auth/recovery')) return;
+    const hash = url.includes('#') ? url.slice(url.indexOf('#')+1) : '';
+    const params = new URLSearchParams(hash);
+    const error = params.get('error_description') || params.get('error');
+    if(error){showRecovery('request',decodeURIComponent(error.replace(/\+/g,' ')));return;}
+    const access_token=params.get('access_token');
+    const refresh_token=params.get('refresh_token');
+    const type=params.get('type');
+    if(type!=='recovery'||!access_token||!refresh_token){showRecovery('request','This recovery link is incomplete or expired. Request a new link.');return;}
+    try{
+      const {error:setError}=await window.BURHAN_SUPABASE.auth.setSession({access_token,refresh_token});
+      if(setError)throw setError;
+      showRecovery('reset');
+    }catch(e){showRecovery('request',e?.message||'This recovery link is invalid or expired.');}
+  }
+
+  function createLockOverlay(email, biometricEnabled) {
+    document.getElementById('burhanAndroidLock')?.remove();
+    const logo=document.querySelector('.burhan-brand-center img.brand-logo, img.brand-logo');
+    const layer=document.createElement('div');
+    layer.id='burhanAndroidLock';
+    layer.innerHTML='<div class="lock-card"><img class="lock-logo" alt="BURHAN"><h2>Welcome back</h2><p>Unlock BURHAN Business Store to continue.</p><div class="lock-password-wrap"><input id="burhanUnlockPassword" type="password" autocomplete="current-password" placeholder="Account password"><button id="burhanUnlockWithPassword">Unlock with password</button></div><button class="secondary" id="burhanUnlockFingerprint" style="display:none">Use fingerprint</button><div class="lock-error" id="burhanUnlockError"></div></div>';
+    if(logo?.src)layer.querySelector('.lock-logo').src=logo.src;
+    document.body.appendChild(layer);
+    const err=layer.querySelector('#burhanUnlockError');
+    const passwordBtn=layer.querySelector('#burhanUnlockWithPassword');
+    const fingerprintBtn=layer.querySelector('#burhanUnlockFingerprint');
+    fingerprintBtn.style.display=biometricEnabled?'block':'none';
+    async function unlockPassword(){
+      if(Date.now()<retryAfter){err.textContent='Please wait a moment before trying again.';return;}
+      const password=layer.querySelector('#burhanUnlockPassword').value;
+      if(!password){err.textContent='Enter your account password.';return;}
+      passwordBtn.disabled=true;passwordBtn.textContent='Checking…';
+      try{
+        const {data,error}=await window.BURHAN_SUPABASE.auth.signInWithPassword({email,password});
+        if(error)throw error;
+        const expected=window.__BURHAN_LOCK_USER_ID;
+        if(expected&&data.user?.id!==expected)throw new Error('Use the password for the account already signed in on this device.');
+        failedPasswordAttempts=0;unlockApp();
+      }catch(e){
+        failedPasswordAttempts++;
+        if(failedPasswordAttempts>=5){retryAfter=Date.now()+30000;failedPasswordAttempts=0;err.textContent='Too many attempts. Please wait 30 seconds.';}
+        else err.textContent=e?.message||'Password not accepted.';
+      }finally{passwordBtn.disabled=false;passwordBtn.textContent='Unlock with password';layer.querySelector('#burhanUnlockPassword').value='';}
+    }
+    passwordBtn.addEventListener('click',unlockPassword);
+    layer.querySelector('#burhanUnlockPassword').addEventListener('keydown',e=>{if(e.key==='Enter')unlockPassword();});
+    fingerprintBtn.addEventListener('click',async()=>{
+      try{
+        await BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store',cancelTitle:'Use password',allowDeviceCredential:false,androidTitle:'BURHAN Business Store',androidSubtitle:'Confirm your identity'});
+        unlockApp();
+      }catch(e){err.textContent='Fingerprint was not verified. You can use your account password instead.';}
+    });
+    if(biometricEnabled){
+      window.setTimeout(()=>fingerprintBtn.click(),350);
+    }else{
+      layer.querySelector('#burhanUnlockPassword').focus();
+    }
+  }
+
+  function unlockApp(){
+    locked=false;
+    document.getElementById('burhanAndroidLock')?.remove();
+  }
+
+  async function lockIfSignedIn(){
+    if(locked)return;
+    const client=window.BURHAN_SUPABASE;
+    if(!client)return;
+    const {data}=await client.auth.getSession();
+    const user=data?.session?.user;
+    if(!user)return;
+    locked=true;
+    window.__BURHAN_LOCK_USER_ID=user.id;
+    const pref=await Preferences.get({key:biometricKey});
+    createLockOverlay(user.email||'',pref.value==='true');
+  }
+
+  async function addBiometricSetting(){
+    const sessionPanel=document.getElementById('burhanAuthSession');
+    if(!sessionPanel||document.getElementById('burhanBiometricSetting'))return;
+    const button=document.createElement('button');
+    button.id='burhanBiometricSetting';
+    button.type='button';
+    button.className='btn secondary';
+    const pref=await Preferences.get({key:biometricKey});
+    button.textContent=pref.value==='true'?'Disable fingerprint unlock':'Enable fingerprint unlock';
+    sessionPanel.appendChild(button);
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{
+        const current=await Preferences.get({key:biometricKey});
+        if(current.value==='true'){
+          await Preferences.remove({key:biometricKey});
+          button.textContent='Enable fingerprint unlock';
+          return;
+        }
+        const info=await BiometricAuth.checkBiometry();
+        if(!info.strongBiometryIsAvailable)throw new Error('Fingerprint authentication is not available or enrolled for apps on this device.');
+        await BiometricAuth.authenticate({reason:'Enable fingerprint unlock for BURHAN',cancelTitle:'Cancel',allowDeviceCredential:false,androidTitle:'Enable BURHAN fingerprint access',androidSubtitle:'Confirm your fingerprint'});
+        await Preferences.set({key:biometricKey,value:'true'});
+        button.textContent='Disable fingerprint unlock';
+      }catch(e){window.alert(e?.message||'Fingerprint setup could not be completed.');}
+      finally{button.disabled=false;}
+    });
+  }
+
+  function installSecurity(){
+    securityStyles();
+    addRecoveryEntry();
+    addBiometricSetting();
+    if(App?.addListener){
+      App.addListener('appUrlOpen',event=>handleRecoveryUrl(event?.url));
+      App.addListener('appStateChange',event=>{
+        if(!event.isActive){backgroundAt=Date.now();return;}
+        if(backgroundAt && Date.now()-backgroundAt>60000){
+          lockIfSignedIn();
+        }
+        backgroundAt=0;
+      });
+    }
+    // A saved account session must be unlocked before business screens can be used.
+    lockIfSignedIn().catch(()=>{});
+  }
+
   // If later auth/bootstrap code changes the active tab after load, keep the
   // initial route current without manufacturing a back-history entry.
   window.addEventListener('burhan-owner-ready', () => {
     current = getCurrent();
     history.length = 0;
+    installSecurity();
   });
   window.addEventListener('burhan-staff-access-ready', () => {
     current = getCurrent();
     history.length = 0;
+    installSecurity();
   });
+  window.addEventListener('load', () => window.setTimeout(installSecurity, 500), { once: true });
 })();
