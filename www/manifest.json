@@ -1,0 +1,8 @@
+{
+  "name": "BURHAN Business Store",
+  "short_name": "BURHAN",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#172033"
+}
