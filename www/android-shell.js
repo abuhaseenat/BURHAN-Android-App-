@@ -50,7 +50,7 @@ import { Capacitor } from '@capacitor/core';
 
   // Back stack records only real top-level navigation changes. Nested controls retain
   // their own existing handlers and are not reimplemented here.
-  const navIds = new Set(['home', 'stock', 'sales', 'summary', 'more', 'websiteCloud', 'backup']);
+  const navIds = new Set(['home', 'stock', 'sales', 'summary', 'more']);
   const getCurrent = () => {
     const active = document.querySelector('#nav [data-tab].active');
     return active?.dataset.tab || 'home';
