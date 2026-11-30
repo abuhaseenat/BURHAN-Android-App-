@@ -312,11 +312,15 @@ import { Preferences } from '@capacitor/preferences';
     });
   }
 
+  let securityInstalled = false;
   function installSecurity(){
+    if(securityInstalled)return;
+    securityInstalled = true;
     securityStyles();
     addRecoveryEntry();
     addBiometricSetting();
-    if(App?.addListener){
+    if(App?.addListener && !window.__burhanSecurityListeners){
+      window.__burhanSecurityListeners = true;
       App.addListener('appUrlOpen',event=>handleRecoveryUrl(event?.url));
       App.addListener('appStateChange',event=>{
         if(!event.isActive){backgroundAt=Date.now();return;}
@@ -335,12 +339,12 @@ import { Preferences } from '@capacitor/preferences';
   window.addEventListener('burhan-owner-ready', () => {
     current = getCurrent();
     history.length = 0;
-    installSecurity();
+    addBiometricSetting();
   });
   window.addEventListener('burhan-staff-access-ready', () => {
     current = getCurrent();
     history.length = 0;
-    installSecurity();
+    addBiometricSetting();
   });
   window.addEventListener('load', () => window.setTimeout(installSecurity, 500), { once: true });
 })();
