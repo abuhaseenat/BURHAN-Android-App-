@@ -87,7 +87,7 @@ import { Preferences } from '@capacitor/preferences';
       const wrapped = function (tab) {
         const before = getCurrent();
         const result = original.apply(this, arguments);
-        const after = navIds.has(tab) ? tab : getCurrent();
+        const after = getCurrent();
         if (after !== before && navIds.has(before) && navIds.has(after)) {
           history.push(before);
           if (history.length > 30) history.shift();
