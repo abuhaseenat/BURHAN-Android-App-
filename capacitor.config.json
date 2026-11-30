@@ -1,0 +1,15 @@
+{
+  "appId": "com.burhan.businessstore",
+  "appName": "BURHAN Business Store",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "*.supabase.co",
+      "cdn.jsdelivr.net",
+      "wa.me",
+      "api.whatsapp.com"
+    ]
+  }
+}
