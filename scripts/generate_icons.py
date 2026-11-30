@@ -10,8 +10,9 @@ if not SOURCE.exists():
 
 logo = Image.open(SOURCE).convert("RGBA")
 # Adaptive icon foreground uses a safe inset so the circular shop logo is not clipped.
-def render(size, inset):
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+def render(size, inset, background=None):
+    fill = background if background is not None else (0, 0, 0, 0)
+    canvas = Image.new("RGBA", (size, size), fill)
     mark = logo.copy()
     mark.thumbnail((int(size * inset), int(size * inset)), Image.Resampling.LANCZOS)
     canvas.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
@@ -24,10 +25,12 @@ densities = {
 for density, size in densities.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
-    render(size, 0.94).save(folder / "ic_launcher.png", optimize=True)
-    render(size, 0.94).save(folder / "ic_launcher_round.png", optimize=True)
+    # Legacy launchers: give the detailed circular artwork comfortable breathing room.
+    render(size, 0.76, (6, 29, 43, 255)).save(folder / "ic_launcher.png", optimize=True)
+    render(size, 0.76, (6, 29, 43, 255)).save(folder / "ic_launcher_round.png", optimize=True)
+    # Adaptive foreground must stay within Android's central safe zone to avoid mask cropping.
     adaptive = int(size * 2.25)
-    render(adaptive, 0.78).save(folder / "ic_launcher_foreground.png", optimize=True)
+    render(adaptive, 0.62).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
