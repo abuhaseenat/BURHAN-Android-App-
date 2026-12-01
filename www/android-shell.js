@@ -62,7 +62,45 @@ import { Network } from '@capacitor/network';
   const history = [];
   let exitPromptOpen = false;
 
+  function closeTopmostOverlay() {
+    const selectors = [
+      '#inventoryModalRoot',
+      '#saleReceiptModal',
+      '#burhanPhotoReviewModal.open',
+      '#burhanReceiptSettingsBackdrop',
+      '#paMoneyModal',
+      '#burhanSignInModal:not([hidden])',
+      '#burhanClearCartDialog'
+    ];
+    const visible = selectors.flatMap(selector => Array.from(document.querySelectorAll(selector)))
+      .filter(el => {
+        const style = getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' &&
+          (el.getAttribute('aria-hidden') !== 'true');
+      })
+      .sort((a,b) => (Number(getComputedStyle(a).zIndex)||0) - (Number(getComputedStyle(b).zIndex)||0));
+    const top = visible[visible.length - 1];
+    if (!top) return false;
+    if (top.id === 'inventoryModalRoot' && typeof window.closeInventoryModal === 'function') {
+      window.closeInventoryModal();
+      return true;
+    }
+    if (top.id === 'saleReceiptModal' && typeof window.closeReceiptModal === 'function') {
+      window.closeReceiptModal();
+      return true;
+    }
+    const closeButton = top.querySelector(
+      'button[aria-label*="close" i], button[title*="close" i], .inventory-modal-close, .receipt-modal-close, #burhanPhotoReviewClose, #burhanSignInClose, .cancel'
+    );
+    if (closeButton && !closeButton.disabled) {
+      closeButton.click();
+      return true;
+    }
+    return false;
+  }
+
   function navigateBack() {
+    if (closeTopmostOverlay()) return;
     const next = history.pop();
     if (next && navIds.has(next) && typeof window.showTab === 'function') {
       window.showTab(next);
