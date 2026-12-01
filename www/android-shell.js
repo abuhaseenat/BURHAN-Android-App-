@@ -220,6 +220,18 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     if (document.getElementById('burhanAndroidLock')) return;
     if (closeTopmostOverlay()) return;
 
+    // Record Sale has its own two-level category flow inside the Sales route.
+    // Handle that nested state before popping the top-level app route so the
+    // hardware Back button returns product list -> subcategories -> main
+    // categories without leaving the sale or disturbing its cart/checkout.
+    const salesView = visibleRoute() === 'sales';
+    const saleCategoriesOpen = document.getElementById('saleProductsArea');
+    if (salesView && saleCategoriesOpen && !saleCategoriesOpen.classList.contains('hidden') &&
+        typeof window.backToSaleCategories === 'function') {
+      window.backToSaleCategories();
+      return;
+    }
+
     const next = history.pop();
     if (next && routeIds.has(next) && goToRoute(next)) {
       currentRoute = next;
