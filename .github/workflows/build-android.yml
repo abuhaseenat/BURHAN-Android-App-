@@ -73,6 +73,102 @@ jobs:
           }}
           ''')
           print(f"Configured full-size WebView, viewport-meta support and 100% text scale in {p}.")
+          plugin_source = """package __PACKAGE__;
+
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.net.Uri;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.PluginMethod;
+          import com.getcapacitor.JSObject;
+          import java.io.File;
+
+          @CapacitorPlugin(name = "WhatsAppReceipt")
+          public class WhatsAppReceiptPlugin extends Plugin {
+              @PluginMethod
+              public void shareToChat(PluginCall call) {
+                  String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
+                  String fileUri = call.getString("fileUri", "");
+                  String message = call.getString("text", "Thank you for shopping with BURHAN Business Store.");
+                  if (phone.length() < 10 || phone.length() > 15) {
+                      call.reject("A valid international customer number is required.");
+                      return;
+                  }
+                  if (fileUri.isEmpty()) {
+                      call.reject("The receipt image is missing.");
+                      return;
+                  }
+                  try {
+                      Uri source = Uri.parse(fileUri);
+                      Uri contentUri;
+                      if ("content".equals(source.getScheme())) {
+                          contentUri = source;
+                      } else {
+                          File image = new File(source.getPath());
+                          if (!image.isFile()) {
+                              call.reject("The receipt image could not be found.");
+                              return;
+                          }
+                          contentUri = FileProvider.getUriForFile(
+                              getContext(),
+                              getContext().getPackageName() + ".fileprovider",
+                              image
+                          );
+                      }
+                      String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                      for (String target : packages) {
+                          Intent intent = new Intent(Intent.ACTION_SEND);
+                          intent.setType("image/png");
+                          intent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                          intent.putExtra(Intent.EXTRA_TEXT, message);
+                          // WhatsApp's undocumented recipient hint. It is honoured
+                          // only when WhatsApp can resolve an existing chat thread.
+                          intent.putExtra("jid", phone + "@s.whatsapp.net");
+                          intent.setPackage(target);
+                          intent.setClipData(ClipData.newUri(
+                              getContext().getContentResolver(), "BURHAN receipt", contentUri
+                          ));
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                          try {
+                              getActivity().grantUriPermission(
+                                  target, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                              );
+                              getActivity().startActivity(intent);
+                              JSObject result = new JSObject();
+                              result.put("target", target);
+                              result.put("recipientHinted", true);
+                              call.resolve(result);
+                              return;
+                          } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                              getContext().revokeUriPermission(
+                                  contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                              );
+                          }
+                      }
+                      call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+                  } catch (Exception error) {
+                      call.reject("Could not prepare the WhatsApp receipt.", error);
+                  }
+              }
+          }
+          """
+          plugin_path = p.parent / "WhatsAppReceiptPlugin.java"
+          plugin_path.write_text(plugin_source.replace("__PACKAGE__", package))
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = manifest_path.read_text()
+          if "com.whatsapp.w4b" not in manifest:
+              import re
+              manifest = re.sub(
+                  r"(<manifest\\b[^>]*>)",
+                  r'\\1\\n    <queries>\\n        <package android:name="com.whatsapp" />\\n        <package android:name="com.whatsapp.w4b" />\\n    </queries>',
+                  manifest,
+                  count=1
+              )
+              manifest_path.write_text(manifest)
+          print("Registered native WhatsApp receipt plugin and package visibility for WhatsApp and WhatsApp Business.")
           PY
       - name: Verify Android app source calibration
         run: |
