@@ -108,11 +108,6 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   const history = [];
   let currentRoute = '';
   let exitPromptOpen = false;
-  const lastRouteKey='burhan_android_last_route_v1';
-  let savedStartupRoute='';
-  let startupRouteRestored=false;
-  try{savedStartupRoute=localStorage.getItem(lastRouteKey)||'';}catch(_){};
-
   function visibleRoute() {
     const active = Array.from(document.querySelectorAll('main .view:not(.hidden)'))
       .filter(el => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
@@ -186,21 +181,6 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     return false;
   }
 
-  function rememberRoute(id){
-    if(!startupRouteRestored||!routeIds.has(id))return;
-    if(id==='websiteCloud'&&!window.BURHAN_ACCESS?.userId)return;
-    try{localStorage.setItem(lastRouteKey,id);}catch(_){}
-  }
-
-  function restoreLastRoute(){
-    if(startupRouteRestored)return;
-    startupRouteRestored=true;
-    if(routeIds.has(savedStartupRoute)&&savedStartupRoute!=='home'){
-      if(savedStartupRoute!=='websiteCloud'||window.BURHAN_ACCESS?.userId)goToRoute(savedStartupRoute);
-    }
-    currentRoute=visibleRoute()||currentRoute||'home';
-  }
-
   function showExitConfirmation() {
     document.getElementById('burhanExitDialog')?.remove();
     const layer=document.createElement('div');
@@ -260,7 +240,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
-        rememberRoute(after);
+
         return result;
       };
       wrappedGo.__burhanBackStack = true;
@@ -278,7 +258,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
-        rememberRoute(after);
+
         return result;
       };
       wrappedShowTab.__burhanBackStack = true;
@@ -779,13 +759,22 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 
   // If later auth/bootstrap code changes the active tab after load, keep the
   // initial route current without manufacturing a back-history entry.
+  // A fresh authenticated session always opens the dashboard. Do not replay a
+  // stale localStorage route here: auth verification can finish before the
+  // dynamic BURHAN_LUX router has mounted its destination section. Temporary
+  // background/foreground returns use returnRoute captured from the live view.
+  let accountReadyUserId='';
   function onAccountReady(){
-    history.length=0;
+    const userId=window.BURHAN_ACCESS?.userId||'';
+    if(userId&&userId!==accountReadyUserId){
+      accountReadyUserId=userId;
+      returnRoute='home';
+      currentRoute='home';
+      history.length=0;
+    }
     addRecoveryEntry();
     addBiometricSetting();
     if(pendingRecoveryUrl)handleRecoveryUrl(pendingRecoveryUrl);
-    // Restore the last verified business route only after owner/staff access is ready.
-    restoreLastRoute();
   }
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
