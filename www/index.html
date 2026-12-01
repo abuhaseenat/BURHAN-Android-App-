@@ -1997,6 +1997,14 @@ html.burhan-android-app {
   if (androidWebView) document.documentElement.classList.add("burhan-android-app");
 })();
 </script>
+<style id="burhan-android-startup-gate">
+/* Native Android: paint the branded reveal before any dashboard pixels are exposed. */
+html.burhan-android-app,html.burhan-android-app body{background:#061D2B!important}
+html.burhan-android-app body>:not(#burhanAndroidReveal):not(#burhanAndroidLock):not(#burhanExitDialog){visibility:hidden!important}
+html.burhan-android-app body.burhan-reveal-complete>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:visible!important}
+html.burhan-android-app body.burhan-lock-active>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:hidden!important}
+html.burhan-android-app #burhanAndroidReveal{visibility:visible!important}
+</style>
 
 <style id="burhan-android-full-width-and-dashboard-amount-fix">
 /* Android WebView: use the full available viewport without changing browser layout. */

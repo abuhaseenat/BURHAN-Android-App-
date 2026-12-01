@@ -5,6 +5,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "burhan-logo.png"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
+NAVY = (6, 29, 43, 255)
 
 if not SOURCE.exists():
     raise SystemExit("Missing assets/burhan-logo.png")
@@ -12,11 +13,11 @@ if not SOURCE.exists():
 logo = Image.open(SOURCE).convert("RGBA")
 
 def remove_edge_background(image):
-    """Remove dark pixels connected to the border, preserving enclosed logo details."""
+    """Remove dark edge-connected artwork backgrounds, retaining enclosed logo details."""
     px = image.load()
     w, h = image.size
     corners = [px[0,0], px[w-1,0], px[0,h-1], px[w-1,h-1]]
-    seeds = [c[:3] for c in corners if c[3] and max(c[:3]) < 95 and max(c[:3])-min(c[:3]) < 58]
+    seeds = [c[:3] for c in corners if c[3] and max(c[:3]) < 120 and max(c[:3])-min(c[:3]) < 80]
     if not seeds:
         return image
     seen = bytearray(w*h)
@@ -32,9 +33,9 @@ def remove_edge_background(image):
             continue
         seen[idx] = 1
         r,g,b,a = px[x,y]
-        if not a or max(r,g,b) > 105:
+        if not a or max(r,g,b) > 145:
             continue
-        if not any(max(abs(r-c[0]),abs(g-c[1]),abs(b-c[2])) <= 58 for c in seeds):
+        if not any(max(abs(r-c[0]),abs(g-c[1]),abs(b-c[2])) <= 78 for c in seeds):
             continue
         px[x,y] = (r,g,b,0)
         if x: q.append((x-1,y))
@@ -57,8 +58,10 @@ densities = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
 for density, size in densities.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
-    render(size, 0.82).save(folder / "ic_launcher.png", optimize=True)
-    render(size, 0.82).save(folder / "ic_launcher_round.png", optimize=True)
+    # Legacy launchers can render transparent pixels as black; give them the same branded navy.
+    render(size, 0.82, NAVY).save(folder / "ic_launcher.png", optimize=True)
+    render(size, 0.82, NAVY).save(folder / "ic_launcher_round.png", optimize=True)
+    # Adaptive foreground stays transparent; Android supplies the navy background layer.
     adaptive = int(size * 2.25)
     render(adaptive, 0.62).save(folder / "ic_launcher_foreground.png", optimize=True)
 
@@ -78,4 +81,4 @@ values.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
-print("Transparent BURHAN launcher mark generated; adaptive icon background remains branded navy.")
+print("BURHAN launcher icons generated with a clean transparent adaptive foreground and navy legacy/adaptive background.")
