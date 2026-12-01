@@ -2133,7 +2133,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 </form></div>
 </section>
 <section class="view hidden" id="sales">
-<h2>Sales</h2><div class="sales-switch row"><button class="btn" onclick="showSalesPanel('selling')">New Sale</button><button class="btn secondary" onclick="showSalesPanel('recent')">Recent Sales</button></div>
+<h2>Sales</h2><div class="sales-switch row"><button class="btn" onclick="showSalesPanel('selling')">New Sale</button><button class="btn secondary" onclick="showSalesPanel('held')">Held Sales <span id="heldSalesCount">0</span></button><button class="btn secondary" onclick="showSalesPanel('recent')">Recent Sales</button></div>
 <div id="sellingPanel">
 <div class="panel"><h3 id="saleCategoryPrompt">Choose a main category</h3><div class="category-tiles" id="saleCategoryTiles"></div><div class="hidden" id="saleProductsArea"><div class="row"><h3 id="saleCategoryHeading"></h3><button class="btn secondary small fit" id="saleCategoryBack" onclick="backToSaleCategories()">← Main categories</button></div><div class="category-tiles" id="saleSubcategoryTiles"></div><div class="hidden" id="saleProductResults"><input class="search" id="saleSearch" oninput="renderSaleCategoryProducts()" placeholder="Search in category…"/><div id="saleCategoryProducts"></div></div></div></div>
 <div class="panel burhan-cart-panel"><div class="burhan-cart-heading"><div><h3>Shopping Cart</h3><small>Review items, quantities and discounts</small></div><div class="burhan-cart-head-actions"><button class="btn secondary small fit" type="button" onclick="holdSale()">Hold Sale</button></div></div><div id="cartList" class="burhan-cart-list"></div><div class="cart-summary burhan-cart-summary"><div class="burhan-cart-subtotal"><div class="burhan-cart-subtotal-label"><span>Subtotal after item adjustments</span><b id="cartSubtotal">₦0</b></div><button class="burhan-clear-cart-btn" type="button" onclick="clearSaleCart()" id="clearSaleCartBtn" aria-label="Clear all cart items">Clear cart <span aria-hidden="true">×</span></button></div><div class="burhan-cart-adjustments"><label>Sale discount (₦)<input class="number-format" id="cartDiscount" inputmode="decimal" oninput="renderCart()" value="0"/></label></div><div class="cart-grand"><span>Customer total</span><strong id="cartTotal">₦0</strong></div><div class="burhan-cart-profit" id="cartProfitIndicator" aria-live="polite"><span>Estimated gross profit</span><strong id="cartProfitValue">₦0</strong><small>After discounts and item costs · before general business expenses</small></div></div></div>
@@ -2142,6 +2142,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <div class="hidden" id="creditFields"><div class="row"><label>Deposit (₦)<input class="number-format" id="creditDeposit" inputmode="decimal" value="0"/></label><label>Deposit method<select id="creditDepositMethod"><option>Cash</option><option>POS</option><option>Transfer / OPay</option></select></label></div><div class="row"><label>Due date<input id="creditDue" type="date"/></label><label>Credit limit (optional, ₦)<input class="number-format" id="creditLimit" inputmode="decimal" placeholder="Optional"/></label></div></div>
 <label id="paidLabel">Amount paid (₦)<input class="number-format" id="salePaid" inputmode="decimal" value="0"/></label><button class="btn" onclick="completeSale()">Complete Sale</button></div></div>
 <div aria-hidden="true" class="hidden" id="debtBookPanel" style="display:none!important"><span id="debtTotal"></span><span id="debtPaid"></span><span id="debtOutstanding"></span><input id="debtSearch" type="hidden"/><div id="debtList"></div></div>
+<div class="hidden" id="heldSalesPanel"><div class="panel"><div class="row"><h3>Held Sales</h3><button class="btn secondary small" type="button" onclick="renderHeldSales()">Refresh</button></div><p class="meta">Unfinished sales saved here. Resume one to continue checkout without changing stock.</p><div id="heldSalesList"></div></div></div>
 <div class="hidden" id="recentPanel"><div class="panel"><h3>Recent Sales</h3><div id="recentSales"></div></div></div>
 </section>
 <section class="view hidden" id="expenses">
@@ -2864,7 +2865,66 @@ function setCartValue(i,k,v){
  }
 }
 function removeCart(i){cart.splice(i,1);renderCart()}
-function holdSale(){if(!cart.length)return toast('Cart is empty');if(!Array.isArray(db.heldSales))db.heldSales=[];db.heldSales.push({items:cart.map(x=>({...x})),customer:document.getElementById('saleCustomer').value,phone:document.getElementById('salePhone').value,date:new Date().toISOString()});if(!save())return;cart=[];renderCart();toast('Sale held. Cart cleared for a new sale.');}
+function holdSale(){
+ if(window.BURHAN_ACTIVE_WEBSITE_ORDER)return toast('Website orders cannot be held from this checkout.');
+ if(!cart.length)return toast('Cart is empty');
+ if(!Array.isArray(db.heldSales))db.heldSales=[];
+ const fields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
+ const checkout={};fields.forEach(id=>{const el=document.getElementById(id);if(el)checkout[id]=el.value;});
+ const held={id:'HS-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),items:cart.map(x=>({...x})),checkout,customer:checkout.saleCustomer||'',phone:checkout.salePhone||'',date:new Date().toISOString()};
+ db.heldSales.unshift(held);
+ if(!save())return;
+ cart=[];resetCheckoutForm();renderCart();renderHeldSales();
+ toast('Sale held with its full checkout details. You can resume it from Held Sales.');
+}
+function renderHeldSales(){
+ const held=Array.isArray(db.heldSales)?db.heldSales:[];
+ const list=document.getElementById('heldSalesList'),count=document.getElementById('heldSalesCount');
+ if(count)count.textContent=String(held.length);
+ if(!list)return;
+ list.innerHTML=held.map((sale,i)=>{
+  const items=Array.isArray(sale.items)?sale.items:[];
+  const qty=items.reduce((sum,x)=>sum+(Number(x.qty)||0),0);
+  const total=Math.max(0,items.reduce((sum,x)=>sum+(Number(x.qty)||0)*(Number(x.unitPrice)||0)-(Number(x.qty)||0)*(Number(x.discount)||0),0)-(Number(sale.checkout?.cartDiscount)||0));
+  return '<div class="debtrow"><b>'+esc(sale.customer||'Walk-in customer')+'</b> · '+esc(sale.phone||'No phone')+'<br>'+qty+' item(s) · '+money(total)+'<br><small>'+esc(new Date(sale.date||Date.now()).toLocaleString())+' · '+esc(sale.checkout?.salePayment||'Cash')+'</small><div class="row"><button class="btn small" type="button" onclick="resumeHeldSale(\''+esc(sale.id)+'\')">Resume sale</button><button class="btn danger small" type="button" onclick="deleteHeldSale(\''+esc(sale.id)+'\')">Delete</button></div></div>';
+ }).join('')||'<div class="empty">No held sales. Use Hold Sale in checkout to save an unfinished sale.</div>';
+}
+function resumeHeldSale(id){
+ if(window.BURHAN_ACTIVE_WEBSITE_ORDER)return toast('Finish or remove the website order before resuming a held sale.');
+ if(cart.length)return toast('Your current cart is not empty. Hold or clear it before resuming another sale.');
+ const held=(Array.isArray(db.heldSales)?db.heldSales:[]).find(x=>String(x.id)===String(id));
+ if(!held||!Array.isArray(held.items)||!held.items.length)return toast('This held sale is no longer available.');
+ const restored=[];
+ for(const item of held.items){
+  const product=db.products.find(p=>String(p.id)===String(item.productId));
+  if(!product)return toast('A product in this held sale is missing from inventory. The held sale has been kept.');
+  const variant=item.variantId?(product.variants||[]).find(v=>String(v.id)===String(item.variantId)):null;
+  if(item.variantId&&!variant)return toast('A product option in this held sale is no longer available. The held sale has been kept.');
+  const qty=Math.max(1,Math.floor(Number(item.qty)||1));
+  const available=variant?Number(variant.qty)||0:Number(product.qty)||0;
+  if(product.productType!=='supplier'&&qty>available)return toast('Stock has changed for '+(product.name||item.name)+'. The held sale is kept; adjust stock before resuming.');
+  restored.push({...item,name:product.name||item.name,photo:product.photo||(Array.isArray(product.photos)?product.photos[0]:'')||item.photo||'',qty,unitPrice:Number(item.unitPrice)||0,unitCost:item.unitCost===null?(product.productType==='supplier'?null:Number(product.cost||0)):Number(item.unitCost),variantLabel:item.variantLabel||(variant?variantLabel(variant):'')});
+ }
+ const checkout=held.checkout&&typeof held.checkout==='object'?held.checkout:{};
+ cart=restored;
+ const fields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
+ fields.forEach(field=>{const el=document.getElementById(field);if(el&&checkout[field]!==undefined)el.value=checkout[field];});
+ document.getElementById('salePayment')?.dispatchEvent(new Event('change'));
+ fields.filter(field=>field!=='salePayment').forEach(field=>{const el=document.getElementById(field);if(el&&checkout[field]!==undefined)el.value=checkout[field];});
+ db.heldSales=db.heldSales.filter(x=>String(x.id)!==String(id));
+ if(!save()){db.heldSales.unshift(held);cart=[];return toast('Could not resume this held sale. It remains saved.');}
+ saleDraftRestored=true;renderCart();persistSaleDraft();renderHeldSales();showSalesPanel('selling');
+ toast('Held sale restored. Review stock and payment details before completing it.');
+}
+async function deleteHeldSale(id){
+ const held=(Array.isArray(db.heldSales)?db.heldSales:[]).find(x=>String(x.id)===String(id));
+ if(!held)return;
+ const yes=typeof burhanConfirm==='function'?await burhanConfirm({title:'Delete held sale?',message:'This removes the saved unfinished sale. No stock or sales records will be changed.',confirmText:'Delete held sale',danger:true}):window.confirm('Delete this held sale?');
+ if(!yes)return;
+ const previous=db.heldSales.slice();db.heldSales=db.heldSales.filter(x=>String(x.id)!==String(id));
+ if(!save()){db.heldSales=previous;return toast('Held sale could not be deleted.');}
+ renderHeldSales();toast('Held sale deleted.');
+}
 function clearSaleCart(){
  if(!cart.length&&!window.BURHAN_ACTIVE_WEBSITE_ORDER)return toast('Cart is already empty');
  const isWebsiteOrder=!!window.BURHAN_ACTIVE_WEBSITE_ORDER;
@@ -2909,7 +2969,7 @@ function confirmClearSaleCart(){
  renderCart();
  toast(isWebsiteOrder?'Order removed from the sales cart. It remains pending in Online Orders.':'Cart cleared. You can start a new sale.');
 }
-function showSalesPanel(which){['sellingPanel','debtBookPanel','recentPanel'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==(which==='selling'?'sellingPanel':which==='debt'?'debtBookPanel':'recentPanel')));if(which==='debt')renderDebtBook();if(which==='recent')renderSales();}
+function showSalesPanel(which){const panels={selling:'sellingPanel',debt:'debtBookPanel',recent:'recentPanel',held:'heldSalesPanel'};Object.entries(panels).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',key!==which);});if(which==='debt')renderDebtBook();if(which==='recent')renderSales();if(which==='held')renderHeldSales();}
 function showDebtBook(){showSalesPanel('debt');}
 function receiptText(s){let lines=['BURHAN BUSINESS STORE','SALES RECEIPT','────────────────────────',`Receipt: ${s.receiptNo||s.id}`,`Date: ${new Date(s.date).toLocaleString()}`,`Customer: ${s.customer||'Walk-in customer'}`,`Phone: ${s.phone||'—'}`,`Payment: ${s.method}`,...(s.source==='Website Order'?['Sales channel: Website Order',`Online order: ${s.orderNumber||'—'}`]:[]),`Performed by: ${s.performedBy || (s.performedByRole==='owner'?'Owner':'Staff')}`,'────────────────────────',...s.items.map(x=>`${x.name} | ${x.qty} × ${money(x.unitPrice)}${x.discount?` (discount ${money(x.discount)})`:''} = ${money(x.qty*(x.unitPrice-x.discount))}`),'────────────────────────',`TOTAL: ${money(s.total)}`,`AMOUNT PAID: ${money(s.paid)}`,`BALANCE: ${money(s.balance)}`,s.balance<=0?'STATUS: PAID':'STATUS: CREDIT',s.balance>0?`Due date: ${s.dueDate||'Not specified'}`:'','Thank you for shopping with BURHAN Business Store!'];return lines.filter(Boolean).join('\n');}
 function showReceiptModal(id){
