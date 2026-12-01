@@ -5,6 +5,8 @@ import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-bio
 import { Preferences } from '@capacitor/preferences';
 import { Network } from '@capacitor/network';
 import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */
@@ -821,5 +823,41 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   }
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
+
+  // Native image handoff for generated sales receipts. The cache file is shared
+  // through Android's FileProvider-backed chooser so WhatsApp receives a real
+  // PNG attachment instead of a WebView download link.
+  window.BURHAN_ANDROID_SHARE_RECEIPT = async function(payload = {}) {
+    const dataUrl = String(payload.dataUrl || '');
+    const comma = dataUrl.indexOf(',');
+    if (!dataUrl.startsWith('data:image/png;base64,') || comma < 0) {
+      throw new Error('The receipt image is not a valid PNG data URL.');
+    }
+    const safeName = String(payload.filename || 'BURHAN-Receipt.png')
+      .replace(/[^a-zA-Z0-9._-]/g, '-')
+      .slice(0, 100);
+    const path = 'burhan-receipts/' + safeName;
+    const saved = await Filesystem.writeFile({
+      path,
+      data: dataUrl.slice(comma + 1),
+      directory: Directory.Cache,
+      recursive: true
+    });
+    if (!saved?.uri) throw new Error('Android could not prepare the receipt image.');
+    try {
+      await Share.share({
+        title: 'BURHAN Business Store receipt',
+        text: String(payload.text || 'Sales receipt from BURHAN Business Store'),
+        files: [saved.uri],
+        dialogTitle: 'Share BURHAN receipt'
+      });
+      return { shared: true };
+    } finally {
+      // Keep the attachment available while the receiving app finishes reading it.
+      window.setTimeout(() => {
+        Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
+      }, 120000);
+    }
+  };
 
 })();
