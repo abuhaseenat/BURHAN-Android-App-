@@ -329,8 +329,8 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   function start() {
     const securityReady=installSecurity();
     if(StatusBar?.setOverlaysWebView){
-      StatusBar.setOverlaysWebView({overlay:false}).catch(()=>{});
-      StatusBar.setBackgroundColor({color:'#061D2B'}).catch(()=>{});
+      StatusBar.setOverlaysWebView({ overlay: false }).catch(()=>{});
+      StatusBar.setBackgroundColor({ color: '#061D2B' }).catch(()=>{});
       StatusBar.setStyle({style:StatusBarStyle.Light}).catch(()=>{});
     }
     installNavigation();
