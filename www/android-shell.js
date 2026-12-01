@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth';
 import { Preferences } from '@capacitor/preferences';
 import { Network } from '@capacitor/network';
+import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */
@@ -194,6 +195,12 @@ import { Network } from '@capacitor/network';
     // The native splash is configured to auto-hide quickly as a safe fallback.
     // The in-app reveal is deliberately brief and never blocks interaction for long.
     showBrandReveal();
+    // Keep Android system bars outside the WebView content area.
+    if (StatusBar?.setOverlaysWebView) {
+      StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#061D2B' }).catch(() => {});
+      StatusBar.setStyle({ style: StatusBarStyle.Dark }).catch(() => {});
+    }
     if (SplashScreen?.hide) SplashScreen.hide().catch(() => {});
     installNavigation();
     setupNetworkIndicator();
