@@ -3162,7 +3162,7 @@ function completeSale(confirmed=false){
   return toast('Sale was not saved. Your cart and stock have been restored; please try again.');
  }
  try{localStorage.removeItem(saleDraftStorageKey);}catch(draftClearError){console.warn('Completed sale draft cleanup will be reconciled on next startup.',draftClearError);}
- saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);saleCommitInProgress=false;
+ saleCommitInProgress=false;saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);
 }
 function resetCheckoutForm(){['saleCustomer','salePhone','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','cartDiscount'].forEach(id=>{let el=document.getElementById(id);if(el)el.value=id==='cartDiscount'||id==='salePaid'||id==='splitCash'||id==='splitTransfer'||id==='splitPos'||id==='creditDeposit'?'0':''});document.getElementById('salePayment').value='Cash';document.getElementById('creditDepositMethod').value='Cash';document.getElementById('splitFields').classList.add('hidden');document.getElementById('creditFields').classList.add('hidden');document.getElementById('paidLabel').classList.remove('hidden');}
 const saleDraftFields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
