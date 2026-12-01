@@ -50,6 +50,12 @@ assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await 
 assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The lock must remain until the intended route has been selected.');
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
+const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
+assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
+assert.match(navigation, /suppressShowTabHistory=true[\\s\\S]*originalGo\\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
+assert.match(navigation, /if \(!suppressShowTabHistory && after !== before/, 'A wrapped showTab call must not add a duplicate Back-stack entry.');
+assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Back-stack suppression must always be restored after router errors.');
+
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
 assert.match(reveal, /addEventListener\('animationend',onAnimationEnd\)/, 'The branded reveal must wait for its final animation event.');
 assert.match(reveal, /event\.animationName==='burhanBrandText'/, 'Only the final brand-text animation may complete the reveal.');
