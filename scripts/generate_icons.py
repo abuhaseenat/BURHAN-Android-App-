@@ -45,7 +45,7 @@ def remove_edge_background(image):
 
 logo = remove_edge_background(logo)
 
-def circular_mark(size, inset, radius_scale=0.405):
+def circular_mark(size, inset, radius_scale=0.36):
     # The supplied logo artwork contains a dark rounded-square backplate around
     # the circular gold medallion. A soft circular alpha mask removes that
     # backplate without relying on edge flood-fill connectivity.
@@ -72,11 +72,11 @@ for density, size in densities.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
     # Keep only the circular medallion; transparent corners reveal the launcher wallpaper.
-    render(size, 0.90, 0.405).save(folder / "ic_launcher.png", optimize=True)
+    render(size, 0.90, 0.36).save(folder / "ic_launcher.png", optimize=True)
     render(size, 0.90, 0.405).save(folder / "ic_launcher_round.png", optimize=True)
     # Adaptive foreground stays within Android's safe circular foreground zone.
     adaptive = int(size * 2.25)
-    render(adaptive, 0.70, 0.33).save(folder / "ic_launcher_foreground.png", optimize=True)
+    render(adaptive, 0.70, 0.28).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
