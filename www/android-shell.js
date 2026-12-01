@@ -251,11 +251,19 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 
   function installNavigation() {
     const lux = window.BURHAN_LUX;
+    // BURHAN_LUX.go delegates to showTab internally. Suppress the nested
+    // showTab wrapper while that call is in progress so one user navigation
+    // creates exactly one Back-stack entry, not two.
+    let suppressShowTabHistory=false;
     if (lux && typeof lux.go === 'function' && !lux.go.__burhanBackStack) {
       const originalGo = lux.go.bind(lux);
       const wrappedGo = function (id, ...args) {
         const before = visibleRoute() || currentRoute || 'home';
-        const result = originalGo(id, ...args);
+        const previousSuppression=suppressShowTabHistory;
+        suppressShowTabHistory=true;
+        let result;
+        try{result=originalGo(id, ...args);}
+        finally{suppressShowTabHistory=previousSuppression;}
         const after = routeIds.has(id) ? id : (visibleRoute() || before);
         if (after !== before && routeIds.has(before) && routeIds.has(after)) {
           history.push(before);
@@ -274,7 +282,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
         const before = visibleRoute() || currentRoute || 'home';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
-        if (after !== before && routeIds.has(before) && routeIds.has(after)) {
+        if (!suppressShowTabHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
           history.push(before);
           if (history.length > 30) history.shift();
         }
