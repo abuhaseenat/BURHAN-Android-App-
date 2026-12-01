@@ -85,11 +85,33 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     document.documentElement.appendChild(layer);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
-    // Use a controlled minimum timeline instead of trusting a single animationend
-    // event, which can be skipped by WebView startup timing or motion settings.
+    // End the reveal when its final brand-text animation actually completes.
+    // Keep a generous fallback for WebViews that skip animationend (for example
+    // when the app is backgrounded during startup), without imposing a fixed
+    // 5.2-second wait on every successful launch.
     const reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    await new Promise(resolve=>window.setTimeout(resolve,reducedMotion?950:5200));
-    await new Promise(resolve=>window.setTimeout(resolve,350));
+    const tagline=layer.querySelector('.burhan-reveal-tagline');
+    if(reducedMotion){
+      await new Promise(resolve=>window.setTimeout(resolve,120));
+    }else{
+      await new Promise(resolve=>{
+        let settled=false;
+        let fallbackTimer=0;
+        const finish=()=>{
+          if(settled)return;
+          settled=true;
+          window.clearTimeout(fallbackTimer);
+          tagline?.removeEventListener('animationend',onAnimationEnd);
+          resolve();
+        };
+        const onAnimationEnd=event=>{
+          if(event.target===tagline&&event.animationName==='burhanBrandText')finish();
+        };
+        tagline?.addEventListener('animationend',onAnimationEnd);
+        fallbackTimer=window.setTimeout(finish,6500);
+      });
+    }
+    await new Promise(resolve=>window.setTimeout(resolve,120));
     return layer;
   }
   const brandRevealPromise=showBrandReveal().catch(error=>{
