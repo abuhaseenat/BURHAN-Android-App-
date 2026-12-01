@@ -2911,14 +2911,18 @@ function resumeHeldSale(id){
   restored.push({...item,name:product.name||item.name,photo:product.photo||(Array.isArray(product.photos)?product.photos[0]:'')||item.photo||'',qty,unitPrice:Number(item.unitPrice)||0,unitCost:item.unitCost===null?(product.productType==='supplier'?null:Number(product.cost||0)):Number(item.unitCost),variantLabel:item.variantLabel||(variant?variantLabel(variant):'')});
  }
  const checkout=held.checkout&&typeof held.checkout==='object'?held.checkout:{};
+ saleDraftRestored=true;saleDraftId=String(held.sourceDraftId||newSaleDraftId());held.sourceDraftId=saleDraftId;
  cart=restored;
  const fields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
  fields.forEach(field=>{const el=document.getElementById(field);if(el&&checkout[field]!==undefined)el.value=checkout[field];});
  document.getElementById('salePayment')?.dispatchEvent(new Event('change'));
  fields.filter(field=>field!=='salePayment').forEach(field=>{const el=document.getElementById(field);if(el&&checkout[field]!==undefined)el.value=checkout[field];});
+ // Persist the resumed cart under the held sale's ID before removing the held record.
+ // If Android is killed between these writes, startup reconciliation keeps one copy.
+ persistSaleDraft();
  db.heldSales=db.heldSales.filter(x=>String(x.id)!==String(id));
- if(!save()){db.heldSales=[held,...(db.heldSales||[]).filter(x=>String(x.id)!==String(id))];cart=[];return toast('Could not resume this held sale. It remains saved.');}
- saleDraftRestored=true;renderCart();persistSaleDraft();renderHeldSales();showSalesPanel('selling');
+ if(!save()){db.heldSales=[held,...(db.heldSales||[]).filter(x=>String(x.id)!==String(id))];cart=[];try{localStorage.removeItem(saleDraftStorageKey);}catch(e){}saleDraftId='';return toast('Could not resume this held sale. It remains saved.');}
+ renderCart();renderHeldSales();showSalesPanel('selling');
  toast('Held sale restored. Review stock and payment details before completing it.');
 }
 async function deleteHeldSale(id){
