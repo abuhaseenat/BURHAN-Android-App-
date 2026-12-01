@@ -48,9 +48,16 @@ jobs:
               raise SystemExit("Android 90% zoom remains in source.")
           if '<script src="android-shell.bundle.js"></script>' not in html:
               raise SystemExit("Bundled Android shell script is not loaded.")
-          if "burhanAndroidBackInstalled" not in shell:
-              raise SystemExit("Android back handler source is missing.")
-          print("Source checks passed: no 90% zoom; Android shell and back handler are included.")
+          package = Path("package.json").read_text()
+          if "burhanAndroidBackInstalled" not in shell or "closeTopmostOverlay" not in shell:
+              raise SystemExit("Android back handler or dialog-close support is missing.")
+          if "@capacitor/network" not in package or "setupNetworkIndicator" not in shell:
+              raise SystemExit("Native network feedback is not fully configured.")
+          if "Suggestions appear as you type" in html:
+              raise SystemExit("Obsolete variation helper text remains in the product editor.")
+          if "const size=900,blur=36" not in html or "data.length>240000" not in html:
+              raise SystemExit("Updated 900px product image preparation is missing.")
+          print("Source checks passed: viewport zoom, Android shell, network feedback, variation layout and product image preparation.")
           PY
       - name: Bundle native Capacitor bridge
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
