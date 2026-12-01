@@ -43,11 +43,11 @@ assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("doc
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
-assert.match(reveal, /addEventListener\\('animationend',onAnimationEnd\\)/, 'The branded reveal must wait for its final animation event.');
-assert.match(reveal, /event\\.animationName==='burhanBrandText'/, 'Only the final brand-text animation may complete the reveal.');
-assert.match(reveal, /setTimeout\\(finish,6500\\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
-assert.match(reveal, /reducedMotion\\?/, 'Reduced-motion preference must have a short completion path.');
-assert.doesNotMatch(reveal, /setTimeout\\(resolve,reducedMotion\\?950:5200\\)/, 'Do not impose the old fixed reveal delay.');
+assert.match(reveal, /addEventListener\('animationend',onAnimationEnd\)/, 'The branded reveal must wait for its final animation event.');
+assert.match(reveal, /event\.animationName==='burhanBrandText'/, 'Only the final brand-text animation may complete the reveal.');
+assert.match(reveal, /setTimeout\(finish,6500\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
+assert.match(reveal, /reducedMotion\?/, 'Reduced-motion preference must have a short completion path.');
+assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do not impose the old fixed reveal delay.');
 
 assert.match(shell, /BURHAN Secure Access/, 'The fingerprint verification card must remain present.');
 assert.match(shell, /fingerprint-security-note/, 'The fingerprint security explanation must remain present.');
