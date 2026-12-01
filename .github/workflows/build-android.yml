@@ -188,14 +188,15 @@ jobs:
               raise SystemExit("Coordinated Android startup and verified fingerprint unlock are missing.")
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
-          if "BURHAN Secure Access" not in shell or "fingerprint-security-note" not in shell:
-              raise SystemExit("The decorated, user-triggered fingerprint access card is incomplete.")
+          if "BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store'" not in shell or "burhanFingerprintAccess" in shell:
+              raise SystemExit("Direct native fingerprint unlock must be present without the intermediate card.")
+          if "function waitForRouteRendered(" not in shell or "Promise.resolve(brandRevealPromise).then(layer=>" not in shell:
+              raise SystemExit("Android startup must not block on auth readiness and must wait for a rendered dashboard.")
           if 'id="burhan-android-normal-scroll-rule"' not in html:
               raise SystemExit("The Android BURHAN Normal Scroll Rule is missing.")
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
-          if "BURHAN Secure Access" not in shell or "fingerprint-security-note" not in shell:
-              raise SystemExit("The decorated, user-triggered fingerprint access card is incomplete.")
+
           if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,6500)" not in shell:
               raise SystemExit("The branded reveal must finish on its final animation event with a bounded fallback.")
           if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
