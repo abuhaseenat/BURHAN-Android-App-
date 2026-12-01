@@ -163,8 +163,8 @@ jobs:
           if "com.whatsapp.w4b" not in manifest:
               import re
               manifest = re.sub(
-                  r"(<manifest\\b[^>]*>)",
-                  r'\\1\\n    <queries>\\n        <package android:name="com.whatsapp" />\\n        <package android:name="com.whatsapp.w4b" />\\n    </queries>',
+                  r"(<manifest\b[^>]*>)",
+                  r'\1\n    <queries>\n        <package android:name="com.whatsapp" />\n        <package android:name="com.whatsapp.w4b" />\n    </queries>',
                   manifest,
                   count=1
               )
