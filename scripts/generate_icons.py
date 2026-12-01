@@ -91,7 +91,7 @@ xml = '''<?xml version="1.0" encoding="utf-8"?>
 values = RES / "values"
 values.mkdir(parents=True, exist_ok=True)
 (values / "ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#00000000</color></resources>\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
 print("BURHAN launcher icons generated with a circular medallion and transparent outer background.")
