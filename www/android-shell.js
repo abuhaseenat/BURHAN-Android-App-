@@ -18,18 +18,27 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   const style = document.createElement('style');
   style.id = 'burhanAndroidRevealStyles';
   style.textContent = `
-    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#17384a 0%,#091e2c 48%,#06121d 100%);opacity:1;transition:opacity .38s ease}
-    #burhanAndroidReveal:before{content:"";position:absolute;width:120vw;height:2px;left:-130vw;top:48%;background:linear-gradient(90deg,transparent,#ff8a22 35%,#ffd17a 50%,#ff8a22 65%,transparent);filter:drop-shadow(0 0 9px #ff8a22);transform:rotate(-24deg);animation:burhanLightSweep 1.15s .12s ease-out forwards}
-    #burhanAndroidReveal:after{content:"";position:absolute;width:min(72vw,330px);aspect-ratio:1;border:1px solid rgba(255,154,55,.24);border-radius:50%;box-shadow:0 0 35px rgba(255,133,30,.12),inset 0 0 28px rgba(255,133,30,.06);animation:burhanOrbitIn .9s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(84vw,390px);aspect-ratio:1;border:1px solid rgba(255,191,111,.12);border-radius:50%;transform:scale(.75);animation:burhanOrbitIn 1.1s .1s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-logo{position:relative;z-index:2;width:clamp(104px,31vw,148px);height:clamp(104px,31vw,148px);object-fit:contain;opacity:0;transform:translateY(12px) scale(.78);filter:drop-shadow(0 8px 22px rgba(255,127,31,.25));animation:burhanLogoIn .75s .22s cubic-bezier(.2,.8,.2,1) forwards}
-    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:17px;color:#fff;font:800 clamp(23px,7vw,31px)/1 system-ui;letter-spacing:.16em;opacity:0;animation:burhanTextIn .5s .72s ease forwards}
-    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:9px;color:#ffb15d;font:600 10px/1 system-ui;letter-spacing:.34em;opacity:0;animation:burhanTextIn .5s .88s ease forwards}
+    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#1b4052 0%,#0b2638 42%,#061522 78%,#030d17 100%);opacity:1;transition:opacity .68s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal:before{content:"";position:absolute;width:150vw;height:3px;left:-160vw;top:47%;background:linear-gradient(90deg,transparent,#f47b20 28%,#ffd991 49%,#ff9b36 58%,transparent);filter:drop-shadow(0 0 10px #ff9a35) drop-shadow(0 0 24px #ff8a22);transform:rotate(-24deg);animation:burhanLightSweep 1.65s .28s cubic-bezier(.2,.7,.2,1) forwards}
+    #burhanAndroidReveal:after{content:"";position:absolute;width:min(76vw,350px);aspect-ratio:1;border:1px solid rgba(255,174,86,.32);border-radius:50%;box-shadow:0 0 48px rgba(255,133,30,.18),inset 0 0 42px rgba(255,133,30,.09);animation:burhanOrbitIn 1.55s .18s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(92vw,420px);aspect-ratio:1;border:1px solid rgba(255,191,111,.18);border-radius:50%;box-shadow:0 0 54px rgba(30,196,214,.08);animation:burhanOrbitIn 1.9s .12s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-particles{position:absolute;inset:0;pointer-events:none}
+    #burhanAndroidReveal .burhan-reveal-particles i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd28a;box-shadow:0 0 9px 2px rgba(255,159,65,.8);opacity:0;animation:burhanParticleRise 2.4s ease-out infinite}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(1){left:18%;top:68%;animation-delay:.15s}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(2){left:78%;top:72%;animation-delay:.55s}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(3){left:27%;top:34%;animation-delay:.9s}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(4){left:72%;top:29%;animation-delay:1.2s}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(5){left:50%;top:78%;animation-delay:1.5s}
+    #burhanAndroidReveal .burhan-reveal-particles i:nth-child(6){left:11%;top:48%;animation-delay:1.8s}
+    #burhanAndroidReveal .burhan-reveal-logo{position:relative;z-index:2;width:clamp(132px,39vw,178px);height:clamp(132px,39vw,178px);object-fit:contain;opacity:0;transform:translateY(22px) scale(.68) rotate(-5deg);filter:drop-shadow(0 10px 28px rgba(255,127,31,.34));animation:burhanLogoIn 1.05s .38s cubic-bezier(.16,1,.3,1) forwards}
+    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:20px;color:#fff;font:900 clamp(27px,8vw,36px)/1 system-ui;letter-spacing:.2em;text-indent:.2em;text-shadow:0 4px 20px #0009;opacity:0;animation:burhanTextIn .72s 1.12s ease forwards}
+    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffc16d;font:700 11px/1 system-ui;letter-spacing:.38em;text-indent:.38em;text-shadow:0 0 16px #ff9c3b55;opacity:0;animation:burhanTextIn .72s 1.42s ease forwards}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
-    @keyframes burhanLightSweep{to{left:130vw}}
+    @keyframes burhanLightSweep{to{left:160vw}}
     @keyframes burhanOrbitIn{from{opacity:0;transform:scale(.72) rotate(-22deg)}to{opacity:1;transform:scale(1) rotate(0)}}
-    @keyframes burhanLogoIn{to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes burhanLogoIn{to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
     @keyframes burhanTextIn{to{opacity:1}}
+    @keyframes burhanParticleRise{0%{opacity:0;transform:translateY(16px) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translateY(-34px) scale(1.2)}}
     @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}
   `;
   document.head.appendChild(style);
@@ -41,15 +50,14 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     if (!logo?.src) return;
     const layer = document.createElement('div');
     layer.id = 'burhanAndroidReveal';
-    layer.innerHTML = '<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-sweep"></div><img class="burhan-reveal-logo" alt="BURHAN Business Store"><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div>';
+    layer.innerHTML = '<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-particles"><i></i><i></i><i></i><i></i><i></i><i></i></div><img class="burhan-reveal-logo" alt="BURHAN Business Store"><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div>';
     layer.querySelector('img').src = logo.src;
     document.body.appendChild(layer);
     const remove = () => {
       layer.classList.add('burhan-reveal-out');
       window.setTimeout(() => layer.remove(), 420);
     };
-    window.setTimeout(remove, 1650);
-    layer.addEventListener('click', remove, { once: true });
+    window.setTimeout(remove, 3200);
   }
 
   // Track the real BURHAN_LUX route system. The older #nav is hidden and is
@@ -247,8 +255,8 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   }
 
   function start() {
-    // The native splash is configured to auto-hide quickly as a safe fallback.
-    // The in-app reveal is deliberately brief and never blocks interaction for long.
+    // Show the branded reveal after the app shell is ready; it runs independently
+    // of authentication and keeps the existing password/biometric gate intact.
     showBrandReveal();
     // Keep Android system bars outside the WebView content area.
     if (StatusBar?.setOverlaysWebView) {
