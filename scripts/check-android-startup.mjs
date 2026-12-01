@@ -167,6 +167,19 @@ assert.match(styleHub, /fetch\(CATALOGUE,\{headers:\{'apikey':KEY\},cache:'no-st
 assert.match(styleHub, /fetch\(ORDER,\{method:'POST',headers:headers\(\),body:JSON\.stringify\(payload\)\}/, 'Customer checkout must submit the confirmed order payload to the order endpoint.');
 assert.match(styleHub, /function renderCachedCatalogue\(\)/, 'The customer catalogue must retain its bounded offline cache fallback.');
 assert.match(styleHub, /function setContactLinks\(whatsappRaw,phoneRaw\)/, 'WhatsApp and phone contacts must be handled as separate settings.');
+const normaliseContactSource = styleHub.match(/function normaliseContactNumber\(raw\)\{[\s\S]*?\n\}/)?.[0];
+const setContactLinksSource = styleHub.match(/function setContactLinks\(whatsappRaw,phoneRaw\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(normaliseContactSource && setContactLinksSource, 'The actual Style Hub contact helpers must be present for unit checks.');
+const contactLinks = {
+  whatsappIconLink: { href: '', hidden: true, removeAttribute(name) { delete this[name]; } },
+  phoneContactBtn: { href: '', hidden: true, removeAttribute(name) { delete this[name]; } }
+};
+const contactTestContext = { $: id => contactLinks[id], encodeURIComponent };
+vm.runInNewContext('(()=>{' + normaliseContactSource + ';' + setContactLinksSource + ";setContactLinks('08011111111','08022222222');})()", contactTestContext);
+assert.equal(contactLinks.whatsappIconLink.href, 'https://wa.me/2348011111111?text=Hello%20BURHAN%20Style%20Hub%2C%20I%20need%20assistance.');
+assert.equal(contactLinks.phoneContactBtn.href, 'tel:+2348022222222');
+vm.runInNewContext('(()=>{' + normaliseContactSource + ';' + setContactLinksSource + ";setContactLinks('invalid','08033333333');})()", contactTestContext);
+assert.equal(contactLinks.whatsappIconLink.href, 'https://wa.me/2348033333333?text=Hello%20BURHAN%20Style%20Hub%2C%20I%20need%20assistance.', 'An invalid WhatsApp-specific value must fall back to the valid contact number.');
 assert.equal((styleHub.match(/setContactLinks\(store\.whatsapp_phone,store\.contact_phone\)/g) || []).length, 2, 'Both fresh and cached catalogue loads must use the separate contact fields.');
 assert.doesNotMatch(styleHub, /setWhatsAppContact\(store\.contact_phone\)/, 'The WhatsApp link must not silently reuse the phone field when a separate WhatsApp number exists.');
 assert.match(html, /window\.BURHAN_ONLINE_STORE=\{load,refresh:load,openOrders:async\(\)=>\{await load\(\);setTab\('orders'\)/, 'The owner app must expose the customer-order workspace.');
