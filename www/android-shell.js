@@ -783,15 +783,13 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   // stale localStorage route here: auth verification can finish before the
   // dynamic BURHAN_LUX router has mounted its destination section. Temporary
   // background/foreground returns use returnRoute captured from the live view.
-  let accountReadyUserId='';
   function onAccountReady(){
-    const userId=window.BURHAN_ACCESS?.userId||'';
-    if(userId&&userId!==accountReadyUserId){
-      accountReadyUserId=userId;
-      returnRoute='home';
-      currentRoute='home';
-      history.length=0;
-    }
+    // Every successful verification is a fresh authenticated entry, including
+    // signing out and back into the same account. Never inherit a previous
+    // session's in-memory route or Android Back history.
+    returnRoute='home';
+    currentRoute='home';
+    history.length=0;
     addRecoveryEntry();
     addBiometricSetting();
     if(pendingRecoveryUrl)handleRecoveryUrl(pendingRecoveryUrl);
