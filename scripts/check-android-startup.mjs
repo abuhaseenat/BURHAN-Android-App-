@@ -187,18 +187,18 @@ assert.match(html, /complete_public_online_order_sale/, 'The owner app must comp
 assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscribe to live customer-order notifications.');
 const compressImageSource = html.match(/function compressImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
 assert.ok(compressImageSource, 'The existing product-photo processor must remain present.');
-const imageProcessor = compressImageSource[0];
-assert.match(imageProcessor, /const size=900,blur=36/, 'Product photos must be normalised to the agreed 900×900 canvas.');
-assert.match(imageProcessor, /const cover=Math\.max\(size\/im\.width,size\/im\.height\)/, 'Only the soft background layer may use cover scaling.');
-assert.match(imageProcessor, /ctx\.filter=\`blur\(\$\{blur\}px\)\`/, 'The original image must provide its own softly blurred background extension.');
-assert.match(imageProcessor, /const fit=Math\.min\(size\/im\.width,size\/im\.height\)/, 'The full sharp product photo must use contain scaling with no cropping.');
-assert.ok(imageProcessor.indexOf('ctx.drawImage(im,bx-blur') < imageProcessor.indexOf('ctx.drawImage(im,x,y,w,h)'), 'The blurred extension must be drawn first and the full sharp photo placed above it.');
-assert.match(imageProcessor, /ctx\.imageSmoothingQuality='high'/, 'Photo resizing must use high-quality image interpolation.');
-assert.match(imageProcessor, /let quality=\.82,data=c\.toDataURL\('image\/jpeg',quality\)/, 'Product photos must start with high-quality JPEG compression.');
-assert.match(imageProcessor, /while\(data\.length>240000&&quality>\.68\)/, 'JPEG compression must reduce oversized photos adaptively to the agreed quality floor.');
-assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Processed photos must be previewed before the product is saved, with a four-photo maximum.');
-assert.match(imageProcessor, /new FileReader\(\)/, 'The image processor must handle selected local photos without requiring an external image service.');
-console.log('Product image regression checks passed: 900×900, full-photo fit, original blurred background, adaptive JPEG compression and preview.');
+const imageProcessor = adjustImageSource[0];
+assert.match(imageProcessor, /const size=900,canvas=document\.createElement\('canvas'\)/, 'Adjusted product photos must export on a 900×900 canvas.');
+assert.match(imageProcessor, /ctx\.fillStyle='#fff';ctx\.fillRect\(0,0,size,size\)/, 'Unused square space must be clean white, never a blurred extension.');
+assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image.');
+assert.match(imageProcessor, /pointerdown[\s\S]*pointermove[\s\S]*pointerup/, 'The photo editor must support direct finger dragging and pinch gestures.');
+assert.match(imageProcessor, /pinchScale\*dist\/pinchStart/, 'Two-finger pinch must zoom the photo in and out.');
+assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhanPhotoSave/, 'The adjustment preview must expose Reset, Fit Image and Save controls.');
+assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',quality\)/, 'Only the manually adjusted preview may be saved as the final JPEG.');
+assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Saved adjusted photos must appear in the product gallery before the product is saved.');
+assert.match(imageProcessor, /new FileReader\(\)/, 'Product photo processing must remain fully local.');
+assert.doesNotMatch(html, /blur\(\$\{blur\}px\)|const size=900,blur=36/, 'The product photo pipeline must not create blurred backgrounds.');
+console.log('Product photo editor regression checks passed: square export, white space, fit, finger drag, pinch zoom, minimal controls and preview-before-product-save.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
   'savePOSRecord','renderPOSHistory',
