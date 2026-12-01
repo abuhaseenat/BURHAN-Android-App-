@@ -1967,22 +1967,8 @@ body main .burhan-cart-summary{margin-top:12px;padding:13px!important;border-rad
 </style>
 
 
-<!-- Android-only display calibration: keep the browser version unchanged. -->
-<style>
-
-/* Native StatusBar overlaysWebView=false already reserves the system-bar area.
-   Do not add a second, fixed 28px inset inside the WebView. */
-html.burhan-android-app #burhanTopHeader.burhan-top-header{
-  /* Android currently draws the status bar over the WebView. Reserve its
-     height inside this sticky header so controls and logo sit below the icons. */
-  box-sizing:border-box!important;
-  padding-top:max(env(safe-area-inset-top, 0px),24px)!important;
-  min-height:106px!important;
-}
-html.burhan-android-app #burhanTopMenu{
-  top:106px!important;
-}
-</style>
+<!-- Android uses StatusBar overlaysWebView=false. The normal header and menu
+     offsets already apply, so no extra inset is added inside the WebView. -->
 <style>
 html.burhan-android-app {
   zoom: 1;
