@@ -110,6 +110,10 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   const history = [];
   let currentRoute = '';
   let exitPromptOpen = false;
+  const lastRouteKey='burhan_android_last_route_v1';
+  let savedStartupRoute='';
+  let startupRouteRestored=false;
+  try{savedStartupRoute=localStorage.getItem(lastRouteKey)||'';}catch(_){};
 
   function visibleRoute() {
     const active = Array.from(document.querySelectorAll('main .view:not(.hidden)'))
@@ -183,6 +187,21 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     return false;
   }
 
+  function rememberRoute(id){
+    if(!startupRouteRestored||!routeIds.has(id))return;
+    if(id==='websiteCloud'&&!window.BURHAN_ACCESS?.userId)return;
+    try{localStorage.setItem(lastRouteKey,id);}catch(_){}
+  }
+
+  function restoreLastRoute(){
+    if(startupRouteRestored)return;
+    startupRouteRestored=true;
+    if(routeIds.has(savedStartupRoute)&&savedStartupRoute!=='home'){
+      if(savedStartupRoute!=='websiteCloud'||window.BURHAN_ACCESS?.userId)goToRoute(savedStartupRoute);
+    }
+    currentRoute=visibleRoute()||currentRoute||'home';
+  }
+
   function showExitConfirmation() {
     document.getElementById('burhanExitDialog')?.remove();
     const layer=document.createElement('div');
@@ -230,6 +249,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
+        rememberRoute(after);
         return result;
       };
       wrappedGo.__burhanBackStack = true;
@@ -692,13 +712,12 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   // If later auth/bootstrap code changes the active tab after load, keep the
   // initial route current without manufacturing a back-history entry.
   function onAccountReady(){
-    current = getCurrent();
-    history.length = 0;
+    history.length=0;
     addRecoveryEntry();
     addBiometricSetting();
     if(pendingRecoveryUrl)handleRecoveryUrl(pendingRecoveryUrl);
-    // Startup security is checked once before the reveal. Do not re-lock a fresh
-    // interactive sign-in after the owner/staff-ready event.
+    // Restore the last verified business route only after owner/staff access is ready.
+    restoreLastRoute();
   }
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
