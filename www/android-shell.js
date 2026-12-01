@@ -204,12 +204,16 @@ import { Preferences } from '@capacitor/preferences';
     });
   }
 
+  let pendingRecoveryUrl = '';
+
   async function handleRecoveryUrl(url) {
     if(!url || !url.startsWith('com.burhan.businessstore://auth/recovery')) return;
+    if(!window.BURHAN_SUPABASE){pendingRecoveryUrl=url;return;}
+    pendingRecoveryUrl='';
     const hash = url.includes('#') ? url.slice(url.indexOf('#')+1) : '';
     const params = new URLSearchParams(hash);
     const error = params.get('error_description') || params.get('error');
-    if(error){showRecovery('request',decodeURIComponent(error.replace(/\+/g,' ')));return;}
+    if(error){showRecovery('request',error.replace(/\+/g,' '));return;}
     const access_token=params.get('access_token');
     const refresh_token=params.get('refresh_token');
     const type=params.get('type');
@@ -322,6 +326,11 @@ import { Preferences } from '@capacitor/preferences';
     if(App?.addListener && !window.__burhanSecurityListeners){
       window.__burhanSecurityListeners = true;
       App.addListener('appUrlOpen',event=>handleRecoveryUrl(event?.url));
+      // Android may launch the app directly from a recovery link while it is closed.
+      // appUrlOpen alone is not guaranteed to cover that cold-start case.
+      if(typeof App.getLaunchUrl==='function'){
+        App.getLaunchUrl().then(result=>{if(result?.url)handleRecoveryUrl(result.url);}).catch(()=>{});
+      }
       App.addListener('appStateChange',event=>{
         if(!event.isActive){backgroundAt=Date.now();return;}
         if(backgroundAt && Date.now()-backgroundAt>60000){
@@ -336,15 +345,16 @@ import { Preferences } from '@capacitor/preferences';
 
   // If later auth/bootstrap code changes the active tab after load, keep the
   // initial route current without manufacturing a back-history entry.
-  window.addEventListener('burhan-owner-ready', () => {
+  function onAccountReady(){
     current = getCurrent();
     history.length = 0;
+    addRecoveryEntry();
     addBiometricSetting();
-  });
-  window.addEventListener('burhan-staff-access-ready', () => {
-    current = getCurrent();
-    history.length = 0;
-    addBiometricSetting();
-  });
+    if(pendingRecoveryUrl)handleRecoveryUrl(pendingRecoveryUrl);
+    // Auth bootstrap can finish after the initial page-load security check.
+    lockIfSignedIn().catch(()=>{});
+  }
+  window.addEventListener('burhan-owner-ready', onAccountReady);
+  window.addEventListener('burhan-staff-access-ready', onAccountReady);
   window.addEventListener('load', () => window.setTimeout(installSecurity, 500), { once: true });
 })();
