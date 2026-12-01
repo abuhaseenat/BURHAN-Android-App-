@@ -57,9 +57,11 @@ jobs:
               raise SystemExit("Obsolete variation helper text remains in the product editor.")
           if "const size=900,blur=36" not in html or "data.length>240000" not in html:
               raise SystemExit("Updated 900px product image preparation is missing.")
+          if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell:
+              raise SystemExit("Native status-bar separation is missing.")
           if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
               raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
-          print("Source checks passed: viewport zoom, Android shell, network feedback, variation layout, product images and numeric entry.")
+          print("Source checks passed: viewport zoom, Android shell, native status bar, network feedback, variation layout, product images and numeric entry.")
           PY
       - name: Bundle native Capacitor bridge
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
