@@ -32,9 +32,9 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     #burhanAndroidReveal .burhan-reveal-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;visibility:hidden;filter:drop-shadow(0 8px 24px #ff9b3c66);transition:opacity .35s ease}
     #burhanAndroidReveal .burhan-reveal-logo.is-ready{opacity:1;visibility:visible}
     #burhanAndroidReveal .burhan-reveal-seal.has-logo .burhan-reveal-monogram{opacity:0;transition:opacity .35s ease}
-    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:19px;color:#fff;font:950 clamp(29px,8vw,38px)/1 system-ui;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000b;opacity:0;transform:translateY(13px);animation:burhanBrandText .8s 2.85s ease-out forwards}
-    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .8s 3.12s ease-out forwards}
-    #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .7s 3.55s ease-out forwards}
+    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:19px;color:#fff;font:950 clamp(29px,8vw,38px)/1 system-ui;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000b;opacity:0;transform:translateY(13px);animation:burhanBrandText .9s 3.05s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .85s 3.4s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .9s 3.85s ease-out both}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
     @keyframes burhanBeamSweep{to{left:160vw}}
     @keyframes burhanCorePulse{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1.25)}}
@@ -85,13 +85,11 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     document.documentElement.appendChild(layer);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
-    await new Promise(resolve=>{
-      let done=false;
-      const finish=()=>{if(done)return;done=true;resolve();};
-      layer.querySelector('.burhan-reveal-tagline').addEventListener('animationend',finish,{once:true});
-      window.setTimeout(finish,6500);
-    });
-    await new Promise(resolve=>window.setTimeout(resolve,450));
+    // Use a controlled minimum timeline instead of trusting a single animationend
+    // event, which can be skipped by WebView startup timing or motion settings.
+    const reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    await new Promise(resolve=>window.setTimeout(resolve,reducedMotion?950:5200));
+    await new Promise(resolve=>window.setTimeout(resolve,350));
     return layer;
   }
   const brandRevealPromise=showBrandReveal().catch(error=>{
@@ -413,12 +411,17 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       #burhanFingerprintAccess{position:fixed;inset:0;z-index:2147482600;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,12,22,.76);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);animation:burhanFingerprintFade .22s ease-out}
       #burhanFingerprintAccess .fingerprint-card{position:relative;isolation:isolate;overflow:hidden;width:min(100%,370px);padding:32px 24px 24px;text-align:center;border:1px solid rgba(255,202,119,.72);border-radius:28px;background:radial-gradient(ellipse at 50% 0%,#28576a 0%,transparent 48%),linear-gradient(155deg,#123d52,#08283d 65%,#061b2b);box-shadow:0 26px 80px #000b,inset 0 1px #ffffff22;animation:burhanFingerprintRise .38s cubic-bezier(.16,1,.3,1)}
       #burhanFingerprintAccess .fingerprint-card:before{content:"";position:absolute;z-index:-1;width:240px;height:240px;left:50%;top:-150px;transform:translateX(-50%);border:1px solid #ffc16d44;border-radius:50%;box-shadow:0 0 0 18px #ffc16d0c,0 0 0 38px #ffc16d08}
+      #burhanFingerprintAccess .fingerprint-kicker{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 23px;color:#ffd18a;font:850 10px/1.2 system-ui;letter-spacing:.24em;text-transform:uppercase}
+      #burhanFingerprintAccess .fingerprint-kicker:before,#burhanFingerprintAccess .fingerprint-kicker:after{content:"";width:23px;height:1px;background:linear-gradient(90deg,transparent,#ffc16d)}
+      #burhanFingerprintAccess .fingerprint-kicker:after{transform:scaleX(-1)}
       #burhanFingerprintAccess .fingerprint-emblem{position:relative;width:112px;height:112px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid #ffd27e;border-radius:50%;background:radial-gradient(circle,#f9e8bd 0%,#d6a34d 57%,#80521e 100%);box-shadow:0 0 0 8px #ffc16d12,0 0 38px #ffb34c44,inset 0 2px 12px #fff9}
       #burhanFingerprintAccess .fingerprint-emblem:before,#burhanFingerprintAccess .fingerprint-emblem:after{content:"";position:absolute;inset:-12px;border:1px solid #ffd27e55;border-radius:50%;animation:burhanFingerprintPulse 2.2s ease-out infinite}
       #burhanFingerprintAccess .fingerprint-emblem:after{animation-delay:1.1s}
       #burhanFingerprintAccess svg{width:58px;height:58px;stroke:#9a5715;filter:drop-shadow(0 2px 2px #fff8)}
       #burhanFingerprintAccess h3{margin:0 0 10px;color:#fff;font-size:24px;font-weight:950}
       #burhanFingerprintAccess p{margin:0 auto 24px;max-width:280px;color:#c2d8e2;font-size:14px;line-height:1.6}
+      #burhanFingerprintAccess .fingerprint-security-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:-10px 0 19px;color:#8fd8cf;font-size:11px;font-weight:750;letter-spacing:.01em}
+      #burhanFingerprintAccess .fingerprint-security-note:before{content:"✓";display:grid;place-items:center;width:17px;height:17px;border:1px solid #72d6b888;border-radius:50%;font-size:10px}
       #burhanFingerprintAccess .fingerprint-verify{width:100%;min-height:52px;border:1px solid #ffe2a5;border-radius:15px;background:linear-gradient(180deg,#ffd477,#f39a25);color:#172638;font-size:14px;font-weight:950;box-shadow:0 9px 24px #ff9e3038}
       #burhanFingerprintAccess .fingerprint-cancel{width:100%;min-height:44px;margin-top:8px;border:0;background:transparent;color:#ffd18a;font-size:13px;font-weight:850}
       #burhanFingerprintAccess .fingerprint-message{min-height:18px;margin-top:12px;color:#ffb8aa;font-size:12px;line-height:1.45}
@@ -555,7 +558,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       if(layer.querySelector('#burhanFingerprintAccess'))return;
       const card=document.createElement('div');
       card.id='burhanFingerprintAccess';
-      card.innerHTML='<section class="fingerprint-card" role="dialog" aria-modal="true" aria-labelledby="burhanFingerprintTitle"><div class="fingerprint-emblem"><svg viewBox="0 0 48 48" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M24 18v6m-8-3a8 8 0 0 1 16 0c0 8-2 12-4 16M12 22a12 12 0 0 1 24 0c0 4-.5 7-1.5 10M7 22a17 17 0 0 1 34 0c0 3-.3 5.8-1 8.5M19 29c-.4 3-1.2 5.2-2.5 7.5M25 29c0 2.8-.4 5.3-1.2 7.8"/></svg></div><h3 id="burhanFingerprintTitle">Verify with Fingerprint</h3><p>Confirm your identity securely using your phone’s fingerprint sensor to unlock BURHAN Business Store.</p><button type="button" class="fingerprint-verify" id="burhanFingerprintVerify">Continue to verification</button><button type="button" class="fingerprint-cancel" id="burhanFingerprintCancel">Use password instead</button><div class="fingerprint-message" id="burhanFingerprintMessage" role="status" aria-live="polite"></div></section>';
+      card.innerHTML='<section class="fingerprint-card" role="dialog" aria-modal="true" aria-labelledby="burhanFingerprintTitle"><div class="fingerprint-kicker">BURHAN Secure Access</div><div class="fingerprint-emblem"><svg viewBox="0 0 48 48" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M24 18v6m-8-3a8 8 0 0 1 16 0c0 8-2 12-4 16M12 22a12 12 0 0 1 24 0c0 4-.5 7-1.5 10M7 22a17 17 0 0 1 34 0c0 3-.3 5.8-1 8.5M19 29c-.4 3-1.2 5.2-2.5 7.5M25 29c0 2.8-.4 5.3-1.2 7.8"/></svg></div><h3 id="burhanFingerprintTitle">Verify with Fingerprint</h3><p>Confirm your identity securely using your phone’s fingerprint sensor to unlock BURHAN Business Store.</p><div class="fingerprint-security-note">Your fingerprint stays securely on this device.</div><button type="button" class="fingerprint-verify" id="burhanFingerprintVerify">Continue to verification</button><button type="button" class="fingerprint-cancel" id="burhanFingerprintCancel">Use password instead</button><div class="fingerprint-message" id="burhanFingerprintMessage" role="status" aria-live="polite"></div></section>';
       layer.appendChild(card);
       const close=()=>card.remove();
       card.querySelector('#burhanFingerprintCancel').addEventListener('click',()=>{close();layer.querySelector('#burhanUnlockPassword').focus();});
@@ -620,13 +623,64 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     });
   }
 
+  function routeIsSelected(id){
+    const view=document.getElementById(id);
+    return !!(view&&!view.classList.contains('hidden')&&getComputedStyle(view).display!=='none');
+  }
+
+  function waitForRouteSelection(id,timeoutMs=4500){
+    return new Promise(resolve=>{
+      let settled=false,frame=0;
+      const finish=value=>{
+        if(settled)return;
+        settled=true;
+        window.clearTimeout(timer);
+        if(frame)cancelAnimationFrame(frame);
+        resolve(value);
+      };
+      const check=()=>{
+        if(routeIsSelected(id)){
+          requestAnimationFrame(()=>requestAnimationFrame(()=>finish(true)));
+          return;
+        }
+        frame=requestAnimationFrame(check);
+      };
+      const timer=window.setTimeout(()=>finish(false),timeoutMs);
+      check();
+    });
+  }
+
+  async function restoreRouteBeforeUnlock(){
+    const preferred=routeIds.has(returnRoute)?returnRoute:'home';
+    try{goToRoute(preferred);}catch(error){console.warn('BURHAN saved route could not be opened:',error);}
+    let ready=await waitForRouteSelection(preferred);
+    if(!ready&&preferred!=='home'){
+      try{goToRoute('home');}catch(error){console.warn('BURHAN dashboard fallback failed:',error);}
+      ready=await waitForRouteSelection('home');
+      if(ready)return 'home';
+    }
+    if(!ready)throw new Error('Your account is verified, but the dashboard is still preparing. Your business data is safe. Please try unlocking again.');
+    return preferred;
+  }
+
   async function unlockApp(userId){
     await waitForBusinessAccess(userId||window.__BURHAN_LOCK_USER_ID);
-    // The auth verifier normally selects Home. If no valid route is visible,
-    // restore the last known workspace route (Home on a cold start).
-    if(!visibleRoute())goToRoute(routeIds.has(returnRoute)?returnRoute:'home');
-    locked=false;
+    // Explicitly activate and verify the intended route before removing the
+    // security layer. A stale "visible" view must never be mistaken for a
+    // successfully restored dashboard.
+    const restoredRoute=await restoreRouteBeforeUnlock();
     document.body.classList.remove('burhan-lock-active');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const view=document.getElementById(restoredRoute);
+    const rect=view?.getBoundingClientRect();
+    if(!view||view.classList.contains('hidden')||getComputedStyle(view).display==='none'||
+       getComputedStyle(view).visibility==='hidden'||!rect||rect.width<1||rect.height<1){
+      document.body.classList.add('burhan-lock-active');
+      throw new Error('Your business workspace is still loading. Your data is safe; please try again.');
+    }
+    locked=false;
+    currentRoute=restoredRoute;
+    history.length=0;
     document.getElementById('burhanAndroidLock')?.remove();
   }
 

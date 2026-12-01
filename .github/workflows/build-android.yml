@@ -82,6 +82,12 @@ jobs:
               raise SystemExit("Android startup shell must load in the document head.")
           if "brandRevealPromise" not in shell or "waitForBusinessAccess" not in shell or "burhanFingerprintAccess" not in shell:
               raise SystemExit("Coordinated Android startup and verified fingerprint unlock are missing.")
+          if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
+              raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
+          if "BURHAN Secure Access" not in shell or "fingerprint-security-note" not in shell:
+              raise SystemExit("The decorated, user-triggered fingerprint access card is incomplete.")
+          if "reducedMotion?950:5200" not in shell:
+              raise SystemExit("The branded startup reveal does not have a controlled completion timeline.")
           if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
               raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")
           if '<script src="android-shell.bundle.js"></script>' not in html:
@@ -107,6 +113,23 @@ jobs:
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
       - name: Sync web app and native plugins
         run: npx cap sync android
+      - name: Set BURHAN Android build version
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path("android/app/build.gradle")
+          source = p.read_text()
+          version_code = max(1, int(os.environ["GITHUB_RUN_NUMBER"]))
+          source, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", source, count=1)
+          source, name_count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{version_code}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely update the generated Android versionCode/versionName.")
+          p.write_text(source)
+          print(f"Android package version set to 1.0.{version_code} (versionCode {version_code}).")
+          PY
       - name: Set BURHAN launcher icon manifest references
         run: |
           python - <<'PY'
