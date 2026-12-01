@@ -2008,6 +2008,14 @@ html.burhan-android-app #burhanAndroidReveal{visibility:visible!important}
 <script src="android-shell.bundle.js"></script>
 
 
+<style id="burhan-android-normal-scroll-rule">
+/* BURHAN Normal Scroll Rule: Android nested lists must chain vertical gestures
+   naturally to their parent instead of trapping the user. */
+html.burhan-android-app *{
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+}
+</style>
 <style id="burhan-android-full-width-and-dashboard-amount-fix">
 /* Android WebView: use the full available viewport without changing browser layout. */
 html.burhan-android-app,

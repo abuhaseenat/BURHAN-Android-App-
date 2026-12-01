@@ -112,5 +112,24 @@ Scope: Android wrapper and Android-only experience. Preserve the approved BURHAN
 - No physical-device verification has been completed for full-screen scale, biometric unlock, automatic locking, keyboard, network feedback, restoration, WhatsApp receipt handoff or full business regression.
 - A successful CI build confirms compilation/signing only; it does not prove runtime behaviour.
 
+## Current engineering work (2026-12-01 — coordinated release, no APK issued)
+
+- Build 70 generator explicitly wrote an opaque navy legacy-icon background. The current branch generator now creates circular transparent launcher marks and a transparent adaptive background; Build 70 did not contain that correction.
+- The Android shell now uses a controlled branded-reveal timeline and decorates the fingerprint-access card. Native fingerprint verification remains user-triggered.
+- Password/fingerprint unlock now explicitly activates the intended route, waits for the route view to become selected, and only then removes the security layer. If the route cannot be restored, the lock remains instead of exposing a blank workspace.
+- Each future CI build receives a unique Android versionCode/versionName so installed updates can replace the previous package cleanly.
+- Android-only CSS now enforces vertical scroll chaining for nested scroll areas. Browser presentation remains unchanged.
+- The current HTML already contains main-category → subcategory sale navigation; preserve it.
+- Build 70 was unpacked for inspection. Build 71 failed an earlier source-calibration check before icon generation or APK compilation. The current branch source checks have been updated; no new APK has been issued.
+- Static syntax checks currently pass for the Android shell and all 48 inline scripts in the Business Store HTML. These checks do not replace Android-device verification.
+
+### Remaining evidence-based gaps
+
+- The launcher icon still needs inspection on a newly installed package; Android launcher caching can affect what appears.
+- The customer receipt image currently uses the generic Android share sheet. It does not yet guarantee opening the registered customer WhatsApp conversation with the image attached.
+- Style Hub contains public catalogue/order endpoints and owner-side product/order queries, but live end-to-end catalogue and order synchronization has not been verified on the device.
+- The scroll audit found 66 scrollable CSS rules. No overscroll-behavior contain/none rules were found; the Android-wide auto override is now in place, but real top/bottom handoff still needs device testing.
+- Save/delete dialogs are present in many destructive workflows; full confirmation and error-feedback coverage remains to be audited.
+- The complete business regression, security, password recovery, biometric, app restoration, keyboard, network and external-activity return tests remain outstanding.
 ## Release hold
 Do not distribute the APK yet. Keep development on `android-experience-complete`, preserve `main`, and release only after the above checks pass.
