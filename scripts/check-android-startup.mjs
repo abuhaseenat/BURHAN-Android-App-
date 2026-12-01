@@ -185,6 +185,20 @@ assert.doesNotMatch(styleHub, /setWhatsAppContact\(store\.contact_phone\)/, 'The
 assert.match(html, /window\.BURHAN_ONLINE_STORE=\{load,refresh:load,openOrders:async\(\)=>\{await load\(\);setTab\('orders'\)/, 'The owner app must expose the customer-order workspace.');
 assert.match(html, /complete_public_online_order_sale/, 'The owner app must complete customer orders through the transactional sale RPC.');
 assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscribe to live customer-order notifications.');
+const compressImageSource = html.match(/function compressImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
+assert.ok(compressImageSource, 'The existing product-photo processor must remain present.');
+const imageProcessor = compressImageSource[0];
+assert.match(imageProcessor, /const size=900,blur=36/, 'Product photos must be normalised to the agreed 900×900 canvas.');
+assert.match(imageProcessor, /const cover=Math\.max\(size\/im\.width,size\/im\.height\)/, 'Only the soft background layer may use cover scaling.');
+assert.match(imageProcessor, /ctx\.filter=\`blur\(\$\{blur\}px\)\`/, 'The original image must provide its own softly blurred background extension.');
+assert.match(imageProcessor, /const fit=Math\.min\(size\/im\.width,size\/im\.height\)/, 'The full sharp product photo must use contain scaling with no cropping.');
+assert.ok(imageProcessor.indexOf('ctx.drawImage(im,bx-blur') < imageProcessor.indexOf('ctx.drawImage(im,x,y,w,h)'), 'The blurred extension must be drawn first and the full sharp photo placed above it.');
+assert.match(imageProcessor, /ctx\.imageSmoothingQuality='high'/, 'Photo resizing must use high-quality image interpolation.');
+assert.match(imageProcessor, /let quality=\.82,data=c\.toDataURL\('image\/jpeg',quality\)/, 'Product photos must start with high-quality JPEG compression.');
+assert.match(imageProcessor, /while\(data\.length>240000&&quality>\.68\)/, 'JPEG compression must reduce oversized photos adaptively to the agreed quality floor.');
+assert.match(imageProcessor, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Processed photos must be previewed before the product is saved, with a four-photo maximum.');
+assert.match(imageProcessor, /new FileReader\(\)/, 'The image processor must handle selected local photos without requiring an external image service.');
+console.log('Product image regression checks passed: 900×900, full-photo fit, original blurred background, adaptive JPEG compression and preview.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
   'savePOSRecord','renderPOSHistory',
