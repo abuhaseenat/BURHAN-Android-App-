@@ -1,78 +1,116 @@
-# BURHAN Android Experience — Consolidated Release Plan
+# BURHAN Business Store — Complete Android Improvement & Release Plan
 
 Branch: `android-experience-complete`
-Baseline: successful signed APK from workflow run #19 (commit `76084cd6b9182ac64f020dcbb684be6f2fe615a7`).
-Scope: Android wrapper and Android-only experience. Preserve the existing browser HTML experience and all working business logic.
+Scope: Android wrapper and Android-only experience. Preserve the approved BURHAN HTML app, its data model, browser appearance, and all working business features.
 
 ## Non-negotiable safeguards
 - Work on this branch; do not replace `main` or the user's installed app during development.
-- Treat the existing BURHAN HTML and data model as the source of truth.
-- Keep changes Android-scoped wherever possible; browser presentation and behaviour must remain unchanged.
-- Do not ship a new APK until the full acceptance checklist below passes.
+- Treat the approved HTML app and existing business data as the source of truth.
+- Keep Android-specific changes Android-scoped wherever possible; browser presentation and behaviour must remain unchanged.
+- Do not introduce an arbitrary zoom percentage or enlarge the page to compensate for an incorrect WebView viewport.
+- Do not ship a new APK until the release gates and user device checks pass.
 - Never store account passwords, recovery codes, or biometric secrets in localStorage or source code.
-- Do not promise recovery by phone unless the Supabase project has a configured and verified phone recovery flow.
+- App updates must preserve business records, settings, and valid login sessions.
+- Preserve the BURHAN Normal Scroll Rule in every scrollable region.
 
-## Workstreams
+## Complete improvement plan (agreed priorities)
 
-### 1. Full-screen Android WebView
-- Remove the Android-only 90% page zoom still present in the APK's HTML.
-- Audit viewport metadata, safe-area insets, Android status/navigation bars, edge-to-edge configuration, and WebView sizing together.
-- Avoid fixed pixel assumptions that create header gaps or clipped content.
-- Keep normal browser layout unchanged.
-- Verify portrait layouts, keyboard open/close, scrolling, dialogs, and bottom navigation on small and large screens.
+| Priority | Improvement | Required outcome |
+|---|---|---|
+| 1 | Full-screen display | Correct WebView viewport, original browser-like scale, safe areas, status/navigation bar spacing and bottom navigation. |
+| 2 | App security | Existing account-password authentication, optional native fingerprint unlock, password recovery and sensible automatic locking. |
+| 3 | Opening animation | Branded BURHAN logo reveal, subtle light effects and smooth transition without delaying the dashboard. |
+| 4 | App icon | Balanced launcher icon with proper Android safe padding and no logo distortion/cropping. |
+| 5 | Performance | Fast startup, responsive navigation and no animation-related delay or sluggishness. |
+| 6 | Reliability | Verify scrolling, keyboard display, page transitions, login persistence and app reopening. |
+| 7 | Fast app restoration | Return to the last appropriate screen without unnecessary loading or losing unfinished work. |
+| 8 | Network indicator | Discreet offline/online and connection-restored feedback. |
+| 9 | Keyboard adjustment | Keep active inputs, forms and action buttons visible when the Android keyboard opens. |
+| 10 | Confirmation feedback | Consistent, clear feedback for successful saves, deletions and completed actions. |
+| 11 | Update-safe data | App updates must not erase business records, settings or login information. |
+| 12 | Smooth scrolling | Apply the BURHAN Normal Scroll Rule everywhere; inner scroll must hand off naturally to the outer page. |
+| 13 | WhatsApp receipts | Open WhatsApp for the registered customer number with the prepared receipt; the user reviews it and taps Send. |
 
-### 2. Back navigation
-- Add the Capacitor App plugin and own the Android hardware back-button event.
-- Track top-level `showTab()` transitions without breaking the app's existing wrappers and render hooks.
-- Back should return to the previous app view; nested overlays/dialogs and nested sales/product panels should close or return to their parent before top-level navigation changes.
-- At the dashboard root, show a clear exit confirmation; only exit after explicit confirmation.
-- Avoid duplicate history entries and loops when restoring a previous view.
+## Implementation workstreams
 
-### 3. Account security
-- Reuse the existing Supabase account email/password sign-in; do not introduce a second unrelated local password.
-- Add a branded forgot-password request and recovery-completion flow using Supabase Auth.
-- Register and test an Android deep link for password recovery; verify the Supabase Auth redirect allow-list is configured before claiming the flow works.
-- Add optional native biometric unlock using a Capacitor-8-compatible plugin.
-- Biometric enablement must follow a successful account password sign-in. Biometrics only unlock the local app session; they do not replace Supabase authentication or create a reusable password.
-- Keep password sign-in available as fallback.
-- Add app-lock behaviour on resume according to a clear inactivity/background policy, with a sensible owner-controlled setting if supported.
-- Add a conservative temporary delay/lockout for repeated local unlock failures; never lock or alter the Supabase account because of local biometric failures.
-- Keep recovery codes and credentials out of local storage/logs.
+### 1. Full-screen WebView and original scale
+- Inspect the packaged HTML viewport metadata and Android-only CSS.
+- Remove any stale Android-only 90% zoom rule.
+- Audit WebView sizing, device density, edge-to-edge configuration, status/navigation bars, display cutouts and safe-area insets together.
+- Preserve the same apparent text, button, card and product-image scale as the approved browser HTML. Do not use artificial enlargement.
+- Verify dashboard, bottom navigation, dialogs, product screens, forms, portrait layout and keyboard open/close.
+- Confirm that the browser version remains visually unchanged.
 
-### 4. Branded splash screen
-- Create the selected Option C: premium navy base, controlled orange/gold light sweep, precise BURHAN logo reveal, restrained particles, and a short transition.
-- Use a native launch/splash background to avoid a white/blank flash, then a lightweight in-app animation.
-- Respect Android splash-screen timing and reduced-motion/accessibility preferences.
-- Do not delay first usable screen or replay the full animation on every brief resume.
+### 2. Account security
+- Reuse the existing Supabase account email/password authentication.
+- Keep optional native fingerprint unlock as a convenience layer, never as a replacement for Supabase identity.
+- Keep password fallback available.
+- Verify that biometric enablement follows successful account sign-in.
+- Complete owner password recovery, Android cold-start and warm-start deep links, Supabase redirect allow-list and real recovery email testing.
+- Verify automatic lock after the agreed background/inactivity period and safe sign-out/session restoration.
+- Never store account passwords or recovery secrets locally.
 
-### 5. Launcher icon
-- Inspect the original logo's transparent bounds and visible-content ratio.
-- Generate legacy and adaptive icons with Android-safe margins and a balanced foreground; do not distort or crop the logo.
-- Preview the generated icon at launcher sizes and in both circular and squircle masks before accepting it.
+### 3. Opening animation and performance
+- Retain the selected Option C: premium navy base, restrained orange/gold sweep and accurate BURHAN logo reveal.
+- Avoid a blank/white flash between native launch splash and the in-app reveal.
+- Keep the animation short; the dashboard must become usable promptly.
+- Do not replay the full reveal on every brief app resume.
+- Respect reduced-motion preferences and check startup/navigation responsiveness on the target phone.
 
-### 6. Reliability and data protection
-- Keep local business records untouched by authentication, biometrics, app updates, and splash changes.
-- Verify offline/online status feedback, keyboard layout, app resume, external activity return, and natural scroll handoff.
-- Preserve the BURHAN Normal Scroll Rule.
+### 4. Launcher icon
+- Preserve logo proportions and transparency.
+- Generate legacy and adaptive icons with Android-safe margins.
+- Preview at normal launcher sizes with circular and squircle masks.
 
-## Test and release gates
-1. Static review of HTML, JS, Android config, manifest, plugin versions, icon assets, and auth flow.
-2. Build debug APK and run automated/static checks without publishing it to the user.
-3. Build signed release APK and verify package ID, version, signing certificate, and signature.
-4. Test app launch, login, session restoration, forgot-password email/deep-link/reset, biometric enable/disable/fallback, lock on resume, and sign-out.
-5. Test back navigation across every top-level view, nested panel, modal, and dashboard exit.
-6. Test full-screen display, safe areas, keyboard, bottom nav, orientation/viewport changes, and icon masks.
-7. Regress core business flows: inventory, product photos, categories, sales/cart/checkout, debts, POS, charging, reports, history, staff access, website/orders, receipts, backup.
-8. Only after all release gates pass, provide one APK for user installation and a concise test checklist.
+### 5. Navigation and fast restoration
+- Android Back should close the topmost dialog, sheet, modal or nested panel first, then return through previous app sections.
+- At the dashboard root, request explicit confirmation before exiting.
+- Avoid duplicate history entries and navigation loops.
+- Restore the last appropriate section after returning from WhatsApp, the camera/gallery, keyboard, or a temporary external activity.
+- Do not discard unfinished forms or checkout state without a clear reason.
 
-## Current audit findings
-- The successful APK's HTML still contains `html.burhan-android-app { zoom: 0.90; }`; the earlier workflow correction did not actually make it into that APK. This must be fixed and verified in the packaged APK, not just in workflow source.
-- The app currently uses an existing Supabase email/password account flow in the Website & Cloud section. It already persists Supabase sessions and verifies business membership.
-- The app's top-level `showTab()` function is reassigned/wrapped multiple times. Back-stack integration must be installed after those wrappers and must preserve their side effects.
-- No `popstate`, browser-history, or Android `backbutton` handling was found in the packaged HTML.
-- The current `package.json` includes Capacitor Android/Core/Share but not the App or biometric plugin.
-- Existing HTML has a staff activation email flow using `resetPasswordForEmail`; owner password recovery needs a separate carefully configured flow and tested deep link.
-- Current icon generator renders the logo at 94% for standard launcher icons and 78% for adaptive foreground; source artwork transparency and Android mask safe-zone need to be measured before changing these values.
+### 6. Network, keyboard and feedback
+- Add a discreet online/offline indicator and notify when connectivity returns.
+- Keep the active form field and relevant action buttons visible when the keyboard opens.
+- Provide consistent success/error/confirmation feedback without intrusive popups.
+- Ensure network loss does not silently discard entered data.
 
-## Open technical dependency
-Supabase Auth must allow the app's recovery redirect URI, and the recovery email template must include a valid recovery link. Verify project settings and the deployed Android deep link before enabling the user-facing reset flow.
+### 7. Reliability, data safety and scrolling
+- Verify app resume, external activity return, session persistence and reopening.
+- Verify updates preserve business records, preferences and login state.
+- Apply the BURHAN Normal Scroll Rule to every scrollable area: never trap inner scrolling; continued finger movement at the inner list's top/bottom must naturally scroll the outer page.
+- Test long lists, product grids, dialogs, checkout and settings.
+- Do not alter existing business calculations or working features as part of Android-only changes.
+
+### 8. WhatsApp receipt handoff
+- Use the existing receipt data and registered customer WhatsApp number.
+- Prepare the receipt message and open the correct WhatsApp conversation.
+- The user must be able to review and tap Send. Do not claim silent automatic sending; WhatsApp requires the user's confirmation for this handoff.
+- Verify formatting, customer number handling, missing WhatsApp/account cases and return-to-app behaviour.
+
+## Release gates
+1. Static review of the actual packaged HTML, shell JavaScript, viewport/CSS, Android config, manifest, plugins and icon assets.
+2. Build and inspect a test APK; verify package ID, version, signing certificate and signature.
+3. Compare Android full-screen display and apparent scale against the approved browser HTML on the target Android phone.
+4. Test login, session restoration, password recovery email/deep-link/reset, fingerprint enable/disable/fallback, automatic lock and sign-out.
+5. Test Back navigation across main sections, nested panels, dialogs and dashboard exit.
+6. Test animation duration, startup speed, app restoration, network indicator, keyboard adjustment and confirmation feedback.
+7. Test scrolling and the BURHAN Normal Scroll Rule across all relevant screens.
+8. Regress core business flows without changing their logic: inventory, product photos, categories, sales/cart/checkout, debts, POS, charging, reports, history, staff access, website/catalog/orders, receipts and backup.
+9. Test WhatsApp receipt handoff and return to the app.
+10. Only after all gates pass, provide one signed APK for user installation and a concise device-test checklist.
+
+## Current implementation status (2026-12-01)
+- Android Capacitor wrapper and signed-release workflow exist on this branch.
+- Option C branded reveal is implemented in the Android shell.
+- Launcher icon safe-margin update is implemented.
+- Capacitor App and biometric plugins are included.
+- Android password-recovery UI and deep-link registration are implemented; actual Supabase configuration and real email/device verification remain outstanding.
+- Latest recovery hardening handles cold-start recovery links and retries security setup after account readiness; build verification is pending.
+- Back handling currently tracks top-level tabs only. Nested modal/panel handling and device verification remain outstanding.
+- The actual HTML is large/minified and must be inspected in the packaged build or through a safe source-inspection route before claiming viewport/scale completion.
+- No physical-device verification has been completed for full-screen scale, biometric unlock, automatic locking, keyboard, network feedback, restoration, WhatsApp receipt handoff or full business regression.
+- A successful CI build confirms compilation/signing only; it does not prove runtime behaviour.
+
+## Release hold
+Do not distribute the APK yet. Keep development on `android-experience-complete`, preserve `main`, and release only after the above checks pass.
