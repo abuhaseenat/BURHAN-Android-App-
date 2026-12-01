@@ -199,7 +199,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     if (StatusBar?.setOverlaysWebView) {
       StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
       StatusBar.setBackgroundColor({ color: '#061D2B' }).catch(() => {});
-      StatusBar.setStyle({ style: StatusBarStyle.Dark }).catch(() => {});
+      StatusBar.setStyle({ style: StatusBarStyle.Light }).catch(() => {});
     }
     if (SplashScreen?.hide) SplashScreen.hide().catch(() => {});
     installNavigation();
