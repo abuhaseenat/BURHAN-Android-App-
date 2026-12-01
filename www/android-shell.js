@@ -367,10 +367,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     }
     installNavigation();
     setupNetworkIndicator();
-    Promise.all([
-      brandRevealPromise,
-      Promise.resolve(securityReady).catch(()=>null)
-    ]).then(([layer])=>{
+    // The brand reveal must never wait for Supabase/session or business
+    // workspace readiness. A slow auth restore must not leave the app blank.
+    Promise.resolve(brandRevealPromise).then(layer=>{
       document.body.classList.add('burhan-reveal-complete');
       if(layer){
         layer.classList.add('burhan-reveal-out');
@@ -381,6 +380,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       document.body.classList.add('burhan-reveal-complete');
       if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
     });
+    Promise.resolve(securityReady).catch(error=>console.warn('BURHAN security initialization did not complete:',error));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
@@ -582,30 +582,22 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       }
     }
     passwordBtn.addEventListener('click',unlockPassword);
-    fingerprintBtn.addEventListener('click',()=>{
+    fingerprintBtn.addEventListener('click',async()=>{
       if(!biometricEnabled){
         err.textContent='Fingerprint access is not enabled yet. Unlock with your password, then enable it in Security Settings.';
         return;
       }
-      if(layer.querySelector('#burhanFingerprintAccess'))return;
-      const card=document.createElement('div');
-      card.id='burhanFingerprintAccess';
-      card.innerHTML='<section class="fingerprint-card" role="dialog" aria-modal="true" aria-labelledby="burhanFingerprintTitle"><div class="fingerprint-kicker">BURHAN Secure Access</div><div class="fingerprint-emblem"><svg viewBox="0 0 48 48" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M24 18v6m-8-3a8 8 0 0 1 16 0c0 8-2 12-4 16M12 22a12 12 0 0 1 24 0c0 4-.5 7-1.5 10M7 22a17 17 0 0 1 34 0c0 3-.3 5.8-1 8.5M19 29c-.4 3-1.2 5.2-2.5 7.5M25 29c0 2.8-.4 5.3-1.2 7.8"/></svg></div><h3 id="burhanFingerprintTitle">Verify with Fingerprint</h3><p>Confirm your identity securely using your phone’s fingerprint sensor to unlock BURHAN Business Store.</p><div class="fingerprint-security-note">Your fingerprint stays securely on this device.</div><button type="button" class="fingerprint-verify" id="burhanFingerprintVerify">Continue to verification</button><button type="button" class="fingerprint-cancel" id="burhanFingerprintCancel">Use password instead</button><div class="fingerprint-message" id="burhanFingerprintMessage" role="status" aria-live="polite"></div></section>';
-      layer.appendChild(card);
-      const close=()=>card.remove();
-      card.querySelector('#burhanFingerprintCancel').addEventListener('click',()=>{close();layer.querySelector('#burhanUnlockPassword').focus();});
-      card.querySelector('#burhanFingerprintVerify').addEventListener('click',async()=>{
-        const verify=card.querySelector('#burhanFingerprintVerify');
-        const message=card.querySelector('#burhanFingerprintMessage');
-        verify.disabled=true;verify.textContent='Waiting for fingerprint…';
-        try{
-          await BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store',cancelTitle:'Cancel',allowDeviceCredential:false,androidTitle:'BURHAN Business Store',androidSubtitle:'Confirm your identity'});
-          await unlockApp(window.__BURHAN_LOCK_USER_ID);
-        }catch(e){
-          message.textContent='Fingerprint was not verified. You can try again or use your password.';
-          verify.disabled=false;verify.textContent='Try fingerprint again';
-        }
-      });
+      fingerprintBtn.disabled=true;
+      fingerprintBtn.textContent='Waiting for fingerprint…';
+      try{
+        await BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store',cancelTitle:'Cancel',allowDeviceCredential:false,androidTitle:'BURHAN Business Store',androidSubtitle:'Confirm your fingerprint'});
+        await unlockApp(window.__BURHAN_LOCK_USER_ID);
+      }catch(error){
+        err.textContent=error?.message||'Fingerprint was not verified. You can use your password instead.';
+      }finally{
+        fingerprintBtn.disabled=false;
+        fingerprintBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v2m-5-2a5 5 0 0 1 10 0c0 4-1 6-2 8M4 11a8 8 0 0 1 16 0c0 2-.2 4-.7 5.5M9 16c-.2 1.5-.6 2.8-1.2 4M12 16c0 1.4-.2 2.7-.6 4"/></svg><span>Use Fingerprint</span>';
+      }
     });
     layer.querySelector('#burhanUnlockPassword').addEventListener('keydown',e=>{if(e.key==='Enter')unlockPassword();});
     layer.querySelector('#burhanUnlockShowPassword').addEventListener('click',()=>{
@@ -660,6 +652,38 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     return !!(view&&!view.classList.contains('hidden')&&getComputedStyle(view).display!=='none');
   }
 
+  function routeIsRendered(id){
+    const view=document.getElementById(id);
+    if(!routeIsSelected(id))return false;
+    let node=view;
+    while(node&&node!==document.documentElement){
+      const css=getComputedStyle(node);
+      if(css.display==='none'||css.visibility==='hidden')return false;
+      node=node.parentElement;
+    }
+    const rect=view.getBoundingClientRect();
+    return rect.width>1&&rect.height>1;
+  }
+
+  function waitForRouteRendered(id,timeoutMs=12000){
+    return new Promise(resolve=>{
+      let settled=false,frame=0;
+      const finish=value=>{
+        if(settled)return;
+        settled=true;
+        clearTimeout(timer);
+        if(frame)cancelAnimationFrame(frame);
+        resolve(value);
+      };
+      const check=()=>{
+        if(routeIsRendered(id)){finish(true);return;}
+        frame=requestAnimationFrame(check);
+      };
+      const timer=setTimeout(()=>finish(false),timeoutMs);
+      check();
+    });
+  }
+
   function waitForRouteSelection(id,timeoutMs=4500){
     return new Promise(resolve=>{
       let settled=false,frame=0;
@@ -700,16 +724,17 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     // Explicitly activate and verify the intended route before removing the
     // security layer. A stale "visible" view must never be mistaken for a
     // successfully restored dashboard.
-    const restoredRoute=await restoreRouteBeforeUnlock();
-    document.body.classList.remove('burhan-lock-active');
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const view=document.getElementById(restoredRoute);
-    const rect=view?.getBoundingClientRect();
-    if(!view||view.classList.contains('hidden')||getComputedStyle(view).display==='none'||
-       getComputedStyle(view).visibility==='hidden'||!rect||rect.width<1||rect.height<1){
-      document.body.classList.add('burhan-lock-active');
-      throw new Error('Your business workspace is still loading. Your data is safe; please try again.');
+    let restoredRoute=await restoreRouteBeforeUnlock();
+    let rendered=await waitForRouteRendered(restoredRoute);
+    if(!rendered&&restoredRoute!=='home'){
+      goToRoute('home');
+      rendered=await waitForRouteRendered('home');
+      if(rendered)restoredRoute='home';
     }
+    if(!rendered){
+      throw new Error('Your account is verified, but the dashboard has not finished rendering. Your data is safe. Please try again.');
+    }
+    document.body.classList.remove('burhan-lock-active');
     locked=false;
     currentRoute=restoredRoute;
     history.length=0;
