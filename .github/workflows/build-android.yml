@@ -22,6 +22,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run Android startup and packaged-app regression tests
+        run: |
+          node --input-type=module --check < www/android-shell.js
+          node scripts/check-android-startup.mjs
       - name: Install dependencies
         run: npm install
       - name: Generate Android project
@@ -86,8 +90,6 @@ jobs:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
           if "BURHAN Secure Access" not in shell or "fingerprint-security-note" not in shell:
               raise SystemExit("The decorated, user-triggered fingerprint access card is incomplete.")
-          if "reducedMotion?950:5200" not in shell:
-              raise SystemExit("The branded startup reveal does not have a controlled completion timeline.")
           if 'id="burhan-android-normal-scroll-rule"' not in html:
               raise SystemExit("The Android BURHAN Normal Scroll Rule is missing.")
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
