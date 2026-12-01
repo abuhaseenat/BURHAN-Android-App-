@@ -141,6 +141,12 @@ console.log(`Android source regression checks passed. Parsed ${inlineCount} inli
 
 assert.match(shell, /BURHAN_ANDROID_SHARE_RECEIPT/, 'The Android shell must expose the native receipt-image handoff.');
 assert.match(shell, /Filesystem\.writeFile[\s\S]*Directory\.Cache/, 'Receipt images must be staged as real cache files before native sharing.');
-assert.match(shell, /Share\.share[\s\S]*files:\s*\[saved\.uri\]/, 'The native share sheet must receive the generated receipt image file.');
+assert.match(shell, /WhatsAppReceipt\.shareToChat[\s\S]*phone[\s\S]*fileUri/, 'The native WhatsApp plugin must receive the customer number and receipt image.');
+assert.match(shell, /Share\.share[\s\S]*files:\s*\[saved\.uri\]/, 'A generic image-share fallback must remain available.');
 assert.match(html, /window\.BURHAN_ANDROID_SHARE_RECEIPT[\s\S]*reader\.readAsDataURL\(blob\)/, 'The generated receipt PNG must be passed to the native Android share bridge.');
 assert.match(buildWorkflow, /Native Android receipt-image sharing is not fully connected/, 'The Android build must reject a missing native receipt-share integration.');
+
+assert.match(wf, /WhatsAppReceiptPlugin\.class/, 'The Android activity must register the native WhatsApp receipt plugin.');
+assert.match(wf, /putExtra\("jid", phone \+ "@s\.whatsapp\.net"\)/, 'The native WhatsApp intent must target the customer chat when an existing thread is available.');
+assert.match(wf, /Intent\.EXTRA_STREAM, contentUri/, 'The native WhatsApp intent must attach the generated receipt image.');
+assert.match(html, /phone:burhanWhatsAppNumber\(sale\.phone\)/, 'The receipt image handoff must include the normalized customer number.');
