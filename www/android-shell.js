@@ -155,6 +155,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       window.closeReceiptModal(); return true;
     }
     if (top.id === 'burhanQuickAdd') { top.remove(); return true; }
+    if (top.id === 'burhanExitDialog') { top.querySelector('#burhanExitStay')?.click(); return true; }
     if (top.id === 'burhanRecoveryLayer') {
       const cancel = top.querySelector('#burhanRecoveryCancel');
       if (cancel) cancel.click(); else top.remove();
@@ -267,6 +268,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
+        rememberRoute(after);
         return result;
       };
       wrappedShowTab.__burhanBackStack = true;
