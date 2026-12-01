@@ -211,8 +211,9 @@ jobs:
               raise SystemExit("Native network feedback is not fully configured.")
           if "Suggestions appear as you type" in html:
               raise SystemExit("Obsolete variation helper text remains in the product editor.")
-          if "const size=900,blur=36" not in html or "data.length>240000" not in html:
-              raise SystemExit("Updated 900px product image preparation is missing.")
+          photo_checks = Path("scripts/check-android-startup.mjs").read_text()
+          if "manual product-photo adjustment workflow" not in photo_checks or "900×900 canvas" not in photo_checks or "pinch must zoom" not in photo_checks or "clean white" not in photo_checks:
+              raise SystemExit("Manual 900px product photo adjustment regression checks are missing.")
           if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Light" not in shell:
               raise SystemExit("Native status-bar separation is missing.")
           if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
