@@ -96,8 +96,8 @@ jobs:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
           if "BURHAN Secure Access" not in shell or "fingerprint-security-note" not in shell:
               raise SystemExit("The decorated, user-triggered fingerprint access card is incomplete.")
-          if "reducedMotion?950:5200" not in shell:
-              raise SystemExit("The branded startup reveal does not have a controlled completion timeline.")
+          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,6500)" not in shell:
+              raise SystemExit("The branded reveal must finish on its final animation event with a bounded fallback.")
           if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
               raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")
           if "saleProductsArea" not in shell or "backToSaleCategories" not in shell:
