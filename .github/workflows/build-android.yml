@@ -40,7 +40,7 @@ jobs:
               raise SystemExit(f"Expected exactly one generated MainActivity.java, found {len(candidates)}")
           p = candidates[0]
           source = p.read_text()
-          package_match = re.search(r"^package\\s+([\\w.]+);", source, re.M)
+          package_match = re.search(r"^package\s+([\w.]+);", source, re.M)
           if not package_match:
               raise SystemExit("Generated MainActivity.java has no package declaration.")
           package = package_match.group(1)
