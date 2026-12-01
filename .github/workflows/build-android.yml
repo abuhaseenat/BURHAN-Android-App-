@@ -59,9 +59,11 @@ jobs:
               raise SystemExit("Updated 900px product image preparation is missing.")
           if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Light" not in shell:
               raise SystemExit("Native status-bar separation is missing.")
+          if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
+              raise SystemExit("WhatsApp receipt handoff or separate image sharing is missing.")
           if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
               raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
-          print("Source checks passed: viewport zoom, Android shell, light status-bar icons, actual BURHAN navigation/back handling, network feedback, variation layout, product images and numeric entry.")
+          print("Source checks passed: viewport zoom, Android shell, light status-bar icons, actual BURHAN navigation/back handling, WhatsApp receipt handoff, network feedback, variation layout, product images and numeric entry.")
           PY
       - name: Bundle native Capacitor bridge
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
