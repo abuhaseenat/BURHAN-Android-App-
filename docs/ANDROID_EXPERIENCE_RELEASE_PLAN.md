@@ -120,6 +120,8 @@ Scope: Android wrapper and Android-only experience. Preserve the approved BURHAN
 - Each future CI build receives a unique Android versionCode/versionName so installed updates can replace the previous package cleanly.
 - Android-only CSS now enforces vertical scroll chaining for nested scroll areas. Browser presentation remains unchanged.
 - The current HTML already contains main-category → subcategory sale navigation; preserve it.
+- The packaged `www/index.html` already presents the four fixed main categories first, then their subcategories, then products. The Record Sale cart, discounts, customer details, payment and checkout markup remain outside this category-only flow and are unchanged.
+- Android hardware Back now follows the nested Record Sale flow before leaving the Sales route: product list → subcategories → four main categories. The build workflow includes a static guard for this behaviour; device verification is still required.
 - Build 70 was unpacked for inspection. Build 71 failed an earlier source-calibration check before icon generation or APK compilation. The current branch source checks have been updated; no new APK has been issued.
 - Static syntax checks currently pass for the Android shell and all 48 inline scripts in the Business Store HTML. These checks do not replace Android-device verification.
 
