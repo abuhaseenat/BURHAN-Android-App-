@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth';
 import { Preferences } from '@capacitor/preferences';
 import { Network } from '@capacitor/network';
@@ -824,14 +825,18 @@ import { Share } from '@capacitor/share';
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
 
-  // Native image handoff for generated sales receipts. The cache file is shared
-  // through Android's FileProvider-backed chooser so WhatsApp receives a real
-  // PNG attachment instead of a WebView download link.
+  // Android WhatsApp receipt handoff. The native plugin uses WhatsApp's
+  // recipient JID hint with a FileProvider URI. WhatsApp may ignore the hint
+  // when no existing chat exists; in that case it opens its own contact picker.
   window.BURHAN_ANDROID_SHARE_RECEIPT = async function(payload = {}) {
     const dataUrl = String(payload.dataUrl || '');
     const comma = dataUrl.indexOf(',');
     if (!dataUrl.startsWith('data:image/png;base64,') || comma < 0) {
       throw new Error('The receipt image is not a valid PNG data URL.');
+    }
+    const phone = String(payload.phone || '').replace(/\\D/g, '');
+    if (phone.length < 10 || phone.length > 15) {
+      throw new Error('Add a valid customer phone number before sharing the receipt.');
     }
     const safeName = String(payload.filename || 'BURHAN-Receipt.png')
       .replace(/[^a-zA-Z0-9._-]/g, '-')
@@ -845,15 +850,24 @@ import { Share } from '@capacitor/share';
     });
     if (!saved?.uri) throw new Error('Android could not prepare the receipt image.');
     try {
-      await Share.share({
-        title: 'BURHAN Business Store receipt',
-        text: String(payload.text || 'Sales receipt from BURHAN Business Store'),
-        files: [saved.uri],
-        dialogTitle: 'Share BURHAN receipt'
-      });
-      return { shared: true };
+      try {
+        await WhatsAppReceipt.shareToChat({
+          phone,
+          text: String(payload.text || 'Thank you for shopping with BURHAN Business Store.'),
+          fileUri: saved.uri
+        });
+        return { shared: true, target: 'whatsapp' };
+      } catch (nativeError) {
+        console.warn('Direct WhatsApp receipt handoff unavailable; using Android share fallback.', nativeError);
+        await Share.share({
+          title: 'BURHAN Business Store receipt',
+          text: String(payload.text || 'Thank you for shopping with BURHAN Business Store.'),
+          files: [saved.uri],
+          dialogTitle: 'Share BURHAN receipt'
+        });
+        return { shared: true, fallback: true };
+      }
     } finally {
-      // Keep the attachment available while the receiving app finishes reading it.
       window.setTimeout(() => {
         Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {});
       }, 120000);
