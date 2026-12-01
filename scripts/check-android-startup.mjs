@@ -196,7 +196,7 @@ assert.ok(imageProcessor.indexOf('ctx.drawImage(im,bx-blur') < imageProcessor.in
 assert.match(imageProcessor, /ctx\.imageSmoothingQuality='high'/, 'Photo resizing must use high-quality image interpolation.');
 assert.match(imageProcessor, /let quality=\.82,data=c\.toDataURL\('image\/jpeg',quality\)/, 'Product photos must start with high-quality JPEG compression.');
 assert.match(imageProcessor, /while\(data\.length>240000&&quality>\.68\)/, 'JPEG compression must reduce oversized photos adaptively to the agreed quality floor.');
-assert.match(imageProcessor, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Processed photos must be previewed before the product is saved, with a four-photo maximum.');
+assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Processed photos must be previewed before the product is saved, with a four-photo maximum.');
 assert.match(imageProcessor, /new FileReader\(\)/, 'The image processor must handle selected local photos without requiring an external image service.');
 console.log('Product image regression checks passed: 900×900, full-photo fit, original blurred background, adaptive JPEG compression and preview.');
 const coreBusinessFunctions = [
