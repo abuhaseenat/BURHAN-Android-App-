@@ -82,6 +82,8 @@ jobs:
               raise SystemExit("Android startup shell must load in the document head.")
           if "brandRevealPromise" not in shell or "waitForBusinessAccess" not in shell or "burhanFingerprintAccess" not in shell:
               raise SystemExit("Coordinated Android startup and verified fingerprint unlock are missing.")
+          if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
+              raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")
           if '<script src="android-shell.bundle.js"></script>' not in html:
               raise SystemExit("Bundled Android shell script is not loaded.")
           package = Path("package.json").read_text()

@@ -2141,7 +2141,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <section class="view hidden" id="sales">
 <h2>Sales</h2><div class="sales-switch row"><button class="btn" onclick="showSalesPanel('selling')">New Sale</button><button class="btn secondary" onclick="showSalesPanel('recent')">Recent Sales</button></div>
 <div id="sellingPanel">
-<div class="panel"><h3>Choose a category</h3><div class="category-tiles" id="saleCategoryTiles"></div><div class="hidden" id="saleProductsArea"><div class="row"><h3 id="saleCategoryHeading"></h3><button class="btn secondary small fit" onclick="backToSaleCategories()">← Categories</button></div><input class="search" id="saleSearch" oninput="renderSaleCategoryProducts()" placeholder="Search in category…"/><div id="saleCategoryProducts"></div></div></div>
+<div class="panel"><h3 id="saleCategoryPrompt">Choose a main category</h3><div class="category-tiles" id="saleCategoryTiles"></div><div class="hidden" id="saleProductsArea"><div class="row"><h3 id="saleCategoryHeading"></h3><button class="btn secondary small fit" id="saleCategoryBack" onclick="backToSaleCategories()">← Main categories</button></div><div class="category-tiles" id="saleSubcategoryTiles"></div><div class="hidden" id="saleProductResults"><input class="search" id="saleSearch" oninput="renderSaleCategoryProducts()" placeholder="Search in category…"/><div id="saleCategoryProducts"></div></div></div></div>
 <div class="panel burhan-cart-panel"><div class="burhan-cart-heading"><div><h3>Shopping Cart</h3><small>Review items, quantities and discounts</small></div><div class="burhan-cart-head-actions"><button class="btn secondary small fit" type="button" onclick="holdSale()">Hold Sale</button></div></div><div id="cartList" class="burhan-cart-list"></div><div class="cart-summary burhan-cart-summary"><div class="burhan-cart-subtotal"><div class="burhan-cart-subtotal-label"><span>Subtotal after item adjustments</span><b id="cartSubtotal">₦0</b></div><button class="burhan-clear-cart-btn" type="button" onclick="clearSaleCart()" id="clearSaleCartBtn" aria-label="Clear all cart items">Clear cart <span aria-hidden="true">×</span></button></div><div class="burhan-cart-adjustments"><label>Sale discount (₦)<input class="number-format" id="cartDiscount" inputmode="decimal" oninput="renderCart()" value="0"/></label></div><div class="cart-grand"><span>Customer total</span><strong id="cartTotal">₦0</strong></div><div class="burhan-cart-profit" id="cartProfitIndicator" aria-live="polite"><span>Estimated gross profit</span><strong id="cartProfitValue">₦0</strong><small>After discounts and item costs · before general business expenses</small></div></div></div>
 <div class="panel"><h3>Checkout</h3><div class="row"><label>Customer name<input id="saleCustomer" placeholder="Walk-in customer"/></label><label>Phone number<input id="salePhone" inputmode="tel" placeholder="Required for credit"/></label></div><label>Payment option<select id="salePayment"><option>Cash</option><option>POS</option><option>Transfer / OPay</option><option>Split payment</option><option>Credit</option></select></label>
 <div class="hidden" id="splitFields"><div class="row"><label>Cash paid (₦)<input class="number-format" id="splitCash" inputmode="decimal" value="0"/></label><label>Transfer / OPay (₦)<input class="number-format" id="splitTransfer" inputmode="decimal" value="0"/></label><label>POS paid (₦)<input class="number-format" id="splitPos" inputmode="decimal" value="0"/></label></div></div>
@@ -2710,11 +2710,80 @@ function updateExpectedProfit(){
 }
 ['cost','price','promo','promoExpiry'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateExpectedProfit));
 document.getElementById('salePayment')?.addEventListener('change',e=>{document.getElementById('splitFields').classList.toggle('hidden',e.target.value!=='Split payment');document.getElementById('creditFields').classList.toggle('hidden',e.target.value!=='Credit');document.getElementById('paidLabel').classList.toggle('hidden',e.target.value==='Credit'||e.target.value==='Split payment');if(e.target.value!=='Credit'&&e.target.value!=='Split payment')document.getElementById('salePaid').value=cartTotal().toLocaleString('en-NG');});
-function refreshSaleProducts(){renderSaleCategories();}
-function renderSaleCategories(){let el=document.getElementById('saleCategoryTiles');if(!el)return;el.innerHTML=db.categories.map(c=>{let count=db.products.filter(p=>p.category===c&&(p.productType==='supplier'?(p.supplierAvailability||'available')==='available':p.qty>0)).length;return `<button class="category-tile" onclick="openSaleCategory('${encodeURIComponent(c)}')"><b>${esc(c)}</b><span>${count} available item(s)</span></button>`}).join('')||'<div class="empty">No categories yet.</div>';}
-let selectedSaleCategory='';function openSaleCategory(enc){selectedSaleCategory=decodeURIComponent(enc);document.getElementById('saleProductsArea').classList.remove('hidden');document.getElementById('saleCategoryHeading').textContent=selectedSaleCategory;document.getElementById('saleSearch').value='';renderSaleCategoryProducts();}
-function backToSaleCategories(){selectedSaleCategory='';document.getElementById('saleProductsArea').classList.add('hidden');}
-function renderSaleCategoryProducts(){let el=document.getElementById('saleCategoryProducts');if(!el)return;let q=(document.getElementById('saleSearch')?.value||'').toLowerCase();let products=db.products.filter(p=>p.category===selectedSaleCategory&&(p.productType==='supplier'?(p.supplierAvailability||'available')==='available':p.qty>0)&&p.name.toLowerCase().includes(q));el.innerHTML=products.map(p=>`<div class="sale-product"><img class="sale-photo" src="${p.photo||''}" ${p.photo?'':'hidden'} onclick="viewProductImage('${p.id}')"><div class="sale-product-info"><b>${esc(p.name)}</b><span>${money(activePrice(p))} · ${p.productType==='supplier'?'Supplier order':p.qty+' in stock'}</span>${hasVariants(p)?`<small>${p.variants.map(v=>esc(variantLabel(v))).join(", ")}</small>`:""}</div><button class="btn small" onclick="addProductToCart('${p.id}')">Add</button></div>`).join('')||'<div class="empty">No available products in this category.</div>';}
+function refreshSaleProducts(){selectedSaleMain='';selectedSaleCategory='';selectedSaleDirect=false;renderSaleCategories();}
+let selectedSaleMain='',selectedSaleCategory='',selectedSaleDirect=false;
+function saleProductAvailable(p){return p.productType==='supplier'?(p.supplierAvailability||'available')==='available':Number(p.qty)>0;}
+function renderSaleCategories(){
+ burhanEnsureCategoryTree();
+ const el=document.getElementById('saleCategoryTiles');if(!el)return;
+ const counts=BURHAN_MAIN_CATEGORIES.map(main=>({main,count:db.products.filter(p=>(p.mainCategory||burhanGuessMainCategory(p.category))===main&&saleProductAvailable(p)).length}));
+ el.innerHTML=counts.map(x=>`<button class="category-tile" onclick="openSaleMainCategory('${encodeURIComponent(x.main)}')"><b>${esc(x.main)}</b><span>${x.count} available item(s)</span></button>`).join('')||'<div class="empty">No main categories yet.</div>';
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Choose a main category';
+}
+function openSaleMainCategory(enc){
+ burhanEnsureCategoryTree();selectedSaleMain=decodeURIComponent(enc);selectedSaleCategory='';selectedSaleDirect=false;
+ document.getElementById('saleProductsArea').classList.remove('hidden');
+ document.getElementById('saleCategoryHeading').textContent=selectedSaleMain;
+ document.getElementById('saleCategoryBack').textContent='← Main categories';
+ document.getElementById('saleSearch').value='';
+ document.getElementById('saleSubcategoryTiles').classList.remove('hidden');
+ document.getElementById('saleProductResults').classList.add('hidden');
+ renderSaleSubcategories();
+}
+function renderSaleSubcategories(){
+ burhanEnsureCategoryTree();
+ const el=document.getElementById('saleSubcategoryTiles');if(!el)return;
+ const names=db.categories.filter(c=>db.subcategoryParents[c]===selectedSaleMain);
+ const tiles=names.map(c=>({name:c,count:db.products.filter(p=>p.category===c&&saleProductAvailable(p)).length,direct:false}));
+ const directCount=db.products.filter(p=>p.mainCategory===selectedSaleMain&&!p.category&&saleProductAvailable(p)).length;
+ if(directCount)tiles.push({name:'Products without subcategory',count:directCount,direct:true});
+ el.innerHTML=tiles.map(x=>`<button class="category-tile" onclick="${x.direct?'openSaleDirectProducts()':`openSaleCategory('${encodeURIComponent(x.name)}')`}"><b>${esc(x.name)}</b><span>${x.count} available item(s)</span></button>`).join('')||'<div class="empty">No subcategories or available products in this main category.</div>';
+ if(!names.length&&directCount)openSaleDirectProducts();
+}
+function openSaleCategory(enc){
+ selectedSaleCategory=decodeURIComponent(enc);selectedSaleDirect=false;
+ document.getElementById('saleCategoryHeading').textContent=selectedSaleMain+' / '+selectedSaleCategory;
+ document.getElementById('saleCategoryBack').textContent='← Subcategories';
+ document.getElementById('saleSearch').value='';
+ document.getElementById('saleSubcategoryTiles').classList.add('hidden');
+ document.getElementById('saleProductResults').classList.remove('hidden');
+ renderSaleCategoryProducts();
+}
+function openSaleDirectProducts(){
+ selectedSaleCategory='';selectedSaleDirect=true;
+ document.getElementById('saleCategoryHeading').textContent=selectedSaleMain+' / Products without subcategory';
+ document.getElementById('saleCategoryBack').textContent='← Subcategories';
+ document.getElementById('saleSearch').value='';
+ document.getElementById('saleSubcategoryTiles').classList.add('hidden');
+ document.getElementById('saleProductResults').classList.remove('hidden');
+ renderSaleCategoryProducts();
+}
+function backToSaleCategories(){
+ if(selectedSaleMain&&(selectedSaleCategory||selectedSaleDirect)){
+  selectedSaleCategory='';selectedSaleDirect=false;
+  document.getElementById('saleCategoryHeading').textContent=selectedSaleMain;
+  document.getElementById('saleCategoryBack').textContent='← Main categories';
+  document.getElementById('saleSearch').value='';
+  document.getElementById('saleSubcategoryTiles').classList.remove('hidden');
+  document.getElementById('saleProductResults').classList.add('hidden');
+  renderSaleSubcategories();
+  return;
+ }
+ selectedSaleMain='';selectedSaleCategory='';selectedSaleDirect=false;
+ document.getElementById('saleProductsArea').classList.add('hidden');
+ renderSaleCategories();
+}
+function renderSaleCategoryProducts(){
+ burhanEnsureCategoryTree();
+ const el=document.getElementById('saleCategoryProducts');if(!el)return;
+ const q=(document.getElementById('saleSearch')?.value||'').trim().toLowerCase();
+ const products=db.products.filter(p=>{
+  const main=p.mainCategory||burhanGuessMainCategory(p.category);
+  const categoryMatch=selectedSaleDirect?(main===selectedSaleMain&&!p.category):(p.mainCategory===selectedSaleMain&&p.category===selectedSaleCategory);
+  return categoryMatch&&saleProductAvailable(p)&&String(p.name||'').toLowerCase().includes(q);
+ });
+ el.innerHTML=products.map(p=>`<div class="sale-product"><img class="sale-photo" src="${p.photo||''}" ${p.photo?'':'hidden'} onclick="viewProductImage('${p.id}')"><div class="sale-product-info"><b>${esc(p.name)}</b><span>${money(activePrice(p))} · ${p.productType==='supplier'?'Supplier order':p.qty+' in stock'}</span>${hasVariants(p)?`<small>${p.variants.map(v=>esc(variantLabel(v))).join(", ")}</small>`:""}</div><button class="btn small" onclick="addProductToCart('${p.id}')">Add</button></div>`).join('')||'<div class="empty">No available products in this category.</div>';
+}
 function addProductToCart(id){let p=db.products.find(x=>x.id===id);if(!p||(p.productType==='supplier'?(p.supplierAvailability||'available')!=='available':p.qty<=0))return toast('Product is currently unavailable');if(p.productType==='supplier'){addVariantToCart(id,null);return;}if(hasVariants(p)){inventoryModal(`<div class="inventory-modal-head"><h3>Choose ${esc(p.name)} option</h3><button class="inventory-modal-close" onclick="closeInventoryModal()">×</button></div><div class="action-dialog-body">${variantSelect(p,'saleVariantSelect')}<button class="btn" onclick="confirmVariantCart('${id}')">Add selected option</button></div>`);return}addVariantToCart(id,null)}
 function confirmVariantCart(id){let v=document.getElementById('saleVariantSelect').value;closeInventoryModal();addVariantToCart(id,v)}
 function addVariantToCart(id,variantId){let p=db.products.find(x=>x.id===id);if(!p)return;let v=variantId?p.variants.find(z=>z.id===variantId):null;if(variantId&&!v)return toast('Variation not found');let available=v?v.qty:p.qty;if(p.productType!=='supplier'&&available<=0)return toast('Selected option is out of stock');let item=cart.find(x=>x.productId===id&&(x.variantId||null)===(variantId||null));if(item){if(p.productType!=='supplier'&&item.qty>=available)return toast('Cart quantity exceeds available stock');item.qty++}else cart.push({productId:id,variantId:variantId||null,variantLabel:v?variantLabel(v):'',name:p.name,photo:p.photo||'',qty:1,unitPrice:activePrice(p),unitCost:p.productType==='supplier'?null:Number(p.cost),isSupplierSourced:p.productType==='supplier',supplierName:p.supplierName||'',recordPurchaseExpense:false,discount:0});renderCart();toast('Added to cart')}
