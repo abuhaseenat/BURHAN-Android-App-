@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync('www/index.html', 'utf8');
 const shell = fs.readFileSync('www/android-shell.js', 'utf8');
+const buildWorkflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
 
 function blockAfter(source, marker, nextMarker) {
   const start = source.indexOf(marker);
@@ -54,6 +55,10 @@ assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do
 assert.match(shell, /BURHAN Secure Access/, 'The fingerprint verification card must remain present.');
 assert.match(shell, /fingerprint-security-note/, 'The fingerprint security explanation must remain present.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
+assert.match(buildWorkflow, /setUseWideViewPort\\(true\\)/, 'Android WebView must respect the app viewport metadata.');
+assert.match(buildWorkflow, /setLoadWithOverviewMode\\(false\\)/, 'Android WebView must not shrink the app to overview mode.');
+assert.match(buildWorkflow, /setTextZoom\\(100\\)/, 'Android WebView text scaling must stay at 100 percent.');
+assert.match(buildWorkflow, /params\\.width = ViewGroup\\.LayoutParams\\.MATCH_PARENT[\\s\\S]*params\\.height = ViewGroup\\.LayoutParams\\.MATCH_PARENT/, 'The Android WebView must fill its available screen bounds.');
 assert.match(html, /id="burhan-android-normal-scroll-rule"/, 'The Android scroll handoff rule must remain present.');
 assert.doesNotMatch(html, /zoom\s*:\s*0\.90/i, 'Do not reintroduce artificial 90% zoom.');
 assert.match(html, /openSaleMainCategory[\s\S]*renderSaleSubcategories/, 'The hierarchical Record Sale category flow must remain present.');
