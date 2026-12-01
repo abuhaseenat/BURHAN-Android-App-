@@ -895,8 +895,8 @@ function normaliseContactNumber(raw){
  return number.length>=10&&number.length<=15?number:'';
 }
 function setContactLinks(whatsappRaw,phoneRaw){
- const whatsappNumber=normaliseContactNumber(whatsappRaw||phoneRaw);
- const phoneNumber=normaliseContactNumber(phoneRaw||whatsappRaw);
+ const whatsappNumber=normaliseContactNumber(whatsappRaw)||normaliseContactNumber(phoneRaw);
+ const phoneNumber=normaliseContactNumber(phoneRaw)||normaliseContactNumber(whatsappRaw);
  const whatsappLink=$('whatsappIconLink');
  const phoneLink=$('phoneContactBtn');
  if(whatsappNumber){
