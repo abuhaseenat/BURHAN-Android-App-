@@ -184,8 +184,8 @@ jobs:
               raise SystemExit("Android 90% zoom remains in source.")
           if html.index("android-shell.bundle.js") > html.index("<body"):
               raise SystemExit("Android startup shell must load in the document head.")
-          if "brandRevealPromise" not in shell or "waitForBusinessAccess" not in shell or "burhanFingerprintAccess" not in shell:
-              raise SystemExit("Coordinated Android startup and verified fingerprint unlock are missing.")
+          if "brandRevealPromise" not in shell or "waitForBusinessAccess" not in shell or "BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store'" not in shell:
+              raise SystemExit("Coordinated Android startup and direct native fingerprint unlock are missing.")
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
           if "BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store'" not in shell or "burhanFingerprintAccess" in shell:
