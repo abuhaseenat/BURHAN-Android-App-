@@ -2731,6 +2731,7 @@ function restoreSaleDraft(){
   }
   Object.entries(checkout).forEach(([id,value])=>{const el=document.getElementById(id);if(el&&id!=='salePayment')el.value=value;});
   renderCart();
+  persistSaleDraft();
   if(cart.length)toast('Your unfinished sale has been restored.');
   if(!cart.length)localStorage.removeItem(saleDraftStorageKey);
  }catch(error){
@@ -2749,7 +2750,7 @@ function updateExpectedProfit(){
  el.className='profitbox '+(v>0?'positive':v<0?'negative':'');
 }
 ['cost','price','promo','promoExpiry'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateExpectedProfit));
-document.getElementById('salePayment')?.addEventListener('change',e=>{document.getElementById('splitFields').classList.toggle('hidden',e.target.value!=='Split payment');document.getElementById('creditFields').classList.toggle('hidden',e.target.value!=='Credit');document.getElementById('paidLabel').classList.toggle('hidden',e.target.value==='Credit'||e.target.value==='Split payment');if(e.target.value!=='Credit'&&e.target.value!=='Split payment')document.getElementById('salePaid').value=cartTotal().toLocaleString('en-NG');});
+document.getElementById('salePayment')?.addEventListener('change',e=>{document.getElementById('splitFields').classList.toggle('hidden',e.target.value!=='Split payment');document.getElementById('creditFields').classList.toggle('hidden',e.target.value!=='Credit');document.getElementById('paidLabel').classList.toggle('hidden',e.target.value==='Credit'||e.target.value==='Split payment');if(e.target.value!=='Credit'&&e.target.value!=='Split payment')document.getElementById('salePaid').value=cartTotal().toLocaleString('en-NG');persistSaleDraft();});
 function refreshSaleProducts(){selectedSaleMain='';selectedSaleCategory='';selectedSaleDirect=false;renderSaleCategories();}
 let selectedSaleMain='',selectedSaleCategory='',selectedSaleDirect=false;
 function saleProductAvailable(p){return p.productType==='supplier'?(p.supplierAvailability||'available')==='available':Number(p.qty)>0;}
@@ -3094,7 +3095,75 @@ async function makeReceiptImage(s){
 function burhanWhatsAppNumber(value){let digits=String(value||'').replace(/\D/g,'');if(digits.startsWith('0'))digits='234'+digits.slice(1);if(digits.length<10||digits.length>15)return '';return digits;}
 function shareReceipt(id){const sale=db.sales.find(x=>x.id===id);if(!sale)return;const phone=burhanWhatsAppNumber(sale.phone);if(!phone){toast('Add a valid customer phone number to this sale before using WhatsApp.');return;}const url='https://wa.me/'+phone+'?text='+encodeURIComponent(receiptText(sale));window.location.href=url;}
 async function shareReceiptImage(id){const sale=db.sales.find(x=>x.id===id);if(!sale)return;try{const blob=await makeReceiptImage(sale);if(!blob)throw new Error('Image creation failed');const file=new File([blob],'BURHAN-Receipt-'+sale.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'BURHAN Business Store receipt image',text:'Sales receipt image from BURHAN Business Store',files:[file]});return;}const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='BURHAN-Receipt-'+sale.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);toast('Receipt image saved. Share it from your gallery or downloads.');}catch(e){toast('Receipt image sharing is unavailable on this device.');}}
-function completeSale(confirmed=false){if(window.BURHAN_ACTIVE_WEBSITE_ORDER&&window.BURHAN_ONLINE_STORE?.completeFromSaleCart)return window.BURHAN_ONLINE_STORE.completeFromSaleCart(confirmed);if(!cart.length)return toast('Add products to the cart first');let total=cartTotal(),payment=document.getElementById('salePayment').value;if(!confirmed){let modal=document.getElementById('saleConfirmModal');if(modal)modal.remove();modal=document.createElement('div');modal.id='saleConfirmModal';modal.className='sale-success-backdrop';modal.innerHTML=`<div class="sale-success sale-confirm-card"><div class="sale-confirm-mark">🛍</div><h2>Complete this sale?</h2><div class="success-total">${money(total)}</div><div class="success-meta"><div class="receipt-line"><span>Payment method</span><b>${esc(payment)}</b></div><div class="receipt-line"><span>Items in cart</span><b>${cart.reduce((n,x)=>n+x.qty,0)}</b></div></div><p class="sale-confirm-note">Please review the total and payment method before completing this transaction.</p><div class="success-actions"><button class="btn secondary" onclick="document.getElementById('saleConfirmModal').remove()">Cancel</button><button class="btn sale-confirm-primary" onclick="document.getElementById('saleConfirmModal').remove();completeSale(true)">Confirm Sale</button></div></div>`;document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});return;}let customer=document.getElementById('saleCustomer').value.trim(),phone=document.getElementById('salePhone').value.trim();if(payment==='Credit'&&(!customer||!phone))return toast('Customer name and phone are required for credit');let paid=payment==='Credit'?num('creditDeposit'):payment==='Split payment'?num('splitCash')+num('splitTransfer')+num('splitPos'):num('salePaid'),method=payment;if(payment==='Credit')method='Credit'+(paid?` (deposit: ${document.getElementById('creditDepositMethod').value})`:'');if(payment==='Split payment')method=`Split: Cash ${money(num('splitCash'))}; Transfer ${money(num('splitTransfer'))}; POS ${money(num('splitPos'))}`;if(paid<0||paid>total)return toast('Amount paid must be between zero and sale total');if(payment!=='Credit'&&paid<=0)return toast('Enter the amount paid');if(paid<total&&(!customer||!phone))return toast('Customer name and phone are required for a remaining balance');if(payment==='Credit'&&num('creditLimit')>0&&total>num('creditLimit'))return toast('Sale exceeds customer credit limit');for(let x of cart){let p=db.products.find(z=>z.id===x.productId);if(!p)return toast('Stock changed; please review cart');let v=x.variantId&&hasVariants(p)?p.variants.find(z=>z.id===x.variantId):null;if(x.variantId&&!v)return toast('Variation no longer available');if(p.productType!=='supplier'&&(v?v.qty:p.qty)<x.qty)return toast('Stock changed; please review cart');if(p.productType==='supplier'&&(x.unitCost===null||x.unitCost===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0))return toast('Enter the supplier purchase cost for '+x.name);}let subtotal=cart.reduce((a,x)=>a+x.qty*x.unitPrice,0),discount=cart.reduce((a,x)=>a+x.qty*x.discount,0)+num('cartDiscount');let sale={id:'BB-'+Date.now().toString().slice(-8),date:new Date().toISOString(),items:cart.map(x=>{const item={...x};delete item.surplus;return item;}),subtotal,discount,total,paid,balance:total-paid,method,customer,phone,dueDate:payment==='Credit'?document.getElementById('creditDue').value:'',grossProfit:cartEstimatedProfit(),sourceDraftId:saleDraftId||undefined,cancelled:false,...(burhanCurrentActor()||{})};cart.forEach(x=>{let p=db.products.find(z=>z.id===x.productId);if(p.productType!=='supplier'){if(x.variantId&&hasVariants(p)){let v=p.variants.find(z=>z.id===x.variantId);v.qty-=x.qty;}p.qty-=x.qty;log(p,'Sale',-x.qty,`${sale.id}; sold ${x.qty}; unit price ${money(x.unitPrice)}; discount ${money(x.discount)}; unit cost ${money(x.unitCost)}`)}});db.sales.unshift(sale);(sale.items||[]).filter(x=>x.isSupplierSourced&&x.recordPurchaseExpense).forEach(x=>{let amount=Number(x.unitCost||0)*Number(x.qty||0);db.expenses.unshift({id:uid(),date:sale.date.slice(0,10),name:'Supplier product purchase · '+x.name,category:'Business supplies',amount,source:'Cash',description:`Supplier: ${x.supplierName||'Not recorded'} · Linked sale ${sale.id}`,linkedSaleId:sale.id,linkedProductId:x.productId,linkedPurchaseCost:true,...(burhanCurrentActor()||{})});});if(sale.balance>0)db.debts.unshift({id:uid(),saleId:sale.id,customer,phone,total:sale.total,paid:sale.paid,balance:sale.balance,dueDate:sale.dueDate,payments:paid?[{amount:paid,method:payment==='Credit'?document.getElementById('creditDepositMethod').value:method,date:sale.date,...(burhanCurrentActor()||{})}]:[],date:sale.date});if(paid>0&&typeof window.BURHAN_addProductMoneyMovement==='function')window.BURHAN_addProductMoneyMovement(paid,'sale_receipt',`Sale received · ${sale.id}`,sale.id);if(!save())return;try{localStorage.removeItem(saleDraftStorageKey);}catch(draftClearError){console.warn('Completed sale draft cleanup will be reconciled on next startup.',draftClearError);}saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);}
+let saleCommitInProgress=false;
+function completeSale(confirmed=false){
+ if(window.BURHAN_ACTIVE_WEBSITE_ORDER&&window.BURHAN_ONLINE_STORE?.completeFromSaleCart)return window.BURHAN_ONLINE_STORE.completeFromSaleCart(confirmed);
+ if(saleCommitInProgress)return toast('Sale is already being saved. Please wait.');
+ if(!cart.length)return toast('Add products to the cart first');
+ const total=cartTotal(),payment=document.getElementById('salePayment').value;
+ if(!confirmed){
+  let modal=document.getElementById('saleConfirmModal');if(modal)modal.remove();
+  modal=document.createElement('div');modal.id='saleConfirmModal';modal.className='sale-success-backdrop';
+  modal.innerHTML=`<div class="sale-success sale-confirm-card"><div class="sale-confirm-mark">🛍</div><h2>Complete this sale?</h2><div class="success-total">${money(total)}</div><div class="success-meta"><div class="receipt-line"><span>Payment method</span><b>${esc(payment)}</b></div><div class="receipt-line"><span>Items in cart</span><b>${cart.reduce((n,x)=>n+x.qty,0)}</b></div></div><p class="sale-confirm-note">Please review the total and payment method before completing this transaction.</p><div class="success-actions"><button class="btn secondary" onclick="document.getElementById('saleConfirmModal').remove()">Cancel</button><button class="btn sale-confirm-primary" onclick="document.getElementById('saleConfirmModal').remove();completeSale(true)">Confirm Sale</button></div></div>`;
+  document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});return;
+ }
+ if(!['Cash','POS','Transfer / OPay','Split payment','Credit'].includes(payment))return toast('Choose a valid payment method');
+ if(!Number.isFinite(total)||total<=0)return toast('Sale total must be greater than zero. Check item prices and discounts.');
+ const customer=document.getElementById('saleCustomer').value.trim(),phone=document.getElementById('salePhone').value.trim();
+ const splitValues=payment==='Split payment'?[num('splitCash'),num('splitTransfer'),num('splitPos')]:[];
+ if(splitValues.some(v=>!Number.isFinite(v)||v<0))return toast('Split payment amounts cannot be negative or invalid.');
+ const creditDeposit=payment==='Credit'?num('creditDeposit'):0;
+ if(payment==='Credit'&&(!Number.isFinite(creditDeposit)||creditDeposit<0))return toast('Enter a valid credit deposit.');
+ const paid=payment==='Credit'?creditDeposit:payment==='Split payment'?splitValues.reduce((a,v)=>a+v,0):num('salePaid');
+ if(!Number.isFinite(paid)||paid<0||paid>total)return toast('Amount paid must be between zero and sale total');
+ if(payment!=='Credit'&&paid<=0)return toast('Enter the amount paid');
+ if(payment==='Split payment'&&paid<=0)return toast('Enter at least one split payment amount');
+ if(num('cartDiscount')<0||num('cartDiscount')>cartSubtotal())return toast('Sale discount cannot be negative or exceed the cart subtotal.');
+ if(payment==='Credit'&&(!customer||!phone))return toast('Customer name and phone are required for credit');
+ if(paid<total&&(!customer||!phone))return toast('Customer name and phone are required for a remaining balance');
+ if(payment==='Credit'&&num('creditLimit')<0)return toast('Credit limit cannot be negative.');
+ if(payment==='Credit'&&num('creditLimit')>0&&total>num('creditLimit'))return toast('Sale exceeds customer credit limit');
+ for(const x of cart){
+  const p=db.products.find(z=>z.id===x.productId);if(!p)return toast('Stock changed; please review cart');
+  const v=x.variantId&&hasVariants(p)?p.variants.find(z=>z.id===x.variantId):null;
+  if(x.variantId&&!v)return toast('Variation no longer available');
+  if(p.productType!=='supplier'&&(v?v.qty:p.qty)<x.qty)return toast('Stock changed; please review cart');
+  if(p.productType==='supplier'&&(x.unitCost===null||x.unitCost===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0))return toast('Enter the supplier purchase cost for '+x.name);
+ }
+ let method=payment;
+ if(payment==='Credit')method='Credit'+(paid?` (deposit: ${document.getElementById('creditDepositMethod').value})`:'');
+ if(payment==='Split payment')method=`Split: Cash ${money(splitValues[0])}; Transfer ${money(splitValues[1])}; POS ${money(splitValues[2])}`;
+ const subtotal=cart.reduce((a,x)=>a+x.qty*x.unitPrice,0),discount=cart.reduce((a,x)=>a+x.qty*x.discount,0)+num('cartDiscount');
+ const sale={id:'BB-'+Date.now().toString().slice(-8),date:new Date().toISOString(),items:cart.map(x=>{const item={...x};delete item.surplus;return item;}),subtotal,discount,total,paid,balance:total-paid,method,customer,phone,dueDate:payment==='Credit'?document.getElementById('creditDue').value:'',grossProfit:cartEstimatedProfit(),sourceDraftId:saleDraftId||undefined,cancelled:false,...(burhanCurrentActor()||{})};
+ let beforeDb,beforeStored,beforeSyncMeta;
+ try{beforeDb=JSON.stringify(db);beforeStored=localStorage.getItem(KEY);beforeSyncMeta=localStorage.getItem(KEY+'_syncMeta');}
+ catch(snapshotError){console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
+ saleCommitInProgress=true;
+ try{
+  cart.forEach(x=>{
+   const p=db.products.find(z=>z.id===x.productId);
+   if(p.productType!=='supplier'){
+    if(x.variantId&&hasVariants(p)){const v=p.variants.find(z=>z.id===x.variantId);v.qty-=x.qty;}
+    p.qty-=x.qty;log(p,'Sale',-x.qty,`${sale.id}; sold ${x.qty}; unit price ${money(x.unitPrice)}; discount ${money(x.discount)}; unit cost ${money(x.unitCost)}`);
+   }
+  });
+  db.sales.unshift(sale);
+  (sale.items||[]).filter(x=>x.isSupplierSourced&&x.recordPurchaseExpense).forEach(x=>{
+   const amount=Number(x.unitCost||0)*Number(x.qty||0);
+   db.expenses.unshift({id:uid(),date:sale.date.slice(0,10),name:'Supplier product purchase · '+x.name,category:'Business supplies',amount,source:'Cash',description:`Supplier: ${x.supplierName||'Not recorded'} · Linked sale ${sale.id}`,linkedSaleId:sale.id,linkedProductId:x.productId,linkedPurchaseCost:true,...(burhanCurrentActor()||{})});
+  });
+  if(sale.balance>0)db.debts.unshift({id:uid(),saleId:sale.id,customer,phone,total:sale.total,paid:sale.paid,balance:sale.balance,dueDate:sale.dueDate,payments:paid?[{amount:paid,method:payment==='Credit'?document.getElementById('creditDepositMethod').value:method,date:sale.date,...(burhanCurrentActor()||{})}]:[],date:sale.date});
+  if(paid>0&&typeof window.BURHAN_addProductMoneyMovement==='function')window.BURHAN_addProductMoneyMovement(paid,'sale_receipt',`Sale received · ${sale.id}`,sale.id);
+  if(!save())throw new Error('The business account did not accept the sale save.');
+ }catch(saveError){
+  try{db=JSON.parse(beforeDb);if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);renderAll();}
+  catch(rollbackError){console.error('BURHAN sale rollback needs recovery:',rollbackError);}
+  console.error('BURHAN sale was not committed:',saveError);saleCommitInProgress=false;
+  return toast('Sale was not saved. Your cart and stock have been restored; please try again.');
+ }
+ try{localStorage.removeItem(saleDraftStorageKey);}catch(draftClearError){console.warn('Completed sale draft cleanup will be reconciled on next startup.',draftClearError);}
+ saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);saleCommitInProgress=false;
+}
 function resetCheckoutForm(){['saleCustomer','salePhone','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','cartDiscount'].forEach(id=>{let el=document.getElementById(id);if(el)el.value=id==='cartDiscount'||id==='salePaid'||id==='splitCash'||id==='splitTransfer'||id==='splitPos'||id==='creditDeposit'?'0':''});document.getElementById('salePayment').value='Cash';document.getElementById('creditDepositMethod').value='Cash';document.getElementById('splitFields').classList.add('hidden');document.getElementById('creditFields').classList.add('hidden');document.getElementById('paidLabel').classList.remove('hidden');}
 const saleDraftFields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
 saleDraftFields.forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',persistSaleDraft);el.addEventListener('change',persistSaleDraft);}});
