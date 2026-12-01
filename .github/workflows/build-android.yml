@@ -30,6 +30,50 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Normalize native WebView viewport and text scale
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one generated MainActivity.java, found {len(candidates)}")
+          p = candidates[0]
+          source = p.read_text()
+          package_match = re.search(r"^package\\s+([\\w.]+);", source, re.M)
+          if not package_match:
+              raise SystemExit("Generated MainActivity.java has no package declaration.")
+          package = package_match.group(1)
+          p.write_text(f'''package {package};
+
+          import android.os.Bundle;
+          import android.view.ViewGroup;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {{
+              @Override
+              public void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  WebView webView = getBridge().getWebView();
+                  if (webView != null) {{
+                      WebSettings settings = webView.getSettings();
+                      settings.setUseWideViewPort(true);
+                      settings.setLoadWithOverviewMode(false);
+                      settings.setTextZoom(100);
+                      ViewGroup.LayoutParams params = webView.getLayoutParams();
+                      if (params != null) {{
+                          params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                          params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                          webView.setLayoutParams(params);
+                      }}
+                  }}
+              }}
+          }}
+          ''')
+          print(f"Configured full-size WebView, viewport-meta support and 100% text scale in {p}.")
+          PY
       - name: Prepare BURHAN launcher icon
         run: |
           python -m pip install --quiet pillow
