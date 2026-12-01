@@ -128,6 +128,8 @@ Scope: Android wrapper and Android-only experience. Preserve the approved BURHAN
 - The current HTML already contains main-category → subcategory sale navigation; preserve it.
 - The packaged `www/index.html` already presents the four fixed main categories first, then their subcategories, then products. The Record Sale cart, discounts, customer details, payment and checkout markup remain outside this category-only flow and are unchanged.
 - Android hardware Back now follows the nested Record Sale flow before leaving the Sales route: product list → subcategories → four main categories. The build workflow includes a static guard for this behaviour; device verification is still required.
+- Security fallback correction: a failure to read the optional biometric preference no longer skips the restored-session account lock. The shell now keeps the lock active and falls back to account-password unlock; a regression assertion protects this path.
+- Navigation correction: `BURHAN_LUX.go()` delegates to `showTab()`, so wrapping both independently previously added duplicate Back-stack entries for a single navigation. The Android shell now suppresses the nested `showTab()` history write during a `BURHAN_LUX.go()` call, while preserving direct `showTab()` navigation. Regression assertions cover single-entry history and suppression cleanup.
 - Build 70 was unpacked for inspection. Build 71 failed an earlier source-calibration check before icon generation or APK compilation. The current branch source checks have been updated; no new APK has been issued.
 - Static syntax checks currently pass for the Android shell and all 48 inline scripts in the Business Store HTML. These checks do not replace Android-device verification.
 
