@@ -24,6 +24,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(94vw,430px);aspect-ratio:1;border:1px solid rgba(76,210,220,.2);border-radius:50%;box-shadow:0 0 70px rgba(30,196,214,.1);opacity:0;animation:burhanOrbitIn 2.4s .5s ease-out forwards}
     #burhanAndroidReveal .burhan-reveal-orbit:before,#burhanAndroidReveal .burhan-reveal-orbit:after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,187,104,.14);border-radius:50%;transform:rotate(35deg) scaleY(.62)}
     #burhanAndroidReveal .burhan-reveal-orbit:after{transform:rotate(-35deg) scaleY(.62)}
+    #burhanAndroidReveal .burhan-reveal-beam{position:absolute;z-index:1;left:-160vw;top:47%;width:150vw;height:3px;transform:rotate(-23deg);background:linear-gradient(90deg,transparent,#f58b2b 24%,#fff0bd 49%,#ffb34e 60%,transparent);filter:drop-shadow(0 0 10px #ff9b37) drop-shadow(0 0 24px #ff8c2b);animation:burhanBeamSweep 1.9s .28s cubic-bezier(.2,.7,.2,1) forwards}
     #burhanAndroidReveal .burhan-reveal-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
     #burhanAndroidReveal .burhan-reveal-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff8d9 0%,#ffc15b 48%,#e77a1b 100%);box-shadow:0 0 10px 2px rgba(255,166,64,.72);opacity:0;animation:burhanSparkGather var(--duration) var(--delay) cubic-bezier(.16,.75,.25,1) both}
     #burhanAndroidReveal .burhan-reveal-logo{position:relative;z-index:2;width:clamp(142px,42vw,190px);height:clamp(142px,42vw,190px);object-fit:contain;opacity:0;transform:scale(.35) rotate(-18deg);filter:drop-shadow(0 0 0 rgba(255,177,73,0));animation:burhanEmblemForm 2.15s 1.15s cubic-bezier(.16,1,.3,1) forwards}
@@ -31,6 +32,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .8s 3.12s ease-out forwards}
     #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .7s 3.55s ease-out forwards}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
+    @keyframes burhanBeamSweep{to{left:160vw}}
     @keyframes burhanCorePulse{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1.25)}}
     @keyframes burhanSealRing{0%{opacity:0;transform:scale(.45) rotate(-35deg)}45%{opacity:1}100%{opacity:.72;transform:scale(1) rotate(0)}}
     @keyframes burhanOrbitIn{from{opacity:0;transform:scale(.72) rotate(-28deg)}to{opacity:1;transform:scale(1) rotate(0)}}
@@ -57,13 +59,13 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     if (!logo?.src) return false;
     const layer = document.createElement('div');
     layer.id = 'burhanAndroidReveal';
-    layer.innerHTML = '<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-particles" aria-hidden="true"></div><img class="burhan-reveal-logo" alt="BURHAN Business Store"><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div><div class="burhan-reveal-tagline">BUILT ON TRUST</div>';
+    layer.innerHTML = '<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-beam"></div><div class="burhan-reveal-particles" aria-hidden="true"></div><img class="burhan-reveal-logo" alt="BURHAN Business Store"><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div><div class="burhan-reveal-tagline">BUILT ON TRUST</div>';
     layer.querySelector('img').src = logo.src;
     const field = layer.querySelector('.burhan-reveal-particles');
-    for (let i=0;i<48;i++) {
+    for (let i=0;i<96;i++) {
       const p=document.createElement('i');
-      const angle=(i/48)*Math.PI*2;
-      const radius=24+(i%7)*7;
+      const angle=(i/96)*Math.PI*2;
+      const radius=20+(i%9)*6;
       p.style.setProperty('--x',(50+Math.cos(angle)*radius)+'%');
       p.style.setProperty('--y',(47+Math.sin(angle)*radius)+'%');
       p.style.setProperty('--sx',(Math.cos(angle)*((i%4)*30+45))+'px');
@@ -71,8 +73,8 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       p.style.setProperty('--ex',(Math.cos(angle+1.4)*24)+'px');
       p.style.setProperty('--ey',(Math.sin(angle+1.4)*24)+'px');
       p.style.setProperty('--size',(2+(i%4))+'px');
-      p.style.setProperty('--delay',(.12+(i%12)*.075)+'s');
-      p.style.setProperty('--duration',(1.45+(i%5)*.18)+'s');
+      p.style.setProperty('--delay',(.08+(i%18)*.055)+'s');
+      p.style.setProperty('--duration',(1.8+(i%6)*.16)+'s');
       field.appendChild(p);
     }
     document.body.appendChild(layer);
@@ -82,7 +84,10 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     window.setTimeout(()=>{
       layer.classList.add('burhan-reveal-out');
       window.setTimeout(()=>layer.remove(),850);
-    },reduced?1500:4700);
+    document.body.classList.add('burhan-reveal-complete');
+      layer.classList.add('burhan-reveal-out');
+      window.setTimeout(()=>layer.remove(),850);
+    },reduced?1500:5200);
     return true;
   }
 
@@ -308,32 +313,33 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   function securityStyles() {
     const el = document.createElement('style');
     el.textContent = `
-      #burhanAndroidLock{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:22px max(18px,env(safe-area-inset-left)) calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 17%,#17475b 0%,#0a293d 42%,#041522 82%);color:#f5fbff;overflow-y:auto}
-      #burhanAndroidLock .lock-card{width:min(100%,410px);padding:30px 22px 27px;border:1px solid rgba(255,190,105,.34);border-radius:28px;background:linear-gradient(155deg,rgba(17,53,72,.97),rgba(5,26,42,.99));box-shadow:0 25px 75px #0009,inset 0 1px #ffffff14;text-align:center}
-      #burhanAndroidLock .lock-logo{width:104px;height:104px;object-fit:contain;margin:0 auto 17px;filter:drop-shadow(0 7px 20px #ffad4548)}
-      #burhanAndroidLock .lock-brand{margin:0 0 23px;color:#ffd18a;font:800 10px/1.3 system-ui;letter-spacing:.24em}
-      #burhanAndroidLock h2{margin:0 0 9px;color:#fff;font-size:25px;font-weight:900;letter-spacing:-.5px}
-      #burhanAndroidLock .lock-description{margin:0 0 17px;color:#b8cfdb;font-size:14px;line-height:1.55}
-      #burhanAndroidLock .lock-account{margin:0 0 20px;color:#8edbe0;font-size:12px;font-weight:750;overflow-wrap:anywhere}
-      #burhanAndroidLock .lock-fingerprint{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:58px;padding:12px 15px;border:1px solid #ffcf80;border-radius:16px;background:linear-gradient(180deg,#ffd16b,#ff941d);color:#152738;font-size:15px;font-weight:900;box-shadow:0 9px 25px #ff9e3030}
-      #burhanAndroidLock .lock-fingerprint svg{width:27px;height:27px;flex:0 0 27px;stroke:currentColor}
-      #burhanAndroidLock .lock-divider{display:flex;align-items:center;gap:12px;margin:19px 0 13px;color:#88aebe;font-size:10px;font-weight:800;letter-spacing:.16em}
-      #burhanAndroidLock .lock-divider:before,#burhanAndroidLock .lock-divider:after{content:"";height:1px;flex:1;background:rgba(110,172,191,.25)}
-      #burhanAndroidLock .lock-password-wrap{display:flex;flex-direction:column;gap:10px}
-      #burhanAndroidLock input{box-sizing:border-box;width:100%;min-height:54px;border-radius:13px;border:1px solid #39758b;background:#041c2a;color:#fff;padding:13px 15px;font-size:16px;margin:0;outline:none}
-      #burhanAndroidLock input:focus{border-color:#ffc66a;box-shadow:0 0 0 3px #ffb84b22}
-      #burhanAndroidLock button.lock-password{width:100%;min-height:53px;border:1px solid #4b8192;border-radius:14px;margin:0;font-weight:850;background:#12384d;color:#f3fbff}
-      #burhanAndroidLock button:disabled{opacity:.65}
-      #burhanAndroidLock .lock-error{min-height:18px;margin-top:12px;color:#ffb4a9;font-size:12px;line-height:1.45}
-      @media(max-height:650px){#burhanAndroidLock .lock-card{padding:19px 18px}#burhanAndroidLock .lock-logo{width:76px;height:76px;margin-bottom:10px}#burhanAndroidLock .lock-brand{margin-bottom:12px}}
-      #burhanBiometricSetting{width:100%;margin-top:10px}
-      #burhanRecoveryLayer{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:18px;background:#061622ed;color:#f5fbff}
-      #burhanRecoveryLayer .recovery-card{width:min(100%,390px);padding:23px;border-radius:22px;background:#102f40;border:1px solid #b66a2b}
-      #burhanRecoveryLayer h3{margin:0 0 8px;color:white}
-      #burhanRecoveryLayer p{color:#c1d4df;font-size:13px;line-height:1.5}
-      #burhanRecoveryLayer input{width:100%;min-height:48px;margin:7px 0;padding:12px;border-radius:11px;border:1px solid #47768a;background:#061d2a;color:#fff}
-      #burhanRecoveryLayer button{width:100%;min-height:46px;margin-top:9px;border:0;border-radius:12px;background:linear-gradient(180deg,#ffc54c,#ff8b12);font-weight:850;color:#182638}
-      #burhanRecoveryLayer button.secondary{background:#183b4d;border:1px solid #47768a;color:#fff}
+      #burhanAndroidLock{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(26px,env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 23%,#16445a 0%,#0b2b40 39%,#061a2a 72%,#03111e 100%);color:#f5fbff;overflow-y:auto;opacity:0;transition:opacity .72s cubic-bezier(.2,.7,.2,1)}
+      body.burhan-reveal-complete #burhanAndroidLock{opacity:1}
+      #burhanAndroidLock:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 28%,rgba(255,179,83,.14),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(255,125,29,.14),transparent 38%),radial-gradient(ellipse at 100% 100%,rgba(255,179,83,.12),transparent 34%)}
+      #burhanAndroidLock:after{content:"";position:absolute;left:-18%;right:-18%;bottom:-90px;height:230px;pointer-events:none;background:linear-gradient(165deg,transparent 0 27%,rgba(255,132,31,.18) 27.4%,rgba(255,182,72,.78) 28%,#ff8c1c 38%,#e95b13 61%,#08283d 61.5%);border-radius:50% 50% 0 0/30% 30% 0 0;transform:rotate(-3deg);filter:drop-shadow(0 -8px 28px rgba(255,137,37,.16))}
+      #burhanAndroidLock .lock-ornament{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.72}
+      #burhanAndroidLock .lock-card{position:relative;z-index:1;width:min(100%,430px);padding:22px 4px 44px;text-align:center}
+      #burhanAndroidLock .lock-logo-wrap{position:relative;width:126px;height:126px;margin:0 auto 14px;display:grid;place-items:center}
+      #burhanAndroidLock .lock-logo-wrap:before{content:"";position:absolute;inset:0;border:1px solid rgba(255,194,111,.58);border-radius:50%;box-shadow:0 0 28px rgba(255,163,61,.2),inset 0 0 25px rgba(255,172,66,.12);animation:burhanLockHalo 4s ease-in-out infinite}
+      #burhanAndroidLock .lock-logo-wrap:after{content:"";position:absolute;inset:9px;border:1px solid rgba(92,211,218,.22);border-radius:50%;transform:rotate(24deg) scaleY(.72)}
+      #burhanAndroidLock .lock-logo{position:relative;z-index:1;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(255,166,67,.38))}
+      #burhanAndroidLock .lock-brand{margin:0 0 28px;color:#ffd18a;font:850 10px/1.4 system-ui;letter-spacing:.27em;text-shadow:0 0 16px #ff9c3b33}
+      #burhanAndroidLock h2{margin:0 0 9px;color:#fff;font-size:29px;font-weight:950;letter-spacing:-.7px;text-shadow:0 3px 22px #0006}
+      #burhanAndroidLock .lock-description{margin:0 0 17px;color:#c0d7e1;font-size:14px;line-height:1.55}
+      #burhanAndroidLock .lock-account{margin:0 0 21px;color:#8edbe0;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+      #burhanAndroidLock .lock-password-wrap{position:relative;display:flex;align-items:center;margin:0 0 13px}
+      #burhanAndroidLock input{box-sizing:border-box;width:100%;min-height:58px;border-radius:15px;border:1px solid rgba(130,195,209,.58);background:rgba(3,24,39,.86);color:#fff;padding:14px 54px 14px 16px;font-size:16px;outline:none;box-shadow:inset 0 2px 12px #0003}
+      #burhanAndroidLock input:focus{border-color:#ffc66a;box-shadow:0 0 0 3px #ffb84b25,inset 0 2px 12px #0003}
+      #burhanAndroidLock .lock-eye{position:absolute;right:8px;top:7px;width:44px;height:44px;border:0;border-radius:11px;background:transparent;color:#b9d1db;font-size:18px}
+      #burhanAndroidLock button{width:100%;min-height:56px;border-radius:15px;font-weight:900;font-size:15px}
+      #burhanAndroidLock button:disabled{opacity:.62}
+      #burhanAndroidLock button.lock-password{border:1px solid #ffe0a0;background:linear-gradient(180deg,#ffd16b 0%,#ff941d 100%);color:#172638;box-shadow:0 9px 25px #ff9e3038,inset 0 1px #fff9}
+      #burhanAndroidLock button.lock-fingerprint{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:1px solid rgba(255,194,111,.72);background:rgba(12,49,67,.82);color:#ffe0a6;box-shadow:inset 0 1px #ffffff14}
+      #burhanAndroidLock .lock-fingerprint svg{width:25px;height:25px;flex:0 0 25px;stroke:currentColor}
+      #burhanAndroidLock .lock-forgot{display:inline-flex;width:auto;min-height:42px;margin-top:9px;padding:4px 14px;border:0;background:transparent;color:#ffc16d;font-size:13px;font-weight:850}
+      #burhanAndroidLock .lock-error{min-height:19px;margin-top:11px;color:#ffb4a9;font-size:12px;line-height:1.45}
+      @keyframes burhanLockHalo{0%,100%{transform:scale(.96);opacity:.65}50%{transform:scale(1.04);opacity:1}}
+      @media(max-height:700px){#burhanAndroidLock .lock-card{padding:8px 4px 24px}#burhanAndroidLock .lock-logo-wrap{width:94px;height:94px;margin-bottom:8px}#burhanAndroidLock .lock-logo{width:78px;height:78px}#burhanAndroidLock .lock-brand{margin-bottom:17px}#burhanAndroidLock h2{font-size:25px}}
     `;
     document.head.appendChild(el);
   }
@@ -418,14 +424,14 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     const logo=document.querySelector('.burhan-brand-center img.brand-logo, img.brand-logo');
     const layer=document.createElement('div');
     layer.id='burhanAndroidLock';
-    layer.innerHTML='<div class="lock-card"><img class="lock-logo" alt="BURHAN Business Store"><div class="lock-brand">BURHAN BUSINESS STORE</div><h2>Welcome back</h2><p class="lock-description">Securely unlock your business workspace.</p><div class="lock-account"></div><button class="lock-fingerprint" id="burhanUnlockFingerprint"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-4-1a4 4 0 0 1 8 0c0 4-1 6-2 8M6 12a6 6 0 0 1 12 0c0 2-.2 3.8-.8 5.3M3.5 12a8.5 8.5 0 0 1 17 0c0 1.2-.1 2.4-.3 3.5M9 16c-.2 1.6-.6 2.8-1.3 4M12 16c0 1.4-.2 2.7-.6 4"/></svg><span>Continue with fingerprint</span></button><div class="lock-divider">OR USE PASSWORD</div><div class="lock-password-wrap"><input id="burhanUnlockPassword" type="password" autocomplete="current-password" placeholder="Account password"><button class="lock-password" id="burhanUnlockWithPassword">Unlock with password</button></div><div class="lock-error" id="burhanUnlockError" role="status" aria-live="polite"></div></div>';
+    layer.innerHTML='<svg class="lock-ornament" viewBox="0 0 420 900" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="burhanGoldWave" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a0" stop-opacity=".06"/><stop offset=".55" stop-color="#ff9b2f" stop-opacity=".42"/><stop offset="1" stop-color="#ff6b1a" stop-opacity=".05"/></linearGradient></defs><circle cx="210" cy="235" r="150" fill="none" stroke="url(#burhanGoldWave)" stroke-width="1"/><circle cx="210" cy="235" r="178" fill="none" stroke="#53c8d4" stroke-opacity=".13"/><path d="M-20 710 Q115 620 220 700 T450 685" fill="none" stroke="#ffc16d" stroke-opacity=".28" stroke-width="2"/><path d="M-20 745 Q115 655 220 735 T450 720" fill="none" stroke="#ff8b25" stroke-opacity=".42" stroke-width="3"/></svg><main class="lock-card"><div class="lock-logo-wrap"><img class="lock-logo" alt="BURHAN Business Store"></div><div class="lock-brand">BURHAN BUSINESS STORE</div><h2>Welcome back</h2><p class="lock-description">Sign in securely to continue to your business.</p><div class="lock-account"></div><div class="lock-password-wrap"><input id="burhanUnlockPassword" type="password" autocomplete="current-password" placeholder="Account password"><button class="lock-eye" type="button" id="burhanUnlockShowPassword" aria-label="Show password">◉</button></div><button class="lock-password" id="burhanUnlockWithPassword">Unlock with password</button><button class="lock-fingerprint" id="burhanUnlockFingerprint"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-4-1a4 4 0 0 1 8 0c0 4-1 6-2 8M6 12a6 6 0 0 1 12 0c0 2-.2 3.8-.8 5.3M3.5 12a8.5 8.5 0 0 1 17 0c0 1.2-.1 2.4-.3 3.5M9 16c-.2 1.6-.6 2.8-1.3 4M12 16c0 1.4-.2 2.7-.6 4"/></svg><span>Use Fingerprint</span></button><button class="lock-forgot" id="burhanUnlockForgot">Forgot password?</button><div class="lock-error" id="burhanUnlockError" role="status" aria-live="polite"></div></main>';
     if(logo?.src)layer.querySelector('.lock-logo').src=logo.src;
     layer.querySelector('.lock-account').textContent=email||'Your secured BURHAN account';
     document.body.appendChild(layer);
     const err=layer.querySelector('#burhanUnlockError');
     const passwordBtn=layer.querySelector('#burhanUnlockWithPassword');
     const fingerprintBtn=layer.querySelector('#burhanUnlockFingerprint');
-    fingerprintBtn.style.display=biometricEnabled?'flex':'none';
+    fingerprintBtn.style.display='flex';
     async function unlockPassword(){
       if(Date.now()<retryAfter){err.textContent='Please wait a moment before trying again.';return;}
       const password=layer.querySelector('#burhanUnlockPassword').value;
@@ -446,18 +452,28 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     passwordBtn.addEventListener('click',unlockPassword);
     layer.querySelector('#burhanUnlockPassword').addEventListener('keydown',e=>{if(e.key==='Enter')unlockPassword();});
     fingerprintBtn.addEventListener('click',async()=>{
+      if(!biometricEnabled){
+        err.textContent='Fingerprint access is not enabled yet. Unlock with your password, then enable it in Security Settings.';
+        return;
+      }
+      fingerprintBtn.disabled=true;
       try{
         await BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store',cancelTitle:'Use password',allowDeviceCredential:false,androidTitle:'BURHAN Business Store',androidSubtitle:'Confirm your identity'});
         unlockApp();
       }catch(e){err.textContent='Fingerprint was not verified. You can use your account password instead.';}
+      finally{fingerprintBtn.disabled=false;}
     });
-    if(biometricEnabled){
-      window.setTimeout(()=>{if(document.getElementById('burhanAndroidLock')===layer)fingerprintBtn.click();},650);
-    }else{
-      layer.querySelector('#burhanUnlockPassword').focus();
-      fingerprintBtn.style.display='none';
-      layer.querySelector('.lock-divider').style.display='none';
-    }
+    layer.querySelector('#burhanUnlockPassword').addEventListener('keydown',e=>{if(e.key==='Enter')unlockPassword();});
+    layer.querySelector('#burhanUnlockShowPassword').addEventListener('click',()=>{
+      const input=layer.querySelector('#burhanUnlockPassword');
+      const showing=input.type==='text';input.type=showing?'password':'text';
+      layer.querySelector('#burhanUnlockShowPassword').textContent=showing?'◉':'◎';
+    });
+    layer.querySelector('#burhanUnlockForgot').addEventListener('click',()=>{
+      showRecovery('request');
+      const recoveryEmail=document.getElementById('burhanRecoveryEmail');
+      if(recoveryEmail)recoveryEmail.value=email||'';
+    });
   }
 
   function unlockApp(){
