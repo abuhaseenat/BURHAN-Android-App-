@@ -1,0 +1,27 @@
+name: Android startup regression tests
+
+on:
+  push:
+    branches:
+      - android-experience-complete
+  pull_request:
+    branches:
+      - android-experience-complete
+
+permissions:
+  contents: read
+
+jobs:
+  startup-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Android shell module syntax
+        run: node --input-type=module --check < www/android-shell.js
+      - name: Run startup and packaged-app regression checks
+        run: node scripts/check-android-startup.mjs
