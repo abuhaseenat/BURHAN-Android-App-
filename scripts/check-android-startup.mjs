@@ -50,6 +50,9 @@ assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await 
 assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The lock must remain until the intended route has been selected.');
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
+const backNavigation = blockAfter(shell, 'let suppressRouteHistory=false;', 'function installNavigation() {');
+assert.match(backNavigation, /suppressRouteHistory=true[\\s\\S]*goToRoute\(next\)[\\s\\S]*finally\{suppressRouteHistory=false;\}/, 'Android Back must restore a previous route without recording the route it just left.');
+assert.match(backNavigation, /suppressRouteHistory=true[\\s\\S]*goToRoute\('home'\)[\\s\\S]*finally\{suppressRouteHistory=false;\}/, 'Dashboard fallback must not manufacture another Back-stack entry.');
 const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
 assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
 assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
