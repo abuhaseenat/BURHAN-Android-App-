@@ -1,7 +1,6 @@
 from collections import deque
 from pathlib import Path
 from PIL import Image
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "burhan-logo.png"
@@ -13,39 +12,36 @@ if not SOURCE.exists():
 logo = Image.open(SOURCE).convert("RGBA")
 
 def remove_edge_background(image):
-    """Make only dark pixels connected to the image border transparent.
-    This removes a baked-in dark square without damaging enclosed logo details.
-    """
-    arr = np.array(image)
-    h, w = arr.shape[:2]
-    rgb = arr[:, :, :3].astype(np.int16)
-    alpha = arr[:, :, 3]
-    corners = [rgb[0, 0], rgb[0, w - 1], rgb[h - 1, 0], rgb[h - 1, w - 1]]
-    seeds = [c for c in corners if int(c.max()) < 95 and int(c.max() - c.min()) < 58]
+    """Remove dark pixels connected to the border, preserving enclosed logo details."""
+    px = image.load()
+    w, h = image.size
+    corners = [px[0,0], px[w-1,0], px[0,h-1], px[w-1,h-1]]
+    seeds = [c[:3] for c in corners if c[3] and max(c[:3]) < 95 and max(c[:3])-min(c[:3]) < 58]
     if not seeds:
         return image
-    seen = np.zeros((h, w), dtype=bool)
+    seen = bytearray(w*h)
     q = deque()
     for y in range(h):
-        for x in (0, w - 1):
-            q.append((y, x))
+        q.append((0,y)); q.append((w-1,y))
     for x in range(w):
-        for y in (0, h - 1):
-            q.append((y, x))
+        q.append((x,0)); q.append((x,h-1))
     while q:
-        y, x = q.popleft()
-        if seen[y, x] or alpha[y, x] == 0:
+        x,y = q.popleft()
+        idx = y*w+x
+        if seen[idx]:
             continue
-        seen[y, x] = True
-        px = rgb[y, x]
-        if not any(int(np.max(np.abs(px - seed))) <= 58 and int(px.max()) <= 105 for seed in seeds):
+        seen[idx] = 1
+        r,g,b,a = px[x,y]
+        if not a or max(r,g,b) > 105:
             continue
-        alpha[y, x] = 0
-        for ny, nx in ((y-1,x),(y+1,x),(y,x-1),(y,x+1)):
-            if 0 <= ny < h and 0 <= nx < w and not seen[ny, nx]:
-                q.append((ny, nx))
-    arr[:, :, 3] = alpha
-    return Image.fromarray(arr, "RGBA")
+        if not any(max(abs(r-c[0]),abs(g-c[1]),abs(b-c[2])) <= 58 for c in seeds):
+            continue
+        px[x,y] = (r,g,b,0)
+        if x: q.append((x-1,y))
+        if x+1<w: q.append((x+1,y))
+        if y: q.append((x,y-1))
+        if y+1<h: q.append((x,y+1))
+    return image
 
 logo = remove_edge_background(logo)
 
@@ -61,7 +57,6 @@ densities = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
 for density, size in densities.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
-    # Legacy launcher artwork is transparent around the circular BURHAN mark.
     render(size, 0.82).save(folder / "ic_launcher.png", optimize=True)
     render(size, 0.82).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)

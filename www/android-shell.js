@@ -450,7 +450,6 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       }finally{passwordBtn.disabled=false;passwordBtn.textContent='Unlock with password';layer.querySelector('#burhanUnlockPassword').value='';}
     }
     passwordBtn.addEventListener('click',unlockPassword);
-    layer.querySelector('#burhanUnlockPassword').addEventListener('keydown',e=>{if(e.key==='Enter')unlockPassword();});
     fingerprintBtn.addEventListener('click',async()=>{
       if(!biometricEnabled){
         err.textContent='Fingerprint access is not enabled yet. Unlock with your password, then enable it in Security Settings.';
