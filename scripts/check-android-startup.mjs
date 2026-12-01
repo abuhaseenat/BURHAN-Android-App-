@@ -64,6 +64,8 @@ assert.match(buildWorkflow, /setLoadWithOverviewMode\(false\)/, 'Android WebView
 assert.match(buildWorkflow, /setTextZoom\(100\)/, 'Android WebView text scaling must stay at 100 percent.');
 assert.match(buildWorkflow, /params\.width = ViewGroup\.LayoutParams\.MATCH_PARENT[\s\S]*params\.height = ViewGroup\.LayoutParams\.MATCH_PARENT/, 'The Android WebView must fill its available screen bounds.');
 assert.match(html, /id="burhan-android-normal-scroll-rule"/, 'The Android scroll handoff rule must remain present.');
+assert.match(html, /overscroll-behavior-y:auto!important/, 'Nested Android scrolling must chain to parent containers.');
+assert.doesNotMatch(html, /overscroll-behavior(?:-y)?\\s*:\\s*(?:contain|none)/i, 'No nested scroll area may trap gestures.');
 assert.doesNotMatch(html, /zoom\s*:\s*0\.90/i, 'Do not reintroduce artificial 90% zoom.');
 assert.match(html, /openSaleMainCategory[\s\S]*renderSaleSubcategories/, 'The hierarchical Record Sale category flow must remain present.');
 
