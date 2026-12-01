@@ -150,3 +150,27 @@ assert.match(buildWorkflow, /WhatsAppReceiptPlugin\.class/, 'The Android activit
 assert.match(buildWorkflow, /putExtra\("jid", phone \+ "@s\.whatsapp\.net"\)/, 'The native WhatsApp intent must target the customer chat when an existing thread is available.');
 assert.match(buildWorkflow, /Intent\.EXTRA_STREAM, contentUri/, 'The native WhatsApp intent must attach the generated receipt image.');
 assert.match(html, /phone:burhanWhatsAppNumber\(sale\.phone\)/, 'The receipt image handoff must include the normalized customer number.');
+
+const styleHub = fs.readFileSync('www/style-hub.html', 'utf8');
+let styleHubInlineCount = 0;
+for (const match of styleHub.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+  const attrs = match[1] || '';
+  const code = match[2] || '';
+  if (/\\bsrc\\s*=/.test(attrs) || !code.trim()) continue;
+  if (/type\\s*=\\s*["'](?:application\\/ld\\+json|application\\/json)["']/i.test(attrs)) continue;
+  new vm.Script(code, { filename: `www/style-hub.html:inline-${++styleHubInlineCount}` });
+}
+assert.ok(styleHubInlineCount >= 1, 'The customer-facing Style Hub must contain a parseable application script.');
+assert.match(styleHub, /const CATALOGUE=URL\\+'\\/functions\\/v1\\/public-store-catalogue'/, 'Style Hub must read its catalogue from the deployed public catalogue endpoint.');
+assert.match(styleHub, /const ORDER=URL\\+'\\/functions\\/v1\\/public-order-create'/, 'Style Hub must submit customer orders through the deployed public order endpoint.');
+assert.match(styleHub, /fetch\\(CATALOGUE,\\{headers:\\{'apikey':KEY\\},cache:'no-store'/, 'Catalogue refresh must request current cloud data without relying on browser HTTP cache.');
+assert.match(styleHub, /fetch\\(ORDER,\\{method:'POST',headers:headers\\(\\),body:JSON\\.stringify\\(payload\\)\\}/, 'Customer checkout must submit the confirmed order payload to the order endpoint.');
+assert.match(styleHub, /function renderCachedCatalogue\\(\\)/, 'The customer catalogue must retain its bounded offline cache fallback.');
+assert.match(styleHub, /function setContactLinks\\(whatsappRaw,phoneRaw\\)/, 'WhatsApp and phone contacts must be handled as separate settings.');
+assert.equal((styleHub.match(/setContactLinks\\(store\\.whatsapp_phone,store\\.contact_phone\\)/g) || []).length, 2, 'Both fresh and cached catalogue loads must use the separate contact fields.');
+assert.doesNotMatch(styleHub, /setWhatsAppContact\\(store\\.contact_phone\\)/, 'The WhatsApp link must not silently reuse the phone field when a separate WhatsApp number exists.');
+assert.match(html, /window\\.BURHAN_ONLINE_STORE=\\{load,refresh:load,openOrders:async\\(\\)=>\\{await load\\(\\);setTab\\('orders'\\)/, 'The owner app must expose the customer-order workspace.');
+assert.match(html, /complete_public_online_order_sale/, 'The owner app must complete customer orders through the transactional sale RPC.');
+assert.match(html, /function setupOrderRealtime\\(\\)/, 'The owner app must subscribe to live customer-order notifications.');
+console.log(`Style Hub regression checks passed. Parsed ${styleHubInlineCount} inline scripts and verified cloud catalogue, order submission, contact settings and owner order handling.`);
+
