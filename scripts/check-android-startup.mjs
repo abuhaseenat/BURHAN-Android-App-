@@ -55,10 +55,10 @@ assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do
 assert.match(shell, /BURHAN Secure Access/, 'The fingerprint verification card must remain present.');
 assert.match(shell, /fingerprint-security-note/, 'The fingerprint security explanation must remain present.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
-assert.match(shell, /setOverlaysWebView\\(\\{ overlay: false \\}\\)/, 'Native Android status-bar mode must remain non-overlay.');
-assert.doesNotMatch(html, /padding-top:max\\(env\\(safe-area-inset-top,\\s*0px\\),24px\\)/, 'Do not add a second fixed status-bar inset inside the WebView.');
+assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
+assert.doesNotMatch(html, /padding-top:max\(env\(safe-area-inset-top,\s*0px\),24px\)/, 'Do not add a second fixed status-bar inset inside the WebView.');
 assert.doesNotMatch(html, /top:106px!important/, 'Do not retain the obsolete 106px menu offset.');
-assert.match(html, /top:calc\\(82px \\+ env\\(safe-area-inset-top\\)\\)/, 'The menu must use the normal header and safe-area offset.');
+assert.match(html, /top:calc\(82px \+ env\(safe-area-inset-top\)\)/, 'The menu must use the normal header and safe-area offset.');
 assert.match(buildWorkflow, /setUseWideViewPort\(true\)/, 'Android WebView must respect the app viewport metadata.');
 assert.match(buildWorkflow, /setLoadWithOverviewMode\(false\)/, 'Android WebView must not shrink the app to overview mode.');
 assert.match(buildWorkflow, /setTextZoom\(100\)/, 'Android WebView text scaling must stay at 100 percent.');
