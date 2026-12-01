@@ -140,7 +140,7 @@ assert.match(html, /renderCart\(\);\s*persistSaleDraft\(\);/, 'Restored checkout
 console.log(`Android source regression checks passed. Parsed ${inlineCount} inline HTML scripts and verified login routing, resume routing, lock ordering, fingerprint UI, viewport, scrolling and sale categories.`);
 
 assert.match(shell, /BURHAN_ANDROID_SHARE_RECEIPT/, 'The Android shell must expose the native receipt-image handoff.');
-assert.match(shell, /Filesystem\\.writeFile[\\s\\S]*Directory\\.Cache/, 'Receipt images must be staged as real cache files before native sharing.');
-assert.match(shell, /Share\\.share[\\s\\S]*files:\\s*\\[saved\\.uri\\]/, 'The native share sheet must receive the generated receipt image file.');
-assert.match(html, /window\\.BURHAN_ANDROID_SHARE_RECEIPT[\\s\\S]*reader\\.readAsDataURL\\(blob\\)/, 'The generated receipt PNG must be passed to the native Android share bridge.');
+assert.match(shell, /Filesystem\.writeFile[\s\S]*Directory\.Cache/, 'Receipt images must be staged as real cache files before native sharing.');
+assert.match(shell, /Share\.share[\s\S]*files:\s*\[saved\.uri\]/, 'The native share sheet must receive the generated receipt image file.');
+assert.match(html, /window\.BURHAN_ANDROID_SHARE_RECEIPT[\s\S]*reader\.readAsDataURL\(blob\)/, 'The generated receipt PNG must be passed to the native Android share bridge.');
 assert.match(buildWorkflow, /Native Android receipt-image sharing is not fully connected/, 'The Android build must reject a missing native receipt-share integration.');
