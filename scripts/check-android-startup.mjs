@@ -56,7 +56,7 @@ assert.match(backNavigation, /suppressRouteHistory=true[\s\S]*goToRoute\('home'\
 const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
 assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
 assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
-assert.match(navigation, /if \(!suppressShowTabHistory && after !== before/, 'A wrapped showTab call must not add a duplicate Back-stack entry.');
+assert.match(navigation, /if \(!suppressShowTabHistory && !suppressRouteHistory && after !== before/, 'A wrapped showTab call must not add a duplicate Back-stack entry.');
 assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Back-stack suppression must always be restored after router errors.');
 
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
