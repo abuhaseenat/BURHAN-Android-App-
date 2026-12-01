@@ -81,8 +81,21 @@ jobs:
                       </intent-filter>
           """
               xml = xml[:close] + intent + xml[close:]
-              p.write_text(xml)
-          print("Password recovery deep link registered for com.burhan.businessstore://auth/recovery.")
+          # Resize the WebView when the Android keyboard opens so form fields
+          # and action buttons can move into the visible area.
+          activity_close = xml.find("</activity>", start)
+          activity_open_end = xml.find(">", start, activity_close)
+          if activity_open_end < 0:
+              raise SystemExit("Could not locate MainActivity opening tag.")
+          activity_tag = xml[start:activity_open_end + 1]
+          import re
+          if "android:windowSoftInputMode=" in activity_tag:
+              activity_tag = re.sub(r'android:windowSoftInputMode="[^"]*"', 'android:windowSoftInputMode="adjustResize"', activity_tag)
+          else:
+              activity_tag = activity_tag[:-1] + ' android:windowSoftInputMode="adjustResize">'
+          xml = xml[:start] + activity_tag + xml[activity_open_end + 1:]
+          p.write_text(xml)
+          print("Password recovery deep link registered; MainActivity uses adjustResize for keyboard visibility.")
           PY
       - name: Configure permanent Android signing
         env:
