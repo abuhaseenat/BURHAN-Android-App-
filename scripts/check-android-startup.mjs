@@ -19,6 +19,9 @@ const resumeHeld = blockAfter(html, 'function resumeHeldSale(id){', 'async funct
 assert.match(resumeHeld, /if\(cart\.length\)return toast/, 'Resuming a held sale must not overwrite an active cart.');
 assert.match(resumeHeld, /qty>available/, 'Resuming must check current stock before replacing the cart.');
 assert.doesNotMatch(resumeHeld, /\.qty\s*-=/, 'Resuming a held sale must not deduct stock.');
+assert.match(resumeHeld, /saleDraftId=String\(held\.sourceDraftId\|\|newSaleDraftId\(\)\)/, 'Resuming must reuse a stable recovery identifier.');
+assert.ok(resumeHeld.indexOf('persistSaleDraft()') < resumeHeld.indexOf('db.heldSales=db.heldSales.filter'), 'The active draft must be durably written before the held record is removed.');
+
 assert.match(resumeHeld, /db\.heldSales=db\.heldSales\.filter/, 'A held sale must be removed from the held list only after successful restoration.');
 assert.match(html, /function deleteHeldSale\(id\)/, 'Held sales must have a separate delete action.');
 const draftRestore = blockAfter(html, 'function restoreSaleDraft(){', 'function cartSubtotal()');
