@@ -217,6 +217,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     layer.querySelector('#burhanExitStay').focus();
   }
 
+  let suppressRouteHistory=false;
   function navigateBack() {
     // A lock screen is intentionally not dismissible with Android Back.
     if (document.getElementById('burhanAndroidLock')) return;
@@ -235,14 +236,21 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     }
 
     const next = history.pop();
-    if (next && routeIds.has(next) && goToRoute(next)) {
-      currentRoute = next;
-      return;
+    if (next && routeIds.has(next)) {
+      suppressRouteHistory=true;
+      let restored=false;
+      try{restored=goToRoute(next);}finally{suppressRouteHistory=false;}
+      if(restored){currentRoute=next;return;}
     }
-    if (currentRoute && currentRoute !== 'home' && goToRoute('home')) {
-      currentRoute = 'home';
-      history.length = 0;
-      return;
+    if (currentRoute && currentRoute !== 'home') {
+      suppressRouteHistory=true;
+      let returnedHome=false;
+      try{returnedHome=goToRoute('home');}finally{suppressRouteHistory=false;}
+      if(returnedHome){
+        currentRoute = 'home';
+        history.length = 0;
+        return;
+      }
     }
     if (exitPromptOpen) return;
     exitPromptOpen = true;
@@ -265,7 +273,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
         try{result=originalGo(id, ...args);}
         finally{suppressShowTabHistory=previousSuppression;}
         const after = routeIds.has(id) ? id : (visibleRoute() || before);
-        if (after !== before && routeIds.has(before) && routeIds.has(after)) {
+        if (!suppressRouteHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
           history.push(before);
           if (history.length > 30) history.shift();
         }
@@ -282,7 +290,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
         const before = visibleRoute() || currentRoute || 'home';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
-        if (!suppressShowTabHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
+        if (!suppressShowTabHistory && !suppressRouteHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
           history.push(before);
           if (history.length > 30) history.shift();
         }
