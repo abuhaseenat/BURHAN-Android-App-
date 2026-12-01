@@ -714,8 +714,17 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
       }
       locked=true;
       window.__BURHAN_LOCK_USER_ID=user.id;
-      const pref=await Preferences.get({key:biometricKey});
-      createLockOverlay(user.email||'',pref.value==='true');
+      // The account lock is mandatory for a restored native session. If the
+      // optional biometric-preference store is unavailable, keep the lock and
+      // fall back to account-password verification rather than failing open.
+      let biometricEnabled=false;
+      try{
+        const pref=await Preferences.get({key:biometricKey});
+        biometricEnabled=pref.value==='true';
+      }catch(error){
+        console.warn('BURHAN biometric preference is unavailable; password unlock remains enabled:',error);
+      }
+      createLockOverlay(user.email||'',biometricEnabled);
     })();
     try{return await lockCheckPromise;}
     finally{lockCheckPromise=null;}
