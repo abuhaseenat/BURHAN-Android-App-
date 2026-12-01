@@ -3,6 +3,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { Capacitor } from '@capacitor/core';
 import { BiometricAuth, AndroidBiometryStrength } from '@aparajita/capacitor-biometric-auth';
 import { Preferences } from '@capacitor/preferences';
+import { Network } from '@capacitor/network';
 
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */
@@ -106,12 +107,58 @@ import { Preferences } from '@capacitor/preferences';
     }
   }
 
+  // Discreet native connectivity feedback. It never blocks business workflows.
+  let networkNoticeTimer = 0;
+  async function setupNetworkIndicator() {
+    if (window.__burhanNetworkIndicatorInstalled) return;
+    window.__burhanNetworkIndicatorInstalled = true;
+    const style = document.createElement('style');
+    style.textContent = `
+      #burhanAndroidNetworkNotice{position:fixed;z-index:2147481800;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-12px);width:max-content;max-width:calc(100vw - 28px);padding:9px 14px;border-radius:999px;background:#7f2630;color:#fff;font:700 12px/1.35 system-ui;box-shadow:0 5px 20px #0005;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center}
+      #burhanAndroidNetworkNotice.is-visible{opacity:1;transform:translate(-50%,0)}
+      #burhanAndroidNetworkNotice.is-online{background:#176b50}
+      @media(prefers-reduced-motion:reduce){#burhanAndroidNetworkNotice{transition:none}}
+    `;
+    document.head.appendChild(style);
+    const notice = document.createElement('div');
+    notice.id = 'burhanAndroidNetworkNotice';
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-live','polite');
+    document.body.appendChild(notice);
+    let wasOnline = true;
+    const show = (online, initial = false) => {
+      window.clearTimeout(networkNoticeTimer);
+      notice.classList.toggle('is-online', online);
+      if (!online) {
+        notice.textContent = 'You are offline · Some online features may be unavailable';
+        notice.classList.add('is-visible');
+      } else if (!initial && !wasOnline) {
+        notice.textContent = 'Connection restored';
+        notice.classList.add('is-visible');
+        networkNoticeTimer = window.setTimeout(() => notice.classList.remove('is-visible'), 2600);
+      } else {
+        notice.classList.remove('is-visible');
+      }
+      wasOnline = online;
+    };
+    try {
+      const status = await Network.getStatus();
+      show(!!status.connected, true);
+      await Network.addListener('networkStatusChange', status => show(!!status.connected));
+    } catch (error) {
+      window.__burhanNetworkIndicatorInstalled = false;
+      console.warn('BURHAN network status is unavailable:', error);
+      // Native plugin failures must never affect app startup or navigation.
+    }
+  }
+
   function start() {
     // The native splash is configured to auto-hide quickly as a safe fallback.
     // The in-app reveal is deliberately brief and never blocks interaction for long.
     showBrandReveal();
     if (SplashScreen?.hide) SplashScreen.hide().catch(() => {});
     installNavigation();
+    setupNetworkIndicator();
   }
 
   if (document.readyState === 'complete') start();
