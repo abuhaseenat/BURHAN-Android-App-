@@ -124,4 +124,17 @@ assert.doesNotMatch(html, /overscroll-behavior(?:-y)?\\s*:\\s*(?:contain|none)/i
 assert.doesNotMatch(html, /zoom\s*:\s*0\.90/i, 'Do not reintroduce artificial 90% zoom.');
 assert.match(html, /openSaleMainCategory[\s\S]*renderSaleSubcategories/, 'The hierarchical Record Sale category flow must remain present.');
 
+const checkout = blockAfter(html, 'let saleCommitInProgress=false;', 'function resetCheckoutForm(){');
+assert.match(checkout, /if\(saleCommitInProgress\)return toast/, 'A second rapid confirmation must not create a duplicate sale.');
+assert.match(checkout, /Split payment amounts cannot be negative or invalid/, 'Each split-payment component must be validated independently.');
+assert.match(checkout, /splitValues\.reduce\(\(a,v\)=>a\+v,0\)/, 'Split-payment total must use the validated components.');
+assert.match(checkout, /Sale discount cannot be negative or exceed the cart subtotal/, 'Checkout must reject invalid overall discounts.');
+assert.match(checkout, /beforeDb=JSON\.stringify\(db\)/, 'Checkout must snapshot the full business database before applying a transaction.');
+assert.match(checkout, /beforeStored=localStorage\.getItem\(KEY\)/, 'Checkout must retain the last committed local database for rollback.');
+assert.match(checkout, /if\(!save\(\)\)throw new Error/, 'A failed persistence result must abort the sale transaction.');
+assert.match(checkout, /db=JSON\.parse\(beforeDb\)[\s\S]*localStorage\.setItem\(KEY,beforeStored\)/, 'A failed sale save must restore the in-memory database and committed local data.');
+assert.match(checkout, /Your cart and stock have been restored/, 'A failed transaction must report that the cart and stock were preserved.');
+assert.match(html, /salePayment[^;]*addEventListener\('change'[\s\S]*?persistSaleDraft\(\)/, 'Changing payment method must persist the updated checkout mode and fields.');
+assert.match(html, /renderCart\(\);\s*persistSaleDraft\(\);/, 'Restored checkout fields must be persisted after all values have been restored.');
+
 console.log(`Android source regression checks passed. Parsed ${inlineCount} inline HTML scripts and verified login routing, resume routing, lock ordering, fingerprint UI, viewport, scrolling and sale categories.`);
