@@ -240,7 +240,6 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
-
         return result;
       };
       wrappedGo.__burhanBackStack = true;
@@ -258,7 +257,6 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
           if (history.length > 30) history.shift();
         }
         currentRoute = after;
-
         return result;
       };
       wrappedShowTab.__burhanBackStack = true;
