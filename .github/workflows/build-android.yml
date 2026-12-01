@@ -74,14 +74,6 @@ jobs:
           ''')
           print(f"Configured full-size WebView, viewport-meta support and 100% text scale in {p}.")
           PY
-      - name: Prepare BURHAN launcher icon
-        run: |
-          python -m pip install --quiet pillow
-          if [ -f assets/burhan-logo.png ]; then
-            python scripts/generate_icons.py
-          else
-            echo "Launcher logo not uploaded yet; using default icon for this build."
-          fi
       - name: Verify Android app source calibration
         run: |
           python - <<'PY'
@@ -113,6 +105,36 @@ jobs:
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
       - name: Sync web app and native plugins
         run: npx cap sync android
+      - name: Generate and verify BURHAN launcher icons
+        run: |
+          python -m pip install --quiet pillow
+          python scripts/generate_icons.py
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import re
+          res=Path("android/app/src/main/res")
+          for density,size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder=res/f"mipmap-{density}"
+              for name in ("ic_launcher.png","ic_launcher_round.png"):
+                  p=folder/name
+                  if not p.exists(): raise SystemExit(f"Missing launcher resource: {p}")
+                  im=Image.open(p).convert("RGBA")
+                  if im.size!=(size,size): raise SystemExit(f"Wrong size for {p}: {im.size}")
+              fg=Image.open(folder/"ic_launcher_foreground.png").convert("RGBA")
+              if fg.size!=(int(size*2.25),int(size*2.25)): raise SystemExit(f"Wrong adaptive foreground size in {folder}")
+          manifest=Path("android/app/src/main/AndroidManifest.xml")
+          xml=manifest.read_text()
+          app=re.search(r"<application\\b[^>]*>",xml,re.S)
+          if not app: raise SystemExit("Android application element not found.")
+          tag=app.group(0)
+          if 'android:icon="@mipmap/ic_launcher"' not in tag or 'android:roundIcon="@mipmap/ic_launcher_round"' not in tag:
+              raise SystemExit("Android manifest is not wired to the generated BURHAN launcher icons.")
+          adaptive=res/"mipmap-anydpi-v26"
+          if not (adaptive/"ic_launcher.xml").exists() or not (adaptive/"ic_launcher_round.xml").exists():
+              raise SystemExit("Adaptive launcher icon XML resources are missing.")
+          print("Launcher resource verification passed: all density PNGs, adaptive icons and manifest references are present.")
+          PY
       - name: Configure password recovery deep link
         run: |
           python - <<'PY'

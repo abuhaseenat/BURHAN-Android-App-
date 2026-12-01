@@ -2005,6 +2005,8 @@ html.burhan-android-app body.burhan-reveal-complete>:not(#burhanAndroidLock):not
 html.burhan-android-app body.burhan-lock-active>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:hidden!important}
 html.burhan-android-app #burhanAndroidReveal{visibility:visible!important}
 </style>
+<script src="android-shell.bundle.js"></script>
+
 
 <style id="burhan-android-full-width-and-dashboard-amount-fix">
 /* Android WebView: use the full available viewport without changing browser layout. */
@@ -3372,6 +3374,7 @@ showTab=function(tab){
     if (typeof showTab === 'function') showTab('websiteCloud');
     if (retryButton) retryButton.classList.remove('hidden');
     setMessage((message || 'Your account is still signed in, but BURHAN could not verify its business membership. Check your internet connection and retry. No account sign-out was performed.'), true);
+    window.dispatchEvent(new CustomEvent('burhan-business-access-pending',{detail:{userId:user?.id||null,message:message||'Business access could not be verified. Check your connection and try again.'}}));
   }
 
   async function verifyBusinessAccess(user) {
@@ -7481,6 +7484,6 @@ async function orderAction(id,action){if(!owner())return;if(action==='confirm'){
 .bos-order-view b{min-width:18px!important;height:18px!important;font-size:10px!important;padding:1px 4px!important}
 </style>
 
-<script src="android-shell.bundle.js"></script>
+
 </body>
 </html>
