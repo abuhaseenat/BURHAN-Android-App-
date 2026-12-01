@@ -21,6 +21,14 @@ assert.match(resumeHeld, /qty>available/, 'Resuming must check current stock bef
 assert.doesNotMatch(resumeHeld, /\.qty\s*-=/, 'Resuming a held sale must not deduct stock.');
 assert.match(resumeHeld, /db\.heldSales=db\.heldSales\.filter/, 'A held sale must be removed from the held list only after successful restoration.');
 assert.match(html, /function deleteHeldSale\(id\)/, 'Held sales must have a separate delete action.');
+const draftRestore = blockAfter(html, 'function restoreSaleDraft(){', 'function cartSubtotal()');
+assert.match(draftRestore, /db\.sales\|\|\[\][\s\S]*sourceDraftId===draft\.id/, 'A draft already committed as a sale must not be restored after an interrupted shutdown.');
+assert.match(draftRestore, /db\.heldSales\|\|\[\][\s\S]*sourceDraftId===draft\.id/, 'A draft already saved as a held sale must not reappear as a second active cart.');
+assert.match(html, /JSON\.stringify\(\{version:1,id:saleDraftId/, 'Every active checkout draft must carry a stable recovery identifier.');
+assert.match(saleCompletion, /sourceDraftId:saleDraftId\|\|undefined/, 'Completed sales must record which active draft they consumed.');
+assert.ok(saleCompletion.indexOf('localStorage.removeItem(saleDraftStorageKey)') < saleCompletion.indexOf('cart=[];'), 'The committed draft marker must be cleared immediately after the durable sale save.');
+assert.match(holdSale, /sourceDraftId:saleDraftId\|\|newSaleDraftId\(\)/, 'Held sales must retain the draft recovery identifier.');
+
 assert.match(html, /showSalesPanel\(which\)[\s\S]*heldSalesPanel[\s\S]*renderHeldSales\(\)/, 'The Sales navigation must open and render the held-sales panel.');
 
 const shell = fs.readFileSync('www/android-shell.js', 'utf8');
