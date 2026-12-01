@@ -14,7 +14,7 @@
   },
   "plugins": {
     "App": {
-      "disableBackButtonHandler": true
+      "disableBackButtonHandler": false
     },
     "SplashScreen": {
       "launchShowDuration": 400,
