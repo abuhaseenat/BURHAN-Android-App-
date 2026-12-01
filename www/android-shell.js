@@ -440,26 +440,6 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       #burhanAndroidLock .lock-error{min-height:19px;margin-top:11px;color:#ffb4a9;font-size:12px;line-height:1.45}
       @keyframes burhanLockHalo{0%,100%{transform:scale(.96);opacity:.65}50%{transform:scale(1.04);opacity:1}}
       @media(max-height:700px){#burhanAndroidLock .lock-card{padding:8px 4px 24px}#burhanAndroidLock .lock-logo-wrap{width:94px;height:94px;margin-bottom:8px}#burhanAndroidLock .lock-logo{width:78px;height:78px}#burhanAndroidLock .lock-brand{margin-bottom:17px}#burhanAndroidLock h2{font-size:25px}}
-      #burhanFingerprintAccess{position:fixed;inset:0;z-index:2147482600;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,12,22,.76);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);animation:burhanFingerprintFade .22s ease-out}
-      #burhanFingerprintAccess .fingerprint-card{position:relative;isolation:isolate;overflow:hidden;width:min(100%,370px);padding:32px 24px 24px;text-align:center;border:1px solid rgba(255,202,119,.72);border-radius:28px;background:radial-gradient(ellipse at 50% 0%,#28576a 0%,transparent 48%),linear-gradient(155deg,#123d52,#08283d 65%,#061b2b);box-shadow:0 26px 80px #000b,inset 0 1px #ffffff22;animation:burhanFingerprintRise .38s cubic-bezier(.16,1,.3,1)}
-      #burhanFingerprintAccess .fingerprint-card:before{content:"";position:absolute;z-index:-1;width:240px;height:240px;left:50%;top:-150px;transform:translateX(-50%);border:1px solid #ffc16d44;border-radius:50%;box-shadow:0 0 0 18px #ffc16d0c,0 0 0 38px #ffc16d08}
-      #burhanFingerprintAccess .fingerprint-kicker{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 23px;color:#ffd18a;font:850 10px/1.2 system-ui;letter-spacing:.24em;text-transform:uppercase}
-      #burhanFingerprintAccess .fingerprint-kicker:before,#burhanFingerprintAccess .fingerprint-kicker:after{content:"";width:23px;height:1px;background:linear-gradient(90deg,transparent,#ffc16d)}
-      #burhanFingerprintAccess .fingerprint-kicker:after{transform:scaleX(-1)}
-      #burhanFingerprintAccess .fingerprint-emblem{position:relative;width:112px;height:112px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid #ffd27e;border-radius:50%;background:radial-gradient(circle,#f9e8bd 0%,#d6a34d 57%,#80521e 100%);box-shadow:0 0 0 8px #ffc16d12,0 0 38px #ffb34c44,inset 0 2px 12px #fff9}
-      #burhanFingerprintAccess .fingerprint-emblem:before,#burhanFingerprintAccess .fingerprint-emblem:after{content:"";position:absolute;inset:-12px;border:1px solid #ffd27e55;border-radius:50%;animation:burhanFingerprintPulse 2.2s ease-out infinite}
-      #burhanFingerprintAccess .fingerprint-emblem:after{animation-delay:1.1s}
-      #burhanFingerprintAccess svg{width:58px;height:58px;stroke:#9a5715;filter:drop-shadow(0 2px 2px #fff8)}
-      #burhanFingerprintAccess h3{margin:0 0 10px;color:#fff;font-size:24px;font-weight:950}
-      #burhanFingerprintAccess p{margin:0 auto 24px;max-width:280px;color:#c2d8e2;font-size:14px;line-height:1.6}
-      #burhanFingerprintAccess .fingerprint-security-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:-10px 0 19px;color:#8fd8cf;font-size:11px;font-weight:750;letter-spacing:.01em}
-      #burhanFingerprintAccess .fingerprint-security-note:before{content:"✓";display:grid;place-items:center;width:17px;height:17px;border:1px solid #72d6b888;border-radius:50%;font-size:10px}
-      #burhanFingerprintAccess .fingerprint-verify{width:100%;min-height:52px;border:1px solid #ffe2a5;border-radius:15px;background:linear-gradient(180deg,#ffd477,#f39a25);color:#172638;font-size:14px;font-weight:950;box-shadow:0 9px 24px #ff9e3038}
-      #burhanFingerprintAccess .fingerprint-cancel{width:100%;min-height:44px;margin-top:8px;border:0;background:transparent;color:#ffd18a;font-size:13px;font-weight:850}
-      #burhanFingerprintAccess .fingerprint-message{min-height:18px;margin-top:12px;color:#ffb8aa;font-size:12px;line-height:1.45}
-      @keyframes burhanFingerprintFade{from{opacity:0}to{opacity:1}}
-      @keyframes burhanFingerprintRise{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-      @keyframes burhanFingerprintPulse{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.3);opacity:0}}
     `;
     document.head.appendChild(el);
   }
