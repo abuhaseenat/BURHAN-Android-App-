@@ -49,8 +49,8 @@ jobs:
           if '<script src="android-shell.bundle.js"></script>' not in html:
               raise SystemExit("Bundled Android shell script is not loaded.")
           package = Path("package.json").read_text()
-          if "burhanAndroidBackInstalled" not in shell or "closeTopmostOverlay" not in shell:
-              raise SystemExit("Android back handler or dialog-close support is missing.")
+          if "burhanAndroidBackInstalled" not in shell or "closeTopmostOverlay" not in shell or "visibleRoute()" not in shell or "window.BURHAN_LUX.go" not in shell or "burhanQuickAdd" not in shell:
+              raise SystemExit("Android Back must track the visible BURHAN router and dismiss app overlays.")
           if "@capacitor/network" not in package or "setupNetworkIndicator" not in shell:
               raise SystemExit("Native network feedback is not fully configured.")
           if "Suggestions appear as you type" in html:
@@ -61,7 +61,7 @@ jobs:
               raise SystemExit("Native status-bar separation is missing.")
           if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
               raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
-          print("Source checks passed: viewport zoom, Android shell, light status-bar icons, network feedback, variation layout, product images and numeric entry.")
+          print("Source checks passed: viewport zoom, Android shell, light status-bar icons, actual BURHAN navigation/back handling, network feedback, variation layout, product images and numeric entry.")
           PY
       - name: Bundle native Capacitor bridge
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
