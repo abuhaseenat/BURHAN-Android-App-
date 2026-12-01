@@ -52,65 +52,101 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
     layer.addEventListener('click', remove, { once: true });
   }
 
-  // Back stack records only real top-level navigation changes. Nested controls retain
-  // their own existing handlers and are not reimplemented here.
-  const navIds = new Set(['home', 'stock', 'sales', 'summary', 'more']);
-  const getCurrent = () => {
-    const active = document.querySelector('#nav [data-tab].active');
-    return active?.dataset.tab || 'home';
-  };
-  let current = getCurrent();
+  // Track the real BURHAN_LUX route system. The older #nav is hidden and is
+  // not the app's active navigation; routing through BURHAN_LUX preserves its
+  // existing permission checks and Product workspace integration.
+  const routeIds = new Set([
+    'home','posOverview','chargingOverview','productOverview','creditOverview',
+    'moneyLent','more','summary','expenses','dailyrecords','sales','add','stock',
+    'categories','backup','websiteCloud','storageManager'
+  ]);
   const history = [];
+  let currentRoute = '';
   let exitPromptOpen = false;
+
+  function visibleRoute() {
+    const active = Array.from(document.querySelectorAll('main .view:not(.hidden)'))
+      .filter(el => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+    // The main workspace can contain more than one visible child during a
+    // transition; prefer the last visible section with a known route id.
+    const found = active.reverse().find(el => routeIds.has(el.id));
+    return found?.id || '';
+  }
 
   function closeTopmostOverlay() {
     const selectors = [
       '#inventoryModalRoot',
       '#saleReceiptModal',
+      '#saleConfirmModal',
       '#burhanPhotoReviewModal.open',
       '#burhanReceiptSettingsBackdrop',
       '#paMoneyModal',
       '#burhanSignInModal:not([hidden])',
-      '#burhanClearCartDialog'
+      '#burhanClearCartDialog',
+      '#burhanQuickAdd',
+      '#luxRecordEntryModal',
+      '#burhanRecoveryLayer'
     ];
     const visible = selectors.flatMap(selector => Array.from(document.querySelectorAll(selector)))
       .filter(el => {
-        const style = getComputedStyle(el);
-        return style.display !== 'none' && style.visibility !== 'hidden' &&
-          (el.getAttribute('aria-hidden') !== 'true');
+        const css = getComputedStyle(el);
+        return css.display !== 'none' && css.visibility !== 'hidden' &&
+          el.getAttribute('aria-hidden') !== 'true';
       })
       .sort((a,b) => (Number(getComputedStyle(a).zIndex)||0) - (Number(getComputedStyle(b).zIndex)||0));
     const top = visible[visible.length - 1];
     if (!top) return false;
     if (top.id === 'inventoryModalRoot' && typeof window.closeInventoryModal === 'function') {
-      window.closeInventoryModal();
-      return true;
+      window.closeInventoryModal(); return true;
     }
     if (top.id === 'saleReceiptModal' && typeof window.closeReceiptModal === 'function') {
-      window.closeReceiptModal();
+      window.closeReceiptModal(); return true;
+    }
+    if (top.id === 'burhanQuickAdd') { top.remove(); return true; }
+    if (top.id === 'burhanRecoveryLayer') {
+      const cancel = top.querySelector('#burhanRecoveryCancel');
+      if (cancel) cancel.click(); else top.remove();
       return true;
     }
+    if (top.id === 'luxRecordEntryModal' && typeof window.BURHAN_STAGE36_RECORDS?.closeModal === 'function') {
+      window.BURHAN_STAGE36_RECORDS.closeModal(); return true;
+    }
     const closeButton = top.querySelector(
-      'button[aria-label*="close" i], button[title*="close" i], .inventory-modal-close, .receipt-modal-close, #burhanPhotoReviewClose, #burhanSignInClose, .cancel'
+      'button[aria-label*="close" i], button[title*="close" i], .inventory-modal-close, .receipt-modal-close, #burhanPhotoReviewClose, #burhanSignInClose, .cancel, [data-action="cancel"]'
     );
-    if (closeButton && !closeButton.disabled) {
-      closeButton.click();
+    if (closeButton && !closeButton.disabled) { closeButton.click(); return true; }
+    // Backdrop-only dialogs can be dismissed by tapping their backdrop.
+    if (top.id === 'saleConfirmModal' || top.id === 'burhanClearCartDialog') {
+      top.remove(); return true;
+    }
+    return false;
+  }
+
+  function goToRoute(id) {
+    if (!routeIds.has(id)) return false;
+    if (window.BURHAN_LUX?.go) {
+      window.BURHAN_LUX.go(id);
+      return true;
+    }
+    if (typeof window.showTab === 'function') {
+      window.showTab(id);
       return true;
     }
     return false;
   }
 
   function navigateBack() {
+    // A lock screen is intentionally not dismissible with Android Back.
+    if (document.getElementById('burhanAndroidLock')) return;
     if (closeTopmostOverlay()) return;
+
     const next = history.pop();
-    if (next && navIds.has(next) && typeof window.showTab === 'function') {
-      window.showTab(next);
-      current = next;
+    if (next && routeIds.has(next) && goToRoute(next)) {
+      currentRoute = next;
       return;
     }
-    if (current !== 'home' && typeof window.showTab === 'function') {
-      window.showTab('home');
-      current = 'home';
+    if (currentRoute && currentRoute !== 'home' && goToRoute('home')) {
+      currentRoute = 'home';
       history.length = 0;
       return;
     }
@@ -122,22 +158,41 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
   }
 
   function installNavigation() {
-    if (typeof window.showTab === 'function' && !window.showTab.__burhanBackStack) {
-      const original = window.showTab;
-      const wrapped = function (tab) {
-        const before = getCurrent();
-        const result = original.apply(this, arguments);
-        const after = getCurrent();
-        if (after !== before && navIds.has(before) && navIds.has(after)) {
+    const lux = window.BURHAN_LUX;
+    if (lux && typeof lux.go === 'function' && !lux.go.__burhanBackStack) {
+      const originalGo = lux.go.bind(lux);
+      const wrappedGo = function (id, ...args) {
+        const before = visibleRoute() || currentRoute || 'home';
+        const result = originalGo(id, ...args);
+        const after = routeIds.has(id) ? id : (visibleRoute() || before);
+        if (after !== before && routeIds.has(before) && routeIds.has(after)) {
           history.push(before);
           if (history.length > 30) history.shift();
         }
-        current = after;
+        currentRoute = after;
         return result;
       };
-      wrapped.__burhanBackStack = true;
-      window.showTab = wrapped;
+      wrappedGo.__burhanBackStack = true;
+      lux.go = wrappedGo;
     }
+    // Fallback for auth screens or early startup before the luxury router exists.
+    if (typeof window.showTab === 'function' && !window.showTab.__burhanBackStack) {
+      const originalShowTab = window.showTab;
+      const wrappedShowTab = function (tab) {
+        const before = visibleRoute() || currentRoute || 'home';
+        const result = originalShowTab.apply(this, arguments);
+        const after = visibleRoute() || tab;
+        if (after !== before && routeIds.has(before) && routeIds.has(after)) {
+          history.push(before);
+          if (history.length > 30) history.shift();
+        }
+        currentRoute = after;
+        return result;
+      };
+      wrappedShowTab.__burhanBackStack = true;
+      window.showTab = wrappedShowTab;
+    }
+    currentRoute = visibleRoute() || currentRoute || 'home';
     if (App?.addListener && !window.__burhanAndroidBackInstalled) {
       window.__burhanAndroidBackInstalled = true;
       App.addListener('backButton', navigateBack).catch(() => {
