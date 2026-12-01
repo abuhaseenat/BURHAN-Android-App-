@@ -185,8 +185,8 @@ assert.doesNotMatch(styleHub, /setWhatsAppContact\(store\.contact_phone\)/, 'The
 assert.match(html, /window\.BURHAN_ONLINE_STORE=\{load,refresh:load,openOrders:async\(\)=>\{await load\(\);setTab\('orders'\)/, 'The owner app must expose the customer-order workspace.');
 assert.match(html, /complete_public_online_order_sale/, 'The owner app must complete customer orders through the transactional sale RPC.');
 assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscribe to live customer-order notifications.');
-const compressImageSource = html.match(/function compressImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
-assert.ok(compressImageSource, 'The existing product-photo processor must remain present.');
+const adjustImageSource = html.match(/function adjustProductImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
+assert.ok(adjustImageSource, 'The manual product-photo adjustment workflow must remain present.');
 const imageProcessor = adjustImageSource[0];
 assert.match(imageProcessor, /const size=900,canvas=document\.createElement\('canvas'\)/, 'Adjusted product photos must export on a 900×900 canvas.');
 assert.match(imageProcessor, /ctx\.fillStyle='#fff';ctx\.fillRect\(0,0,size,size\)/, 'Unused square space must be clean white, never a blurred extension.');
