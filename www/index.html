@@ -2719,10 +2719,14 @@ function renderSaleCategories(){
  const counts=BURHAN_MAIN_CATEGORIES.map(main=>({main,count:db.products.filter(p=>(p.mainCategory||burhanGuessMainCategory(p.category))===main&&saleProductAvailable(p)).length}));
  el.innerHTML=counts.map(x=>`<button class="category-tile" onclick="openSaleMainCategory('${encodeURIComponent(x.main)}')"><b>${esc(x.main)}</b><span>${x.count} available item(s)</span></button>`).join('')||'<div class="empty">No main categories yet.</div>';
  const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Choose a main category';
+ el.classList.remove('hidden');
+ document.getElementById('saleProductsArea')?.classList.add('hidden');
 }
 function openSaleMainCategory(enc){
  burhanEnsureCategoryTree();selectedSaleMain=decodeURIComponent(enc);selectedSaleCategory='';selectedSaleDirect=false;
  document.getElementById('saleProductsArea').classList.remove('hidden');
+ document.getElementById('saleCategoryTiles').classList.add('hidden');
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Choose a subcategory';
  document.getElementById('saleCategoryHeading').textContent=selectedSaleMain;
  document.getElementById('saleCategoryBack').textContent='← Main categories';
  document.getElementById('saleSearch').value='';
@@ -2734,7 +2738,8 @@ function renderSaleSubcategories(){
  burhanEnsureCategoryTree();
  const el=document.getElementById('saleSubcategoryTiles');if(!el)return;
  const names=db.categories.filter(c=>db.subcategoryParents[c]===selectedSaleMain);
- const tiles=names.map(c=>({name:c,count:db.products.filter(p=>p.category===c&&saleProductAvailable(p)).length,direct:false}));
+ const tiles=names.map(c=>({name:c,count:db.products.filter(p=>p.category===c&&p.mainCategory===selectedSaleMain&&saleProductAvailable(p)).length,direct:false}));
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Choose a subcategory';
  const directCount=db.products.filter(p=>p.mainCategory===selectedSaleMain&&!p.category&&saleProductAvailable(p)).length;
  if(directCount)tiles.push({name:'Products without subcategory',count:directCount,direct:true});
  el.innerHTML=tiles.map(x=>`<button class="category-tile" onclick="${x.direct?'openSaleDirectProducts()':`openSaleCategory('${encodeURIComponent(x.name)}')`}"><b>${esc(x.name)}</b><span>${x.count} available item(s)</span></button>`).join('')||'<div class="empty">No subcategories or available products in this main category.</div>';
@@ -2742,6 +2747,7 @@ function renderSaleSubcategories(){
 }
 function openSaleCategory(enc){
  selectedSaleCategory=decodeURIComponent(enc);selectedSaleDirect=false;
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Available products';
  document.getElementById('saleCategoryHeading').textContent=selectedSaleMain+' / '+selectedSaleCategory;
  document.getElementById('saleCategoryBack').textContent='← Subcategories';
  document.getElementById('saleSearch').value='';
@@ -2751,6 +2757,7 @@ function openSaleCategory(enc){
 }
 function openSaleDirectProducts(){
  selectedSaleCategory='';selectedSaleDirect=true;
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Available products';
  document.getElementById('saleCategoryHeading').textContent=selectedSaleMain+' / Products without subcategory';
  document.getElementById('saleCategoryBack').textContent='← Subcategories';
  document.getElementById('saleSearch').value='';
@@ -2759,7 +2766,8 @@ function openSaleDirectProducts(){
  renderSaleCategoryProducts();
 }
 function backToSaleCategories(){
- if(selectedSaleMain&&(selectedSaleCategory||selectedSaleDirect)){
+ const hasSubcategories=db.categories.some(c=>db.subcategoryParents[c]===selectedSaleMain);
+ if(selectedSaleMain&&(selectedSaleCategory||(selectedSaleDirect&&hasSubcategories))){
   selectedSaleCategory='';selectedSaleDirect=false;
   document.getElementById('saleCategoryHeading').textContent=selectedSaleMain;
   document.getElementById('saleCategoryBack').textContent='← Main categories';
@@ -2771,6 +2779,8 @@ function backToSaleCategories(){
  }
  selectedSaleMain='';selectedSaleCategory='';selectedSaleDirect=false;
  document.getElementById('saleProductsArea').classList.add('hidden');
+ document.getElementById('saleCategoryTiles').classList.remove('hidden');
+ const prompt=document.getElementById('saleCategoryPrompt');if(prompt)prompt.textContent='Choose a main category';
  renderSaleCategories();
 }
 function renderSaleCategoryProducts(){
