@@ -117,6 +117,8 @@ jobs:
               raise SystemExit("Native status-bar separation is missing.")
           if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
               raise SystemExit("WhatsApp receipt handoff or separate image sharing is missing.")
+          if "@capacitor/filesystem" not in package or "@capacitor/share" not in package or "BURHAN_ANDROID_SHARE_RECEIPT" not in shell or "Filesystem.writeFile" not in shell or "Share.share" not in shell or "BURHAN_ANDROID_SHARE_RECEIPT" not in html:
+              raise SystemExit("Native Android receipt-image sharing is not fully connected.")
           if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
               raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
           print("Source checks passed: viewport zoom, Android shell, light status-bar icons, actual BURHAN navigation/back handling, WhatsApp receipt handoff, network feedback, variation layout, product images and numeric entry.")
