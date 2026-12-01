@@ -40,6 +40,11 @@ const resume = blockAfter(shell, "App.addListener('appStateChange'", '});');
 assert.match(resume, /lockIfSignedIn\(true\)/, 'Long background returns must use the live in-memory route.');
 assert.match(shell, /const route=visibleRoute\(\)\|\|currentRoute/, 'Resume route must be captured from the visible app state.');
 
+const startupLock = blockAfter(shell, 'async function lockIfSignedIn(preserveRoute=false){', 'async function addBiometricSetting(){');
+assert.match(startupLock, /let biometricEnabled=false/, 'The restored-session lock must default to password-only access when biometric preferences cannot be read.');
+assert.match(startupLock, /catch\(error\)[\s\S]*biometric preference is unavailable[\s\S]*createLockOverlay\(user\.email\|\|\x27\x27,biometricEnabled\)/, 'A biometric-preference storage failure must not skip the account lock.');
+assert.ok(startupLock.indexOf('createLockOverlay(user.email||\'\',biometricEnabled)') > startupLock.indexOf('catch(error)'), 'The account lock must be created after the optional biometric preference fallback.');
+
 const unlock = blockAfter(shell, 'async function unlockApp(userId){', 'async function lockIfSignedIn');
 assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await restoreRouteBeforeUnlock'), 'Business access must be verified before route restoration.');
 assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The lock must remain until the intended route has been selected.');
