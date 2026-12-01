@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync('www/index.html', 'utf8');
+const shell = fs.readFileSync('www/android-shell.js', 'utf8');
+
+function blockAfter(source, marker, nextMarker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `Missing source marker: ${marker}`);
+  const end = source.indexOf(nextMarker, start + marker.length);
+  assert.notEqual(end, -1, `Missing end marker after: ${marker}`);
+  return source.slice(start, end);
+}
+
+// Parse every inline application script. This catches malformed legacy code
+// that a few targeted string checks cannot detect.
+let inlineCount = 0;
+for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+  const attrs = match[1] || '';
+  const code = match[2] || '';
+  if (/\\bsrc\\s*=/.test(attrs) || !code.trim()) continue;
+  if (/type\\s*=\\s*["'](?:application\\/ld\\+json|application\\/json)["']/i.test(attrs)) continue;
+  new vm.Script(code, { filename: `www/index.html:inline-${++inlineCount}` });
+}
+assert.ok(inlineCount >= 40, `Expected the full inline app script set; parsed only ${inlineCount}`);
+
+const accountReady = blockAfter(shell, 'let accountReadyUserId=', 'window.addEventListener(\'burhan-owner-ready\', onAccountReady);');
+assert.match(accountReady, /returnRoute='home'/, 'A newly verified account must start at the dashboard.');
+assert.doesNotMatch(accountReady, /goToRoute\\(|restoreLastRoute|savedStartupRoute|localStorage/, 'Account-ready must not replay a persisted route over the dashboard.');
+assert.doesNotMatch(shell, /savedStartupRoute|restoreLastRoute|rememberRoute|burhan_android_last_route_v1/, 'Stale saved-route restoration must be removed from Android startup.');
+
+const showSession = blockAfter(html, 'const showSession = (user, businessName, membership) => {', 'const showSignedOut = () => {');
+assert.match(showSession, /showTab\\('home'\\)/, 'Successful account verification must select the dashboard.');
+
+const resume = blockAfter(shell, "App.addListener('appStateChange'", '});');
+assert.match(resume, /lockIfSignedIn\\(true\\)/, 'Long background returns must use the live in-memory route.');
+assert.match(shell, /const route=visibleRoute\\(\\)\\|\\|currentRoute/, 'Resume route must be captured from the visible app state.');
+
+const unlock = blockAfter(shell, 'async function unlockApp(userId){', 'async function lockIfSignedIn');
+assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await restoreRouteBeforeUnlock'), 'Business access must be verified before route restoration.');
+assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The lock must remain until the intended route has been selected.');
+assert.match(shell, /function waitForRouteSelection\\(/, 'Unlock must wait for the destination route to be selected.');
+
+assert.match(shell, /BURHAN Secure Access/, 'The fingerprint verification card must remain present.');
+assert.match(shell, /fingerprint-security-note/, 'The fingerprint security explanation must remain present.');
+assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\\/>/, 'Approved viewport metadata must remain unchanged.');
+assert.match(html, /id="burhan-android-normal-scroll-rule"/, 'The Android scroll handoff rule must remain present.');
+assert.doesNotMatch(html, /zoom\\s*:\\s*0\\.90/i, 'Do not reintroduce artificial 90% zoom.');
+assert.match(html, /openSaleMainCategory[\\s\\S]*renderSaleSubcategories/, 'The hierarchical Record Sale category flow must remain present.');
+
+console.log(`Android source regression checks passed. Parsed ${inlineCount} inline HTML scripts and verified login routing, resume routing, lock ordering, fingerprint UI, viewport, scrolling and sale categories.`);
