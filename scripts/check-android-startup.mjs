@@ -58,6 +58,16 @@ assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls mu
 assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
 assert.match(navigation, /if \(!suppressShowTabHistory && !suppressRouteHistory && after !== before/, 'A wrapped showTab call must not add a duplicate Back-stack entry.');
 assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Back-stack suppression must always be restored after router errors.');
+const backHandler = blockAfter(shell, 'function navigateBack() {', 'function installNavigation() {');
+assert.match(backHandler, /if \(document\.getElementById\('burhanAndroidLock'\)\) return/, 'Android Back must never dismiss the account lock.');
+assert.match(backHandler, /if \(closeTopmostOverlay\(\)\) return/, 'Android Back must dismiss the top overlay before changing app routes.');
+assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('history.pop()'), 'Modal dismissal must happen before Back-stack navigation.');
+assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be handled before app-level Back navigation.');
+const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
+assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
+assert.doesNotMatch(overlayCloser, /\.querySelector\([^)]*(?:confirm|completeSale|submitSale)/i, 'Overlay dismissal must never invoke a sale-confirmation control.');
+assert.match(overlayCloser, /top\.id === 'burhanClearCartDialog'[\s\S]*top\.remove\(\)/, 'Back on the clear-cart confirmation must dismiss the prompt without activating its destructive action.');
+
 
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
 assert.match(reveal, /addEventListener\('animationend',onAnimationEnd\)/, 'The branded reveal must wait for its final animation event.');
