@@ -48,6 +48,12 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     @keyframes burhanEmblemForm{0%{opacity:0;transform:scale(.35) rotate(-18deg);filter:drop-shadow(0 0 0 #ffb449)}65%{opacity:1;transform:scale(1.07) rotate(2deg);filter:drop-shadow(0 0 32px #ffad45aa)}100%{opacity:1;transform:scale(1) rotate(0);filter:drop-shadow(0 8px 26px #ff9b3c66)}}
     @keyframes burhanBrandText{to{opacity:1;transform:translateY(0)}}
     @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}  `;
+  // Preserve the app surface even if a startup callback is delayed or skipped.
+  // The reveal overlay provides the visual cover; the page itself need not be hidden.
+  style.textContent += `
+    html.burhan-android-app body>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:visible!important}
+    html.burhan-android-app body.burhan-lock-active>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:hidden!important}
+  `;
   document.head.appendChild(style);
 
   // Premium Option C: form the real BURHAN emblem from a gold particle field.
@@ -121,6 +127,21 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   const brandRevealPromise=showBrandReveal().catch(error=>{
     console.warn('BURHAN branded startup animation could not start:',error);
     return null;
+  });
+  // Reveal completion is independent of DOMContentLoaded/auth startup. The
+  // animation itself covers the page; business content must never be hidden
+  // behind a separate visibility flag that can leave a blank WebView.
+  brandRevealPromise.then(layer=>{
+    document.body?.classList.add('burhan-reveal-complete');
+    if(layer){
+      layer.classList.add('burhan-reveal-out');
+      window.setTimeout(()=>layer.remove(),900);
+    }
+    if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
+  }).catch(error=>{
+    console.warn('BURHAN reveal cleanup failed:',error);
+    document.body?.classList.add('burhan-reveal-complete');
+    if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
   });
 
   // Track the real BURHAN_LUX route system. The older #nav is hidden and is
@@ -367,19 +388,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     }
     installNavigation();
     setupNetworkIndicator();
-    // The brand reveal must never wait for Supabase/session or business
-    // workspace readiness. A slow auth restore must not leave the app blank.
-    Promise.resolve(brandRevealPromise).then(layer=>{
-      document.body.classList.add('burhan-reveal-complete');
-      if(layer){
-        layer.classList.add('burhan-reveal-out');
-        window.setTimeout(()=>layer.remove(),900);
-      }
-      if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
-    }).catch(()=>{
-      document.body.classList.add('burhan-reveal-complete');
-      if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
-    });
+    // Reveal cleanup is handled independently above; security/auth readiness
+    // must not control whether the branded overlay is removed.
     Promise.resolve(securityReady).catch(error=>console.warn('BURHAN security initialization did not complete:',error));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
