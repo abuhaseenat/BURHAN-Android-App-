@@ -8,6 +8,21 @@ assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmMod
 assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmModal'\)\.remove\(\);completeSale\(true\)">Confirm Sale/, 'Only the explicit Confirm Sale control may continue a sale.');
 assert.match(html, /function closeClearCartDialog\(\)\{document\.getElementById\('burhanClearCartDialog'\)\?\.remove\(\);\}/, 'Dismissing the clear-cart prompt must preserve the cart.');
 assert.match(html, /function confirmClearSaleCart\(\)[\s\S]*?cart=\[\]/, 'Cart clearing must remain behind its separate explicit confirmation handler.');
+const holdSale = blockAfter(html, 'function holdSale(){', 'function renderHeldSales(){');
+assert.match(holdSale, /checkout\[id\]=el\.value/, 'Holding a sale must preserve all checkout fields.');
+assert.match(holdSale, /items:cart\.map\(x=>\(\{\.\.\.x\}\)\)/, 'Holding a sale must preserve every cart item and its adjustments.');
+assert.ok(holdSale.indexOf('if(!save())return;') < holdSale.indexOf('cart=[];'), 'The cart must not clear until the held sale is durably saved.');
+assert.match(html, /id="heldSalesPanel"/, 'A dedicated held-sales recovery panel must exist.');
+assert.match(html, /function renderHeldSales\(\)/, 'Held sales must be listed with a live count.');
+assert.match(html, /function resumeHeldSale\(id\)/, 'Held sales must have a resume action.');
+const resumeHeld = blockAfter(html, 'function resumeHeldSale(id){', 'async function deleteHeldSale');
+assert.match(resumeHeld, /if\(cart\.length\)return toast/, 'Resuming a held sale must not overwrite an active cart.');
+assert.match(resumeHeld, /qty>available/, 'Resuming must check current stock before replacing the cart.');
+assert.doesNotMatch(resumeHeld, /\.qty\s*-=/, 'Resuming a held sale must not deduct stock.');
+assert.match(resumeHeld, /db\.heldSales=db\.heldSales\.filter/, 'A held sale must be removed from the held list only after successful restoration.');
+assert.match(html, /function deleteHeldSale\(id\)/, 'Held sales must have a separate delete action.');
+assert.match(html, /showSalesPanel\(which\)[\s\S]*heldSalesPanel[\s\S]*renderHeldSales\(\)/, 'The Sales navigation must open and render the held-sales panel.');
+
 const shell = fs.readFileSync('www/android-shell.js', 'utf8');
 const buildWorkflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
 
