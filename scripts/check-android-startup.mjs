@@ -172,4 +172,19 @@ assert.doesNotMatch(styleHub, /setWhatsAppContact\(store\.contact_phone\)/, 'The
 assert.match(html, /window\.BURHAN_ONLINE_STORE=\{load,refresh:load,openOrders:async\(\)=>\{await load\(\);setTab\('orders'\)/, 'The owner app must expose the customer-order workspace.');
 assert.match(html, /complete_public_online_order_sale/, 'The owner app must complete customer orders through the transactional sale RPC.');
 assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscribe to live customer-order notifications.');
+const coreBusinessFunctions = [
+  'editProduct','restock','renderStock',
+  'savePOSRecord','renderPOSHistory',
+  'saveChargingRecord','renderChargingHistory',
+  'showDebtBook','saveRepayment',
+  'saveExpense','renderExpenses',
+  'renderDailySummary','renderPhase6Report','renderDashboard',
+  'exportBackup','restoreBackup','createBackup','restoreCloud'
+];
+for (const name of coreBusinessFunctions) {
+  assert.ok(styleHub.length > 0 && (html.includes(`function ${name}(`) || html.includes(`async function ${name}(`)),
+    `The existing business workflow function ${name} must remain present.`);
+}
+assert.match(html, /function save\(\)/, 'The core local data persistence function must remain present.');
+console.log(`Business workflow regression checks passed for ${coreBusinessFunctions.length} existing inventory, POS, charging, debt, expense, report and backup functions.`);
 console.log(`Style Hub regression checks passed. Parsed ${styleHubInlineCount} inline scripts and verified cloud catalogue, order submission, contact settings and owner order handling.`);
