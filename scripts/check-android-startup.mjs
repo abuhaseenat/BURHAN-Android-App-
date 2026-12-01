@@ -146,7 +146,7 @@ assert.match(shell, /Share\.share[\s\S]*files:\s*\[saved\.uri\]/, 'A generic ima
 assert.match(html, /window\.BURHAN_ANDROID_SHARE_RECEIPT[\s\S]*reader\.readAsDataURL\(blob\)/, 'The generated receipt PNG must be passed to the native Android share bridge.');
 assert.match(buildWorkflow, /Native Android receipt-image sharing is not fully connected/, 'The Android build must reject a missing native receipt-share integration.');
 
-assert.match(wf, /WhatsAppReceiptPlugin\.class/, 'The Android activity must register the native WhatsApp receipt plugin.');
-assert.match(wf, /putExtra\("jid", phone \+ "@s\.whatsapp\.net"\)/, 'The native WhatsApp intent must target the customer chat when an existing thread is available.');
-assert.match(wf, /Intent\.EXTRA_STREAM, contentUri/, 'The native WhatsApp intent must attach the generated receipt image.');
+assert.match(buildWorkflow, /WhatsAppReceiptPlugin\.class/, 'The Android activity must register the native WhatsApp receipt plugin.');
+assert.match(buildWorkflow, /putExtra\("jid", phone \+ "@s\.whatsapp\.net"\)/, 'The native WhatsApp intent must target the customer chat when an existing thread is available.');
+assert.match(buildWorkflow, /Intent\.EXTRA_STREAM, contentUri/, 'The native WhatsApp intent must attach the generated receipt image.');
 assert.match(html, /phone:burhanWhatsAppNumber\(sale\.phone\)/, 'The receipt image handoff must include the normalized customer number.');
