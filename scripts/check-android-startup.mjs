@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync('www/index.html', 'utf8');
+const saleCompletion = blockAfter(html, 'function completeSale(confirmed=false){', 'function ');
+assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmModal'\)\.remove\(\)">Cancel/, 'The sale confirmation Cancel control must only dismiss the confirmation.');
+assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmModal'\)\.remove\(\);completeSale\(true\)">Confirm Sale/, 'Only the explicit Confirm Sale control may continue a sale.');
+assert.match(html, /function closeClearCartDialog\(\)\{document\.getElementById\('burhanClearCartDialog'\)\?\.remove\(\);\}/, 'Dismissing the clear-cart prompt must preserve the cart.');
+assert.match(html, /function confirmClearSaleCart\(\)[\s\S]*?cart=\[\]/, 'Cart clearing must remain behind its separate explicit confirmation handler.');
 const shell = fs.readFileSync('www/android-shell.js', 'utf8');
 const buildWorkflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
 
