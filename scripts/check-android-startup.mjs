@@ -26,7 +26,7 @@ for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
 }
 assert.ok(inlineCount >= 40, `Expected the full inline app script set; parsed only ${inlineCount}`);
 
-const accountReady = blockAfter(shell, 'let accountReadyUserId=', 'window.addEventListener(\'burhan-owner-ready\', onAccountReady);');
+const accountReady = blockAfter(shell, 'function onAccountReady(){', 'window.addEventListener(\'burhan-owner-ready\', onAccountReady);');
 assert.match(accountReady, /returnRoute='home'/, 'A newly verified account must start at the dashboard.');
 assert.match(accountReady, /history\.length=0/, 'Every fresh verification must clear old navigation history, including re-login to the same account.');
 assert.doesNotMatch(accountReady, /accountReadyUserId/, 'Fresh-session reset must not depend on the account ID changing.');
