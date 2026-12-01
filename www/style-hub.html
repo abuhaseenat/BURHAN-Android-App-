@@ -888,20 +888,27 @@ $('variantAdd').onclick=()=>{if(!pendingProduct)return;const v=variantOptions.fi
 function cartHtml(){if(!cart.length){$('cartLines').innerHTML='<div class="empty">Your cart is empty.</div>';$('checkoutBtn').disabled=true;return;}$('checkoutBtn').disabled=false;$('cartLines').innerHTML=cart.map(x=>`<div class="cartline"><div class="grow"><strong>${esc(x.name)}</strong><small>${esc(x.variant_label)} ${money(x.price)} each</small></div><div class="qty"><button data-dec="${esc(x.key)}">−</button><b>${x.quantity}</b><button data-inc="${esc(x.key)}">+</button></div></div>`).join('');}
 const CATALOGUE_CACHE_KEY='burhan_style_hub_catalogue_v1';
 const CATALOGUE_CACHE_TTL=20*60*1000;
-function setWhatsAppContact(raw){
- const digits=String(raw||'').replace(/\D/g,'');
- let number=digits;
+function normaliseContactNumber(raw){
+ let number=String(raw||'').replace(/\D/g,'');
  if(number.startsWith('00'))number=number.slice(2);
  if(number.startsWith('0'))number='234'+number.slice(1);
+ return number.length>=10&&number.length<=15?number:'';
+}
+function setContactLinks(whatsappRaw,phoneRaw){
+ const whatsappNumber=normaliseContactNumber(whatsappRaw||phoneRaw);
+ const phoneNumber=normaliseContactNumber(phoneRaw||whatsappRaw);
  const whatsappLink=$('whatsappIconLink');
  const phoneLink=$('phoneContactBtn');
- if(number.length>=10&&number.length<=15){
-  whatsappLink.href='https://wa.me/'+number+'?text='+encodeURIComponent('Hello BURHAN Style Hub, I need assistance.');
+ if(whatsappNumber){
+  whatsappLink.href='https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('Hello BURHAN Style Hub, I need assistance.');
   whatsappLink.hidden=false;
-  phoneLink.href='tel:+'+number;
-  phoneLink.hidden=false;
  }else{
   whatsappLink.removeAttribute('href');whatsappLink.hidden=true;
+ }
+ if(phoneNumber){
+  phoneLink.href='tel:+'+phoneNumber;
+  phoneLink.hidden=false;
+ }else{
   phoneLink.removeAttribute('href');phoneLink.hidden=true;
  }
 }
@@ -912,7 +919,7 @@ function renderCachedCatalogue(){
   store=saved.data.store||{};products=saved.data.products;homepagePicksReady=false;
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
-  setWhatsAppContact(store.contact_phone);categories();renderProducts();refreshCart();say('Showing recently loaded products · refreshing catalogue…');
+  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();say('Showing recently loaded products · refreshing catalogue…');
   return true;
  }catch(e){console.warn('Catalogue cache unavailable',e);return false;}
 }
@@ -930,7 +937,7 @@ async function load(){
   store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));}catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
-  setWhatsAppContact(store.contact_phone);categories();renderProducts();refreshCart();
+  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();
   say(products.length?`Catalogue updated · ${store.name||'BURHAN Style Hub'}`:'The store is preparing its collection. Please check again soon.');
  }catch(e){
   console.error('BURHAN catalogue load:',e);
