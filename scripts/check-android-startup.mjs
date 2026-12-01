@@ -110,7 +110,9 @@ assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do
 assert.match(shell, /BiometricAuth\.authenticate\(\{reason:'Unlock BURHAN Business Store'/, 'Fingerprint button must launch native biometric verification directly.');
 assert.doesNotMatch(shell, /burhanFingerprintAccess|BURHAN Secure Access|fingerprint-security-note/, 'The unnecessary intermediate fingerprint card must be removed.');
 assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the dashboard to finish rendering, not only route selection.');
-assert.match(shell, /Promise\.resolve\(brandRevealPromise\)\.then\(layer=>/, 'The branded reveal must complete independently of slow authentication or workspace startup.');
+assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
+assert.match(shell, /body\>:\s*not\(#burhanAndroidLock\):not\(#burhanExitDialog\)\{visibility:visible!important\}/, 'The app surface must not remain hidden if the reveal-complete callback is delayed.');
+assert.match(shell, /body\.burhan-lock-active\>:\s*not\(#burhanAndroidLock\):not\(#burhanExitDialog\)\{visibility:hidden!important\}/, 'The authenticated lock must continue hiding the business workspace until unlock.');
 assert.doesNotMatch(shell, /Promise\.all\(\[\s*brandRevealPromise/, 'A slow auth bootstrap must never hold the app behind a blank startup screen.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
 assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
