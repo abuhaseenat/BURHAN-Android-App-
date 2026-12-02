@@ -105,7 +105,7 @@ assert.match(backHandler, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/
 assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
 assert.match(shell, /activeRoute==='moneyLent'[\s\S]*moneyTabHistory\.pop\(\)[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must reverse Money Lent workspace tabs before leaving the section.');
 assert.match(shell, /activeRoute==='productOverview'[\s\S]*productTabHistory\.pop\(\)[\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must reverse Product workspace actions before leaving the section.');
-assert.match(shell, /workspace\.leave=function[\s\S]*suspendedProductTab=before/, 'Leaving Product must preserve the active nested tab for Back restoration.');
+assert.match(shell, /wrappedLeave=function[\s\S]*suspendedProductTab=before/, 'Leaving Product must preserve the active nested tab for Back restoration.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('sale'\)/, 'More > New Sale must open the active Product workspace controller.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory must reveal Product before opening Stock.');
 assert.doesNotMatch(html, /BURHAN_PRODUCT_WORKSPACE_V3\?\.activate\('sale'\)/, 'More > New Sale must not call the obsolete V3 workspace global.');
