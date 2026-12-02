@@ -2099,12 +2099,12 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 </style>
 
 <style id="burhan-staff-pos-card-fit-fix">
-/* Staff POS card: keep Opening/Closing separate from the amount for reliable fitting. */
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy{min-width:0;max-width:100%;padding-right:12px;}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:inherit!important;line-height:1.15;letter-spacing:0;white-space:normal;max-width:100%;margin-top:6px;}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>span{display:block;color:#b6ced9;font-size:10px;line-height:1.15;font-weight:800;letter-spacing:.35px;}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>b{display:block;min-width:0;max-width:100%;color:#64d7e8;font-size:clamp(13px,3.7vw,17px);line-height:1.2;font-weight:950;letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy small{overflow-wrap:anywhere;word-break:normal;}
+/* Staff POS card: keep the complete amount on one line and restore readable date text. */
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy{min-width:0;max-width:100%;padding-right:0;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:inherit!important;line-height:1.15;letter-spacing:0;white-space:normal;max-width:100%;margin-top:6px;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>span{display:block;color:#b6ced9;font-size:11px;line-height:1.2;font-weight:800;letter-spacing:.25px;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>b{display:block;min-width:0;max-width:100%;color:#64d7e8;font-size:clamp(11px,3.1vw,14px);line-height:1.2;font-weight:950;letter-spacing:-.2px;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy small{font-size:11px!important;line-height:1.3;overflow-wrap:anywhere;word-break:normal;}
 </style>
 </head>
 <body>
