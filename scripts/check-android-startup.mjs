@@ -78,7 +78,10 @@ assert.ok(startupLock.indexOf('createLockOverlay(user.email||\'\',biometricEnabl
 
 const unlock = blockAfter(shell, 'async function unlockApp(userId){', 'async function lockIfSignedIn');
 assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await restoreRouteBeforeUnlock'), 'Business access must be verified before route restoration.');
-assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The lock must remain until the intended route has been selected.');
+assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The intended route must be selected before releasing the body visibility gate.');
+assert.ok(unlock.indexOf("document.body.classList.remove('burhan-lock-active')") < unlock.indexOf('await waitForRouteRendered'), 'The dashboard must be measurable after the lock visibility gate is released.');
+assert.ok(unlock.indexOf('await waitForRouteRendered') < unlock.indexOf("document.getElementById('burhanAndroidLock')?.remove()"), 'The lock overlay must remain mounted until dashboard rendering succeeds.');
+assert.match(unlock, /catch\(error\)[\s\S]*document\.body\.classList\.add\('burhan-lock-active'\)/, 'A failed dashboard render must restore the secure lock visibility gate.');
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
 const backNavigation = blockAfter(shell, 'let suppressRouteHistory=false;', 'function installNavigation() {');
