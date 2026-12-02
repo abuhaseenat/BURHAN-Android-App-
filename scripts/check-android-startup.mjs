@@ -252,6 +252,12 @@ assert.match(html, /burhanPersistProductPhotos\(product,productPhotos,productPho
 assert.match(html, /delete product\.photo;delete product\.photos;delete product\.photosOriginal/, 'Large photo payloads must be excluded from localStorage persistence.');
 assert.match(html, /burhanHydrateProductPhotos\(\)/, 'Product photos must be restored from IndexedDB when business data is loaded.');
 assert.match(html, /localStorage\.setItem\(KEY,JSON\.stringify\(compact\)\)/, 'Product saves must persist a compact business database.');
+assert.match(html, /function burhanStripPhotoPayloads\(value\)/, 'Photo payloads nested in sales and held sales must also be removed from localStorage.');
+assert.match(html, /delete value\.photo;delete value\.photos;delete value\.photosOriginal/, 'The compact serializer must recursively remove duplicated image data from all business records.');
+assert.match(html, /photoOriginalKeys/, 'Original-photo recovery must survive app restarts through IndexedDB keys.');
+assert.match(html, /const productSaveSnapshot=JSON\.stringify\(db\)/, 'Product registration and edits must snapshot existing records before attempting photo persistence.');
+assert.match(html, /if\(!save\(\)\)\{db=JSON\.parse\(productSaveSnapshot\);return;\}/, 'A failed product save must roll back in-memory changes without clearing the form.');
+
 assert.match(html, /function getPhotos\(p\)/, 'Existing single-photo product records must remain compatible.');
 assert.match(html, /function showProductGallery\(\)/, 'The existing product photo viewer must remain available.');
 assert.match(html, /galleryTouchArea[\s\S]*pointerdown[\s\S]*pointermove/, 'The product photo gallery must retain touch navigation.');
