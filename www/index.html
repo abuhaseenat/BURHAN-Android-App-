@@ -2433,6 +2433,14 @@ async function burhanPersistProductPhotos(product,photos,originals=[]){
  product.photo=photos[0]||'';
  return true;
 }
+function burhanStripPhotoPayloads(value){
+ if(Array.isArray(value)){value.forEach(burhanStripPhotoPayloads);return value;}
+ if(value&&typeof value==='object'){
+  delete value.photo;delete value.photos;delete value.photosOriginal;
+  Object.keys(value).forEach(key=>burhanStripPhotoPayloads(value[key]));
+ }
+ return value;
+}
 async function burhanHydrateProductPhotos(){
  const database=await burhanOpenPhotoDb();
  let changed=false;
@@ -2457,8 +2465,7 @@ async function burhanHydrateProductPhotos(){
   if(originals.length)window.BURHAN_PRODUCT_PHOTO_ORIGINALS.set(String(product.id),originals);
  }
  if(changed){
-  const compact=JSON.parse(JSON.stringify(db));
-  (compact.products||[]).forEach(product=>{delete product.photo;delete product.photos;delete product.photosOriginal;});
+  const compact=burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
   localStorage.setItem(KEY,JSON.stringify(compact));
  }
  window.BURHAN_PHOTO_STORAGE_READY_DONE=true;
@@ -2503,8 +2510,7 @@ function save(){
   (db.products||[]).forEach(product=>{
    if(Array.isArray(product.photosOriginal)&&product.photosOriginal.length&&originalCache instanceof Map)originalCache.set(String(product.id),product.photosOriginal.slice(0,4));
   });
-  const compact=JSON.parse(JSON.stringify(db));
-  (compact.products||[]).forEach(product=>{delete product.photo;delete product.photos;delete product.photosOriginal;});
+  const compact=burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
   localStorage.setItem(KEY,JSON.stringify(compact));
  }catch(error){
   console.error('BURHAN local save failed:',error);
