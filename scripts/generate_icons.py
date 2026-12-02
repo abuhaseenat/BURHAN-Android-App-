@@ -1,10 +1,12 @@
 from collections import deque
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "burhan-logo.png"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
+NAVY = (6, 29, 43, 255)
+GOLD = (244, 177, 75, 150)
 
 if not SOURCE.exists():
     raise SystemExit("Missing assets/burhan-logo.png")
@@ -46,37 +48,46 @@ def remove_edge_background(image):
 logo = remove_edge_background(logo)
 
 def circular_mark(size, inset, radius_scale=0.36):
-    # The supplied logo artwork contains a dark rounded-square backplate around
-    # the circular gold medallion. A soft circular alpha mask removes that
-    # backplate without relying on edge flood-fill connectivity.
     mark = logo.copy()
     mark.thumbnail((int(size * inset), int(size * inset)), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    x = (size - mark.width) // 2
-    y = (size - mark.height) // 2
-    canvas.alpha_composite(mark, (x, y))
-    from PIL import ImageDraw, ImageFilter
+    canvas.alpha_composite(mark, ((size-mark.width)//2, (size-mark.height)//2))
     mask = Image.new("L", (size, size), 0)
-    draw = ImageDraw.Draw(mask)
+    d = ImageDraw.Draw(mask)
     radius = int(size * radius_scale)
-    draw.ellipse((size//2-radius, size//2-radius, size//2+radius, size//2+radius), fill=255)
+    d.ellipse((size//2-radius, size//2-radius, size//2+radius, size//2+radius), fill=255)
     mask = mask.filter(ImageFilter.GaussianBlur(max(1, size//180)))
     canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L",(size,size),0), mask))
     return canvas
 
-def render(size, inset, radius_scale=0.405):
-    return circular_mark(size, inset, radius_scale)
+def brand_background(size, round_mask=False):
+    # Branded navy tile with a restrained teal centre glow and gold medallion ring.
+    base = Image.new("RGBA", (size, size), NAVY)
+    glow = Image.new("RGBA", (size, size), (0,0,0,0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((size*.12,size*.08,size*.88,size*.84), fill=(18,75,91,110))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(2,size//7)))
+    base.alpha_composite(glow)
+    d = ImageDraw.Draw(base)
+    margin = max(2, int(size*.055))
+    d.ellipse((margin,margin,size-margin,size-margin), outline=GOLD, width=max(1,int(size*.012)))
+    mark = circular_mark(size, .83, .39)
+    base.alpha_composite(mark)
+    if round_mask:
+        mask=Image.new("L",(size,size),0)
+        ImageDraw.Draw(mask).ellipse((0,0,size-1,size-1),fill=255)
+        mask=mask.filter(ImageFilter.GaussianBlur(max(1,size//220)))
+        base.putalpha(mask)
+    return base
 
 densities = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
 for density, size in densities.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
-    # Keep only the circular medallion; transparent corners reveal the launcher wallpaper.
-    render(size, 0.90, 0.36).save(folder / "ic_launcher.png", optimize=True)
-    render(size, 0.90, 0.405).save(folder / "ic_launcher_round.png", optimize=True)
-    # Adaptive foreground stays within Android's safe circular foreground zone.
+    brand_background(size, False).save(folder / "ic_launcher.png", optimize=True)
+    brand_background(size, True).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)
-    render(adaptive, 0.70, 0.28).save(folder / "ic_launcher_foreground.png", optimize=True)
+    circular_mark(adaptive, .70, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
@@ -94,4 +105,4 @@ values.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
-print("BURHAN launcher icons generated with a circular medallion and transparent outer background.")
+print("BURHAN launcher icons generated with the full navy brand background and centered gold medallion.")
