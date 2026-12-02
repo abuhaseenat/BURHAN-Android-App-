@@ -242,8 +242,8 @@ assert.match(html, /function moveProductPhoto\(i,d\)/, 'Users must be able to re
 assert.match(html, /function removeProductPhoto\(i\)/, 'Users must be able to remove individual product photos.');
 assert.match(html, /const slots=4-productPhotos\.length/, 'The uploader must enforce the four-photo product limit.');
 assert.match(html, /input\.disabled=true/, 'The photo picker must prevent overlapping selections while images are processing.');
-assert.match(html, /old\.photos=\[\.\.\.productPhotos\];old\.photo=productPhotos\[0\]\|\|''/, 'Editing a product must save all photos and keep the first photo as the legacy cover.');
-assert.match(html, /photos:\[\.\.\.productPhotos\]/, 'New products must save their complete photo gallery.');
+assert.match(html, /old\.photos=\[\.\.\.productPhotos\];old\.photosOriginal=\[\.\.\.productPhotoOriginals\];old\.photo=productPhotos\[0\]\|\|''/, 'Editing a product must save all photos, originals and the legacy cover.');
+assert.match(html, /photos:\[\.\.\.productPhotos\],photosOriginal:\[\.\.\.productPhotoOriginals\]/, 'New products must save their photo gallery and original-photo recovery data.');
 assert.match(html, /function getPhotos\(p\)/, 'Existing single-photo product records must remain compatible.');
 assert.match(html, /function showProductGallery\(\)/, 'The existing product photo viewer must remain available.');
 assert.match(html, /galleryTouchArea[\s\S]*pointerdown[\s\S]*pointermove/, 'The product photo gallery must retain touch navigation.');
