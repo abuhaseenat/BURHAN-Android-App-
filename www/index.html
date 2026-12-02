@@ -2405,7 +2405,22 @@ function load(){
  }
 } 
 
-function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll();}
+function save(){
+ try{
+  const originalCache=window.BURHAN_PRODUCT_PHOTO_ORIGINALS;
+  (db.products||[]).forEach(product=>{
+   if(Array.isArray(product.photosOriginal)&&product.photosOriginal.length&&originalCache instanceof Map)originalCache.set(String(product.id),product.photosOriginal.slice(0,4));
+   if(Object.prototype.hasOwnProperty.call(product,'photosOriginal'))delete product.photosOriginal;
+  });
+  localStorage.setItem(KEY,JSON.stringify(db));
+ }catch(error){
+  console.error('BURHAN local save failed:',error);
+  const note=document.getElementById('toast');
+  if(note){note.textContent='Could not save: device storage is full or unavailable. Your current form has not been cleared.';note.style.display='block';}
+  return false;
+ }
+ renderAll();return true;
+}
 const _saveBase=save;save=function(){if(!window.BURHAN_ACCESS?.userId){load();renderAll();let note=document.getElementById('toast');if(note){note.textContent='Please sign in to your BURHAN business account before making changes.';note.style.display='block';setTimeout(()=>note.style.display='none',3500);}if(typeof showTab==='function'&&document.getElementById('websiteCloud'))showTab('websiteCloud');return false;}_saveBase();renderDashboard();try{let m=JSON.parse(localStorage.getItem(KEY+'_syncMeta')||'{}');m.version=(Number(m.version)||0)+1;m.pendingLocalChanges=true;m.lastLocalSave=new Date().toISOString();m.lastLocalChangeId=uid();localStorage.setItem(KEY+'_syncMeta',JSON.stringify(m));}catch(e){console.warn('Local sync metadata unavailable',e);}return true;};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function money(n){return "₦"+Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:2})}
@@ -2499,7 +2514,8 @@ function burhanCurrentActor(){let a=window.BURHAN_ACCESS;if(!a)return null;let f
 function log(p,type,qty,note){db.history.unshift({id:uid(),productId:p.id,product:p.name,category:p.category,type,qty,note,date:new Date().toISOString(),cost:p.cost,...(burhanCurrentActor()||{})})}
 let photoData="",productPhotos=[],productPhotoOriginals=[],variantDraft=[];
 function getPhotos(p){return Array.isArray(p.photos)&&p.photos.length?p.photos.filter(Boolean).slice(0,4):(p.photo?[p.photo]:[])}
-function getPhotoOriginals(p){return Array.isArray(p.photosOriginal)?p.photosOriginal.slice(0,4):[]}
+window.BURHAN_PRODUCT_PHOTO_ORIGINALS=window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?window.BURHAN_PRODUCT_PHOTO_ORIGINALS:new Map();
+function getPhotoOriginals(p){return (window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(String(p.id))||[]).slice(0,4)}
 function renderPhotoEditor(){
  const host=document.getElementById('photoGalleryEditor');if(!host)return;
  host.innerHTML=Array.from({length:4},(_,i)=>{
