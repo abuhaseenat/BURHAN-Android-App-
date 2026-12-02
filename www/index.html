@@ -7001,7 +7001,7 @@ window.BURHAN_V3_NAV={history:function(){
  }
  async function fetchRows(){
   const all=await fetchAllRows();lastRows=all.filter(r=>r.backup_kind!=='pre_restore').slice(0,20);renderRows();
-  const latest=all[0];if(el('burhanCloudBackupLatest'))el('burhanCloudBackupLatest').textContent=latest?`Latest backup: ${fmt(latest.created_at)} · ${latest.backup_kind} · ${formatBytes(latest.file_size_bytes)}`:'Latest backup: none found in cloud';
+  const latest=all.find(r=>r.backup_kind!=='pre_restore');if(el('burhanCloudBackupLatest'))el('burhanCloudBackupLatest').textContent=latest?`Latest backup: ${fmt(latest.created_at)} · ${latest.backup_kind} · ${formatBytes(latest.file_size_bytes)}`:'Latest backup: none found in cloud';
   return lastRows;
  }
  async function applyBackupRetention(){
