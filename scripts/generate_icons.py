@@ -92,7 +92,7 @@ def brand_background(size, round_mask=False):
     d = ImageDraw.Draw(base)
     margin = max(2, int(size*.045))
     d.ellipse((margin,margin,size-margin,size-margin), outline=(206,145,25,210), width=max(1,int(size*.012)))
-    mark = circular_mark(size, .84, .43)
+    mark = circular_mark(size, .72, .37)
     base.alpha_composite(mark)
     if round_mask:
         mask=Image.new('L',(size,size),0)
@@ -108,7 +108,7 @@ for density, size in densities.items():
     brand_background(size, False).save(folder / "ic_launcher.png", optimize=True)
     brand_background(size, True).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)
-    circular_mark(adaptive, .66, .33).save(folder / "ic_launcher_foreground.png", optimize=True)
+    circular_mark(adaptive, .56, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
@@ -120,10 +120,14 @@ xml = '''<?xml version="1.0" encoding="utf-8"?>
 '''
 (adaptive_dir / "ic_launcher.xml").write_text(xml, encoding="utf-8")
 (adaptive_dir / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
-values = RES / "values"
-values.mkdir(parents=True, exist_ok=True)
-(values / "ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
+drawable_dir = RES / "drawable"
+drawable_dir.mkdir(parents=True, exist_ok=True)
+(drawable_dir / "ic_launcher_background.xml").write_text(
+    '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:type="linear" android:angle="270" android:startColor="#FFFFFFFF" android:centerColor="#FFFFF4D8" android:endColor="#FFE2A32B"/>
+</shape>
+''',
     encoding="utf-8"
 )
-print("BURHAN launcher icons generated with a white-to-luminous-gold background and the existing BURHAN emblem.")
+print("BURHAN launcher icons generated with a smaller emblem and a true white-to-gold adaptive background.")

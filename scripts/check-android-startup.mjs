@@ -228,7 +228,9 @@ assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscr
 const adjustImageSource = html.match(/function adjustProductImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
 assert.ok(adjustImageSource, 'The manual product-photo adjustment workflow must remain present.');
 const imageProcessor = adjustImageSource[0];
-assert.match(imageProcessor, /const size=600,canvas=document\.createElement\('canvas'\)/, 'Adjusted product photos must export on the approved 600×600 canvas.');
+assert.match(imageProcessor, /const size=600;let ctx=null;/, 'Adjusted product photos must use the approved 600×600 visible canvas.');
+assert.match(imageProcessor, /view\.getContext\('2d',\{alpha:false\}\)[\s\S]*ctx\.drawImage\(im,bgX,bgY,bgW,bgH\)[\s\S]*ctx\.drawImage\(im,offsetX,offsetY,im\.width\*scale,im\.height\*scale\)/, 'The adjustment editor must paint both image layers into the visible preview canvas.');
+assert.match(imageProcessor, /view\.toDataURL\('image\\/jpeg',\\.72\)/, 'The saved JPEG must come from the same visible canvas the user adjusted.');
 assert.match(imageProcessor, /ctx\.filter='blur\(22px\)'[\s\S]*ctx\.drawImage\(im,bgX,bgY,bgW,bgH\)[\s\S]*ctx\.drawImage\(im,offsetX,offsetY,im\.width\*scale,im\.height\*scale\)/, 'The complete sharp foreground photo must sit over a blurred same-image background.');
 assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image without stretching or cropping.');
 assert.match(imageProcessor, /pointerdown[\s\S]*pointermove[\s\S]*pointerup/, 'The photo editor must support direct finger dragging and pinch gestures.');
@@ -237,7 +239,7 @@ assert.match(imageProcessor, /getBoundingClientRect\(\)[\s\S]*clientX[\s\S]*clie
 assert.match(imageProcessor, /burhanPhotoZoomIn[\s\S]*burhanPhotoZoomOut/, 'The photo editor must provide visible zoom controls in addition to pinch zoom.');
 assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhanPhotoSave/, 'The adjustment preview must expose Reset, Fit and Save controls.');
 assert.match(imageProcessor, /2147482000/, 'The photo editor must remain above all product and app overlays.');
-assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',\.72\)/, 'The approved single combined image must be saved as a 72%-quality JPEG.');
+assert.match(imageProcessor, /view\.toDataURL\('image\/jpeg',\.72\)/, 'The approved single combined image must be saved as a 72%-quality JPEG.');
 assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Saved adjusted photos must appear in the product gallery before the product is saved.');
 assert.ok(html.includes('const unsupported=files.filter') && html.includes('f.type&&'), 'Android Photo Picker files with an empty MIME type must be passed to image decoding instead of rejected.');
 assert.match(html, /finally\{clearPicker\(\)\}/, 'The native file picker selection must reset after every processing attempt.');
