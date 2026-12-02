@@ -277,6 +277,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
 
   function installNavigation() {
+    let suppressShowTabHistory=false;
     const wrapLuxRouter=(lux)=>{
       if(!lux||typeof lux.go!=='function'||lux.go.__burhanBackStack)return;
       const originalGo=lux.go.bind(lux);
