@@ -344,7 +344,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         try{result=originalGo(id,...args);}
         finally{suppressShowTabHistory=previousSuppression;}
         const after=visibleRoute()||(routeIds.has(id)?id:before);
-        if(before==='productOverview'&&after!=='productOverview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
+        if(before==='productOverview'&&after!=='productOverview'&&suspendedProductTab==='overview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
         if(after==='productOverview'&&before!=='productOverview'){
           if(suppressRouteHistory&&suspendedProductTab!=='overview'&&window.BURHAN_PRODUCT_WORKSPACE_V4?.activate){
             suppressProductTabHistory=true;
