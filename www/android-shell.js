@@ -166,6 +166,16 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     };
     wrappedActivate.__burhanBackStack=true;
     workspace.activate=wrappedActivate;
+    if(typeof workspace.leave==='function'&&!workspace.leave.__burhanBackStack){
+      const originalLeave=workspace.leave.bind(workspace);
+      const wrappedLeave=function(...args){
+        const before=workspace.activeTab||'overview';
+        if(before!=='overview')suspendedProductTab=before;
+        return originalLeave(...args);
+      };
+      wrappedLeave.__burhanBackStack=true;
+      workspace.leave=wrappedLeave;
+    }
   }
   function visibleRoute() {
     const active = Array.from(document.querySelectorAll('main .view:not(.hidden)'))
