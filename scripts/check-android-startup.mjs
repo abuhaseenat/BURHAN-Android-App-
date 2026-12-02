@@ -276,6 +276,46 @@ assert.match(shell, /const activeMoneyTab=window\.ML\?\.activeTab\|\|document\.q
 assert.match(html, /const productSaveSnapshot=JSON\.stringify\(db\)/, 'Product registration and edits must snapshot existing records before attempting photo persistence.');
 assert.match(html, /if\(!save\(\)\)\{db=JSON\.parse\(productSaveSnapshot\);return;\}/, 'A failed product save must roll back in-memory changes without clearing the form.');
 
+const persistenceGuard = blockAfter(html, '<script id="burhan-v478-persistence-reliability">\n', '</script>');
+assert.match(persistenceGuard, /candidate=JSON\.stringify\(burhanStripPhotoPayloads\(JSON\.parse\(JSON\.stringify\(db\)\)\)\)/, 'Save verification must compare the compact representation actually written to LocalStorage, not the in-memory image payloads.');
+assert.match(html, /if\(!photosUnchanged&&photoStorageNeeded\)await burhanPersistProductPhotos\(product,productPhotos,productPhotoOriginals\)/, 'IndexedDB must only be required when a product photo is actually being changed or added.');
+assert.match(html, /else if\(!photosUnchanged&&!photoStorageNeeded\)\{product\.photoKeys=\[\];product\.photoOriginalKeys=\[\];product\.photos=\[\];product\.photosOriginal=\[\];product\.photo='';\}/, 'Removing all photos or saving a product without photos must clear photo references without opening IndexedDB.');
+assert.match(html, /const hasPhotoRecords=products\.some\(/, 'Photo migration must not open IndexedDB when the business has no photo records.');
+
+const photoStripSource = blockAfter(html, 'function burhanStripPhotoPayloads(value){', '\nasync function burhanHydrateProductPhotos()');
+const photoPayload = 'data:image/jpeg;base64,AAECAwQ=';
+const verificationDb = {
+  products: [{ id: 'photo-product', name: 'Test shoe', photo: photoPayload, photos: [photoPayload], photosOriginal: [photoPayload], photoKeys: ['photo-product:0'], photoOriginalKeys: ['photo-product:original:0'] }],
+  sales: [{ id: 'sale-1', items: [{ photo: photoPayload, photos: [photoPayload] }] }]
+};
+const verificationStore = new Map();
+const verificationStorage = {
+  getItem(key) { return verificationStore.has(key) ? verificationStore.get(key) : null; },
+  setItem(key, value) { verificationStore.set(key, String(value)); }
+};
+const verificationContext = {
+  db: verificationDb,
+  KEY: 'burhan_business_build1',
+  localStorage: verificationStorage,
+  console: { error() {}, warn() {} },
+  window: {
+    save() {
+      const compact = burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
+      localStorage.setItem(KEY, JSON.stringify(compact));
+      return true;
+    }
+  }
+};
+vm.runInNewContext(photoStripSource + '\n' + persistenceGuard, verificationContext);
+assert.equal(verificationContext.window.save(), true, 'A save containing hydrated product images must pass the real persistence verification wrapper.');
+const verifiedCompactDb = JSON.parse(verificationStore.get('burhan_business_build1'));
+assert.equal(verifiedCompactDb.products[0].photo, undefined, 'The compact saved product must not duplicate the image payload.');
+assert.equal(verifiedCompactDb.products[0].photos, undefined, 'The compact saved product must not duplicate the photo gallery payload.');
+assert.deepEqual(verifiedCompactDb.products[0].photoKeys, ['photo-product:0'], 'The durable IndexedDB photo references must remain in the compact saved product.');
+assert.equal(verifiedCompactDb.sales[0].items[0].photo, undefined, 'Nested sale image payloads must also be removed consistently.');
+console.log('Product persistence verification passed with hydrated image payloads and compact LocalStorage records.');
+
+
 assert.match(html, /function getPhotos\(p\)/, 'Existing single-photo product records must remain compatible.');
 assert.match(html, /function showProductGallery\(\)/, 'The existing product photo viewer must remain available.');
 assert.match(html, /galleryTouchArea[\s\S]*pointerdown[\s\S]*pointermove/, 'The product photo gallery must retain touch navigation.');
