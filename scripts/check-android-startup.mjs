@@ -103,6 +103,13 @@ assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('ba
 assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be reversed before leaving Sales.');
 assert.match(backHandler, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Back from a normal section must return to its previous screen.');
 assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
+assert.match(shell, /activeRoute==='moneyLent'[\s\S]*moneyTabHistory\.pop\(\)[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must reverse Money Lent workspace tabs before leaving the section.');
+assert.match(shell, /activeRoute==='productOverview'[\s\S]*productTabHistory\.pop\(\)[\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must reverse Product workspace actions before leaving the section.');
+assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('sale'\)/, 'More > New Sale must open the active Product workspace controller.');
+assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory must reveal Product before opening Stock.');
+assert.doesNotMatch(html, /BURHAN_PRODUCT_WORKSPACE_V3\?\.activate\('sale'\)/, 'More > New Sale must not call the obsolete V3 workspace global.');
+assert.match(html, /burhanPhotoDbPromise=null;throw error/, 'Failed IndexedDB opens must be retryable instead of permanently poisoning photo saves.');
+assert.match(html, /await window\.BURHAN_PHOTO_STORAGE_READY/, 'Product save must wait for photo migration instead of racing it.');
 const cloudBackup = blockAfter(html, '<script id="burhan-v4-13-29-cloud-backup">', '</script>');
 assert.match(cloudBackup, /lastRows=all\.filter\(r=>r\.backup_kind!=='pre_restore'\)/, 'Unreliable legacy pre-restore cloud copies must not be presented as usable backups.');
 assert.doesNotMatch(cloudBackup, /createBackup\('pre_restore'/, 'Cloud restore must not create undersized pre-restore cloud copies.');
