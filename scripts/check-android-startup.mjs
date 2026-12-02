@@ -228,20 +228,22 @@ assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscr
 const adjustImageSource = html.match(/function adjustProductImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
 assert.ok(adjustImageSource, 'The manual product-photo adjustment workflow must remain present.');
 const imageProcessor = adjustImageSource[0];
-assert.match(imageProcessor, /const size=900,canvas=document\.createElement\('canvas'\)/, 'Adjusted product photos must export on a 900×900 canvas.');
-assert.match(imageProcessor, /ctx\.fillStyle='#fff';ctx\.fillRect\(0,0,size,size\)/, 'Unused square space must be clean white, never a blurred extension.');
-assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image.');
+assert.match(imageProcessor, /const size=600,canvas=document\.createElement\('canvas'\)/, 'Adjusted product photos must export on the approved 600×600 canvas.');
+assert.match(imageProcessor, /ctx\.filter='blur\(22px\)'[\s\S]*ctx\.drawImage\(im,bgX,bgY,bgW,bgH\)[\s\S]*ctx\.drawImage\(im,offsetX,offsetY,im\.width\*scale,im\.height\*scale\)/, 'The complete sharp foreground photo must sit over a blurred same-image background.');
+assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image without stretching or cropping.');
 assert.match(imageProcessor, /pointerdown[\s\S]*pointermove[\s\S]*pointerup/, 'The photo editor must support direct finger dragging and pinch gestures.');
 assert.match(imageProcessor, /zoomAt\(dist\/pinchStart/, 'Two-finger pinch must zoom the photo in and out using stable client coordinates.');
 assert.match(imageProcessor, /getBoundingClientRect\(\)[\s\S]*clientX[\s\S]*clientY/, 'Photo drag and pinch coordinates must be measured relative to the canvas, not unreliable touch offsetX values.');
 assert.match(imageProcessor, /burhanPhotoZoomIn[\s\S]*burhanPhotoZoomOut/, 'The photo editor must provide visible zoom controls in addition to pinch zoom.');
 assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhanPhotoSave/, 'The adjustment preview must expose Reset, Fit and Save controls.');
 assert.match(imageProcessor, /2147482000/, 'The photo editor must remain above all product and app overlays.');
-assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',quality\)/, 'Only the manually adjusted preview may be saved as the final JPEG.');
+assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',\.72\)/, 'The approved single combined image must be saved as a 72%-quality JPEG.');
 assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Saved adjusted photos must appear in the product gallery before the product is saved.');
+assert.match(html, /const unsupported=files\.filter\(f=>!f\|\|\(f\.type&&!\/^image\\\\\//i\.test\(f\.type\)\)\)/, 'Android Photo Picker files with an empty MIME type must be passed to image decoding instead of rejected.');
+assert.match(html, /finally\{clearPicker\(\)\}/, 'The native file picker selection must reset after every processing attempt.');
 assert.match(imageProcessor, /new FileReader\(\)/, 'Product photo processing must remain fully local.');
-assert.doesNotMatch(html, /blur\(\$\{blur\}px\)|const size=900,blur=36/, 'The product photo pipeline must not create blurred backgrounds.');
-console.log('Product photo editor regression checks passed: square export, white space, fit, client-coordinate drag, pinch and button zoom, cancel/save and preview-before-product-save.');
+assert.match(html, /id="photoGalleryHint"/, 'The product form must explain that each selected photo opens in the editor.');
+console.log('Product photo editor regression checks passed: Android empty-MIME handling, 600px smart background fill, full sharp foreground, drag, pinch, zoom buttons, 72% JPEG export and gallery preview.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
   'savePOSRecord','renderPOSHistory',
