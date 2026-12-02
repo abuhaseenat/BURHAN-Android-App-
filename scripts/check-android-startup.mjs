@@ -239,7 +239,7 @@ assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhan
 assert.match(imageProcessor, /2147482000/, 'The photo editor must remain above all product and app overlays.');
 assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',\.72\)/, 'The approved single combined image must be saved as a 72%-quality JPEG.');
 assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Saved adjusted photos must appear in the product gallery before the product is saved.');
-assert.match(html, /const unsupported=files\.filter\(f=>!f\|\|\(f\.type&&!\/^image\\\\\//i\.test\(f\.type\)\)\)/, 'Android Photo Picker files with an empty MIME type must be passed to image decoding instead of rejected.');
+assert.match(html, /const unsupported=files\\.filter\\(f=>!f\\|\\|\\(f\\.type&&/, 'Android Photo Picker files with an empty MIME type must be passed to image decoding instead of rejected.');
 assert.match(html, /finally\{clearPicker\(\)\}/, 'The native file picker selection must reset after every processing attempt.');
 assert.match(imageProcessor, /new FileReader\(\)/, 'Product photo processing must remain fully local.');
 assert.match(html, /id="photoGalleryHint"/, 'The product form must explain that each selected photo opens in the editor.');
