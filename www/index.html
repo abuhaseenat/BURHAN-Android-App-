@@ -2532,7 +2532,7 @@ function openProductPhotoEditor(index){
   preview.src=source;reset();
  };
  image.onerror=()=>{toast('This saved photo could not be opened for editing.');close();};
- preview.src=source;
+ image.src=source;preview.src=source;
  overlay.querySelector('#burhanPhotoZoomIn').onclick=()=>{scale=Math.min(4,scale*1.2);paint();};
  overlay.querySelector('#burhanPhotoZoomOut').onclick=()=>{scale=Math.max(1,scale/1.2);paint();};
  overlay.querySelector('#burhanPhotoFit').onclick=reset;
