@@ -268,6 +268,8 @@ assert.doesNotMatch(html, /if\(window\.BURHAN_PHOTO_STORAGE_READY_DONE===false\)
 assert.match(html, /const photosUnchanged=!!old&&productPhotosAreUnchanged\(old,productPhotos,productPhotoOriginals\);[\\s\\S]*if\(!photosUnchanged&&window\.BURHAN_PHOTO_STORAGE_READY_DONE===false/, 'Only product edits that change photos may be blocked by unavailable photo storage.');
 assert.match(html, /catch\(productSaveError\)[\\s\\S]*Product could not be saved/, 'Unexpected product save errors must be caught and reported.');
 assert.match(shell, /const wrapMoneyLent=\(manager\)=>\{[\\s\\S]*manager\.tab=wrappedTab/, 'Money Lent tab history must wrap the actual ML.tab API.');
+assert.match(shell, /manager\.activeTab=after/, 'Money Lent navigation must maintain an explicit active-tab state for Back.');
+assert.match(shell, /try\{window\.ML\.tab\(previousMoneyTab\);\}finally\{suppressRouteHistory=false;\}/, 'A Back-driven Money Lent tab restore must not create a new forward-history entry.');
 assert.match(shell, /const activeMoneyTab=window\.ML\?\.activeTab\|\|document\.querySelector/, 'Money Lent Back must read the active tab from its manager.');
 assert.match(html, /const productSaveSnapshot=JSON\.stringify\(db\)/, 'Product registration and edits must snapshot existing records before attempting photo persistence.');
 assert.match(html, /if\(!save\(\)\)\{db=JSON\.parse\(productSaveSnapshot\);return;\}/, 'A failed product save must roll back in-memory changes without clearing the form.');
