@@ -5,8 +5,9 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "burhan-logo.png"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
-WHITE = (255, 255, 255, 255)
 GOLD = (222, 157, 34, 190)
+
+WHITE = (255, 255, 255, 255)
 
 if not SOURCE.exists():
     raise SystemExit("Missing assets/burhan-logo.png")
@@ -61,16 +62,40 @@ def circular_mark(size, inset, radius_scale=0.36):
     return canvas
 
 def brand_background(size, round_mask=False):
-    # User-approved launcher treatment: clean white background with the supplied
-    # full circular BURHAN emblem and a restrained gold rim. No navy tile.
-    base = Image.new("RGBA", (size, size), WHITE)
+    # White upper field blending into a luminous gold lower field, inspired
+    # by the user's Ella icon reference but using BURHAN's white-and-gold palette.
+    base = Image.new('RGBA', (size, size), WHITE)
+    px = base.load()
+    for y in range(size):
+        t = max(0.0, min(1.0, (y / size - 0.48) / 0.52))
+        t = t * t * (3 - 2 * t)
+        for x in range(size):
+            local = max(0.0, min(1.0, t + (x / size - .5) * .16))
+            local = local * local * (3 - 2 * local)
+            top, bottom = (255,255,255), (226,163,43)
+            px[x,y] = tuple(round(top[i]*(1-local)+bottom[i]*local) for i in range(3)) + (255,)
+    glow = Image.new('RGBA', (size,size), (0,0,0,0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((size*.12,size*.62,size*.95,size*1.28), fill=(255,225,145,120))
+    gd.ellipse((size*.42,size*.72,size*1.08,size*1.22), fill=(255,245,210,95))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(2,size//8)))
+    base.alpha_composite(glow)
+    sparkle = Image.new('RGBA', (size,size), (0,0,0,0))
+    sd = ImageDraw.Draw(sparkle)
+    for x,y,r in [(.16,.73,.018),(.31,.86,.012),(.49,.68,.014),(.66,.83,.020),(.82,.70,.012),(.91,.91,.016),(.54,.94,.010),(.23,.96,.009)]:
+        cx,cy,rr=int(size*x),int(size*y),max(1,int(size*r))
+        sd.ellipse((cx-rr,cy-rr,cx+rr,cy+rr),fill=(255,249,225,220))
+        sd.line((cx-rr*3,cy,cx+rr*3,cy),fill=(255,248,220,150),width=max(1,size//220))
+        sd.line((cx,cy-rr*3,cx,cy+rr*3),fill=(255,248,220,150),width=max(1,size//220))
+    sparkle=sparkle.filter(ImageFilter.GaussianBlur(max(1,size//300)))
+    base.alpha_composite(sparkle)
     d = ImageDraw.Draw(base)
     margin = max(2, int(size*.045))
-    d.ellipse((margin,margin,size-margin,size-margin), outline=GOLD, width=max(1,int(size*.012)))
+    d.ellipse((margin,margin,size-margin,size-margin), outline=(206,145,25,210), width=max(1,int(size*.012)))
     mark = circular_mark(size, .84, .43)
     base.alpha_composite(mark)
     if round_mask:
-        mask=Image.new("L",(size,size),0)
+        mask=Image.new('L',(size,size),0)
         ImageDraw.Draw(mask).ellipse((0,0,size-1,size-1),fill=255)
         mask=mask.filter(ImageFilter.GaussianBlur(max(1,size//220)))
         base.putalpha(mask)
@@ -101,4 +126,4 @@ values.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
-print("BURHAN launcher icons generated on a clean white background with the full circular BURHAN emblem and gold rim.")
+print("BURHAN launcher icons generated with a white-to-luminous-gold background and the existing BURHAN emblem.")
