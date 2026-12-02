@@ -2619,7 +2619,8 @@ function getPhotoOriginals(p){return (window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(
 function productPhotosAreUnchanged(product,photos,originals){
  const storedPhotos=getPhotos(product),storedOriginals=getPhotoOriginals(product);
  const keysValid=photos.length===0?!(product.photoKeys||[]).length:Array.isArray(product.photoKeys)&&product.photoKeys.length===photos.length;
- return keysValid&&JSON.stringify(storedPhotos)===JSON.stringify(photos)&&JSON.stringify(storedOriginals)===JSON.stringify(originals);
+ const originalsComparable=storedOriginals.length===0||JSON.stringify(storedOriginals)===JSON.stringify(originals);
+ return keysValid&&JSON.stringify(storedPhotos)===JSON.stringify(photos)&&originalsComparable;
 }
 function renderPhotoEditor(){
  const host=document.getElementById('photoGalleryEditor');if(!host)return;
@@ -2769,8 +2770,9 @@ document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();if(
  let enabled=productType!=='supplier'&&document.getElementById('enableVariants').checked,variants=[];
  if(enabled){if(!variantDraft.length)return toast('Add at least one variation');let seen=new Set();for(let v of variantDraft){let color=String(v.color||'').trim(),size=String(v.size||'').trim(),n=Number(v.qty);if(!color&&!size)return toast('Enter a colour or size for each variation');if(!Number.isInteger(n)||n<0)return toast('Variation quantities must be whole numbers');let key=JSON.stringify([color.toLowerCase(),size.toLowerCase()]);if(seen.has(key))return toast('Duplicate colour and size combination');seen.add(key);variants.push({id:v.id||uid(),color,size,qty:n})}if(variants.reduce((a,v)=>a+v.qty,0)!==qty)return toast('Variation stock must equal total opening quantity');}
  if(old&&hasVariants(old)&&!enabled)return toast('To protect stock history, keep variations enabled for this product');if(old&&hasVariants(old)){let oldIds=new Set(old.variants.map(v=>v.id)),newIds=new Set(variants.map(v=>v.id));let used=new Set((db.sales||[]).flatMap(s=>(s.items||[]).filter(x=>x.productId===old.id&&x.variantId).map(x=>x.variantId)));for(let id of oldIds){if(!newIds.has(id)&&used.has(id))return toast('Cannot remove a variation used in previous sales');}}
- const photosUnchanged=!!old&&productPhotosAreUnchanged(old,productPhotos,productPhotoOriginals);
- if(!photosUnchanged&&window.BURHAN_PHOTO_STORAGE_READY_DONE===false&&window.BURHAN_PHOTO_STORAGE_READY){
+ const photosUnchanged=!!old&&(productPhotosAreUnchanged(old,productPhotos,productPhotoOriginals)||(window.BURHAN_PHOTO_STORAGE_READY_DONE===false&&(old.photoKeys||[]).length>0&&!productPhotos.length&&!productPhotoOriginals.length));
+ const photoStorageNeeded=productPhotos.length>0||productPhotoOriginals.length>0;
+ if(!photosUnchanged&&photoStorageNeeded&&window.BURHAN_PHOTO_STORAGE_READY_DONE===false&&window.BURHAN_PHOTO_STORAGE_READY){
   const photoStorageReady=await window.BURHAN_PHOTO_STORAGE_READY;
   if(!photoStorageReady)return toast('Product photo storage is unavailable. Your existing photos are protected; restart the app before changing photos.');
  }
