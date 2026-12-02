@@ -287,8 +287,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const activeMoneyTab=window.ML?.activeTab||document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
       if(activeMoneyTab!=='overview'){
         const previousMoneyTab=moneyTabHistory.pop()||'overview';
-        if(typeof window.ML?.tab==='function')window.ML.tab(previousMoneyTab);
-        else document.querySelector('#moneyLentRoot [data-mltab="overview"]')?.click();
+        if(typeof window.ML?.tab==='function'){
+          suppressRouteHistory=true;
+          try{window.ML.tab(previousMoneyTab);}finally{suppressRouteHistory=false;}
+        }else document.querySelector('#moneyLentRoot [data-mltab="overview"]')?.click();
         return;
       }
     }
@@ -376,7 +378,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const wrappedTab=function(key,...args){
         const before=manager.activeTab||document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
         const result=originalTab(key,...args);
-        const after=manager.activeTab||key||before;
+        const after=key||before;
+        manager.activeTab=after;
         if(!suppressRouteHistory&&before!==after){moneyTabHistory.push(before);if(moneyTabHistory.length>30)moneyTabHistory.shift();}
         return result;
       };
