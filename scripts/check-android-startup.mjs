@@ -255,7 +255,7 @@ assert.match(html, /pointerdown[\s\S]*pointermove[\s\S]*offsetX=dragStart\.x[\s\
 assert.match(html, /burhanPhotoFit[\s\S]*Fit \/ Reset/, 'The photo editor must provide a fit/reset control.');
 assert.match(html, /canvas\.width=640;canvas\.height=640[\s\S]*ctx\.drawImage\(image[\s\S]*toDataURL\('image\/jpeg',0\.72\)/, 'Applying edits must create an optimized square crop.');
 assert.match(html, /productPhotos\[index\]=edited[\s\S]*renderPhotoEditor\(\)/, 'Applying edits must update the selected photo preview without changing other photos.');
-assert.doesNotMatch(html, /<canvas\\b/i, 'The photo editor must use a programmatic canvas, not a visible canvas element.');
+assert.doesNotMatch(html, /<canvas\b/i, 'The photo editor must use a programmatic canvas, not a visible canvas element.');
 
 console.log('Product photo manager checks passed: four photo slots, automatic JPEG optimization, pinch zoom, drag reposition, square crop, reorder/remove, legacy data compatibility and swipe gallery.');
 const coreBusinessFunctions = [
