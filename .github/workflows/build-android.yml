@@ -50,6 +50,7 @@ jobs:
           p.write_text(f'''package {package};
 
           import android.os.Bundle;
+          import android.graphics.Color;
           import android.view.ViewGroup;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -61,7 +62,8 @@ jobs:
                   registerPlugin(WhatsAppReceiptPlugin.class);
                   super.onCreate(savedInstanceState);
                   WebView webView = getBridge().getWebView();
-                  if (webView != null) {{
+                  if (webView != null) {
+                      webView.setBackgroundColor(Color.rgb(6, 29, 43));{
                       WebSettings settings = webView.getSettings();
                       settings.setUseWideViewPort(true);
                       settings.setLoadWithOverviewMode(false);
@@ -215,7 +217,7 @@ jobs:
           photo_checks = Path("scripts/check-android-startup.mjs").read_text()
           if "manual product-photo adjustment workflow" not in photo_checks or "900×900 canvas" not in photo_checks or "pinch must zoom" not in photo_checks or "clean white" not in photo_checks:
               raise SystemExit("Manual 900px product photo adjustment regression checks are missing.")
-          if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Light" not in shell:
+          if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Dark" not in shell or "'#FFFFFF'" not in shell:
               raise SystemExit("Native status-bar separation is missing.")
           if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
               raise SystemExit("WhatsApp receipt handoff or separate image sharing is missing.")
@@ -223,7 +225,7 @@ jobs:
               raise SystemExit("Native Android receipt-image sharing is not fully connected.")
           if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
               raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
-          print("Source checks passed: viewport zoom, Android shell, light status-bar icons, actual BURHAN navigation/back handling, WhatsApp receipt handoff, network feedback, variation layout, product images and numeric entry.")
+          print("Source checks passed: viewport zoom, instant branded reveal, Android shell, dark status-bar icons on white, dashboard-root Back navigation, WhatsApp receipt handoff, network feedback, variation layout, product images and numeric entry.")
           PY
       - name: Bundle native Capacitor bridge
         run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
@@ -279,10 +281,13 @@ jobs:
                   if not p.exists(): raise SystemExit(f"Missing launcher resource: {p}")
                   im=Image.open(p).convert("RGBA")
                   if im.size!=(size,size): raise SystemExit(f"Wrong size for {p}: {im.size}")
-                  if im.getpixel((0,0))[3]!=0: raise SystemExit(f"Launcher icon still has a solid square background: {p}")
+                  if name=="ic_launcher.png" and im.getpixel((0,0))[3]!=255: raise SystemExit(f"Launcher icon must have its branded opaque background: {p}")
+                  if name=="ic_launcher_round.png" and im.getpixel((0,0))[3]!=0: raise SystemExit(f"Round launcher icon must retain circular transparent corners: {p}")
+                  if im.getpixel((size//2,size//2))[3]==0: raise SystemExit(f"Launcher medallion is missing: {p}")
               fg=Image.open(folder/"ic_launcher_foreground.png").convert("RGBA")
               if fg.size!=(int(size*2.25),int(size*2.25)): raise SystemExit(f"Wrong adaptive foreground size in {folder}")
               if fg.getpixel((0,0))[3]!=0: raise SystemExit(f"Adaptive foreground has a solid square background: {folder}")
+              if fg.getpixel((fg.width//2,fg.height//2))[3]==0: raise SystemExit(f"Adaptive foreground medallion is missing: {folder}")
           manifest=Path("android/app/src/main/AndroidManifest.xml")
           xml=manifest.read_text()
           app=re.search(r"<application\b[^>]*>",xml,re.S)
