@@ -108,7 +108,14 @@ for density, size in densities.items():
     brand_background(size, False).save(folder / "ic_launcher.png", optimize=True)
     brand_background(size, True).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)
-    brand_background(adaptive, False, .56, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
+    # Adaptive foreground must contain ONLY the transparent emblem.
+    # The white-to-gold background is supplied separately by the adaptive
+    # background drawable below; embedding it here creates competing layers.
+    foreground = Image.new("RGBA", (adaptive, adaptive), (0, 0, 0, 0))
+    mark = logo.copy()
+    mark.thumbnail((int(adaptive * .58), int(adaptive * .58)), Image.Resampling.LANCZOS)
+    foreground.alpha_composite(mark, ((adaptive - mark.width) // 2, (adaptive - mark.height) // 2))
+    foreground.save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
