@@ -90,7 +90,7 @@ assert.match(backNavigation, /if\(activeRoute!=='home'\)[\s\S]*goToRoute\('home'
 assert.match(backNavigation, /exitPromptOpen[\s\S]*showExitConfirmation\(\)/, 'Android Back on the dashboard must offer to close the app.');
 const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
 assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
-assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
+assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id,\.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
 assert.match(navigation, /history\.push\(before\)/, 'Router navigation must record the previous page for Android Back.');
 assert.match(navigation, /if\(after==='home'\)\{\s*history\.length=0/, 'Explicit navigation to Dashboard must clear older route history.');
 assert.match(navigation, /Object\.defineProperty\(window,'BURHAN_LUX'/, 'Navigation tracking must attach even if the app router loads after the Android shell.');
