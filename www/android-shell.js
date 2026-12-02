@@ -48,12 +48,6 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     @keyframes burhanEmblemForm{0%{opacity:0;transform:scale(.35) rotate(-18deg);filter:drop-shadow(0 0 0 #ffb449)}65%{opacity:1;transform:scale(1.07) rotate(2deg);filter:drop-shadow(0 0 32px #ffad45aa)}100%{opacity:1;transform:scale(1) rotate(0);filter:drop-shadow(0 8px 26px #ff9b3c66)}}
     @keyframes burhanBrandText{to{opacity:1;transform:translateY(0)}}
     @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}  `;
-  // Preserve the app surface even if a startup callback is delayed or skipped.
-  // The reveal overlay provides the visual cover; the page itself need not be hidden.
-  style.textContent += `
-    html.burhan-android-app body>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:visible!important}
-    html.burhan-android-app body.burhan-lock-active>:not(#burhanAndroidLock):not(#burhanExitDialog){visibility:hidden!important}
-  `;
   document.head.appendChild(style);
 
   // Premium Option C: form the real BURHAN emblem from a gold particle field.
