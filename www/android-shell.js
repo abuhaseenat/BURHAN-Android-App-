@@ -284,7 +284,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     // only root at which Back may offer to close the app.
     const activeRoute=visibleRoute()||currentRoute||'home';
     if(activeRoute==='moneyLent'){
-      const activeMoneyTab=document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
+      const activeMoneyTab=window.ML?.activeTab||document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
       if(activeMoneyTab!=='overview'){
         const previousMoneyTab=moneyTabHistory.pop()||'overview';
         if(typeof window.ML?.tab==='function')window.ML.tab(previousMoneyTab);
@@ -369,13 +369,28 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         Object.defineProperty(window,'BURHAN_PRODUCT_WORKSPACE_V4',{configurable:true,enumerable:true,get(){return observedProductWorkspace;},set(value){observedProductWorkspace=value;wrapProductWorkspace(value);}});
       }
     }catch(error){console.warn('BURHAN Product workspace Back tracking could not be installed:',error);}
-    document.addEventListener('click',event=>{
-      const tab=event.target.closest?.('#moneyLentRoot [data-mltab]');
-      if(!tab)return;
-      const before=document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
-      const after=tab.dataset.mltab;
-      if(before!==after){moneyTabHistory.push(before);if(moneyTabHistory.length>20)moneyTabHistory.shift();}
-    },true);
+    let observedMoneyLent=window.ML;
+    const wrapMoneyLent=(manager)=>{
+      if(!manager||typeof manager.tab!=='function'||manager.tab.__burhanBackStack)return;
+      const originalTab=manager.tab.bind(manager);
+      const wrappedTab=function(key,...args){
+        const before=manager.activeTab||document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
+        const result=originalTab(key,...args);
+        const after=manager.activeTab||key||before;
+        if(!suppressRouteHistory&&before!==after){moneyTabHistory.push(before);if(moneyTabHistory.length>30)moneyTabHistory.shift();}
+        return result;
+      };
+      wrappedTab.__burhanBackStack=true;
+      manager.tab=wrappedTab;
+    };
+    wrapMoneyLent(observedMoneyLent);
+    try{
+      const descriptor=Object.getOwnPropertyDescriptor(window,'ML');
+      if(!descriptor||descriptor.configurable){
+        Object.defineProperty(window,'ML',{configurable:true,enumerable:true,get(){return observedMoneyLent;},set(value){observedMoneyLent=value;wrapMoneyLent(value);}});
+      }
+    }catch(error){console.warn('BURHAN Money Lent Back tracking could not be installed:',error);}
+    
     try{
       const descriptor=Object.getOwnPropertyDescriptor(window,'BURHAN_LUX');
       if(!descriptor||descriptor.configurable){
