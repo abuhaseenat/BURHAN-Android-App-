@@ -276,31 +276,33 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
 
   function installNavigation() {
-    const lux = window.BURHAN_LUX;
-    // BURHAN_LUX.go delegates to showTab internally. Suppress the nested
-    // showTab wrapper while that call is in progress so one user navigation
-    // creates exactly one Back-stack entry, not two.
-    let suppressShowTabHistory=false;
-    if (lux && typeof lux.go === 'function' && !lux.go.__burhanBackStack) {
-      const originalGo = lux.go.bind(lux);
-      const wrappedGo = function (id, ...args) {
-        const before = visibleRoute() || currentRoute || 'home';
+    const wrapLuxRouter=(lux)=>{
+      if(!lux||typeof lux.go!=='function'||lux.go.__burhanBackStack)return;
+      const originalGo=lux.go.bind(lux);
+      const wrappedGo=function(id,...args){
+        const before=visibleRoute()||currentRoute||'home';
         const previousSuppression=suppressShowTabHistory;
         suppressShowTabHistory=true;
         let result;
-        try{result=originalGo(id, ...args);}
+        try{result=originalGo(id,...args);}
         finally{suppressShowTabHistory=previousSuppression;}
-        const after = visibleRoute() || (routeIds.has(id) ? id : before);
-        if(!suppressRouteHistory&&before!==after){
-          history.push(before);
-          if(history.length>40)history.shift();
-        }
-        currentRoute = after;
+        const after=visibleRoute()||(routeIds.has(id)?id:before);
+        if(after==='home')history.length=0;
+        else if(!suppressRouteHistory&&before!==after){history.push(before);if(history.length>40)history.shift();}
+        currentRoute=after;
         return result;
       };
-      wrappedGo.__burhanBackStack = true;
-      lux.go = wrappedGo;
-    }
+      wrappedGo.__burhanBackStack=true;
+      lux.go=wrappedGo;
+    };
+    let observedLux=window.BURHAN_LUX;
+    wrapLuxRouter(observedLux);
+    try{
+      const descriptor=Object.getOwnPropertyDescriptor(window,'BURHAN_LUX');
+      if(!descriptor||descriptor.configurable){
+        Object.defineProperty(window,'BURHAN_LUX',{configurable:true,enumerable:true,get(){return observedLux;},set(value){observedLux=value;wrapLuxRouter(value);}});
+      }
+    }catch(error){console.warn('BURHAN late router tracking could not be installed:',error);}
     // Fallback for auth screens or early startup before the luxury router exists.
     if (typeof window.showTab === 'function' && !window.showTab.__burhanBackStack) {
       const originalShowTab = window.showTab;
@@ -308,7 +310,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         const before = visibleRoute() || currentRoute || 'home';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
-        if(!suppressShowTabHistory&&!suppressRouteHistory&&before!==after){
+        if(after==='home'){
+          history.length=0;
+        }else if(!suppressShowTabHistory&&!suppressRouteHistory&&before!==after){
           history.push(before);
           if(history.length>40)history.shift();
         }
