@@ -705,24 +705,30 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
   async function unlockApp(userId){
     await waitForBusinessAccess(userId||window.__BURHAN_LOCK_USER_ID);
-    // Explicitly activate and verify the intended route before removing the
-    // security layer. A stale "visible" view must never be mistaken for a
-    // successfully restored dashboard.
+    // Select the intended destination while the lock is still covering the
+    // workspace. Then remove only the body visibility gate: the native lock
+    // overlay remains mounted above the app while the dashboard renders.
     let restoredRoute=await restoreRouteBeforeUnlock();
-    let rendered=await waitForRouteRendered(restoredRoute);
-    if(!rendered&&restoredRoute!=='home'){
-      goToRoute('home');
-      rendered=await waitForRouteRendered('home');
-      if(rendered)restoredRoute='home';
-    }
-    if(!rendered){
-      throw new Error('Your account is verified, but the dashboard has not finished rendering. Your data is safe. Please try again.');
-    }
     document.body.classList.remove('burhan-lock-active');
-    locked=false;
-    currentRoute=restoredRoute;
-    history.length=0;
-    document.getElementById('burhanAndroidLock')?.remove();
+    try{
+      let rendered=await waitForRouteRendered(restoredRoute);
+      if(!rendered&&restoredRoute!=='home'){
+        goToRoute('home');
+        rendered=await waitForRouteRendered('home');
+        if(rendered)restoredRoute='home';
+      }
+      if(!rendered){
+        throw new Error('Your account is verified, but the dashboard has not finished rendering. Your data is safe. Please try again.');
+      }
+      locked=false;
+      currentRoute=restoredRoute;
+      history.length=0;
+      document.getElementById('burhanAndroidLock')?.remove();
+    }catch(error){
+      // A failed render must leave the user securely locked.
+      document.body.classList.add('burhan-lock-active');
+      throw error;
+    }
   }
 
   async function lockIfSignedIn(preserveRoute=false){
