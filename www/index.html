@@ -2496,7 +2496,6 @@ function adjustProductImage(file){return new Promise((resolve,reject)=>{const re
 function openPhotoAdjustment(im,resolve,reject){
  const size=600;let ctx=null;
  const bgScale=Math.max(size/im.width,size/im.height),bgW=im.width*bgScale,bgH=im.height*bgScale,bgX=(size-bgW)/2,bgY=(size-bgH)/2;
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const base=Math.min(size/im.width,size/im.height);
  let scale=base,offsetX=(size-im.width*base)/2,offsetY=(size-im.height*base)/2;
  const pointers=new Map();let pinchStart=0,lastPoint=null;
@@ -2505,7 +2504,7 @@ function openPhotoAdjustment(im,resolve,reject){
  overlay.style.cssText='position:fixed;inset:0;z-index:2147482000;background:rgba(2,13,24,.96);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y';
  overlay.innerHTML='<section style="width:min(100%,460px);max-height:100%;overflow:auto;background:#0b2a3d;color:#f4f8fb;border:1px solid #287187;border-radius:20px;padding:14px;box-shadow:0 18px 55px #0009"><h3 style="margin:0 0 8px;color:#fff">Adjust product photo</h3><p style="margin:0 0 12px;color:#b8d1df;font-size:13px">Drag the clear photo to position it · Pinch or use + / − to resize · The full photo stays visible over a soft matching background</p><canvas id="burhanPhotoAdjustCanvas" width="600" height="600" style="display:block;width:100%;max-height:min(54vh,420px);aspect-ratio:1/1;object-fit:contain;background:#0b2a3d;border:1px solid #2c6c7c;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none"></canvas><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"><button type="button" class="btn secondary" id="burhanPhotoZoomOut">−</button><button type="button" class="btn secondary" id="burhanPhotoFit">Fit</button><button type="button" class="btn secondary" id="burhanPhotoZoomIn">+</button><button type="button" class="btn secondary" id="burhanPhotoReset">Reset</button></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn secondary" id="burhanPhotoCancel" style="flex:1">Cancel</button><button type="button" class="btn" id="burhanPhotoSave" style="flex:1">Use this photo</button></div></section>';
  document.body.appendChild(overlay);
- const view=overlay.querySelector('canvas');view.width=size;view.height=size;ctx=view.getContext('2d',{alpha:false});if(!ctx){overlay.remove();return reject(new Error('Photo preview canvas is unavailable'))}
+ const view=overlay.querySelector('canvas');view.width=size;view.height=size;ctx=view.getContext('2d',{alpha:false});if(!ctx){overlay.remove();return reject(new Error('Photo preview canvas is unavailable'))}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const pointFromEvent=e=>{const r=view.getBoundingClientRect();return{x:(e.clientX-r.left)*size/r.width,y:(e.clientY-r.top)*size/r.height}};
  const reset=()=>{scale=base;offsetX=(size-im.width*scale)/2;offsetY=(size-im.height*scale)/2;draw()};
  const zoomAt=(factor,x=size/2,y=size/2)=>{const next=Math.max(base*.5,Math.min(base*6,scale*factor)),ratio=next/scale;offsetX=x-(x-offsetX)*ratio;offsetY=y-(y-offsetY)*ratio;scale=next;draw()};

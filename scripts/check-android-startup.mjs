@@ -230,6 +230,7 @@ assert.ok(adjustImageSource, 'The manual product-photo adjustment workflow must 
 const imageProcessor = adjustImageSource[0];
 assert.match(imageProcessor, /const size=600;let ctx=null;/, 'Adjusted product photos must use the approved 600×600 visible canvas.');
 assert.ok(imageProcessor.includes("view.getContext('2d',{alpha:false})") && imageProcessor.includes('ctx.drawImage(im,bgX,bgY,bgW,bgH)') && imageProcessor.includes('ctx.drawImage(im,offsetX,offsetY,im.width*scale,im.height*scale)'), 'The adjustment editor must paint both image layers into the visible preview canvas.');
+assert.ok(imageProcessor.indexOf('view.getContext(\'2d\',{alpha:false})') < imageProcessor.indexOf('ctx.imageSmoothingEnabled=true;'), 'Canvas drawing settings must be applied only after the visible canvas context exists.');
 assert.match(imageProcessor, /ctx\.filter='blur\(22px\)'[\s\S]*ctx\.drawImage\(im,bgX,bgY,bgW,bgH\)[\s\S]*ctx\.drawImage\(im,offsetX,offsetY,im\.width\*scale,im\.height\*scale\)/, 'The complete sharp foreground photo must sit over a blurred same-image background.');
 assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image without stretching or cropping.');
 assert.match(imageProcessor, /pointerdown[\s\S]*pointermove[\s\S]*pointerup/, 'The photo editor must support direct finger dragging and pinch gestures.');
