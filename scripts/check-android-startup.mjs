@@ -264,6 +264,11 @@ assert.match(html, /localStorage\.setItem\(KEY,JSON\.stringify\(compact\)\)/, 'P
 assert.match(html, /function burhanStripPhotoPayloads\(value\)/, 'Photo payloads nested in sales and held sales must also be removed from localStorage.');
 assert.match(html, /delete value\.photo;delete value\.photos;delete value\.photosOriginal/, 'The compact serializer must recursively remove duplicated image data from all business records.');
 assert.match(html, /photoOriginalKeys/, 'Original-photo recovery must survive app restarts through IndexedDB keys.');
+assert.doesNotMatch(html, /if\(window\.BURHAN_PHOTO_STORAGE_READY_DONE===false\)\{toast\('Product photo storage is still preparing or unavailable/, 'Temporary photo-cache failure must not block unrelated business saves.');
+assert.match(html, /const photosUnchanged=!!old&&productPhotosAreUnchanged\(old,productPhotos,productPhotoOriginals\);[\\s\\S]*if\(!photosUnchanged&&window\.BURHAN_PHOTO_STORAGE_READY_DONE===false/, 'Only product edits that change photos may be blocked by unavailable photo storage.');
+assert.match(html, /catch\(productSaveError\)[\\s\\S]*Product could not be saved/, 'Unexpected product save errors must be caught and reported.');
+assert.match(shell, /const wrapMoneyLent=\(manager\)=>\{[\\s\\S]*manager\.tab=wrappedTab/, 'Money Lent tab history must wrap the actual ML.tab API.');
+assert.match(shell, /const activeMoneyTab=window\.ML\?\.activeTab\|\|document\.querySelector/, 'Money Lent Back must read the active tab from its manager.');
 assert.match(html, /const productSaveSnapshot=JSON\.stringify\(db\)/, 'Product registration and edits must snapshot existing records before attempting photo persistence.');
 assert.match(html, /if\(!save\(\)\)\{db=JSON\.parse\(productSaveSnapshot\);return;\}/, 'A failed product save must roll back in-memory changes without clearing the form.');
 
