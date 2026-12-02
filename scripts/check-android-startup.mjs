@@ -133,9 +133,10 @@ assert.doesNotMatch(shell, /style\.textContent\s*\+=/, 'The shell must not injec
 assert.doesNotMatch(shell, /Promise\.all\(\[\s*brandRevealPromise/, 'A slow auth bootstrap must never hold the app behind a blank startup screen.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
 assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
-assert.doesNotMatch(html, /padding-top:max\(env\(safe-area-inset-top,\s*0px\),24px\)/, 'Do not add a second fixed status-bar inset inside the WebView.');
-assert.doesNotMatch(html, /top:106px!important/, 'Do not retain the obsolete 106px menu offset.');
-assert.match(html, /top:calc\(82px \+ env\(safe-area-inset-top\)\)/, 'The menu must use the normal header and safe-area offset.');
+assert.match(html, /html\.burhan-android-app #burhanTopHeader\.burhan-top-header\{[\s\S]*?padding-top:max\(env\(safe-area-inset-top,0px\),24px\)!important;[\s\S]*?min-height:calc\(82px \+ max\(env\(safe-area-inset-top,0px\),24px\)\)!important/, 'Android header must reserve a safe status-bar inset on devices where the native inset is not applied.');
+assert.match(html, /html\.burhan-android-app #burhanTopMenu\{\s*top:calc\(82px \+ max\(env\(safe-area-inset-top,0px\),24px\)\)!important/, 'The Android menu must remain aligned below the inset header.');
+assert.match(html, /html\.burhan-android-app #saleCategoryTiles\.hidden\{display:none!important\}/, 'The hidden main-category grid must not override the selected subcategory state.');
+assert.ok(html.lastIndexOf('id="burhan-android-header-and-sale-spacing-fix"') > html.lastIndexOf('#saleCategoryTiles{'), 'The Android visibility correction must come after the fixed-height category grid rules.');
 assert.match(buildWorkflow, /setUseWideViewPort\(true\)/, 'Android WebView must respect the app viewport metadata.');
 assert.match(buildWorkflow, /setLoadWithOverviewMode\(false\)/, 'Android WebView must not shrink the app to overview mode.');
 assert.match(buildWorkflow, /setTextZoom\(100\)/, 'Android WebView text scaling must stay at 100 percent.');
