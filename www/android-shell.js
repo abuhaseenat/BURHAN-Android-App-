@@ -251,20 +251,25 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       return;
     }
 
-    // Dashboard is the navigation root. Ordinary sections never build a
-    // route-history stack; Back from any section returns directly to Home.
-    const activeRoute=visibleRoute()||currentRoute;
-    if(activeRoute&&activeRoute!=='home'){
+    // Reverse the most recent screen navigation. The dashboard is the
+    // only root at which Back may offer to close the app.
+    const activeRoute=visibleRoute()||currentRoute||'home';
+    while(history.length){
+      const previous=history.pop();
+      if(!routeIds.has(previous)||previous===activeRoute)continue;
       suppressRouteHistory=true;
-      let returnedHome=false;
-      try{returnedHome=goToRoute('home');}finally{suppressRouteHistory=false;}
-      if(returnedHome){
-        currentRoute='home';
-        history.length=0;
-        return;
-      }
+      try{goToRoute(previous);}finally{suppressRouteHistory=false;}
+      currentRoute=visibleRoute()||previous;
+      return;
     }
-    history.length=0;
+    if(activeRoute!=='home'){
+      // A screen opened outside the normal router has no recorded predecessor.
+      // Return to the dashboard once, then use the normal root exit prompt.
+      suppressRouteHistory=true;
+      try{goToRoute('home');}finally{suppressRouteHistory=false;}
+      currentRoute=visibleRoute()||'home';
+      return;
+    }
     if (exitPromptOpen) return;
     exitPromptOpen = true;
     showExitConfirmation();
@@ -285,8 +290,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         let result;
         try{result=originalGo(id, ...args);}
         finally{suppressShowTabHistory=previousSuppression;}
-        const after = routeIds.has(id) ? id : (visibleRoute() || before);
-        history.length=0;
+        const after = visibleRoute() || (routeIds.has(id) ? id : before);
+        if(!suppressRouteHistory&&before!==after){
+          history.push(before);
+          if(history.length>40)history.shift();
+        }
         currentRoute = after;
         return result;
       };
@@ -300,7 +308,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         const before = visibleRoute() || currentRoute || 'home';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
-        history.length=0;
+        if(!suppressShowTabHistory&&!suppressRouteHistory&&before!==after){
+          history.push(before);
+          if(history.length>40)history.shift();
+        }
         currentRoute = after;
         return result;
       };
