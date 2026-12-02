@@ -1,6 +1,7 @@
 name: Build BURHAN Android APK
 # Signed APK build using the permanent BURHAN upload key.
 # Rebuild requested after the December 2 Product save and Android Back fixes.
+# Trigger final signed APK build from merged, fully updated source.
 
 on:
   push:
