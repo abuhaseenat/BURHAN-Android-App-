@@ -215,8 +215,8 @@ jobs:
           if "Suggestions appear as you type" in html:
               raise SystemExit("Obsolete variation helper text remains in the product editor.")
           photo_checks = Path("scripts/check-android-startup.mjs").read_text()
-          if "manual product-photo adjustment workflow" not in photo_checks or "900×900 canvas" not in photo_checks or "pinch must zoom" not in photo_checks or "clean white" not in photo_checks:
-              raise SystemExit("Manual 900px product photo adjustment regression checks are missing.")
+          if "manual product-photo adjustment workflow" not in photo_checks or "600×600 canvas" not in photo_checks or "pinch must zoom" not in photo_checks or "blurred same-image background" not in photo_checks or "72%-quality JPEG" not in photo_checks:
+              raise SystemExit("Approved 600px smart-background product photo adjustment regression checks are missing.")
           if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Dark" not in shell or "'#FFFFFF'" not in shell:
               raise SystemExit("Native status-bar separation is missing.")
           if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
