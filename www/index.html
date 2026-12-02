@@ -7742,5 +7742,21 @@ async function orderAction(id,action){if(!owner())return;if(action==='confirm'){
 </style>
 
 
+<style id="burhan-android-header-and-sale-spacing-fix">
+/* The device still draws its status icons over the WebView. Reserve the safe
+   area inside the sticky header so its controls and brand sit below them. */
+html.burhan-android-app #burhanTopHeader.burhan-top-header{
+  box-sizing:border-box!important;
+  padding-top:max(env(safe-area-inset-top,0px),24px)!important;
+  min-height:calc(82px + max(env(safe-area-inset-top,0px),24px))!important;
+}
+html.burhan-android-app #burhanTopMenu{
+  top:calc(82px + max(env(safe-area-inset-top,0px),24px))!important;
+}
+/* The six-card fixed-height category grid must not override .hidden when a
+   main category is selected; otherwise it stays on screen above subcategories. */
+html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
+</style>
+
 </body>
 </html>
