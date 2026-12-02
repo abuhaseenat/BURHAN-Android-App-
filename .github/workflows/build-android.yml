@@ -307,7 +307,8 @@ jobs:
                   raise SystemExit(f"Adaptive launcher background is missing approved white/gold gradient colour {colour}.")
           if "#061D2B" in bg:
               raise SystemExit("Adaptive launcher background must not contain the old navy tile.")
-          print("Launcher resource verification passed: smaller medallion, white-to-gold adaptive background, all density PNGs and manifest references.")          PY
+          print("Launcher resource verification passed: smaller medallion, white-to-gold adaptive background, all density PNGs and manifest references.")
+          PY
       - name: Configure password recovery deep link
         run: |
           python - <<'PY'
