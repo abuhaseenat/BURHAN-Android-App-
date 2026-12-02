@@ -242,8 +242,11 @@ assert.match(html, /function moveProductPhoto\(i,d\)/, 'Users must be able to re
 assert.match(html, /function removeProductPhoto\(i\)/, 'Users must be able to remove individual product photos.');
 assert.match(html, /const slots=4-productPhotos\.length/, 'The uploader must enforce the four-photo product limit.');
 assert.match(html, /input\.disabled=true/, 'The photo picker must prevent overlapping selections while images are processing.');
-assert.match(html, /old\.photos=\[\.\.\.productPhotos\];old\.photosOriginal=\[\.\.\.productPhotoOriginals\];old\.photo=productPhotos\[0\]\|\|''/, 'Editing a product must save all photos, originals and the legacy cover.');
-assert.match(html, /photos:\[\.\.\.productPhotos\],photosOriginal:\[\.\.\.productPhotoOriginals\]/, 'New products must save their photo gallery and original-photo recovery data.');
+assert.match(html, /old\.photos=\[\.\.\.productPhotos\];old\.photosOriginal=\[\.\.\.productPhotoOriginals\];old\.photo=productPhotos\[0\]\|\|''/, 'Editing a product must retain its photo gallery and legacy cover before safe persistence.');
+assert.match(html, /photos:\[\.\.\.productPhotos\]/, 'New products must save their photo gallery.');
+assert.match(html, /BURHAN_PRODUCT_PHOTO_ORIGINALS/, 'Original photo recovery data must stay outside the quota-limited business database.');
+assert.match(html, /Object\.prototype\.hasOwnProperty\.call\(product,'photosOriginal'\)\)delete product\.photosOriginal/, 'Large original-photo recovery payloads must be excluded from localStorage persistence.');
+assert.match(html, /localStorage\.setItem\(KEY,JSON\.stringify\(db\)\)/, 'Product saves must persist the compact business database.');
 assert.match(html, /function getPhotos\(p\)/, 'Existing single-photo product records must remain compatible.');
 assert.match(html, /function showProductGallery\(\)/, 'The existing product photo viewer must remain available.');
 assert.match(html, /galleryTouchArea[\s\S]*pointerdown[\s\S]*pointermove/, 'The product photo gallery must retain touch navigation.');
@@ -276,5 +279,10 @@ for (const name of coreBusinessFunctions) {
     `The existing business workflow function ${name} must remain present.`);
 }
 assert.match(html, /function save\(\)/, 'The core local data persistence function must remain present.');
+assert.match(shell, /history\.push\(before\)/, 'Android navigation must remember the previous screen for Back.');
+assert.match(shell, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Android Back must return to the previous visited screen.');
+assert.match(shell, /if\(activeRoute!=='home'\)[\s\S]*goToRoute\('home'\)/, 'Only an untracked screen may fall back to the dashboard before app exit.');
+assert.doesNotMatch(shell, /history\.length=0;\s*currentRoute = after/, 'Normal navigation must not erase the Back stack.');
+assert.match(shell, /if\(activeRoute!=='home'\)[\s\S]*showExitConfirmation/, 'The exit confirmation must be reachable from the dashboard root.');
 console.log(`Business workflow regression checks passed for ${coreBusinessFunctions.length} existing inventory, POS, charging, debt, expense, report and backup functions.`);
 console.log(`Style Hub regression checks passed. Parsed ${styleHubInlineCount} inline scripts and verified cloud catalogue, order submission, contact settings and owner order handling.`);
