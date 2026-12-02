@@ -126,7 +126,7 @@ assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the
 assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
 assert.match(html, /prelude\.id="burhanAndroidReveal"/, 'The branded reveal cover must be created before the large app document finishes parsing.');
 assert.match(reveal, /const layer=existing\|\|document\.createElement\('div'\)/, 'The shell must upgrade the immediate first-frame cover rather than creating a second overlay.');
-assert.match(reveal, /animation:burhanBrandText \.65s 2\.35s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
+assert.match(shell, /animation:burhanBrandText \.65s 2\.35s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
 assert.ok(startupGate, 'The Android first-frame visibility gate must exist in the document head.');
 const hiddenSelector = startupGate.match(/(html\.burhan-android-app body>[^{]+)\{visibility:hidden!important\}/)?.[1] || '';
