@@ -2099,9 +2099,12 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 </style>
 
 <style id="burhan-staff-pos-card-fit-fix">
-/* Keep the staff-only saved POS entry fully readable on narrow dashboard cards. */
+/* Staff POS card: keep Opening/Closing separate from the amount for reliable fitting. */
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy{min-width:0;max-width:100%;padding-right:12px;}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy strong{font-size:clamp(12px,3.5vw,15px)!important;line-height:1.2;letter-spacing:-.2px;white-space:normal;overflow-wrap:anywhere;word-break:normal;max-width:100%;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:inherit!important;line-height:1.15;letter-spacing:0;white-space:normal;max-width:100%;margin-top:6px;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>span{display:block;color:#b6ced9;font-size:10px;line-height:1.15;font-weight:800;letter-spacing:.35px;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>b{display:block;min-width:0;max-width:100%;color:#64d7e8;font-size:clamp(13px,3.7vw,17px);line-height:1.2;font-weight:950;letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
+#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy small{overflow-wrap:anywhere;word-break:normal;}
 </style>
 </head>
 <body>
@@ -4754,7 +4757,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    visibleCards.forEach(c=>{
     if(c[0]==='pos'&&perms['pos.write']===true&&perms['pos.read']!==true){
      const r=newest(db.posRecords);const closed=r&&r.closing!==null&&r.closing!==undefined&&r.closing!=='';
-     c[2]=r?(closed?'Closing · '+cash(r.closing):'Opening · '+cash(r.opening)):'No saved entry';
+     c[8]=r?(closed?'Closing':'Opening'):'';
+     c[2]=r?cash(closed?r.closing:r.opening):'No saved entry';
      c[3]=r?'Last saved entry · '+String(r.date||'Date unavailable'):'Last saved entry';
     }
     if(c[0]==='charging'&&perms['charging.write']===true&&perms['charging.read']!==true){
@@ -4797,7 +4801,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <i style="height:${Math.max(18,Math.min(94,18+Math.abs(t.sp)%75))}%"></i><i style="height:${Math.max(18,Math.min(94,18+Math.abs(t.pos)%75))}%"></i><i style="height:${Math.max(18,Math.min(94,18+Math.abs(t.charging)%75))}%"></i><i style="height:${Math.max(18,Math.min(94,18+Math.abs(t.net)%75))}%"></i><i style="height:92%"></i></div></div>
     <div class="b2-performance-breakdown"><span>Product Profit <b>${cash(t.sp)}</b></span><span>POS <b>${cash(t.pos)}</b></span><span>Charging <b>${cash(t.charging)}</b></span><span>Expenses <b>${cash(t.expenses)}</b></span></div></button>`:''}
    <section class="b2-section"><div class="b2-section-title"><div><span class="b2-kicker">YOUR BUSINESS</span><h3>Financial Overview</h3></div><span class="b2-title-mark">▦</span></div>
-    <div class="b2-finance-grid">${visibleCards.map(c=>`<button class="b2-finance-card ${c[4]} ${c[7]||""}" data-finance-card="${c[0]}" type="button" onclick="BURHAN_LUX.go('${c[5]}')"><span class="b2-finance-icon"><img src="${BURHAN_V3_ICON_ASSETS[c[0]==='product'?'products':c[0]]||BURHAN_V3_ICON_ASSETS.more}" alt="" aria-hidden="true"></span><span class="b2-finance-copy"><b>${c[1]}</b><strong>${c[2]}</strong><small>${c[3]}</small></span><span class="b2-card-arrow">›</span></button>`).join('')}</div></section>
+    <div class="b2-finance-grid">${visibleCards.map(c=>`<button class="b2-finance-card ${c[4]} ${c[7]||""}" data-finance-card="${c[0]}" type="button" onclick="BURHAN_LUX.go('${c[5]}')"><span class="b2-finance-icon"><img src="${BURHAN_V3_ICON_ASSETS[c[0]==='product'?'products':c[0]]||BURHAN_V3_ICON_ASSETS.more}" alt="" aria-hidden="true"></span><span class="b2-finance-copy"><b>${c[1]}</b>${c[8]?'<strong class="b2-pos-entry-value"><span>'+c[8]+'</span><b>'+c[2]+'</b></strong>':'<strong>'+c[2]+'</strong>'}<small>${c[3]}</small></span><span class="b2-card-arrow">›</span></button>`).join('')}</div></section>
    <section class="b2-quick-section"><div class="b2-section-title"><div><span class="b2-kicker">FAST ACCESS</span><h3>Quick Actions</h3></div><span class="b2-title-mark">↗</span></div>
     <div class="b2-quick-grid">${actions.map(a=>`<button type="button" class="b2-quick-action ${a[4]}" data-b2-action="${a[2]}"><span class="b2-quick-icon"><img src="${BURHAN_V3_ICON_ASSETS[a[0]]||BURHAN_V3_ICON_ASSETS.more}" alt="" aria-hidden="true"></span><b>${a[1]}</b></button>`).join('')}</div></section>
    ${!staff?`<section class="b2-month-section"><div class="b2-section-title"><div><span class="b2-kicker"><img class="b2-kicker-icon" src="${BURHAN_V3_ICON_ASSETS.reports}" alt="" aria-hidden="true"> MONTHLY PERFORMANCE</span><h3>This Month Overview</h3></div><button class="b2-more" type="button" onclick="BURHAN_LUX.go('summary')">›</button></div>
