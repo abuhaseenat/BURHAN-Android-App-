@@ -227,10 +227,10 @@ assert.match(html, /complete_public_online_order_sale/, 'The owner app must comp
 assert.match(html, /function setupOrderRealtime\(\)/, 'The owner app must subscribe to live customer-order notifications.');
 const adjustImageSource = html.match(/function adjustProductImage\(file\)\{[\s\S]*?\}\nfunction hasVariants/);
 assert.ok(adjustImageSource, 'The manual product-photo adjustment workflow must remain present.');
-assert.equal((imageProcessor.match(/<canvas\\b/g)||[]).length, 1, 'The product photo editor must have exactly one visible canvas.');
-assert.doesNotMatch(imageProcessor, /document\\.createElement\\(['"]canvas['"]\\)/, 'The product photo editor must not create a competing hidden canvas.');
-assert.doesNotMatch(html, /photoPreview|photoAdjustState/, 'Obsolete product-photo preview elements and editor state must be removed.');
 const imageProcessor = adjustImageSource[0];
+assert.equal((imageProcessor.match(/<canvas\b/g)||[]).length, 1, 'The product photo editor must have exactly one visible canvas.');
+assert.doesNotMatch(imageProcessor, /document\.createElement\(['"]canvas['"]\)/, 'The product photo editor must not create a competing hidden canvas.');
+assert.doesNotMatch(html, /photoPreview|photoAdjustState/, 'Obsolete product-photo preview elements and editor state must be removed.');
 assert.match(imageProcessor, /const size=600;let ctx=null;/, 'Adjusted product photos must use the approved 600×600 visible canvas.');
 assert.ok(imageProcessor.includes("view.getContext('2d',{alpha:false})") && imageProcessor.includes('ctx.drawImage(im,bgX,bgY,bgW,bgH)') && imageProcessor.includes('ctx.drawImage(im,offsetX,offsetY,im.width*scale,im.height*scale)'), 'The adjustment editor must paint both image layers into the visible preview canvas.');
 assert.ok(imageProcessor.indexOf('view.getContext(\'2d\',{alpha:false})') < imageProcessor.indexOf('ctx.imageSmoothingEnabled=true;'), 'Canvas drawing settings must be applied only after the visible canvas context exists.');
