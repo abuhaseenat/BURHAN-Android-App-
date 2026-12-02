@@ -85,18 +85,28 @@ assert.match(unlock, /catch\(error\)[\s\S]*document\.body\.classList\.add\('burh
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
 const backNavigation = blockAfter(shell, 'let suppressRouteHistory=false;', 'function installNavigation() {');
-assert.match(backNavigation, /suppressRouteHistory=true[\s\S]*goToRoute\(next\)[\s\S]*finally\{suppressRouteHistory=false;\}/, 'Android Back must restore a previous route without recording the route it just left.');
-assert.match(backNavigation, /suppressRouteHistory=true[\s\S]*goToRoute\('home'\)[\s\S]*finally\{suppressRouteHistory=false;\}/, 'Dashboard fallback must not manufacture another Back-stack entry.');
+assert.match(backNavigation, /activeRoute&&activeRoute!=='home'[\s\S]*goToRoute\('home'\)/, 'Android Back from every ordinary section must return directly to the dashboard.');
+assert.doesNotMatch(backNavigation, /history\.pop\(\)|history\.push\(/, 'Ordinary app sections must not create a previous-route stack.');
+assert.match(backNavigation, /exitPromptOpen[\s\S]*showExitConfirmation\(\)/, 'Android Back on the dashboard must offer to close the app.');
 const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
 assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
 assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
-assert.match(navigation, /if \(!suppressShowTabHistory && !suppressRouteHistory && after !== before/, 'A wrapped showTab call must not add a duplicate Back-stack entry.');
-assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Back-stack suppression must always be restored after router errors.');
+assert.doesNotMatch(navigation, /history\.push\(/, 'Router navigation must not add ordinary pages to a Back stack.');
+assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Router suppression must always be restored after router errors.');
 const backHandler = blockAfter(shell, 'function navigateBack() {', 'function installNavigation() {');
 assert.match(backHandler, /if \(document\.getElementById\('burhanAndroidLock'\)\) return/, 'Android Back must never dismiss the account lock.');
 assert.match(backHandler, /if \(closeTopmostOverlay\(\)\) return/, 'Android Back must dismiss the top overlay before changing app routes.');
-assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('history.pop()'), 'Modal dismissal must happen before Back-stack navigation.');
-assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be handled before app-level Back navigation.');
+assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('backToSaleCategories()'), 'Modal dismissal must happen before nested sales navigation.');
+assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be reversed before leaving Sales.');
+assert.match(backHandler, /activeRoute&&activeRoute!=='home'[\s\S]*goToRoute\('home'\)/, 'Back from a normal section must return to Dashboard.');
+assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
+const cloudBackup = blockAfter(html, '<script id="burhan-v4-13-29-cloud-backup">', '</script>');
+assert.match(cloudBackup, /lastRows=all\.filter\(r=>r\.backup_kind!=='pre_restore'\)/, 'Unreliable legacy pre-restore cloud copies must not be presented as usable backups.');
+assert.doesNotMatch(cloudBackup, /createBackup\('pre_restore'/, 'Cloud restore must not create undersized pre-restore cloud copies.');
+assert.match(cloudBackup, /window\.exportBackup\(\{safetyCopy:true,silent:true\}\)/, 'Cloud restore must create a local full-data safety export before replacing current records.');
+assert.match(cloudBackup, /confirmation!=='BACKUP SAVED'/, 'Cloud restore must stop unless the user confirms the local safety file is saved.');
+assert.match(cloudBackup, /currentSnapshot\.length<2048[\s\S]*currentCounts/, 'A tiny or empty local snapshot must never be treated as a valid safety backup.');
+
 const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
 assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
 assert.doesNotMatch(overlayCloser, /\.querySelector\([^)]*(?:confirm|completeSale|submitSale)/i, 'Overlay dismissal must never invoke a sale-confirmation control.');
@@ -114,6 +124,9 @@ assert.match(shell, /BiometricAuth\.authenticate\(\{reason:'Unlock BURHAN Busine
 assert.doesNotMatch(shell, /burhanFingerprintAccess|BURHAN Secure Access|fingerprint-security-note/, 'The unnecessary intermediate fingerprint card must be removed.');
 assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the dashboard to finish rendering, not only route selection.');
 assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
+assert.match(html, /prelude\.id="burhanAndroidReveal"/, 'The branded reveal cover must be created before the large app document finishes parsing.');
+assert.match(reveal, /const layer=existing\|\|document\.createElement\('div'\)/, 'The shell must upgrade the immediate first-frame cover rather than creating a second overlay.');
+assert.match(reveal, /animation:burhanBrandText \.65s 2\.35s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
 assert.ok(startupGate, 'The Android first-frame visibility gate must exist in the document head.');
 const hiddenSelector = startupGate.match(/(html\.burhan-android-app body>[^{]+)\{visibility:hidden!important\}/)?.[1] || '';
@@ -133,11 +146,15 @@ assert.doesNotMatch(shell, /style\.textContent\s*\+=/, 'The shell must not injec
 assert.doesNotMatch(shell, /Promise\.all\(\[\s*brandRevealPromise/, 'A slow auth bootstrap must never hold the app behind a blank startup screen.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
 assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
+assert.match(shell, /setBackgroundColor\(\{ color: '#FFFFFF' \}\)/, 'Native Android status bar must use a white background for notification contrast.');
+assert.match(shell, /StatusBarStyle\.Dark/, 'Native Android status bar must use dark notification icons on white.');
 assert.match(html, /html\.burhan-android-app #burhanTopHeader\.burhan-top-header\{[\s\S]*?padding-top:max\(env\(safe-area-inset-top,0px\),24px\)!important;[\s\S]*?min-height:calc\(82px \+ max\(env\(safe-area-inset-top,0px\),24px\)\)!important/, 'Android header must reserve a safe status-bar inset on devices where the native inset is not applied.');
 assert.match(html, /html\.burhan-android-app #burhanTopMenu\{\s*top:calc\(82px \+ max\(env\(safe-area-inset-top,0px\),24px\)\)!important/, 'The Android menu must remain aligned below the inset header.');
 assert.match(html, /html\.burhan-android-app #saleCategoryTiles\.hidden\{display:none!important\}/, 'The hidden main-category grid must not override the selected subcategory state.');
 assert.ok(html.lastIndexOf('id="burhan-android-header-and-sale-spacing-fix"') > html.lastIndexOf('#saleCategoryTiles{'), 'The Android visibility correction must come after the fixed-height category grid rules.');
 assert.match(buildWorkflow, /setUseWideViewPort\(true\)/, 'Android WebView must respect the app viewport metadata.');
+assert.match(buildWorkflow, /webView\.setBackgroundColor\(Color\.rgb\(6, 29, 43\)\)/, 'Native WebView must paint navy behind the first HTML frame instead of flashing white.');
+assert.match(buildWorkflow, /android\.graphics\.Color/, 'Native Android startup background colour must be configured.');
 assert.match(buildWorkflow, /setLoadWithOverviewMode\(false\)/, 'Android WebView must not shrink the app to overview mode.');
 assert.match(buildWorkflow, /setTextZoom\(100\)/, 'Android WebView text scaling must stay at 100 percent.');
 assert.match(buildWorkflow, /params\.width = ViewGroup\.LayoutParams\.MATCH_PARENT[\s\S]*params\.height = ViewGroup\.LayoutParams\.MATCH_PARENT/, 'The Android WebView must fill its available screen bounds.');
@@ -215,13 +232,16 @@ assert.match(imageProcessor, /const size=900,canvas=document\.createElement\('ca
 assert.match(imageProcessor, /ctx\.fillStyle='#fff';ctx\.fillRect\(0,0,size,size\)/, 'Unused square space must be clean white, never a blurred extension.');
 assert.match(imageProcessor, /Math\.min\(size\/im\.width,size\/im\.height\)/, 'The initial photo fit must preserve the complete original image.');
 assert.match(imageProcessor, /pointerdown[\s\S]*pointermove[\s\S]*pointerup/, 'The photo editor must support direct finger dragging and pinch gestures.');
-assert.match(imageProcessor, /pinchScale\*dist\/pinchStart/, 'Two-finger pinch must zoom the photo in and out.');
-assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhanPhotoSave/, 'The adjustment preview must expose Reset, Fit Image and Save controls.');
+assert.match(imageProcessor, /zoomAt\(dist\/pinchStart/, 'Two-finger pinch must zoom the photo in and out using stable client coordinates.');
+assert.match(imageProcessor, /getBoundingClientRect\(\)[\s\S]*clientX[\s\S]*clientY/, 'Photo drag and pinch coordinates must be measured relative to the canvas, not unreliable touch offsetX values.');
+assert.match(imageProcessor, /burhanPhotoZoomIn[\s\S]*burhanPhotoZoomOut/, 'The photo editor must provide visible zoom controls in addition to pinch zoom.');
+assert.match(imageProcessor, /burhanPhotoReset[\s\S]*burhanPhotoFit[\s\S]*burhanPhotoSave/, 'The adjustment preview must expose Reset, Fit and Save controls.');
+assert.match(imageProcessor, /2147482000/, 'The photo editor must remain above all product and app overlays.');
 assert.match(imageProcessor, /canvas\.toDataURL\('image\/jpeg',quality\)/, 'Only the manually adjusted preview may be saved as the final JPEG.');
 assert.match(html, /productPhotos=productPhotos\.concat\(compressed\)\.slice\(0,4\);photoData=productPhotos\[0\]\|\|'';renderPhotoEditor\(\)/, 'Saved adjusted photos must appear in the product gallery before the product is saved.');
 assert.match(imageProcessor, /new FileReader\(\)/, 'Product photo processing must remain fully local.');
 assert.doesNotMatch(html, /blur\(\$\{blur\}px\)|const size=900,blur=36/, 'The product photo pipeline must not create blurred backgrounds.');
-console.log('Product photo editor regression checks passed: square export, white space, fit, finger drag, pinch zoom, minimal controls and preview-before-product-save.');
+console.log('Product photo editor regression checks passed: square export, white space, fit, client-coordinate drag, pinch and button zoom, cancel/save and preview-before-product-save.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
   'savePOSRecord','renderPOSHistory',
