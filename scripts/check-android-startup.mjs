@@ -230,7 +230,7 @@ assert.ok(photoManagerSource, 'The new automatic product-photo manager must be p
 const photoProcessor = photoManagerSource[0];
 assert.match(photoProcessor, /new FileReader\(\)/, 'Product photos must be decoded locally without a server upload dependency.');
 assert.match(photoProcessor, /new Image\(\)/, 'Selected files must be decoded before being stored.');
-assert.match(photoProcessor, /maxSide=640/, 'Product images must be resized to a storage-safe maximum dimension.');
+assert.match(photoProcessor, /maxSide=640/, 'Product images must use 640px automatic resizing for storage-safe dimensions.');
 assert.match(photoProcessor, /toDataURL\('image\/jpeg',0\.72\)/, 'Product images must be optimized as JPEGs before being stored.');
 assert.match(photoProcessor, /file\.size>15\*1024\*1024/, 'Oversized source files must be rejected before decoding.');
 assert.match(photoProcessor, /processor\.width=1;processor\.height=1/, 'Temporary image-processing memory must be released after optimization.');
