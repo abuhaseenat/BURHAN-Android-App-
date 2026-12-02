@@ -147,8 +147,26 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     'categories','backup','websiteCloud','storageManager'
   ]);
   const history = [];
+  const productTabHistory = [];
+  const moneyTabHistory = [];
+  let suppressProductTabHistory = false;
+  let suspendedProductTab = 'overview';
+  let observedProductWorkspace = window.BURHAN_PRODUCT_WORKSPACE_V4;
   let currentRoute = '';
   let exitPromptOpen = false;
+  function wrapProductWorkspace(workspace) {
+    if(!workspace||typeof workspace.activate!=='function'||workspace.activate.__burhanBackStack)return;
+    const originalActivate=workspace.activate.bind(workspace);
+    const wrappedActivate=function(key,...args){
+      const before=workspace.activeTab||'overview';
+      const result=originalActivate(key,...args);
+      const after=workspace.activeTab||before;
+      if(!suppressProductTabHistory&&after!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
+      return result;
+    };
+    wrappedActivate.__burhanBackStack=true;
+    workspace.activate=wrappedActivate;
+  }
   function visibleRoute() {
     const active = Array.from(document.querySelectorAll('main .view:not(.hidden)'))
       .filter(el => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
@@ -255,6 +273,33 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     // Reverse the most recent screen navigation. The dashboard is the
     // only root at which Back may offer to close the app.
     const activeRoute=visibleRoute()||currentRoute||'home';
+    if(activeRoute==='moneyLent'){
+      const activeMoneyTab=document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
+      if(activeMoneyTab!=='overview'){
+        const previousMoneyTab=moneyTabHistory.pop()||'overview';
+        if(typeof window.ML?.tab==='function')window.ML.tab(previousMoneyTab);
+        else document.querySelector('#moneyLentRoot [data-mltab="overview"]')?.click();
+        return;
+      }
+    }
+    if(activeRoute==='productOverview'){
+      const workspace=window.BURHAN_PRODUCT_WORKSPACE_V4;
+      const activeProductTab=workspace?.activeTab||'overview';
+      if(activeProductTab!=='overview'){
+        if(history[history.length-1]==='more'&&productTabHistory.length<=1){
+          history.pop();suppressRouteHistory=true;
+          try{goToRoute('more');}finally{suppressRouteHistory=false;}
+          currentRoute=visibleRoute()||'more';return;
+        }
+        const previousProductTab=productTabHistory.pop();
+        if(previousProductTab&&workspace?.activate){
+          suppressProductTabHistory=true;
+          try{workspace.activate(previousProductTab);}finally{suppressProductTabHistory=false;}
+          currentRoute='productOverview';return;
+        }
+        workspace?.leave?.();currentRoute='productOverview';return;
+      }
+    }
     while(history.length){
       const previous=history.pop();
       if(!routeIds.has(previous)||previous===activeRoute)continue;
@@ -289,6 +334,14 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         try{result=originalGo(id,...args);}
         finally{suppressShowTabHistory=previousSuppression;}
         const after=visibleRoute()||(routeIds.has(id)?id:before);
+        if(before==='productOverview'&&after!=='productOverview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
+        if(after==='productOverview'&&before!=='productOverview'){
+          if(suppressRouteHistory&&suspendedProductTab!=='overview'&&window.BURHAN_PRODUCT_WORKSPACE_V4?.activate){
+            suppressProductTabHistory=true;
+            try{window.BURHAN_PRODUCT_WORKSPACE_V4.activate(suspendedProductTab);}finally{suppressProductTabHistory=false;}
+            suspendedProductTab='overview';
+          }else if(!suppressRouteHistory){productTabHistory.length=0;suspendedProductTab='overview';}
+        }
         if(after==='home')history.length=0;
         else if(!suppressRouteHistory&&before!==after){history.push(before);if(history.length>40)history.shift();}
         currentRoute=after;
@@ -299,6 +352,20 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     };
     let observedLux=window.BURHAN_LUX;
     wrapLuxRouter(observedLux);
+    wrapProductWorkspace(observedProductWorkspace);
+    try{
+      const descriptor=Object.getOwnPropertyDescriptor(window,'BURHAN_PRODUCT_WORKSPACE_V4');
+      if(!descriptor||descriptor.configurable){
+        Object.defineProperty(window,'BURHAN_PRODUCT_WORKSPACE_V4',{configurable:true,enumerable:true,get(){return observedProductWorkspace;},set(value){observedProductWorkspace=value;wrapProductWorkspace(value);}});
+      }
+    }catch(error){console.warn('BURHAN Product workspace Back tracking could not be installed:',error);}
+    document.addEventListener('click',event=>{
+      const tab=event.target.closest?.('#moneyLentRoot [data-mltab]');
+      if(!tab)return;
+      const before=document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
+      const after=tab.dataset.mltab;
+      if(before!==after){moneyTabHistory.push(before);if(moneyTabHistory.length>20)moneyTabHistory.shift();}
+    },true);
     try{
       const descriptor=Object.getOwnPropertyDescriptor(window,'BURHAN_LUX');
       if(!descriptor||descriptor.configurable){
