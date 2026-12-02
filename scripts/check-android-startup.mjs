@@ -111,8 +111,22 @@ assert.match(shell, /BiometricAuth\.authenticate\(\{reason:'Unlock BURHAN Busine
 assert.doesNotMatch(shell, /burhanFingerprintAccess|BURHAN Secure Access|fingerprint-security-note/, 'The unnecessary intermediate fingerprint card must be removed.');
 assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the dashboard to finish rendering, not only route selection.');
 assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
-assert.match(shell, /body\>:\s*not\(#burhanAndroidLock\):not\(#burhanExitDialog\)\{visibility:visible!important\}/, 'The app surface must not remain hidden if the reveal-complete callback is delayed.');
-assert.match(shell, /body\.burhan-lock-active\>:\s*not\(#burhanAndroidLock\):not\(#burhanExitDialog\)\{visibility:hidden!important\}/, 'The authenticated lock must continue hiding the business workspace until unlock.');
+const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
+assert.ok(startupGate, 'The Android first-frame visibility gate must exist in the document head.');
+const hiddenSelector = startupGate.match(/(html\.burhan-android-app body>[^{]+)\{visibility:hidden!important\}/)?.[1] || '';
+const visibleSelector = startupGate.match(/(html\.burhan-android-app body\.burhan-reveal-complete>[^{]+)\{visibility:visible!important\}/)?.[1] || '';
+const lockSelector = startupGate.match(/(html\.burhan-android-app body\.burhan-lock-active>[^{]+)\{visibility:hidden!important\}/)?.[1] || '';
+const selectorSpecificity = selector => [
+  (selector.match(/#[\w-]+/g) || []).length,
+  (selector.match(/\.[\w-]+/g) || []).length
+];
+const specificityGreater = (a,b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+assert.ok(hiddenSelector && visibleSelector && lockSelector, 'Startup, reveal-complete and lock-active visibility selectors must all exist.');
+assert.ok(!hiddenSelector.includes('#burhanAndroidReveal'), 'The reveal overlay is mounted under <html>, not <body>; it must not inflate the body gate specificity.');
+assert.ok(specificityGreater(selectorSpecificity(visibleSelector), selectorSpecificity(hiddenSelector)), 'The reveal-complete selector must outrank the initial hidden selector in the CSS cascade.');
+assert.deepEqual(selectorSpecificity(lockSelector), selectorSpecificity(visibleSelector), 'The lock-active selector must have matching specificity to the reveal-complete selector.');
+assert.ok(startupGate.indexOf(lockSelector) > startupGate.indexOf(visibleSelector), 'Lock-active must appear after reveal-complete so a secured session remains hidden.');
+assert.doesNotMatch(shell, /style\.textContent\s*\+=/, 'The shell must not inject a second, unconditional visibility override that defeats the first-frame gate.');
 assert.doesNotMatch(shell, /Promise\.all\(\[\s*brandRevealPromise/, 'A slow auth bootstrap must never hold the app behind a blank startup screen.');
 assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
 assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
