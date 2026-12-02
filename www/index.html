@@ -6484,12 +6484,6 @@ window.BURHAN_V3_NAV={history:function(){
    downloadBackup({safetyCopy:true,silent:true});
    const typed=await burhanPrompt({title:'Confirm safety copy',message:'The safety-copy download has started. Check your Downloads folder and confirm the file is present. Type BACKUP SAVED to continue.',placeholder:'Type BACKUP SAVED'});
    if(typed!=='BACKUP SAVED'){toastMsg('Restore cancelled. Your current records were not changed.');return;}
-   const currentCounts=recordCounts(db),currentSnapshot=JSON.stringify(makePayload('local-pre-restore-safety-copy'));
-   if(currentSnapshot.length<2048||!Object.values(currentCounts).some(Number))throw new Error('A complete local safety copy could not be verified because the current business records are not fully loaded. Your records were not changed. Reopen the app, wait for the dashboard to finish loading, and try again.');
-   if(typeof window.exportBackup!=='function')throw new Error('The local safety-copy function is unavailable. Your records were not changed.');
-   window.exportBackup({safetyCopy:true,silent:true});
-   const confirmation=await window.burhanPrompt({title:'Confirm safety copy',message:'A complete safety copy has been downloaded to this device. Check your Downloads folder, then type BACKUP SAVED to continue with the cloud restore.',placeholder:'Type BACKUP SAVED'});
-   if(confirmation!=='BACKUP SAVED'){status('Cloud restore cancelled. Your current records were not changed.');return;}
    const previous=db,next={...data};
    ['sales','debts','expenses','posRecords','chargingRecords','suppliers'].forEach(k=>{next[k]=Array.isArray(next[k])?next[k]:[];});
    next.moneyLent=next.moneyLent&&typeof next.moneyLent==='object'&&!Array.isArray(next.moneyLent)?next.moneyLent:{};
@@ -7076,6 +7070,12 @@ window.BURHAN_V3_NAV={history:function(){
   if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.products)||!Array.isArray(data.categories)||!Array.isArray(data.history))throw new Error('The selected cloud backup has an invalid BURHAN data structure. Your current records were not changed.');
   for(const k of ['products','categories','history','sales','debts','expenses','posRecords','chargingRecords','suppliers'])if(data[k]!==undefined&&!Array.isArray(data[k]))throw new Error('The backup contains an invalid '+k+' section. Your current records were not changed.');
   if(data.products.some(x=>!x||typeof x!=='object'||Array.isArray(x))||data.categories.some(x=>typeof x!=='string')||data.history.some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new Error('The backup contains invalid records. Your current records were not changed.');
+  const currentCounts=recordCounts(db),currentSnapshot=JSON.stringify(makePayload('local-pre-restore-safety-copy'));
+  if(currentSnapshot.length<2048||!Object.values(currentCounts).some(Number))throw new Error('A complete local safety copy could not be verified because the current business records are not fully loaded. Your records were not changed. Reopen the app, wait for the dashboard to finish loading, and try again.');
+  if(typeof window.exportBackup!=='function')throw new Error('The local safety-copy function is unavailable. Your records were not changed.');
+  window.exportBackup({safetyCopy:true,silent:true});
+  const confirmation=await window.burhanPrompt({title:'Confirm safety copy',message:'A complete safety copy has been downloaded to this device. Check your Downloads folder, then type BACKUP SAVED to continue with the cloud restore.',placeholder:'Type BACKUP SAVED'});
+  if(confirmation!=='BACKUP SAVED'){status('Cloud restore cancelled. Your current records were not changed.');return;}
   const previous=db,next={...data};
   ['sales','debts','expenses','posRecords','chargingRecords','suppliers'].forEach(k=>{next[k]=Array.isArray(next[k])?next[k]:[];});
   next.moneyLent=next.moneyLent&&typeof next.moneyLent==='object'&&!Array.isArray(next.moneyLent)?next.moneyLent:{};
