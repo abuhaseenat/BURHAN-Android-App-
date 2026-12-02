@@ -61,7 +61,7 @@ def circular_mark(size, inset, radius_scale=0.36):
     canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L",(size,size),0), mask))
     return canvas
 
-def brand_background(size, round_mask=False):
+def brand_background(size, round_mask=False, mark_inset=.72, mark_radius=.37):
     # White upper field blending into a luminous gold lower field, inspired
     # by the user's Ella icon reference but using BURHAN's white-and-gold palette.
     base = Image.new('RGBA', (size, size), WHITE)
@@ -92,7 +92,7 @@ def brand_background(size, round_mask=False):
     d = ImageDraw.Draw(base)
     margin = max(2, int(size*.045))
     d.ellipse((margin,margin,size-margin,size-margin), outline=(206,145,25,210), width=max(1,int(size*.012)))
-    mark = circular_mark(size, .72, .37)
+    mark = circular_mark(size, mark_inset, mark_radius)
     base.alpha_composite(mark)
     if round_mask:
         mask=Image.new('L',(size,size),0)
@@ -108,7 +108,7 @@ for density, size in densities.items():
     brand_background(size, False).save(folder / "ic_launcher.png", optimize=True)
     brand_background(size, True).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)
-    circular_mark(adaptive, .56, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
+    brand_background(adaptive, False, .56, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)

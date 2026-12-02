@@ -286,7 +286,9 @@ jobs:
                   if im.getpixel((size//2,size//2))[3]==0: raise SystemExit(f"Launcher medallion is missing: {p}")
               fg=Image.open(folder/"ic_launcher_foreground.png").convert("RGBA")
               if fg.size!=(int(size*2.25),int(size*2.25)): raise SystemExit(f"Wrong adaptive foreground size in {folder}")
-              if fg.getpixel((0,0))[3]!=0: raise SystemExit(f"Adaptive foreground has a solid square background: {folder}")
+              if fg.getpixel((0,0))[3]!=255: raise SystemExit(f"Adaptive foreground must carry the approved full-bleed white/gold background: {folder}")
+              top=fg.getpixel((fg.width//2,0)); bottom=fg.getpixel((fg.width//2,fg.height-1))
+              if min(top[:3])<210 or bottom[0]<=bottom[2]: raise SystemExit(f"Adaptive foreground is missing its white-to-gold background: {folder}")
               if fg.getpixel((fg.width//2,fg.height//2))[3]==0: raise SystemExit(f"Adaptive foreground medallion is missing: {folder}")
           manifest=Path("android/app/src/main/AndroidManifest.xml")
           xml=manifest.read_text()
@@ -307,7 +309,7 @@ jobs:
                   raise SystemExit(f"Adaptive launcher background is missing approved white/gold gradient colour {colour}.")
           if "#061D2B" in bg:
               raise SystemExit("Adaptive launcher background must not contain the old navy tile.")
-          print("Launcher resource verification passed: smaller medallion, white-to-gold adaptive background, all density PNGs and manifest references.")
+          print("Launcher verification passed: adaptive foreground and background both carry white-to-gold artwork; no navy layer can show through.")
           PY
       - name: Configure password recovery deep link
         run: |
