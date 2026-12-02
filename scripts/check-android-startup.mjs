@@ -276,7 +276,7 @@ assert.match(shell, /const activeMoneyTab=window\.ML\?\.activeTab\|\|document\.q
 assert.match(html, /const productSaveSnapshot=JSON\.stringify\(db\)/, 'Product registration and edits must snapshot existing records before attempting photo persistence.');
 assert.match(html, /if\(!save\(\)\)\{db=JSON\.parse\(productSaveSnapshot\);return;\}/, 'A failed product save must roll back in-memory changes without clearing the form.');
 
-const persistenceGuard = blockAfter(html, '<script id="burhan-v478-persistence-reliability">\n', '</script>');
+const persistenceGuard = blockAfter(html, '<script id="burhan-v478-persistence-reliability">\n', '</script>').replace(/^<script[^>]*>\s*/, '');
 assert.match(persistenceGuard, /candidate=JSON\.stringify\(burhanStripPhotoPayloads\(JSON\.parse\(JSON\.stringify\(db\)\)\)\)/, 'Save verification must compare the compact representation actually written to LocalStorage, not the in-memory image payloads.');
 assert.match(html, /if\(!photosUnchanged&&photoStorageNeeded\)await burhanPersistProductPhotos\(product,productPhotos,productPhotoOriginals\)/, 'IndexedDB must only be required when a product photo is actually being changed or added.');
 assert.match(html, /else if\(!photosUnchanged&&!photoStorageNeeded\)\{product\.photoKeys=\[\];product\.photoOriginalKeys=\[\];product\.photos=\[\];product\.photosOriginal=\[\];product\.photo='';\}/, 'Removing all photos or saving a product without photos must clear photo references without opening IndexedDB.');
