@@ -2517,7 +2517,7 @@ function openPhotoAdjustment(im,resolve,reject){
  overlay.querySelector('#burhanPhotoZoomOut').onclick=()=>zoomAt(1/1.2);
  overlay.querySelector('#burhanPhotoReset').onclick=reset;
  overlay.querySelector('#burhanPhotoFit').onclick=reset;
- overlay.querySelector('#burhanPhotoCancel').onclick=()=>{overlay.remove();photoAdjustState=null;reject(new Error('Photo adjustment cancelled'))};
+ overlay.querySelector('#burhanPhotoCancel').onclick=()=>{overlay.remove();photoAdjustState=null;resolve(null)};
  overlay.querySelector('#burhanPhotoSave').onclick=()=>{try{draw();let quality=.86,data=canvas.toDataURL('image/jpeg',quality);while(data.length>240000&&quality>.62){quality=Math.max(.62,quality-.04);data=canvas.toDataURL('image/jpeg',quality)}overlay.remove();photoAdjustState=null;resolve(data)}catch(err){overlay.remove();photoAdjustState=null;reject(err)}};
  photoAdjustState={overlay,reset,fit:reset,zoomAt};reset();
 }
