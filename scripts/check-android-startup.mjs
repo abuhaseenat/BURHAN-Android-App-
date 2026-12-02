@@ -103,7 +103,7 @@ assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('ba
 assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be reversed before leaving Sales.');
 assert.match(backHandler, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Back from a normal section must return to its previous screen.');
 assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
-assert.match(shell, /activeRoute==='moneyLent'[\s\S]*moneyTabHistory\.pop\(\)[\s\S]*window\.ML\?\.tab\(previousMoneyTab\)/, 'Android Back must reverse Money Lent workspace tabs before leaving the section.');
+assert.match(shell, /activeRoute==='moneyLent'[\s\S]*moneyTabHistory\.pop\(\)[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must reverse Money Lent workspace tabs before leaving the section.');
 assert.match(shell, /activeRoute==='productOverview'[\s\S]*productTabHistory\.pop\(\)[\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must reverse Product workspace actions before leaving the section.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('sale'\)/, 'More > New Sale must open the active Product workspace controller.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory must reveal Product before opening Stock.');
