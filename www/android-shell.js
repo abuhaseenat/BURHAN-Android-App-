@@ -22,23 +22,23 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   const style = document.createElement('style');
   style.id = 'burhanAndroidRevealStyles';
   style.textContent = `
-    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 44%,#17475a 0%,#0b2a3d 38%,#061827 72%,#020a13 100%);opacity:1;transition:opacity .82s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 44%,#17475a 0%,#0b2a3d 38%,#061827 72%,#020a13 100%);opacity:1;transition:opacity .55s cubic-bezier(.22,.61,.36,1)}
     #burhanAndroidReveal:before{content:"";position:absolute;inset:-25%;z-index:-1;background:radial-gradient(ellipse at 50% 50%,rgba(255,167,65,.16),transparent 38%);animation:burhanCorePulse 3.8s ease-in-out both}
-    #burhanAndroidReveal:after{content:"";position:absolute;width:min(74vw,340px);aspect-ratio:1;border:1px solid rgba(255,190,105,.52);border-radius:50%;box-shadow:0 0 22px #ffb34c44,inset 0 0 32px #ff9c3030;opacity:0;animation:burhanSealRing 2.5s 1.05s cubic-bezier(.16,1,.3,1) forwards}
-    #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(94vw,430px);aspect-ratio:1;border:1px solid rgba(76,210,220,.2);border-radius:50%;box-shadow:0 0 70px rgba(30,196,214,.1);opacity:0;animation:burhanOrbitIn 2.4s .5s ease-out forwards}
+    #burhanAndroidReveal:after{content:"";position:absolute;width:min(74vw,340px);aspect-ratio:1;border:1px solid rgba(255,190,105,.52);border-radius:50%;box-shadow:0 0 22px #ffb34c44,inset 0 0 32px #ff9c3030;opacity:0;animation:burhanSealRing 1.8s .55s cubic-bezier(.16,1,.3,1) forwards}
+    #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(94vw,430px);aspect-ratio:1;border:1px solid rgba(76,210,220,.2);border-radius:50%;box-shadow:0 0 70px rgba(30,196,214,.1);opacity:0;animation:burhanOrbitIn 1.7s .2s ease-out forwards}
     #burhanAndroidReveal .burhan-reveal-orbit:before,#burhanAndroidReveal .burhan-reveal-orbit:after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,187,104,.14);border-radius:50%;transform:rotate(35deg) scaleY(.62)}
     #burhanAndroidReveal .burhan-reveal-orbit:after{transform:rotate(-35deg) scaleY(.62)}
-    #burhanAndroidReveal .burhan-reveal-beam{position:absolute;z-index:1;left:-160vw;top:47%;width:150vw;height:3px;transform:rotate(-23deg);background:linear-gradient(90deg,transparent,#f58b2b 24%,#fff0bd 49%,#ffb34e 60%,transparent);filter:drop-shadow(0 0 10px #ff9b37) drop-shadow(0 0 24px #ff8c2b);animation:burhanBeamSweep 1.9s .28s cubic-bezier(.2,.7,.2,1) forwards}
+    #burhanAndroidReveal .burhan-reveal-beam{position:absolute;z-index:1;left:-160vw;top:47%;width:150vw;height:3px;transform:rotate(-23deg);background:linear-gradient(90deg,transparent,#f58b2b 24%,#fff0bd 49%,#ffb34e 60%,transparent);filter:drop-shadow(0 0 10px #ff9b37) drop-shadow(0 0 24px #ff8c2b);animation:burhanBeamSweep 1.35s .12s cubic-bezier(.2,.7,.2,1) forwards}
     #burhanAndroidReveal .burhan-reveal-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
     #burhanAndroidReveal .burhan-reveal-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff8d9 0%,#ffc15b 48%,#e77a1b 100%);box-shadow:0 0 10px 2px rgba(255,166,64,.72);opacity:0;animation:burhanSparkGather var(--duration) var(--delay) cubic-bezier(.16,.75,.25,1) both}
-    #burhanAndroidReveal .burhan-reveal-seal{position:relative;z-index:2;width:clamp(142px,42vw,190px);height:clamp(142px,42vw,190px);display:grid;place-items:center;opacity:0;transform:scale(.35) rotate(-18deg);animation:burhanEmblemForm 2.15s 1.15s cubic-bezier(.16,1,.3,1) forwards}
+    #burhanAndroidReveal .burhan-reveal-seal{position:relative;z-index:2;width:clamp(142px,42vw,190px);height:clamp(142px,42vw,190px);display:grid;place-items:center;opacity:0;transform:scale(.35) rotate(-18deg);animation:burhanEmblemForm 1.45s .55s cubic-bezier(.16,1,.3,1) forwards}
     #burhanAndroidReveal .burhan-reveal-monogram{display:grid;place-items:center;width:100%;height:100%;border:2px solid #ffd27e;border-radius:50%;background:radial-gradient(circle,#f7e7bd 0 37%,#b77a25 38% 43%,#082a42 44% 100%);color:#a46a1b;font:900 clamp(72px,21vw,105px)/1 Georgia,serif;text-shadow:0 2px 5px #fff8,0 5px 15px #5d351b66;box-shadow:0 0 32px #ffad4566,inset 0 0 20px #ffdf9b66}
     #burhanAndroidReveal .burhan-reveal-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;visibility:hidden;filter:drop-shadow(0 8px 24px #ff9b3c66);transition:opacity .35s ease}
     #burhanAndroidReveal .burhan-reveal-logo.is-ready{opacity:1;visibility:visible}
     #burhanAndroidReveal .burhan-reveal-seal.has-logo .burhan-reveal-monogram{opacity:0;transition:opacity .35s ease}
-    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:19px;color:#fff;font:950 clamp(29px,8vw,38px)/1 system-ui;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000b;opacity:0;transform:translateY(13px);animation:burhanBrandText .9s 3.05s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .85s 3.4s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .9s 3.85s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:19px;color:#fff;font:950 clamp(29px,8vw,38px)/1 system-ui;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000b;opacity:0;transform:translateY(13px);animation:burhanBrandText .65s 1.85s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .6s 2.1s ease-out both}
+    #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .65s 2.35s ease-out both}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
     @keyframes burhanBeamSweep{to{left:160vw}}
     @keyframes burhanCorePulse{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1.25)}}
@@ -53,8 +53,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   // Premium Option C: form the real BURHAN emblem from a gold particle field.
   async function showBrandReveal() {
     const existing=document.getElementById('burhanAndroidReveal');
-    if(existing)return existing;
-    const layer=document.createElement('div');
+    const layer=existing||document.createElement('div');
+    layer.removeAttribute('style');
     layer.id='burhanAndroidReveal';
     layer.innerHTML='<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-beam"></div><div class="burhan-reveal-particles" aria-hidden="true"></div><div class="burhan-reveal-seal"><span class="burhan-reveal-monogram">B</span><img class="burhan-reveal-logo" alt="BURHAN Business Store"></div><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div><div class="burhan-reveal-tagline">BUILT ON TRUST</div>';
     const attachLogo=()=>{
@@ -86,7 +86,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     }
     // Attach to <html>, not <body>, so the animation can start before the
     // large business page and its inline scripts finish parsing.
-    document.documentElement.appendChild(layer);
+    if(!layer.isConnected)document.documentElement.appendChild(layer);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
     // End the reveal when its final brand-text animation actually completes.
@@ -238,14 +238,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
   let suppressRouteHistory=false;
   function navigateBack() {
-    // A lock screen is intentionally not dismissible with Android Back.
     if (document.getElementById('burhanAndroidLock')) return;
     if (closeTopmostOverlay()) return;
 
-    // Record Sale has its own two-level category flow inside the Sales route.
-    // Handle that nested state before popping the top-level app route so the
-    // hardware Back button returns product list -> subcategories -> main
-    // categories without leaving the sale or disturbing its cart/checkout.
+    // Reverse the nested Record Sale flow before leaving the Sales section:
+    // product list -> subcategories -> main categories.
     const salesView = visibleRoute() === 'sales';
     const saleCategoriesOpen = document.getElementById('saleProductsArea');
     if (salesView && saleCategoriesOpen && !saleCategoriesOpen.classList.contains('hidden') &&
@@ -254,23 +251,20 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       return;
     }
 
-    const next = history.pop();
-    if (next && routeIds.has(next)) {
-      suppressRouteHistory=true;
-      let restored=false;
-      try{restored=goToRoute(next);}finally{suppressRouteHistory=false;}
-      if(restored){currentRoute=next;return;}
-    }
-    if (currentRoute && currentRoute !== 'home') {
+    // Dashboard is the navigation root. Ordinary sections never build a
+    // route-history stack; Back from any section returns directly to Home.
+    const activeRoute=visibleRoute()||currentRoute;
+    if(activeRoute&&activeRoute!=='home'){
       suppressRouteHistory=true;
       let returnedHome=false;
       try{returnedHome=goToRoute('home');}finally{suppressRouteHistory=false;}
       if(returnedHome){
-        currentRoute = 'home';
-        history.length = 0;
+        currentRoute='home';
+        history.length=0;
         return;
       }
     }
+    history.length=0;
     if (exitPromptOpen) return;
     exitPromptOpen = true;
     showExitConfirmation();
@@ -292,10 +286,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         try{result=originalGo(id, ...args);}
         finally{suppressShowTabHistory=previousSuppression;}
         const after = routeIds.has(id) ? id : (visibleRoute() || before);
-        if (!suppressRouteHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
-          history.push(before);
-          if (history.length > 30) history.shift();
-        }
+        history.length=0;
         currentRoute = after;
         return result;
       };
@@ -309,10 +300,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         const before = visibleRoute() || currentRoute || 'home';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
-        if (!suppressShowTabHistory && !suppressRouteHistory && after !== before && routeIds.has(before) && routeIds.has(after)) {
-          history.push(before);
-          if (history.length > 30) history.shift();
-        }
+        history.length=0;
         currentRoute = after;
         return result;
       };
@@ -377,8 +365,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const securityReady=installSecurity();
     if(StatusBar?.setOverlaysWebView){
       StatusBar.setOverlaysWebView({ overlay: false }).catch(()=>{});
-      StatusBar.setBackgroundColor({ color: '#061D2B' }).catch(()=>{});
-      StatusBar.setStyle({style:StatusBarStyle.Light}).catch(()=>{});
+      StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(()=>{});
+      StatusBar.setStyle({style:StatusBarStyle.Dark}).catch(()=>{});
     }
     installNavigation();
     setupNetworkIndicator();
