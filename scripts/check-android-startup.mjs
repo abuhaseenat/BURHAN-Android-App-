@@ -111,7 +111,7 @@ assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory m
 assert.doesNotMatch(html, /BURHAN_PRODUCT_WORKSPACE_V3\?\.activate\('sale'\)/, 'More > New Sale must not call the obsolete V3 workspace global.');
 assert.match(html, /burhanPhotoDbPromise=null;throw error/, 'Failed IndexedDB opens must be retryable instead of permanently poisoning photo saves.');
 assert.match(html, /await window\.BURHAN_PHOTO_STORAGE_READY/, 'Product save must wait for photo migration instead of racing it.');
-assert.match(html, /productPhotosAreUnchanged\\(old,productPhotos,productPhotoOriginals\\)/, 'Editing product details without changing images must not rewrite the existing IndexedDB photo records.');
+assert.match(html, /productPhotosAreUnchanged\(old,productPhotos,productPhotoOriginals\)/, 'Editing product details without changing images must not rewrite the existing IndexedDB photo records.');
 const cloudBackup = blockAfter(html, '<script id="burhan-v4-13-29-cloud-backup">', '</script>');
 assert.match(cloudBackup, /lastRows=all\.filter\(r=>r\.backup_kind!=='pre_restore'\)/, 'Unreliable legacy pre-restore cloud copies must not be presented as usable backups.');
 assert.doesNotMatch(cloudBackup, /createBackup\('pre_restore'/, 'Cloud restore must not create undersized pre-restore cloud copies.');
