@@ -71,7 +71,7 @@ def brand_background(size, round_mask=False):
     d = ImageDraw.Draw(base)
     margin = max(2, int(size*.055))
     d.ellipse((margin,margin,size-margin,size-margin), outline=GOLD, width=max(1,int(size*.012)))
-    mark = circular_mark(size, .83, .39)
+    mark = circular_mark(size, .78, .39)
     base.alpha_composite(mark)
     if round_mask:
         mask=Image.new("L",(size,size),0)
@@ -87,7 +87,7 @@ for density, size in densities.items():
     brand_background(size, False).save(folder / "ic_launcher.png", optimize=True)
     brand_background(size, True).save(folder / "ic_launcher_round.png", optimize=True)
     adaptive = int(size * 2.25)
-    circular_mark(adaptive, .70, .28).save(folder / "ic_launcher_foreground.png", optimize=True)
+    circular_mark(adaptive, .66, .33).save(folder / "ic_launcher_foreground.png", optimize=True)
 
 adaptive_dir = RES / "mipmap-anydpi-v26"
 adaptive_dir.mkdir(parents=True, exist_ok=True)
@@ -105,4 +105,4 @@ values.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
-print("BURHAN launcher icons generated with the full navy brand background and centered gold medallion.")
+print("BURHAN launcher icons generated with the supplied full circular logo, safe-zone sizing and deep navy/gold background.")
