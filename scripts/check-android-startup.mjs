@@ -248,7 +248,16 @@ assert.match(html, /function getPhotos\(p\)/, 'Existing single-photo product rec
 assert.match(html, /function showProductGallery\(\)/, 'The existing product photo viewer must remain available.');
 assert.match(html, /galleryTouchArea[\s\S]*pointerdown[\s\S]*pointermove/, 'The product photo gallery must retain touch navigation.');
 assert.match(html, /id="photoGalleryHint"/, 'The product form must explain automatic photo optimization.');
-console.log('Product photo manager checks passed: four photo slots, automatic local JPEG optimization, reorder/remove, legacy data compatibility and swipe gallery; no visible editor canvas remains.');
+assert.match(html, /function openProductPhotoEditor\(index\)/, 'Each selected product photo must have a dedicated editor.');
+assert.match(html, /onclick="openProductPhotoEditor\('\+i\+'\)"|onclick="openProductPhotoEditor\(\+i\+\)"/, 'Photo slots must expose the editor action.');
+assert.match(html, /active\.size>=2[\s\S]*pinchStart[\s\S]*distance/, 'The product photo editor must support two-finger pinch zoom.');
+assert.match(html, /pointerdown[\s\S]*pointermove[\s\S]*offsetX=dragStart\.x[\s\S]*offsetY=dragStart\.y/, 'The product photo editor must support dragging to reposition.');
+assert.match(html, /burhanPhotoFit[\s\S]*Fit \/ Reset/, 'The photo editor must provide a fit/reset control.');
+assert.match(html, /canvas\.width=640;canvas\.height=640[\s\S]*ctx\.drawImage\(image[\s\S]*toDataURL\('image\/jpeg',0\.72\)/, 'Applying edits must create an optimized square crop.');
+assert.match(html, /productPhotos\[index\]=edited[\s\S]*renderPhotoEditor\(\)/, 'Applying edits must update the selected photo preview without changing other photos.');
+assert.doesNotMatch(html, /<canvas\\b/i, 'The photo editor must use a programmatic canvas, not a visible canvas element.');
+
+console.log('Product photo manager checks passed: four photo slots, automatic JPEG optimization, pinch zoom, drag reposition, square crop, reorder/remove, legacy data compatibility and swipe gallery.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
   'savePOSRecord','renderPOSHistory',
