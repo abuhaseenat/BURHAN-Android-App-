@@ -5,8 +5,8 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "burhan-logo.png"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
-NAVY = (6, 29, 43, 255)
-GOLD = (244, 177, 75, 150)
+WHITE = (255, 255, 255, 255)
+GOLD = (222, 157, 34, 190)
 
 if not SOURCE.exists():
     raise SystemExit("Missing assets/burhan-logo.png")
@@ -61,17 +61,13 @@ def circular_mark(size, inset, radius_scale=0.36):
     return canvas
 
 def brand_background(size, round_mask=False):
-    # Branded navy tile with a restrained teal centre glow and gold medallion ring.
-    base = Image.new("RGBA", (size, size), NAVY)
-    glow = Image.new("RGBA", (size, size), (0,0,0,0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse((size*.12,size*.08,size*.88,size*.84), fill=(18,75,91,110))
-    glow = glow.filter(ImageFilter.GaussianBlur(max(2,size//7)))
-    base.alpha_composite(glow)
+    # User-approved launcher treatment: clean white background with the supplied
+    # full circular BURHAN emblem and a restrained gold rim. No navy tile.
+    base = Image.new("RGBA", (size, size), WHITE)
     d = ImageDraw.Draw(base)
-    margin = max(2, int(size*.055))
+    margin = max(2, int(size*.045))
     d.ellipse((margin,margin,size-margin,size-margin), outline=GOLD, width=max(1,int(size*.012)))
-    mark = circular_mark(size, .78, .39)
+    mark = circular_mark(size, .84, .43)
     base.alpha_composite(mark)
     if round_mask:
         mask=Image.new("L",(size,size),0)
@@ -105,4 +101,4 @@ values.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#061D2B</color></resources>\n',
     encoding="utf-8"
 )
-print("BURHAN launcher icons generated with the supplied full circular logo, safe-zone sizing and deep navy/gold background.")
+print("BURHAN launcher icons generated on a clean white background with the full circular BURHAN emblem and gold rim.")
