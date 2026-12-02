@@ -249,7 +249,7 @@ assert.match(html, /old\.photos=\[\.\.\.productPhotos\];old\.photosOriginal=\[\.
 assert.match(html, /photos:\[\.\.\.productPhotos\]/, 'New products must save their photo gallery.');
 assert.match(html, /BURHAN_PHOTO_DB_NAME='burhan_product_photo_assets_v1'/, 'Product images must be stored separately in IndexedDB rather than the localStorage business database.');
 assert.match(html, /burhanPersistProductPhotos\(product,productPhotos,productPhotoOriginals\)/, 'New and edited products must persist selected photos and recoverable originals before committing details.');
-assert.match(html, /delete product\.photo;delete product\.photos;delete product\.photosOriginal/, 'Large photo payloads must be excluded from localStorage persistence.');
+assert.match(html, /function burhanStripPhotoPayloads\(value\)/, 'Large photo payloads must be recursively excluded from localStorage persistence.');
 assert.match(html, /burhanHydrateProductPhotos\(\)/, 'Product photos must be restored from IndexedDB when business data is loaded.');
 assert.match(html, /localStorage\.setItem\(KEY,JSON\.stringify\(compact\)\)/, 'Product saves must persist a compact business database.');
 assert.match(html, /function burhanStripPhotoPayloads\(value\)/, 'Photo payloads nested in sales and held sales must also be removed from localStorage.');
