@@ -2384,6 +2384,75 @@ const BURHAN_LOGO="data:image/webp;base64,UklGRkIjAwBXRUJQVlA4WAoAAAAQAAAAIQQAcQ
 
 const KEY="burhan_business_build1";
 let db={products:[],categories:["Male Foreign Shoes","Female Shoes","Bags","Jewellery"],history:[]};
+const BURHAN_PHOTO_DB_NAME='burhan_product_photo_assets_v1';
+window.BURHAN_PRODUCT_PHOTO_ORIGINALS=window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?window.BURHAN_PRODUCT_PHOTO_ORIGINALS:new Map();
+let burhanPhotoDbPromise=null;
+function burhanOpenPhotoDb(){
+ if(burhanPhotoDbPromise)return burhanPhotoDbPromise;
+ burhanPhotoDbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB)return reject(new Error('IndexedDB is not available'));
+  const request=indexedDB.open(BURHAN_PHOTO_DB_NAME,1);
+  request.onupgradeneeded=()=>{const database=request.result;if(!database.objectStoreNames.contains('photos'))database.createObjectStore('photos');};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Could not open product photo storage'));
+ });
+ return burhanPhotoDbPromise;
+}
+function burhanPhotoDbWrite(database,key,value){
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('photos','readwrite');
+  tx.objectStore('photos').put(value,key);
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||new Error('Could not store a product photo'));
+  tx.onabort=()=>reject(tx.error||new Error('Product photo storage was interrupted'));
+ });
+}
+function burhanPhotoDbRead(database,key){
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('photos','readonly'),request=tx.objectStore('photos').get(key);
+  request.onsuccess=()=>resolve(request.result||'');
+  request.onerror=()=>reject(request.error||new Error('Could not read a saved product photo'));
+ });
+}
+async function burhanPersistProductPhotos(product,photos){
+ const database=await burhanOpenPhotoDb(),keys=[];
+ for(let i=0;i<photos.length;i++){
+  const key=String(product.id)+':'+i;
+  await burhanPhotoDbWrite(database,key,photos[i]);
+  keys.push(key);
+ }
+ product.photoKeys=keys;
+ product.photos=[...photos];
+ product.photo=photos[0]||'';
+ return true;
+}
+async function burhanHydrateProductPhotos(){
+ const database=await burhanOpenPhotoDb();
+ let changed=false;
+ for(const product of (db.products||[])){
+  if(Array.isArray(product.photosOriginal)&&product.photosOriginal.length){
+   window.BURHAN_PRODUCT_PHOTO_ORIGINALS.set(String(product.id),product.photosOriginal.slice(0,4));
+   delete product.photosOriginal;changed=true;
+  }
+  let photos=Array.isArray(product.photos)&&product.photos.length?product.photos.filter(Boolean):(product.photo?[product.photo]:[]);
+  if(photos.length){
+   await burhanPersistProductPhotos(product,photos);
+   changed=true;
+  }else if(Array.isArray(product.photoKeys)&&product.photoKeys.length){
+   photos=(await Promise.all(product.photoKeys.map(key=>burhanPhotoDbRead(database,key)))).filter(Boolean);
+   product.photos=photos;product.photo=photos[0]||'';
+  }else{
+   product.photos=[];product.photo='';
+  }
+ }
+ if(changed){
+  const compact=JSON.parse(JSON.stringify(db));
+  (compact.products||[]).forEach(product=>{delete product.photo;delete product.photos;delete product.photosOriginal;});
+  localStorage.setItem(KEY,JSON.stringify(compact));
+ }
+ window.BURHAN_PHOTO_STORAGE_READY_DONE=true;
+ return true;
+}
 function load(){
  let raw=null;
  try{raw=localStorage.getItem(KEY);}catch(e){window.BURHAN_STORAGE_LOAD_ERROR='Local business storage could not be read on this device.';console.error('BURHAN storage read failed:',e);return false;}
@@ -2397,6 +2466,12 @@ function load(){
   }
   db=x;
   window.BURHAN_STORAGE_LOAD_ERROR='';
+  window.BURHAN_PHOTO_STORAGE_READY_DONE=false;
+  window.BURHAN_PHOTO_STORAGE_READY=burhanHydrateProductPhotos().catch(error=>{
+   console.error('BURHAN product photo storage migration failed:',error);
+   window.BURHAN_PHOTO_STORAGE_READY_DONE=true;
+   return false;
+  });
   return true;
  }catch(e){
   window.BURHAN_STORAGE_LOAD_ERROR='Saved business data could not be read. The saved file was left untouched; restore a valid backup before making changes.';
@@ -2407,12 +2482,14 @@ function load(){
 
 function save(){
  try{
+  if(window.BURHAN_PHOTO_STORAGE_READY_DONE===false)return false;
   const originalCache=window.BURHAN_PRODUCT_PHOTO_ORIGINALS;
   (db.products||[]).forEach(product=>{
    if(Array.isArray(product.photosOriginal)&&product.photosOriginal.length&&originalCache instanceof Map)originalCache.set(String(product.id),product.photosOriginal.slice(0,4));
-   if(Object.prototype.hasOwnProperty.call(product,'photosOriginal'))delete product.photosOriginal;
   });
-  localStorage.setItem(KEY,JSON.stringify(db));
+  const compact=JSON.parse(JSON.stringify(db));
+  (compact.products||[]).forEach(product=>{delete product.photo;delete product.photos;delete product.photosOriginal;});
+  localStorage.setItem(KEY,JSON.stringify(compact));
  }catch(error){
   console.error('BURHAN local save failed:',error);
   const note=document.getElementById('toast');
@@ -2514,7 +2591,6 @@ function burhanCurrentActor(){let a=window.BURHAN_ACCESS;if(!a)return null;let f
 function log(p,type,qty,note){db.history.unshift({id:uid(),productId:p.id,product:p.name,category:p.category,type,qty,note,date:new Date().toISOString(),cost:p.cost,...(burhanCurrentActor()||{})})}
 let photoData="",productPhotos=[],productPhotoOriginals=[],variantDraft=[];
 function getPhotos(p){return Array.isArray(p.photos)&&p.photos.length?p.photos.filter(Boolean).slice(0,4):(p.photo?[p.photo]:[])}
-window.BURHAN_PRODUCT_PHOTO_ORIGINALS=window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?window.BURHAN_PRODUCT_PHOTO_ORIGINALS:new Map();
 function getPhotoOriginals(p){return (window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(String(p.id))||[]).slice(0,4)}
 function renderPhotoEditor(){
  const host=document.getElementById('photoGalleryEditor');if(!host)return;
@@ -2658,14 +2734,14 @@ function removeVariantRow(i){variantDraft.splice(i,1);renderVariantRows()}
 function updateVariantDraft(i,key,value){variantDraft[i][key]=value}
 function renderVariantRows(){const host=document.getElementById('variantRows');if(!host)return;const total=variantDraft.reduce((n,v)=>n+(Number(v.qty)||0),0),target=Number(document.getElementById('qty')?.value||0);host.innerHTML=`<datalist id="burhanColourSuggestions"><option value="Black"></option><option value="Blue"></option><option value="Brown"></option><option value="Beige"></option><option value="White"></option><option value="Green"></option><option value="Grey"></option><option value="Gray"></option><option value="Gold"></option><option value="Silver"></option><option value="Red"></option><option value="Pink"></option><option value="Purple"></option><option value="Orange"></option><option value="Yellow"></option><option value="Cream"></option><option value="Navy"></option><option value="Maroon"></option><option value="Multicolour"></option></datalist>`+variantDraft.map((v,i)=>`<div class="burhan-variant-edit-row"><label class="burhan-variant-colour-field">Colour<span class="burhan-variant-swatch" style="background:${burhanVariantSwatch(v.color)}"></span><input list="burhanColourSuggestions" autocomplete="off" placeholder="e.g. Black" value="${esc(v.color)}" oninput="updateVariantDraft(${i},'color',this.value);this.parentElement.querySelector('.burhan-variant-swatch').style.background=burhanVariantSwatch(this.value)"></label><label>Size<input placeholder="e.g. 42" value="${esc(v.size)}" oninput="updateVariantDraft(${i},'size',this.value)"></label><label>Qty<input type="number" min="0" step="1" value="${v.qty}" oninput="updateVariantDraft(${i},'qty',this.value);renderVariantSummary()"></label><button type="button" class="btn danger small fit" aria-label="Remove variation" onclick="removeVariantRow(${i})">×</button></div>`).join('')+`<div class="burhan-variant-summary" id="burhanVariantSummary"></div>`;renderVariantSummary()}
 function renderVariantSummary(){const el=document.getElementById('burhanVariantSummary');if(!el)return;const total=variantDraft.reduce((n,v)=>n+(Number(v.qty)||0),0),target=Number(document.getElementById('qty')?.value||0),colours=[...new Set(variantDraft.map(v=>String(v.color||'').trim().toLowerCase()).filter(Boolean))].length,sizes=[...new Set(variantDraft.map(v=>String(v.size||'').trim().toLowerCase()).filter(Boolean))].length;el.innerHTML=`<span>${variantDraft.length} options · ${colours} colours · ${sizes} sizes</span><span>${total.toLocaleString()} / ${target.toLocaleString()} units allocated</span>`;el.style.border=total===target?'1px solid #a7dfbd':'1px solid #f2c58a';}
-document.getElementById('productForm').onsubmit=e=>{e.preventDefault();let id=document.getElementById('editId').value,old=db.products.find(p=>p.id===id),name=document.getElementById('pname').value.trim(),category=document.getElementById('pcat').value,mainCategory=document.getElementById('pMainCategory').value,productType=document.getElementById('productType').value,supplierName=document.getElementById('supplierName').value.trim(),supplierAvailability=document.getElementById('supplierAvailability').value,cost=num('cost'),price=num('price'),qty=num('qty'),threshold=Math.max(0,num('threshold')),promo=document.getElementById('promo').value===''?null:num('promo'),promoExpiry=document.getElementById('promoExpiry').value||null;
+document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();let id=document.getElementById('editId').value,old=db.products.find(p=>p.id===id),name=document.getElementById('pname').value.trim(),category=document.getElementById('pcat').value,mainCategory=document.getElementById('pMainCategory').value,productType=document.getElementById('productType').value,supplierName=document.getElementById('supplierName').value.trim(),supplierAvailability=document.getElementById('supplierAvailability').value,cost=num('cost'),price=num('price'),qty=num('qty'),threshold=Math.max(0,num('threshold')),promo=document.getElementById('promo').value===''?null:num('promo'),promoExpiry=document.getElementById('promoExpiry').value||null;
  if(!name||!BURHAN_MAIN_CATEGORIES.includes(mainCategory)||(category&&db.subcategoryParents[category]!==mainCategory)||!Number.isFinite(price)||price<0||(productType==='supplier'&&!supplierName)||(productType!=='supplier'&&[cost,qty].some(x=>!Number.isFinite(x)||x<0)))return toast('Please check required fields');if(productType!=='supplier'&&!Number.isInteger(qty))return toast('Quantity must be a whole number');if(productType==='supplier'){cost=0;qty=0;threshold=0;}if(promo!==null&&promo<0)return toast('Promo price cannot be negative');
  let enabled=productType!=='supplier'&&document.getElementById('enableVariants').checked,variants=[];
  if(enabled){if(!variantDraft.length)return toast('Add at least one variation');let seen=new Set();for(let v of variantDraft){let color=String(v.color||'').trim(),size=String(v.size||'').trim(),n=Number(v.qty);if(!color&&!size)return toast('Enter a colour or size for each variation');if(!Number.isInteger(n)||n<0)return toast('Variation quantities must be whole numbers');let key=JSON.stringify([color.toLowerCase(),size.toLowerCase()]);if(seen.has(key))return toast('Duplicate colour and size combination');seen.add(key);variants.push({id:v.id||uid(),color,size,qty:n})}if(variants.reduce((a,v)=>a+v.qty,0)!==qty)return toast('Variation stock must equal total opening quantity');}
  if(old&&hasVariants(old)&&!enabled)return toast('To protect stock history, keep variations enabled for this product');if(old&&hasVariants(old)){let oldIds=new Set(old.variants.map(v=>v.id)),newIds=new Set(variants.map(v=>v.id));let used=new Set((db.sales||[]).flatMap(s=>(s.items||[]).filter(x=>x.productId===old.id&&x.variantId).map(x=>x.variantId)));for(let id of oldIds){if(!newIds.has(id)&&used.has(id))return toast('Cannot remove a variation used in previous sales');}}
  let successMessage='';if(old){let priorQty=old.qty;old.name=name;old.category=category;old.mainCategory=mainCategory;old.productType=productType;old.supplierName=supplierName;old.supplierAvailability=productType==='supplier'?supplierAvailability:'available';old.cost=cost;old.price=price;old.threshold=threshold;old.promo=promo;old.promoExpiry=promoExpiry;old.variants=variants;old.qty=qty;old.photos=[...productPhotos];old.photosOriginal=[...productPhotoOriginals];old.photo=productPhotos[0]||'';if(qty!==priorQty)log(old,'Quantity edited',qty-priorQty,`Quantity changed from ${priorQty} to ${qty}`);log(old,'Product edited',0,'Product details updated');successMessage='Product updated'}
  else{let p={id:uid(),name,category,mainCategory,productType,supplierName,supplierAvailability:productType==='supplier'?supplierAvailability:'available',cost,price,qty,threshold,promo,promoExpiry,photo:productPhotos[0]||'',photos:[...productPhotos],photosOriginal:[...productPhotoOriginals],variants,createdAt:new Date().toISOString()};db.products.push(p);if(productType!=='supplier')log(p,'Opening stock',qty,'Product registered');successMessage='Product saved'}
- let product=old||db.products[db.products.length-1];registerSupplierName(supplierName);product.onlineVisible=document.getElementById('onlineVisible').checked;product.onlinePrice=document.getElementById('onlinePrice').value===''?null:num('onlinePrice');product.onlineDescription=document.getElementById('onlineDescription').value.trim();if(!save())return;resetProductForm();showTab('stock');toast(successMessage)};
+ let product=old||db.products[db.products.length-1];registerSupplierName(supplierName);product.onlineVisible=document.getElementById('onlineVisible').checked;product.onlinePrice=document.getElementById('onlinePrice').value===''?null:num('onlinePrice');product.onlineDescription=document.getElementById('onlineDescription').value.trim();try{await burhanPersistProductPhotos(product,productPhotos);}catch(photoError){console.error('BURHAN product photos could not be saved:',photoError);return toast('Product photos could not be saved. Your product details are still on this form; please try again.');}if(!save())return;resetProductForm();showTab('stock');toast(successMessage)};
 function resetProductForm(){document.getElementById('productForm').reset();document.getElementById('editId').value='';document.getElementById('pMainCategory').value='Shoes';burhanUpdateSubcategoryPicker('');document.getElementById('threshold').value=2;document.getElementById('productType').value='regular';document.getElementById('supplierName').value='';document.getElementById('supplierAvailability').value='available';toggleSupplierProductFields();document.getElementById('addHeading').textContent='Register Product';document.getElementById('saveProduct').textContent='Save product';photoData='';productPhotos=[];productPhotoOriginals=[];variantDraft=[];renderPhotoEditor();document.getElementById('variantEditor').classList.add('hidden');}
 async function convertSupplierProduct(id){let p=db.products.find(x=>x.id===id);if(!p||p.productType!=='supplier')return;let qText=await burhanPrompt({title:'Convert supplier product',message:'How many units are you adding to your physical shop stock?',placeholder:'Quantity',inputMode:'numeric'});if(qText===null)return;let qty=Number(qText);if(!Number.isInteger(qty)||qty<=0)return toast('Enter a whole quantity above zero');let cText=await burhanPrompt({title:'Purchase cost',message:'Enter the purchase cost per unit (₦).',placeholder:'0.00',inputMode:'decimal'});if(cText===null)return;let cost=Number(String(cText).replace(/,/g,''));if(!Number.isFinite(cost)||cost<0)return toast('Enter a valid purchase cost');p.productType='regular';p.qty=qty;p.cost=cost;p.threshold=2;p.supplierAvailability='available';p.variants=[];log(p,'Converted to inventory',qty,`Supplier product converted to regular stock; supplier ${p.supplierName||'not recorded'}; unit cost ${money(cost)}`);if(!save())return;toast('Product converted to regular inventory');}
 function editProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;showTab('add');document.getElementById('editId').value=p.id;document.getElementById('pname').value=p.name;burhanEnsureCategoryTree();document.getElementById('pMainCategory').value=p.mainCategory||burhanGuessMainCategory(p.category);burhanUpdateSubcategoryPicker(p.category);document.getElementById('productType').value=p.productType||'regular';document.getElementById('supplierName').value=p.supplierName||'';document.getElementById('supplierAvailability').value=p.supplierAvailability||'available';toggleSupplierProductFields();document.getElementById('cost').value=p.cost||0;document.getElementById('price').value=p.price;document.getElementById('qty').value=p.qty;document.getElementById('threshold').value=p.threshold;document.getElementById('promo').value=p.promo??'';document.getElementById('promoExpiry').value=p.promoExpiry||'';productPhotos=getPhotos(p);productPhotoOriginals=getPhotoOriginals(p);photoData=productPhotos[0]||'';renderPhotoEditor();variantDraft=hasVariants(p)?p.variants.map(v=>({...v})):[];document.getElementById('enableVariants').checked=hasVariants(p);toggleVariantEditor();renderVariantRows();document.getElementById('onlineVisible').checked=!!p.onlineVisible;document.getElementById('onlinePrice').value=p.onlinePrice??'';document.getElementById('onlineDescription').value=p.onlineDescription||'';document.getElementById('addHeading').textContent='Edit Product Details';document.getElementById('saveProduct').textContent='Update product'}
@@ -2847,8 +2923,8 @@ function renderItemHistory(id){
 }
 function historyView(id){openItemInfo(id,"history");setTimeout(()=>renderItemHistory(id),0)}
 function exportBackup(options={}){let payload={app:"BURHAN Business",version:3,schemaVersion:3,exportedAt:new Date().toISOString(),backupType:options.safetyCopy?'pre-restore-safety-copy':'manual',data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="BURHAN_Business_"+(options.safetyCopy?'Safety_Copy_':'Backup_')+new Date().toISOString().replace(/[:.]/g,'-')+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);if(!options.silent)toast("Complete backup download started")}
-function restoreBackup(input){let f=(input&&input.files?input.files[0]:null)||document.getElementById("restoreFile")?.files?.[0]||document.getElementById("restoreFileDevice")?.files?.[0];if(!f)return toast("Choose a backup file first");let r=new FileReader();r.onload=async()=>{try{let x=JSON.parse(r.result),d=x&&typeof x==="object"?(x.data||x):null;if(!d||typeof d!=="object"||Array.isArray(d)||!Array.isArray(d.products)||!Array.isArray(d.categories)||!Array.isArray(d.history))throw Error("Invalid backup structure");if(!await burhanConfirm({title:"Create safety copy first?",message:"BURHAN will download a safety copy of the current records before restoring. Continue?",confirmText:"Create safety copy"}))return;exportBackup({safetyCopy:true,silent:true});if(!await burhanConfirm({title:"Replace current records?",message:"The safety-copy download has started. Restore this backup and replace the records on this device?",confirmText:"Restore backup",danger:true}))return;const previous=db;db=d;db.sales=Array.isArray(db.sales)?db.sales:[];db.debts=Array.isArray(db.debts)?db.debts:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.posRecords=Array.isArray(db.posRecords)?db.posRecords:[];db.chargingRecords=Array.isArray(db.chargingRecords)?db.chargingRecords:[];db.suppliers=Array.isArray(db.suppliers)?db.suppliers:[];db.moneyLent=db.moneyLent&&typeof db.moneyLent==="object"?db.moneyLent:{};["borrowers","loans","repayments","sourceAccounts","sourceMoves","creditCollections","creditApplications","fundsHeld"].forEach(k=>{db.moneyLent[k]=Array.isArray(db.moneyLent[k])?db.moneyLent[k]:[]});db.productFinance=db.productFinance&&typeof db.productFinance==="object"?db.productFinance:{openingBalance:0,movements:[]};db.productFinance.movements=Array.isArray(db.productFinance.movements)?db.productFinance.movements:[];if(!save()){db=previous;toast("Backup restore failed. Your previous saved records have been kept.");return;}try{refreshSupplierOptions();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();}catch(refreshError){console.warn("Backup restored; a screen refresh was deferred.",refreshError)}toast("Backup restored successfully")}catch(e){toast("That file doesn't look like a valid BURHAN backup")}};r.onerror=()=>toast("Could not read the selected backup file");r.readAsText(f)}
-load();if(!db.sales)db.sales=[];if(!db.debts)db.debts=[];renderAll();if(window.BURHAN_STORAGE_LOAD_ERROR){const n=document.getElementById('toast');if(n){n.textContent=window.BURHAN_STORAGE_LOAD_ERROR;n.style.display='block';n.style.maxWidth='min(92vw,560px)';n.style.whiteSpace='normal';n.style.zIndex='99999';}}refreshSupplierOptions();toggleSupplierProductFields();updateExpectedProfit();
+function restoreBackup(input){let f=(input&&input.files?input.files[0]:null)||document.getElementById("restoreFile")?.files?.[0]||document.getElementById("restoreFileDevice")?.files?.[0];if(!f)return toast("Choose a backup file first");let r=new FileReader();r.onload=async()=>{try{let x=JSON.parse(r.result),d=x&&typeof x==="object"?(x.data||x):null;if(!d||typeof d!=="object"||Array.isArray(d)||!Array.isArray(d.products)||!Array.isArray(d.categories)||!Array.isArray(d.history))throw Error("Invalid backup structure");if(!await burhanConfirm({title:"Create safety copy first?",message:"BURHAN will download a safety copy of the current records before restoring. Continue?",confirmText:"Create safety copy"}))return;exportBackup({safetyCopy:true,silent:true});if(!await burhanConfirm({title:"Replace current records?",message:"The safety-copy download has started. Restore this backup and replace the records on this device?",confirmText:"Restore backup",danger:true}))return;const previous=db;db=d;db.sales=Array.isArray(db.sales)?db.sales:[];db.debts=Array.isArray(db.debts)?db.debts:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.posRecords=Array.isArray(db.posRecords)?db.posRecords:[];db.chargingRecords=Array.isArray(db.chargingRecords)?db.chargingRecords:[];db.suppliers=Array.isArray(db.suppliers)?db.suppliers:[];db.moneyLent=db.moneyLent&&typeof db.moneyLent==="object"?db.moneyLent:{};["borrowers","loans","repayments","sourceAccounts","sourceMoves","creditCollections","creditApplications","fundsHeld"].forEach(k=>{db.moneyLent[k]=Array.isArray(db.moneyLent[k])?db.moneyLent[k]:[]});db.productFinance=db.productFinance&&typeof db.productFinance==="object"?db.productFinance:{openingBalance:0,movements:[]};db.productFinance.movements=Array.isArray(db.productFinance.movements)?db.productFinance.movements:[];try{await burhanHydrateProductPhotos();}catch(photoError){console.error('BURHAN backup photo restore failed:',photoError);db=previous;return toast('Backup photos could not be restored. Your previous records are safe.');}if(!save()){db=previous;toast("Backup restore failed. Your previous saved records have been kept.");return;}try{refreshSupplierOptions();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();}catch(refreshError){console.warn("Backup restored; a screen refresh was deferred.",refreshError)}toast("Backup restored successfully")}catch(e){toast("That file doesn't look like a valid BURHAN backup")}};r.onerror=()=>toast("Could not read the selected backup file");r.readAsText(f)}
+load();if(!db.sales)db.sales=[];if(!db.debts)db.debts=[];renderAll();window.BURHAN_PHOTO_STORAGE_READY?.then(()=>renderAll()).catch(error=>console.warn('Product photo loading was deferred:',error));if(window.BURHAN_STORAGE_LOAD_ERROR){const n=document.getElementById('toast');if(n){n.textContent=window.BURHAN_STORAGE_LOAD_ERROR;n.style.display='block';n.style.maxWidth='min(92vw,560px)';n.style.whiteSpace='normal';n.style.zIndex='99999';}}refreshSupplierOptions();toggleSupplierProductFields();updateExpectedProfit();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // Phase 2 additions: sales checkout, receipts and debt tracking.
