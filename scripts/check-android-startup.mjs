@@ -85,20 +85,21 @@ assert.match(unlock, /catch\(error\)[\s\S]*document\.body\.classList\.add\('burh
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
 const backNavigation = blockAfter(shell, 'let suppressRouteHistory=false;', 'function installNavigation() {');
-assert.match(backNavigation, /activeRoute&&activeRoute!=='home'[\s\S]*goToRoute\('home'\)/, 'Android Back from every ordinary section must return directly to the dashboard.');
-assert.doesNotMatch(backNavigation, /history\.pop\(\)|history\.push\(/, 'Ordinary app sections must not create a previous-route stack.');
+assert.match(backNavigation, /while\(history\.length\)[\s\S]*history\.pop\(\)[\s\S]*goToRoute\(previous\)/, 'Android Back must reverse the most recent screen navigation.');
+assert.match(backNavigation, /if\(activeRoute!=='home'\)[\s\S]*goToRoute\('home'\)/, 'An untracked non-dashboard screen must safely return to the dashboard.');
 assert.match(backNavigation, /exitPromptOpen[\s\S]*showExitConfirmation\(\)/, 'Android Back on the dashboard must offer to close the app.');
 const navigation = blockAfter(shell, 'function installNavigation() {', '// Discreet native connectivity feedback.');
 assert.match(navigation, /suppressShowTabHistory=false/, 'Nested router calls must share a history-suppression guard.');
 assert.match(navigation, /suppressShowTabHistory=true[\s\S]*originalGo\(id, \.\.\.args\)/, 'BURHAN_LUX navigation must suppress its internal showTab wrapper.');
-assert.doesNotMatch(navigation, /history\.push\(/, 'Router navigation must not add ordinary pages to a Back stack.');
+assert.match(navigation, /history\.push\(before\)/, 'Router navigation must record the previous page for Android Back.');
+assert.match(navigation, /if\(!suppressRouteHistory&&before!==after\)/, 'Only real user route changes must add history entries.');
 assert.match(navigation, /finally\{suppressShowTabHistory=previousSuppression;\}/, 'Router suppression must always be restored after router errors.');
 const backHandler = blockAfter(shell, 'function navigateBack() {', 'function installNavigation() {');
 assert.match(backHandler, /if \(document\.getElementById\('burhanAndroidLock'\)\) return/, 'Android Back must never dismiss the account lock.');
 assert.match(backHandler, /if \(closeTopmostOverlay\(\)\) return/, 'Android Back must dismiss the top overlay before changing app routes.');
 assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('backToSaleCategories()'), 'Modal dismissal must happen before nested sales navigation.');
 assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be reversed before leaving Sales.');
-assert.match(backHandler, /activeRoute&&activeRoute!=='home'[\s\S]*goToRoute\('home'\)/, 'Back from a normal section must return to Dashboard.');
+assert.match(backHandler, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Back from a normal section must return to its previous screen.');
 assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
 const cloudBackup = blockAfter(html, '<script id="burhan-v4-13-29-cloud-backup">', '</script>');
 assert.match(cloudBackup, /lastRows=all\.filter\(r=>r\.backup_kind!=='pre_restore'\)/, 'Unreliable legacy pre-restore cloud copies must not be presented as usable backups.');
