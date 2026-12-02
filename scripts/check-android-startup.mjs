@@ -280,6 +280,8 @@ for (const name of coreBusinessFunctions) {
     `The existing business workflow function ${name} must remain present.`);
 }
 assert.match(html, /function save\(\)/, 'The core local data persistence function must remain present.');
+assert.match(html, /if\(!_saveBase\(\)\)return false/, 'The account-aware save wrapper must propagate local persistence failures and keep product forms intact.');
+
 assert.match(shell, /history\.push\(before\)/, 'Android navigation must remember the previous screen for Back.');
 assert.match(shell, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Android Back must return to the previous visited screen.');
 assert.match(shell, /if\(activeRoute!=='home'\)[\s\S]*goToRoute\('home'\)/, 'Only an untracked screen may fall back to the dashboard before app exit.');
