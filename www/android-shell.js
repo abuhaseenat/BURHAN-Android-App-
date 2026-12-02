@@ -164,6 +164,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       '#saleReceiptModal',
       '#saleConfirmModal',
       '#burhanPhotoReviewModal.open',
+      '#burhanPhotoEditor',
       '#burhanReceiptSettingsBackdrop',
       '#paMoneyModal',
       '#burhanSignInModal:not([hidden])',
@@ -188,7 +189,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if (top.id === 'saleReceiptModal' && typeof window.closeReceiptModal === 'function') {
       window.closeReceiptModal(); return true;
     }
-    if (top.id === 'burhanQuickAdd') { top.remove(); return true; }
+    if (top.id === 'burhanQuickAdd' || top.id === 'burhanPhotoEditor') { top.remove(); return true; }
     if (top.id === 'burhanExitDialog') { top.querySelector('#burhanExitStay')?.click(); return true; }
     if (top.id === 'burhanRecoveryLayer') {
       const cancel = top.querySelector('#burhanRecoveryCancel');
