@@ -298,15 +298,10 @@ const verificationContext = {
   KEY: 'burhan_business_build1',
   localStorage: verificationStorage,
   console: { error() {}, warn() {} },
-  window: {
-    save() {
-      const compact = burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
-      localStorage.setItem(KEY, JSON.stringify(compact));
-      return true;
-    }
-  }
+  window: {}
 };
-vm.runInNewContext(photoStripSource + '\n' + persistenceGuard, verificationContext);
+const previousSaveHarness = "window.save=function(){const compact=burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));localStorage.setItem(KEY,JSON.stringify(compact));return true;};";
+vm.runInNewContext(photoStripSource + '\n' + previousSaveHarness + '\n' + persistenceGuard, verificationContext);
 assert.equal(verificationContext.window.save(), true, 'A save containing hydrated product images must pass the real persistence verification wrapper.');
 const verifiedCompactDb = JSON.parse(verificationStore.get('burhan_business_build1'));
 assert.equal(verifiedCompactDb.products[0].photo, undefined, 'The compact saved product must not duplicate the image payload.');
