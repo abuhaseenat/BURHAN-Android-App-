@@ -252,7 +252,11 @@ assert.match(html, /function openProductPhotoEditor\(index\)/, 'Each selected pr
 assert.match(html, /onclick="openProductPhotoEditor\('\+i\+'\)"|onclick="openProductPhotoEditor\(\+i\+\)"/, 'Photo slots must expose the editor action.');
 assert.match(html, /active\.size>=2[\s\S]*pinchStart[\s\S]*distance/, 'The product photo editor must support two-finger pinch zoom.');
 assert.match(html, /pointerdown[\s\S]*pointermove[\s\S]*offsetX=dragStart\.x[\s\S]*offsetY=dragStart\.y/, 'The product photo editor must support dragging to reposition.');
-assert.match(html, /burhanPhotoFit[\s\S]*Fit \/ Reset/, 'The photo editor must provide a fit/reset control.');
+assert.match(html, /burhanPhotoFit[\\s\\S]*Fit[\\s\\S]*burhanPhotoFill[\\s\\S]*Fill/, 'The photo editor must provide separate Fit and Fill controls.');
+assert.match(html, /Math\\.min\\(side\\/image\\.naturalWidth,side\\/image\\.naturalHeight\\)/, 'The editor must initially show the complete original photo without forced cropping.');
+assert.match(html, /burhanPhotoRestore[\\s\\S]*Restore original/, 'Previously edited photos must provide a restore-original action.');
+assert.match(html, /productPhotoOriginals\\[index\\]=source/, 'Applying edits must retain the original photo for recovery.');
+assert.match(html, /if\\(!changed\\)[\\s\\S]*No changes made\\. Original photo kept/, 'Applying without changes must preserve the source image.');
 assert.match(html, /canvas\.width=640;canvas\.height=640[\s\S]*ctx\.drawImage\(image[\s\S]*toDataURL\('image\/jpeg',0\.72\)/, 'Applying edits must create an optimized square crop.');
 assert.match(html, /productPhotos\[index\]=edited[\s\S]*renderPhotoEditor\(\)/, 'Applying edits must update the selected photo preview without changing other photos.');
 assert.doesNotMatch(html, /<canvas\b/i, 'The photo editor must use a programmatic canvas, not a visible canvas element.');
