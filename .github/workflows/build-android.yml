@@ -62,8 +62,8 @@ jobs:
                   registerPlugin(WhatsAppReceiptPlugin.class);
                   super.onCreate(savedInstanceState);
                   WebView webView = getBridge().getWebView();
-                  if (webView != null) {
-                      webView.setBackgroundColor(Color.rgb(6, 29, 43));{
+                  if (webView != null) {{
+                      webView.setBackgroundColor(Color.rgb(6, 29, 43));
                       WebSettings settings = webView.getSettings();
                       settings.setUseWideViewPort(true);
                       settings.setLoadWithOverviewMode(false);
