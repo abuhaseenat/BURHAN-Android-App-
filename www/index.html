@@ -2569,6 +2569,7 @@ if(productPhotoInput)productPhotoInput.addEventListener('change',async event=>{
   renderPhotoEditor();
  }
 });
+renderPhotoEditor();
 function hasVariants(p){return Array.isArray(p.variants)&&p.variants.length>0}
 function variantLabel(v){return [v.color,v.size].filter(Boolean).join(' / ')||'Standard'}
 function burhanVariantSwatch(value){let s=String(value||'').trim().toLowerCase();const map={black:'#222222',white:'#ffffff',red:'#dc2626',blue:'#2563eb',navy:'#172554',green:'#16a34a',yellow:'#eab308',gold:'#d4a017',pink:'#ec4899',purple:'#9333ea',orange:'#f97316',brown:'#854d0e',grey:'#9ca3af',gray:'#9ca3af',cream:'#f5f0dc',beige:'#d8c3a5',silver:'#c0c0c0'};if(map[s])return map[s];let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return s?`hsl(${h} 48% 52%)`:'transparent'}
