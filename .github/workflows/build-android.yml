@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - android-experience-complete
+      - fix/product-persistence-navigation-dec2
   workflow_dispatch:
 
 permissions:
