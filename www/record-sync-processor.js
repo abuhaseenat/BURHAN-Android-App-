@@ -371,31 +371,33 @@
       if(error)throw error; return;
     }
     if(table==='products'){
-      const name=categoryName(r), categoryId=categoryMap.get(name.toLowerCase())||null;
+      const p=(d.products||[]).find(x=>idText(x.id)===idText(r.id))||r;
+      const name=categoryName(p), categoryId=categoryMap.get(name.toLowerCase())||null;
       let prior={data:null,error:null};
       if(a.role==='owner'||a.permissions?.['products.read']===true){
-        prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(r.id)).maybeSingle();
+        prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(p.id)).maybeSingle();
         if(prior.error)throw prior.error;
       }
-      const pics=typeof window.getPhotos==='function'?window.getPhotos(r):Array.isArray(r.photos)?r.photos:(r.photo?[r.photo]:[]);
+      const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
       const paths=[];
       for(let i=0;i<(pics||[]).length;i++){
         const src=pics[i]; if(typeof src!=='string'||!src)continue;
         if(src.startsWith('data:image/')){
           const blob=await (await fetch(src)).blob(), ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-          const path=businessId+'/products/'+String(r.id)+'-'+(i+1)+'.'+ext;
+          const path=businessId+'/products/'+String(p.id)+'-'+(i+1)+'.'+ext;
           const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
           if(error)throw error; paths.push(path);
         } else if(!/^https?:\/\//i.test(src))paths.push(src);
       }
       const photoPaths=paths.length?paths:(prior.data?.photos||[]);
-      const legacy={...r};delete legacy.photo;delete legacy.photos;delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
-      const row={id:String(r.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(r.name||''),
-        cost:Number(r.cost)||0,price:Number(r.price)||0,qty:Number(r.qty)||0,threshold:Number(r.threshold)||0,
-        promo:r.promo===''||r.promo==null?null:(Number(r.promo)||0),promo_expiry:r.promoExpiry||null,
-        photo_path:photoPaths[0]||prior.data?.photo_path||null,photos:photoPaths,created_at:r.createdAt||new Date().toISOString(),
-        legacy_data:legacy,online_visible:!!r.onlineVisible,online_price:r.onlinePrice===''||r.onlinePrice==null?null:(Number(r.onlinePrice)||null),
-        online_description:String(r.onlineDescription||''),variants:Array.isArray(r.variants)?r.variants:[]};
+      const legacy={...p};delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
+      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
+      const row={id:String(p.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(p.name||''),
+        cost:Number(p.cost)||0,price:Number(p.price)||0,qty:Number(p.qty)||0,threshold:Number(p.threshold)||0,
+        promo:p.promo===''||p.promo==null?null:(Number(p.promo)||0),promo_expiry:p.promoExpiry||null,
+        photo_path:photoPaths[0]||prior.data?.photo_path||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
+        legacy_data:legacy,online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
+        online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
       const {error}=await c.from('products').upsert(row,{onConflict:'id'});if(error)throw error;return;
     }
     if(table==='debts'){
