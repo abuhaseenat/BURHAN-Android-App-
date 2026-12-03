@@ -87,7 +87,7 @@ Deno.serve(async req => {
       const display_name = cleanName(body.display_name);
       const permissions = cleanPermissions(body.permissions || {});
       const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: "https://abuhaseenat.github.io/burhan-staff-activation/",
+        redirectTo: "https://sfpaxlsarbnemzpzwylt.supabase.co/functions/v1/staff-invite-accept",
         data: { display_name, full_name: display_name }
       });
       if (inviteErr) return reply(400, { error: inviteErr.message });
