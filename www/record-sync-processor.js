@@ -54,15 +54,37 @@
     if(!q)throw new Error('The local sync journal is unavailable.');
     return {a,c,q,d:localDB()};
   };
-  const cloudLocalRecord = row => {
-    const base=row?.legacy_data&&typeof row.legacy_data==='object'?clone(row.legacy_data):{};
-    return {...base,id:row.id};
+  const cloudLocalRecord = (row,table) => {
+    const stored=row?.legacy_data&&typeof row.legacy_data==='object'?clone(row.legacy_data):{};
+    if(Object.keys(stored).length)return {...stored,id:row.id};
+    if(table==='sales')return {id:row.id,date:row.date,subtotal:Number(row.subtotal)||0,discount:Number(row.discount)||0,
+      surplus:Number(row.surplus)||0,total:Number(row.total)||0,paid:Number(row.paid)||0,balance:Number(row.balance)||0,
+      method:row.method||'Cash',customer:row.customer||row.customer_name||'',phone:row.phone||row.customer_phone||'',
+      dueDate:row.due_date||'',cancelled:!!row.cancelled,receiptNo:row.receipt_no||'',status:row.status||'',items:[],paymentBreakdown:[]};
+    if(table==='debts')return {id:row.id,saleId:row.sale_id||'',customer:row.customer||'',phone:row.phone||'',
+      total:Number(row.total)||0,paid:Number(row.paid)||0,balance:Number(row.balance)||0,dueDate:row.due_date||'',date:row.date||'',payments:[]};
+    if(table==='expenses')return {id:row.id,date:row.date||'',type:row.type||'',name:row.name||row.description||'Expense',
+      category:row.category||'',amount:Number(row.amount)||0,source:row.source||'',description:row.description||'',
+      linkedProductId:row.product_id||null,updatedAt:row.updated_at||''};
+    if(table==='pos_records')return {id:row.id,date:row.date||'',opening:Number(row.opening)||0,
+      closing:row.closing==null?null:Number(row.closing),added:Number(row.added)||0,withdrawn:Number(row.withdrawn)||0,
+      notes:row.notes||'',savedAt:row.saved_at||'',updatedAt:row.updated_at||''};
+    if(table==='charging_records')return {id:row.id,date:row.date||'',income:Number(row.income)||0,
+      notes:row.notes||'',savedAt:row.saved_at||'',updatedAt:row.updated_at||''};
+    if(table==='activity_history')return {id:row.id,productId:row.product_id||'',product:row.product||'',
+      category:row.category||'',type:row.type||'',qty:Number(row.qty)||0,note:row.note||'',date:row.date||'',
+      cost:Number(row.cost)||0,performedBy:row.actor_name||'',performedByRole:row.actor_role||'',performedByUserId:row.actor_user_id||null};
+    return {id:row.id};
   };
   const productLocal = row => {
-    const base=cloudLocalRecord(row);
+    const base=cloudLocalRecord(row,'products');
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
       cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
+      promo:row.promo??base.promo??'',promoExpiry:row.promo_expiry??base.promoExpiry??'',
+      onlineVisible:row.online_visible??base.onlineVisible??false,onlinePrice:row.online_price??base.onlinePrice??'',
+      onlineDescription:row.online_description??base.onlineDescription??'',
+      createdAt:row.created_at??base.createdAt??'',
       variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
   };
   const mergeCloudRow = (d, table, row) => {
@@ -75,7 +97,7 @@
     const index=arr.findIndex(x=>idText(x?.id)===id);
     let incoming;
     if(table==='products') incoming=productLocal(row);
-    else incoming=cloudLocalRecord(row);
+    else incoming=cloudLocalRecord(row,table);
     if(table==='debts' && !Array.isArray(incoming.payments))incoming.payments=[];
     if(table==='products' && index>=0){
       const old=arr[index];
