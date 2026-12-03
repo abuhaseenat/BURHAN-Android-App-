@@ -117,11 +117,8 @@
     var later = payments.slice(Number(index) + 1).reduce(function (sum, item) { return sum + Number(item.amount || 0); }, 0);
     var remaining = Math.max(0, Number(debt.balance || 0) + later);
     var fullyPaid = remaining <= 0;
-    var notice = 'BURHAN BUSINESS STORE — PAYMENT RECEIPT\nCustomer: ' + (debt.customer || 'Customer') +
-      '\nPurchase reference: ' + (debt.saleId || debt.id) +
-      '\nAmount received: ' + amount(payment.amount) +
-      '\nPayment date: ' + new Date(payment.date).toLocaleString() +
-      '\n' + (fullyPaid ? 'This credit has been fully settled. Thank you.' : 'Remaining balance: ' + amount(remaining) + '\nThank you for your payment.');
+    var notice = receiptMessage('Customer', debt.customer, debt.saleId || debt.id,
+      { amount: payment.amount, date: payment.date, method: payment.method }, remaining, fullyPaid);
     return askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', notice, debt.phone);
   }
   function loanData() {
@@ -289,9 +286,8 @@
       if (updated && Array.isArray(updated.payments) && updated.payments.length > before) {
         var payment = updated.payments[updated.payments.length - 1];
         var fullyPaid = Number(updated.balance || 0) <= 0;
-        var notice = 'BURHAN BUSINESS STORE — PAYMENT RECEIPT\nCustomer: ' + updated.customer +
-          '\nAmount received: ' + amount(payment.amount) + '\nPayment date: ' + new Date(payment.date).toLocaleString() +
-          '\n' + (fullyPaid ? 'This credit has been fully settled. Thank you.' : 'Remaining balance: ' + amount(updated.balance) + '\nThank you for your payment.');
+        var notice = receiptMessage('Customer', updated.customer, updated.saleId || updated.id,
+          { amount: payment.amount, date: payment.date, method: payment.method }, updated.balance, fullyPaid);
         askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', notice, updated.phone);
       }
       return result;
@@ -317,10 +313,8 @@
     }).reduce(function (sum, item) { return sum + Number(item.amount || 0); }, 0);
     var remaining = Math.max(0, current + later + laterApplications);
     var fullyPaid = remaining <= 0;
-    var notice = 'BURHAN BUSINESS STORE — LOAN PAYMENT RECEIPT\\nBorrower: ' + borrower.name +
-      '\\nAmount received: ' + amount(repayment.received || repayment.applied) +
-      '\\nPayment date: ' + repayment.date +
-      '\\n' + (fullyPaid ? 'This loan has been fully repaid. Thank you.' : 'Remaining on this loan: ' + amount(remaining) + '\\nThank you for your payment.');
+    var notice = receiptMessage('Borrower', borrower.name, loan && loan.id,
+      { amount: repayment.received || repayment.applied, date: repayment.date, method: repayment.method }, remaining, fullyPaid);
     return askToShare(fullyPaid ? 'Loan fully repaid' : 'Loan repayment recorded', notice, borrower.phone);
   }
   if (window.ML && typeof window.ML.borrowerDetail === 'function' && !window.ML.borrowerDetail.__burhanOwnerWhatsApp) {
@@ -416,9 +410,8 @@
         var loan = (data.loans || []).find(function (item) { return item.id === loanId; });
         if (borrower && loan) {
           var remaining = loanOutstanding(loan, data);
-          var notice = 'BURHAN BUSINESS STORE — LOAN PAYMENT RECEIPT\nBorrower: ' + borrower.name +
-            '\nAmount received: ' + amount(repayment.received) + '\nPayment date: ' + repayment.date +
-            '\n' + (remaining <= 0 ? 'This loan has been fully repaid. Thank you.' : 'Remaining on this loan: ' + amount(remaining) + '\nThank you for your payment.');
+          var notice = receiptMessage('Borrower', borrower.name, loan.id,
+            { amount: repayment.received, date: repayment.date, method: repayment.method }, remaining, remaining <= 0);
           askToShare(remaining <= 0 ? 'Loan fully repaid' : 'Loan repayment recorded', notice, borrower.phone);
         }
       }
