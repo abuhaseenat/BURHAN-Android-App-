@@ -305,7 +305,7 @@
     if(cloud&&Object.keys(cloud).length){
       if(table==='sales'&&(!Array.isArray(cloud.items)||!Array.isArray(cloud.paymentBreakdown)))return compareFields(local,cloudLocalRecord(row,'sales'),
         ['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
-      if(table==='debts&&!Array.isArray(cloud.payments))return compareFields(local,cloudLocalRecord(row,'debts'),
+      if(table==='debts'&&!Array.isArray(cloud.payments))return compareFields(local,cloudLocalRecord(row,'debts'),
         ['id','saleId','customer','phone','total','paid','balance','dueDate','date']);
       return norm(safeRecord(local))===norm(safeRecord(cloud));
     }
