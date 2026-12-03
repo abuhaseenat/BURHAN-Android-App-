@@ -218,7 +218,7 @@
               continue;
             }
             const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
-            if(queued.length)QUEUE().acknowledge(queued.map(op=>op.operation_id));
+            if(queued.length&&table!=='products')QUEUE().acknowledge(queued.map(op=>op.operation_id));
           }
           mergeCloudRow(d,table,row);
         }
@@ -300,7 +300,7 @@
               .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
             continue;
           }
-          if(pending&&same){
+          if(pending&&same&&table!=='products'){
             (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
               .forEach(op=>QUEUE().acknowledge([op.operation_id]));
           }
