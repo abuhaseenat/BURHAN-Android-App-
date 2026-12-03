@@ -24,7 +24,14 @@
     };
     strip(copy);return copy;
   };
-  const norm = value => JSON.stringify(value ?? null);
+  const stableValue = value => {
+    if(Array.isArray(value))return value.map(stableValue);
+    if(value&&typeof value==='object'){
+      const out={};Object.keys(value).sort().forEach(key=>{out[key]=stableValue(value[key]);});return out;
+    }
+    return value;
+  };
+  const norm = value => JSON.stringify(stableValue(value ?? null));
   const idText = value => String(value ?? '');
   const uuidFrom = value => {
     let a=2166136261,b=2246822519,c=3266489917,d=668265263;
