@@ -10,6 +10,7 @@ on:
       - android-experience-complete
       - fix/product-persistence-navigation-dec2
       - staff-sync-phase
+      - owner-finance-whatsapp
   workflow_dispatch:
 
 permissions:
