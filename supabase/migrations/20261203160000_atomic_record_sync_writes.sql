@@ -227,6 +227,7 @@ declare
   v_current jsonb;
   v_event jsonb;
   v_latest_change bigint;
+  v_child_change bigint;
   v_update_columns text;
   v_child jsonb;
   v_child_id uuid;
