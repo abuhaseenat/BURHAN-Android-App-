@@ -167,9 +167,9 @@
           mergeCloudRow(d,table,row);
         }
       }
-      (data.sale_items||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_items',row);});
-      (data.sale_payments||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_payments',row);});
-      (data.debt_payments||[]).forEach(row=>{if(!hasPending(state,'debts',row.debt_id))mergeDebtPayment(d,row);});
+      (data.sale_items||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'sales',row.sale_id)&&!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===idText(row.sale_id)))mergeSaleChild(d,'sale_items',row);});
+      (data.sale_payments||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'sales',row.sale_id)&&!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===idText(row.sale_id)))mergeSaleChild(d,'sale_payments',row);});
+      (data.debt_payments||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'debts',row.debt_id)&&!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===idText(row.debt_id)))mergeDebtPayment(d,row);});
       // Only owners can see every business record, so only owners may safely
       // queue legacy local-only rows discovered during the first snapshot.
       if(a.role==='owner'){
@@ -203,10 +203,11 @@
           const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
           if(table==='sale_items'||table==='sale_payments'){
             const parentId=idText(row.sale_id);
-            if(hasPending(QUEUE().getState(),'sales',parentId)){
-              conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
-                reason:'remote_sale_child_changed_during_local_sale_edit',local_record:clone((d.sales||[]).find(x=>idText(x.id)===parentId)),
-                cloud_record:clone(row),source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            if(hasPending(QUEUE().getState(),'sales',parentId)||conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId)){
+              if(!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId))
+                conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
+                  reason:'remote_sale_child_changed_during_local_sale_edit',local_record:clone((d.sales||[]).find(x=>idText(x.id)===parentId)),
+                  cloud_record:clone(row),source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote sale item/payment changed while this sale had local edits.'}));
               continue;
@@ -216,10 +217,11 @@
           }
           if(table==='debt_payments'){
             const parentId=idText(row.debt_id);
-            if(hasPending(QUEUE().getState(),'debts',parentId)){
-              conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
-                reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:clone((d.debts||[]).find(x=>idText(x.id)===parentId)),
-                cloud_record:clone(row),source_table_name:'debt_payments',remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            if(hasPending(QUEUE().getState(),'debts',parentId)||conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId)){
+              if(!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId))
+                conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
+                  reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:clone((d.debts||[]).find(x=>idText(x.id)===parentId)),
+                  cloud_record:clone(row),source_table_name:'debt_payments',remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote debt payment changed while this debt had local edits.'}));
               continue;
