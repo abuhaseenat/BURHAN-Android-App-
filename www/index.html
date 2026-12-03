@@ -4490,6 +4490,20 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
       Object.assign(operation, patch);
       return persist();
     },
+    enqueueOperation: operation => {
+      if (!operation || !['INSERT','UPDATE','DELETE'].includes(operation.operation) ||
+          !operation.table_name || operation.record_id == null) return false;
+      if (outbox.operations.length >= MAX_OPERATIONS) {
+        outbox.needsRebase = true; outbox.status = 'queue_limit'; persist(); return false;
+      }
+      outbox.operations.push({
+        operation_id: makeId(), table_name: String(operation.table_name), record_id: String(operation.record_id),
+        operation: operation.operation, record_data: operation.record_data || null,
+        local_version: Number(readMeta().version)||0, device_id: outbox.deviceId,
+        captured_at: new Date().toISOString(), state: 'pending'
+      });
+      outbox.status = 'pending'; return persist();
+    },
     acknowledge: operationIds => {
       const ids = new Set(Array.isArray(operationIds) ? operationIds : []);
       if (!ids.size) return true;
