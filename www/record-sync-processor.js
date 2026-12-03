@@ -508,16 +508,17 @@
     }
     return null;
   }
-  async function uploadOperation(a,c,d,op,categoryMap) {
+  async function uploadOperation(a,c,d,op,categoryMap,cursor) {
     const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
-      let query=c.from(table).delete().eq('business_id',businessId);
-      if(table==='categories')query=query.eq('name',String(r.name||''));
-      else query=query.eq('id',op.record_id);
-      const {error}=await query;
-      if(error)throw error; return;
+      const {data,error}=await c.rpc('burhan_sync_write_record',{
+        p_business_id:businessId,p_table_name:table,p_record_id:String(op.record_id),
+        p_operation:'DELETE',p_after_change_id:cursor,p_record:safeRecord(r),p_children:[]
+      });
+      if(error)throw error;
+      return data?.conflict?{conflict:data}:null;
     }
     if(table==='categories'){
       const name=String(r.name||'').trim(); if(!name)throw new Error('Category name is missing.');
@@ -528,8 +529,12 @@
     }
     if(table==='sales'){
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
-      const {error}=await c.rpc('burhan_sync_commit_sale',{p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments});
-      if(error)throw error; return;
+      const {data,error}=await c.rpc('burhan_sync_commit_sale_guard',{
+        p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments,
+        p_after_change_id:cursor,p_operation:op.operation
+      });
+      if(error)throw error;
+      return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
     }
     if(table==='products'){
       const p=(d.products||[]).find(x=>idText(x.id)===idText(r.id))||r;
@@ -547,7 +552,8 @@
         const src=pics[i]; if(typeof src!=='string'||!src)continue;
         if(src.startsWith('data:image/')){
           const blob=await (await fetch(src)).blob(), ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-          const path=businessId+'/products/'+String(p.id)+'-'+(i+1)+'.'+ext;
+          const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
+          const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
           const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
           if(error)throw error; paths.push(path);
         } else if(!/^https?:\/\//i.test(src))paths.push(src);
@@ -562,19 +568,27 @@
         photo_path:photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
         legacy_data:legacy,online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
         online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
-      const {error}=await c.from('products').upsert(row,{onConflict:'id'});if(error)throw error;return;
+      const {data,error}=await c.rpc('burhan_sync_write_record',{
+        p_business_id:businessId,p_table_name:'products',p_record_id:String(p.id),
+        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
+      });
+      if(error)throw error;
+      return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
     }
     if(table==='debts'){
       const row={id:String(r.id),business_id:businessId,sale_id:r.saleId||null,customer:r.customer||null,phone:r.phone||null,
         total:Number(r.total)||0,paid:Number(r.paid)||0,balance:Number(r.balance)||0,due_date:r.dueDate||null,date:r.date||null,legacy_data:r};
-      const {error}=await c.from('debts').upsert(row,{onConflict:'id'});if(error)throw error;
-      const payments=Array.isArray(r.payments)?r.payments:[];
-      for(let i=0;i<payments.length;i++){
-        const p=payments[i], pid=p.id||uuidFrom(businessId+':debt-payment:'+r.id+':'+i+':'+norm(p));
-        const {error:pe}=await c.from('debt_payments').upsert({id:pid,business_id:businessId,debt_id:String(r.id),
-          amount:Number(p.amount)||0,method:p.method||null,paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}},{onConflict:'id'});
-        if(pe)throw pe;
-      } return;
+      const payments=(Array.isArray(r.payments)?r.payments:[]).map((p,i)=>{
+        const pid=p.id||uuidFrom(businessId+':debt-payment:'+r.id+':'+i+':'+norm(p));
+        return {id:pid,amount:Number(p.amount)||0,method:p.method||null,
+          paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}};
+      });
+      const {data,error}=await c.rpc('burhan_sync_write_record',{
+        p_business_id:businessId,p_table_name:'debts',p_record_id:String(r.id),
+        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:payments
+      });
+      if(error)throw error;
+      return data?.conflict?{conflict:{...data,source_table_name:'debts'}}:null;
     }
     let row={id:String(r.id),business_id:businessId,legacy_data:r};
     if(table==='expenses')row={...row,date:r.date||null,type:r.type||null,description:r.description||r.name||null,amount:Number(r.amount)||0,
@@ -585,7 +599,12 @@
     else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
       type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
     else throw new Error('Unsupported sync table: '+table);
-    const {error}=await c.from(table).upsert(row,{onConflict:'id'});if(error)throw error;
+    const {data,error}=await c.rpc('burhan_sync_write_record',{
+      p_business_id:businessId,p_table_name:table,p_record_id:String(r.id),
+      p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
+    });
+    if(error)throw error;
+    return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
   }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
@@ -642,7 +661,17 @@
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
-          await uploadOperation(a,c,d,op,categoryMap);
+          const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
+          if(outcome?.conflict){
+            const remote=outcome.conflict;
+            conflicts.push({conflict_id:uuidFrom(a.businessId+':atomic:'+op.operation_ids.join(',')),
+              table_name:op.table_name,record_id:op.record_id,reason:'cloud_record_changed_during_atomic_write',
+              local_record:safeRecord(op.record_data),cloud_record:safeRecord(remote.record_data),
+              source_table_name:remote.source_table_name||op.table_name,remote_operation:remote.remote_operation||'UPDATE',
+              change_id:remote.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
+            failed++;continue;
+          }
           q.acknowledge(op.operation_ids);uploaded++;
         }catch(error){
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
