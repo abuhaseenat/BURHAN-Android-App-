@@ -48,6 +48,14 @@
     debts:'debts.read', expenses:'expenses.read', pos_records:'pos.read',
     charging_records:'charging.read', activity_history:'history.read'
   };
+  const impliedRead = {
+    'products.read':['products.write'],'categories.read':['categories.write'],'sales.read':['sales.update'],
+    'debts.read':['debts.write'],'expenses.read':['expenses.write'],'pos.read':['pos.write'],
+    'charging.read':['charging.write'],'history.read':['history.write'],
+    'orders.read':['orders.update','orders.payment.update']
+  };
+  const hasPermission = (a,key) => a.role==='owner'||a.permissions?.[key]===true||
+    (impliedRead[key]||[]).some(implied=>a.permissions?.[implied]===true);
   const localRows = (d, table) => {
     const key=localKeys[table], value=d?.[key];
     if (table==='categories') return (Array.isArray(value)?value:[]).filter(x=>typeof x==='string'&&x.trim()).map(name=>({id:name.trim().toLocaleLowerCase(),name:name.trim()}));
@@ -354,7 +362,7 @@
     // server change feed before replacing an existing record.
     if(op.operation==='UPDATE'){
       const readKey=readPermission[op.table_name];
-      if(readKey&&a.permissions?.[readKey]!==true)return false;
+      if(readKey&&!hasPermission(a,readKey))return false;
     }
     return true;
   };
@@ -397,7 +405,7 @@
       const p=(d.products||[]).find(x=>idText(x.id)===idText(r.id))||r;
       const name=categoryName(p), categoryId=categoryMap.get(name.toLowerCase())||null;
       let prior={data:null,error:null};
-      if(a.role==='owner'||a.permissions?.['products.read']===true){
+      if(hasPermission(a,'products.read')){
         prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(p.id)).maybeSingle();
         if(prior.error)throw prior.error;
       }
@@ -472,7 +480,7 @@
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
-      if(a.role==='owner'||a.permissions?.['categories.read']===true){
+      if(hasPermission(a,'categories.read')){
         const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
         if(categoryRows.error)throw categoryRows.error;
         categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
