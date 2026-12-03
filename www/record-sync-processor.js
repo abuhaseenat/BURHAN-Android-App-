@@ -78,6 +78,7 @@
   };
   const productLocal = row => {
     const base=cloudLocalRecord(row,'products');
+    delete base.photo;delete base.photos;delete base.photoKeys;delete base.photoOriginalKeys;delete base.photosOriginal;
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
       cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
@@ -87,6 +88,38 @@
       createdAt:row.created_at??base.createdAt??'',
       variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
   };
+  async function hydrateProductPhotos(c,d,row){
+    const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
+    if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
+    const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
+    if(current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
+    const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
+    if(!paths.length)return 0;
+    const photos=[];
+    for(const pathValue of paths.slice(0,4)){
+      try{
+        let url=String(pathValue||'');
+        if(!url)continue;
+        if(!/^https?:\/\//i.test(url)&&!url.startsWith('data:image/')){
+          const signed=await c.storage.from('burhan-business-testing').createSignedUrl(url,1800);
+          if(signed.error||!signed.data?.signedUrl)continue;
+          url=signed.data.signedUrl;
+        }
+        if(url.startsWith('data:image/')){photos.push(url);continue;}
+        const response=await fetch(url);if(!response.ok)continue;
+        const blob=await response.blob();
+        const dataUrl=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('Photo read failed'));reader.readAsDataURL(blob);
+        });
+        if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/'))photos.push(dataUrl);
+      }catch(error){console.warn('BURHAN cloud product photo download was skipped:',row.id,error);}
+    }
+    if(photos.length){
+      await window.burhanPersistProductPhotos(product,photos,[]);
+      return photos.length;
+    }
+    return 0;
+  }
   const mergeCloudRow = (d, table, row) => {
     const key=localKeys[table]; if(!key||!d)return;
     if(table==='categories'){
@@ -103,6 +136,7 @@
       const old=arr[index];
       if(old.photo)incoming.photo=old.photo;
       if(Array.isArray(old.photos)&&old.photos.length)incoming.photos=old.photos;
+      if(Array.isArray(old.photoKeys)&&old.photoKeys.length)incoming.photoKeys=old.photoKeys;
       if(Array.isArray(old.photoOriginalKeys))incoming.photoOriginalKeys=old.photoOriginalKeys;
     }
     if(index>=0)arr[index]={...arr[index],...incoming}; else arr.push(incoming);
@@ -189,6 +223,7 @@
           mergeCloudRow(d,table,row);
         }
       }
+      for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
       (data.sale_items||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'sales',row.sale_id)&&!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===idText(row.sale_id)))mergeSaleChild(d,'sale_items',row);});
       (data.sale_payments||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'sales',row.sale_id)&&!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===idText(row.sale_id)))mergeSaleChild(d,'sale_payments',row);});
       (data.debt_payments||[]).forEach(row=>{if(!hasPending(QUEUE().getState(),'debts',row.debt_id)&&!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===idText(row.debt_id)))mergeDebtPayment(d,row);});
@@ -270,7 +305,10 @@
               .forEach(op=>QUEUE().acknowledge([op.operation_id]));
           }
           if(change.operation==='DELETE')deleteLocalRow(d,table,{...row,record_id:rid});
-          else mergeCloudRow(d,table,row);
+          else {
+            mergeCloudRow(d,table,row);
+            if(table==='products')await hydrateProductPhotos(c,d,row);
+          }
           applied++;
         }
         if(changes.length && typeof window.save==='function' && window.save()===false)
@@ -395,6 +433,7 @@
   }
   async function run(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null;
     if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true){
@@ -471,6 +510,7 @@
           deleteLocalRow(d,conflict.table_name,{...conflict.cloud_record,record_id:recordId});
         }else{
           mergeCloudRow(d,conflict.table_name,conflict.cloud_record);
+          if(conflict.table_name==='products')await hydrateProductPhotos(c,d,conflict.cloud_record);
         }
         if(typeof window.save==='function'&&window.save()===false)throw new Error('The cloud version could not be saved on this device.');
       }finally{q.setRemoteApplying(false);}
