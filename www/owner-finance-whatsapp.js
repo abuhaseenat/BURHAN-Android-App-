@@ -1,299 +1,377 @@
-(function(){
-'use strict';
+(function () {
+  'use strict';
 
-const owner = () => !!(window.BURHAN_ACCESS && window.BURHAN_ACCESS.role === 'owner' && window.BURHAN_ACCESS.userId);
-const dbRef = () => {
-  try {
-    if (typeof db !== 'undefined' && db) return db;
-    if (typeof getDB === 'function') return getDB();
-  } catch (_) {}
-  return {};
-};
-const money = value => '₦' + (Number(value)||0).toLocaleString('en-NG',{maximumFractionDigits:2});
-const clean = value => String(value||'').trim();
-const escapeHtml = value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const dateLabel = value => {
-  if(!value)return 'Date not recorded';
-  const date=new Date(value);
-  return Number.isNaN(date.getTime())?String(value):date.toLocaleString('en-NG');
-};
-const phoneFor = value => {
-  const raw=clean(value);
-  if(typeof window.burhanWhatsAppNumber==='function')return window.burhanWhatsAppNumber(raw);
-  let digits=raw.replace(/\D/g,'');
-  if(digits.startsWith('0'))digits='234'+digits.slice(1);
-  return digits.length>=10&&digits.length<=15?digits:'';
-};
-function notice(message){if(typeof window.toast==='function')window.toast(message);else console.info(message);}
-async function askToShare(phone,message){
-  if(!owner()){notice('WhatsApp finance sharing is available to the business owner only.');return false;}
-  const number=phoneFor(phone);
-  if(!number){notice('Add a valid customer phone number with country code before sharing.');return false;}
-  const text=String(message||'').trim();
-  if(!text){notice('There is no message to share.');return false;}
-  if(typeof window.BURHAN_ANDROID_WHATSAPP_TEXT==='function'){
-    try{await window.BURHAN_ANDROID_WHATSAPP_TEXT({phone:number,text});return true;}
-    catch(error){console.warn('Direct WhatsApp handoff failed:',error);}
+  function ownerAllowed() {
+    return !!(window.BURHAN_ACCESS && window.BURHAN_ACCESS.role === 'owner' && window.BURHAN_ACCESS.userId);
   }
-  window.location.href='https://wa.me/'+number+'?text='+encodeURIComponent(text);
-  return true;
-}
-function creditRecords(){const data=dbRef();return Array.isArray(data.debts)?data.debts:[];}
-function lentData(){const data=dbRef();const value=data.moneyLent&&typeof data.moneyLent==='object'?data.moneyLent:{};return{
-  borrowers:Array.isArray(value.borrowers)?value.borrowers:[],
-  loans:Array.isArray(value.loans)?value.loans:[],
-  repayments:Array.isArray(value.repayments)?value.repayments:[]
-};}
-function creditReminder(debt){
-  const name=clean(debt.customer)||'there';
-  const balance=Number(debt.balance)||0;
-  const due=clean(debt.dueDate);
-  return [
-    'BURHAN BUSINESS STORE',
-    'Hello '+name+',',
-    'This is a friendly reminder about your outstanding credit balance of '+money(balance)+'.',
-    'Purchase reference: '+(debt.saleId||debt.id||'—'),
-    due?'Due date: '+due:'',
-    'Please let me know when it is convenient to settle the balance.',
-    'Thank you.'
-  ].filter(Boolean).join('\n');
-}
-function creditPaymentNotice(debt,index){
-  const payments=Array.isArray(debt.payments)?debt.payments:[];
-  const payment=payments[index];
-  if(!payment)return '';
-  const later=payments.slice(index+1).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-  const after=Math.max(0,(Number(debt.balance)||0)+later);
-  const status=after<=0?'This payment completes the credit balance. Thank you.':'Remaining balance after this payment: '+money(after)+'.';
-  return [
-    'BURHAN BUSINESS STORE',
-    'PAYMENT RECEIPT / NOTICE',
-    'Customer: '+(debt.customer||'Customer'),
-    'Purchase reference: '+(debt.saleId||debt.id||'—'),
-    'Payment received: '+money(payment.amount),
-    'Payment date: '+dateLabel(payment.date),
-    status,
-    'Thank you for your payment.'
-  ].join('\n');
-}
-function decorateCreditCards(){
-  const root=document.getElementById('creditOverviewBody');
-  if(!root)return;
-  if(!owner()){root.querySelectorAll('.bfw-credit-actions').forEach(el=>el.remove());return;}
-  root.querySelectorAll('.bc-credit-list .bc-card').forEach(card=>{
-    const share=card.querySelector('[data-bc-share]');
-    const id=share?.getAttribute('data-bc-share');
-    if(!id)return;
-    const debt=creditRecords().find(item=>String(item.id)===String(id));
-    if(!debt)return;
-    let actions=card.querySelector('.bfw-credit-actions');
-    if(!actions){
-      actions=document.createElement('div');
-      actions.className='bfw-credit-actions';
-      const anchor=card.querySelector('.bc-actions')||card;
-      anchor.insertAdjacentElement('afterend',actions);
+  function say(message) {
+    if (typeof window.toast === 'function') window.toast(message);
+    else console.info(message);
+  }
+  function phoneNumber(value) {
+    if (typeof window.burhanWhatsAppNumber === 'function') return window.burhanWhatsAppNumber(value);
+    var digits = String(value || '').replace(/\D/g, '');
+    if (digits.charAt(0) === '0') digits = '234' + digits.slice(1);
+    return digits.length >= 10 && digits.length <= 15 ? digits : '';
+  }
+  function amount(value) {
+    return typeof window.money === 'function'
+      ? window.money(Number(value || 0))
+      : '₦' + Number(value || 0).toLocaleString('en-NG');
+  }
+  async function openWhatsApp(phone, message) {
+    if (!ownerAllowed()) {
+      say('This sharing feature is available to the business owner only.');
+      return false;
     }
-    const balance=Number(debt.balance)||0;
-    const html=(balance>0?'<button type="button" class="bfw-button" data-bfw-credit-reminder="'+escapeHtml(id)+'">WhatsApp reminder</button>':'')+
-      ((debt.payments||[]).length?'<div class="bfw-payment-notices"><b>Payment notices</b>'+debt.payments.map((payment,index)=>'<div class="bfw-payment-row"><span>'+escapeHtml(dateLabel(payment.date))+' · '+money(payment.amount)+'</span><button type="button" class="bfw-button light" data-bfw-credit-payment="'+escapeHtml(id)+'" data-payment-index="'+index+'">Share notice</button></div>').join('')+'</div>':'');
-    if(actions.innerHTML!==html)actions.innerHTML=html;
-  });
-}
-function loanOutstanding(loan,data){
-  if(window.ML?._test?.loanOutstanding)return Number(window.ML._test.loanOutstanding(loan))||0;
-  const repaid=data.repayments.filter(item=>String(item.loanId)===String(loan.id)).reduce((sum,item)=>sum+(Number(item.applied??item.received)||0),0);
-  const applied=(data.repayments||[]).filter(item=>String(item.loanId)===String(loan.id)).reduce((sum,item)=>sum+(Number(item.applied)||0),0);
-  return Math.max(0,(Number(loan.amount)||0)-Math.max(repaid,applied));
-}
-function loanReminder(borrower,data){
-  const loans=data.loans.filter(item=>String(item.borrowerId)===String(borrower.id));
-  const outstanding=loans.reduce((sum,item)=>sum+loanOutstanding(item,data),0);
-  return [
-    'PERSONAL LOAN REMINDER',
-    'Hello '+(borrower.name||'there')+',',
-    'This is a friendly reminder about the money lent to you.',
-    'Outstanding amount: '+money(outstanding),
-    'Number of outstanding loans: '+loans.filter(item=>loanOutstanding(item,data)>0).length,
-    'Please let me know when it is convenient to discuss repayment.',
-    'Thank you.'
-  ].join('\n');
-}
-function loanPaymentNotice(borrower,repayment,data){
-  const loan=data.loans.find(item=>String(item.id)===String(repayment.loanId));
-  const current=loan?loanOutstanding(loan,data):0;
-  const later=data.repayments.filter(item=>String(item.loanId)===String(repayment.loanId)&&(
-    String(item.createdAt||item.date||'')>String(repayment.createdAt||repayment.date||'')
-  )).reduce((sum,item)=>sum+(Number(item.applied??item.received)||0),0);
-  const after=Math.max(0,current+later);
-  return [
-    'PERSONAL LOAN PAYMENT NOTICE',
-    'Name: '+(borrower.name||'Borrower'),
-    'Payment received: '+money(repayment.received??repayment.applied),
-    'Payment date: '+dateLabel(repayment.date),
-    'Loan date: '+(loan?.date||'—'),
-    after<=0?'This payment completes the loan. Thank you.':'Remaining balance on this loan: '+money(after),
-    'Thank you for the payment.'
-  ].join('\n');
-}
-function decorateBorrowerModal(borrowerId){
-  const modal=document.querySelector('#mlModal .ml-modal');
-  if(!modal)return;
-  if(!owner()){modal.querySelectorAll('.bfw-loan-share-tools,.bfw-loan-payment-share').forEach(el=>el.remove());return;}
-  const data=lentData();
-  const borrower=data.borrowers.find(item=>String(item.id)===String(borrowerId));
-  if(!borrower)return;
-  const actions=modal.querySelector('.ml-detail-actions');
-  if(actions&&!modal.querySelector('.bfw-loan-share-tools')){
-    const tools=document.createElement('section');
-    tools.className='bfw-loan-share-tools';
-    tools.innerHTML='<button type="button" class="bfw-button" data-bfw-loan-reminder="'+escapeHtml(borrower.id)+'">WhatsApp reminder</button>'+
-      '<div class="bfw-history-filters"><label>From<input type="date" data-bfw-history-from></label><label>To<input type="date" data-bfw-history-to></label><label>Show<select data-bfw-history-kind><option value="all">All transactions</option><option value="loans">Loans only</option><option value="repayments">Repayments only</option></select></label></div>'+
-      '<button type="button" class="bfw-button light bfw-history-share" data-bfw-loan-history="'+escapeHtml(borrower.id)+'">Share filtered history on WhatsApp</button>';
-    actions.insertAdjacentElement('afterend',tools);
-  }
-  const heading=[...modal.querySelectorAll('h4')].find(el=>el.textContent.trim()==='Borrower history');
-  if(!heading)return;
-  const used=new Set();
-  let row=heading.nextElementSibling;
-  while(row&&row.classList?.contains('ml-history-row')){
-    const label=row.querySelector('b')?.textContent?.trim();
-    if(label==='Repayment'&&!row.querySelector('.bfw-loan-payment-share')){
-      const date=row.querySelector('small')?.textContent?.trim()||'';
-      const amountText=row.querySelector('strong')?.textContent||'';
-      const rep=data.repayments.find(item=>String(item.borrowerId)===String(borrower.id)&&!used.has(item.id)&&String(item.date||'')===date&&money(item.received??item.applied)===amountText.trim());
-      const fallback=rep||data.repayments.find(item=>String(item.borrowerId)===String(borrower.id)&&!used.has(item.id)&&String(item.date||'')===date);
-      if(fallback){
-        used.add(fallback.id);
-        const button=document.createElement('button');
-        button.type='button';button.className='bfw-button light bfw-loan-payment-share';
-        button.textContent='Share payment notice';
-        button.dataset.bfwLoanPayment=String(fallback.id);
-        row.appendChild(button);
+    var cleanPhone = phoneNumber(phone);
+    if (!cleanPhone) {
+      say('Add a valid phone number with the correct country code to this person first.');
+      return false;
+    }
+    try {
+      if (typeof window.BURHAN_ANDROID_WHATSAPP_TEXT === 'function') {
+        await window.BURHAN_ANDROID_WHATSAPP_TEXT({ phone: cleanPhone, text: String(message || '') });
+      } else {
+        window.location.href = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(String(message || ''));
       }
+      return true;
+    } catch (error) {
+      console.error('BURHAN WhatsApp handoff failed:', error);
+      say('WhatsApp could not be opened. Check that WhatsApp is installed and the phone number is valid.');
+      return false;
     }
-    row=row.nextElementSibling;
   }
-}
-function shareLoanHistory(borrowerId,button){
-  const data=lentData();
-  const borrower=data.borrowers.find(item=>String(item.id)===String(borrowerId));
-  if(!borrower)return;
-  const panel=button.closest('.bfw-loan-share-tools');
-  const from=panel?.querySelector('[data-bfw-history-from]')?.value||'';
-  const to=panel?.querySelector('[data-bfw-history-to]')?.value||'';
-  const kind=panel?.querySelector('[data-bfw-history-kind]')?.value||'all';
-  if(from&&to&&from>to){notice('The start date cannot be later than the end date.');return;}
-  const within=date=>{const value=String(date||'').slice(0,10);return (!from||value>=from)&&(!to||value<=to);};
-  const loans=kind==='repayments'?[]:data.loans.filter(item=>String(item.borrowerId)===String(borrowerId)&&within(item.date));
-  const repayments=kind==='loans'?[]:data.repayments.filter(item=>String(item.borrowerId)===String(borrowerId)&&within(item.date));
-  const transactions=[
-    ...loans.map(item=>({date:item.date,label:'Loan issued',amount:Number(item.amount)||0})),
-    ...repayments.map(item=>({date:item.date,label:'Repayment received',amount:Number(item.received??item.applied)||0}))
-  ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  const totalLent=loans.reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-  const totalPaid=repayments.reduce((sum,item)=>sum+(Number(item.received??item.applied)||0),0);
-  const current=data.loans.filter(item=>String(item.borrowerId)===String(borrowerId)).reduce((sum,item)=>sum+loanOutstanding(item,data),0);
-  const period=(from||to)?(from||'Beginning')+' to '+(to||'Today'):'All dates';
-  const message=[
-    'PERSONAL LOAN HISTORY',
-    'Name: '+(borrower.name||'Borrower'),
-    'Period: '+period,
-    'Filter: '+(kind==='all'?'Loans and repayments':kind),
-    '',
-    ...transactions.map(item=>dateLabel(item.date)+' · '+item.label+' · '+money(item.amount)),
-    '',
-    'Loans issued in period: '+money(totalLent),
-    'Repayments in period: '+money(totalPaid),
-    'Current outstanding balance: '+money(current),
-    'BURHAN Business Store'
-  ].join('\n');
-  if(!transactions.length){notice('No loan transactions match the selected filter and dates.');return;}
-  askToShare(borrower.phone,message);
-}
-function install(){
-  const creditRoot=document.getElementById('creditOverviewBody');
-  if(creditRoot){
-    const observer=new MutationObserver(()=>decorateCreditCards());
-    observer.observe(creditRoot,{childList:true,subtree:true});
-    decorateCreditCards();
+  function askToShare(title, message, phone) {
+    if (!ownerAllowed()) return;
+    if (!phoneNumber(phone)) {
+      say('Add a valid WhatsApp number to this person before sharing.');
+      return;
+    }
+    var prompt = typeof window.burhanConfirm === 'function'
+      ? window.burhanConfirm({
+          title: title,
+          message: message + '\n\nWould you like to send this notice through WhatsApp?',
+          confirmText: 'Share on WhatsApp',
+          cancelText: 'Not now'
+        })
+      : Promise.resolve(window.confirm(message + '\n\nShare through WhatsApp?'));
+    Promise.resolve(prompt).then(function (confirmed) {
+      if (confirmed) return openWhatsApp(phone, message);
+      return false;
+    }).catch(function (error) {
+      console.warn('BURHAN payment notice prompt was dismissed:', error);
+    });
   }
-  const originalBorrowerDetail=window.ML?.borrowerDetail;
-  if(typeof originalBorrowerDetail==='function'&&!originalBorrowerDetail.__bfwWrapped){
-    const wrapped=function(id){
-      const result=originalBorrowerDetail.apply(this,arguments);
-      window.setTimeout(()=>decorateBorrowerModal(id),0);
+  function creditReminder(id) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+    if (!debt || Number(debt.balance || 0) <= 0) return say('This credit has no outstanding balance.');
+    var message = 'BURHAN BUSINESS STORE\n\nHello ' + (debt.customer || 'there') + ',\nThis is a friendly reminder about your outstanding shop credit of ' + amount(debt.balance) + '.';
+    if (debt.dueDate) message += '\nDue date: ' + debt.dueDate + '.';
+    message += '\n\nWhenever convenient, please arrange payment. If you have already paid, kindly disregard this reminder.\nThank you.';
+    return openWhatsApp(debt.phone, message);
+  }
+  function creditPaymentNotice(id, index) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+    if (!debt) return;
+    var payments = Array.isArray(debt.payments) ? debt.payments : [];
+    var payment = payments[Number(index)];
+    if (!payment) return;
+    var later = payments.slice(Number(index) + 1).reduce(function (sum, item) { return sum + Number(item.amount || 0); }, 0);
+    var remaining = Math.max(0, Number(debt.balance || 0) + later);
+    var fullyPaid = remaining <= 0;
+    var notice = 'BURHAN BUSINESS STORE — PAYMENT RECEIPT\nCustomer: ' + (debt.customer || 'Customer') +
+      '\nPurchase reference: ' + (debt.saleId || debt.id) +
+      '\nAmount received: ' + amount(payment.amount) +
+      '\nPayment date: ' + new Date(payment.date).toLocaleString() +
+      '\n' + (fullyPaid ? 'This credit has been fully settled. Thank you.' : 'Remaining balance: ' + amount(remaining) + '\nThank you for your payment.');
+    return askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', notice, debt.phone);
+  }
+  function loanData() {
+    return (db.moneyLent && typeof db.moneyLent === 'object') ? db.moneyLent : {};
+  }
+  function loanOutstanding(loan, data) {
+    if (window.ML && window.ML._test && typeof window.ML._test.loanOutstanding === 'function') {
+      return Number(window.ML._test.loanOutstanding(loan) || 0);
+    }
+    var paid = (data.repayments || []).filter(function (r) { return r.loanId === loan.id; })
+      .reduce(function (sum, r) { return sum + Number(r.applied || r.received || 0); }, 0);
+    paid += (data.creditApplications || []).filter(function (r) { return r.loanId === loan.id; })
+      .reduce(function (sum, r) { return sum + Number(r.amount || 0); }, 0);
+    return Math.max(0, Number(loan.amount || 0) - paid);
+  }
+  function borrowerFor(id, data) {
+    return (data.borrowers || []).find(function (b) { return String(b.id) === String(id); });
+  }
+  function loanReminder(borrowerId) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var data = loanData();
+    var borrower = borrowerFor(borrowerId, data);
+    if (!borrower) return;
+    var loans = (data.loans || []).filter(function (loan) { return loan.borrowerId === borrowerId; });
+    var outstanding = loans.reduce(function (sum, loan) { return sum + loanOutstanding(loan, data); }, 0);
+    if (outstanding <= 0) return say('This borrower has no outstanding loan.');
+    var message = 'BURHAN BUSINESS STORE — PERSONAL LOAN\n\nHello ' + (borrower.name || 'there') + ',\nThis is a friendly reminder that the outstanding balance of the money lent to you is ' + amount(outstanding) + '.\n\nPlease let me know when you are able to make a repayment. If you have already paid, kindly disregard this reminder.\nThank you.';
+    return openWhatsApp(borrower.phone, message);
+  }
+  function loanHistoryStatement(borrowerId) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var data = loanData();
+    var borrower = borrowerFor(borrowerId, data);
+    if (!borrower) return;
+    var from = document.getElementById('burhanLoanHistoryFrom');
+    var to = document.getElementById('burhanLoanHistoryTo');
+    var start = from ? from.value : '';
+    var end = to ? to.value : '';
+    var kindControl = document.getElementById('burhanLoanHistoryKind');
+    var selectedKind = kindControl ? kindControl.value : 'all';
+    if (start && end && start > end) return say('The start date cannot be after the end date.');
+    var loans = (data.loans || []).filter(function (loan) { return loan.borrowerId === borrowerId; });
+    var repayments = (data.repayments || []).filter(function (r) { return r.borrowerId === borrowerId; });
+    var applications = (data.creditApplications || []).filter(function (r) { return r.borrowerId === borrowerId; });
+    var events = [];
+    loans.forEach(function (loan) {
+      events.push({ date: loan.date, label: 'Money lent', kind: 'loan', amount: Number(loan.amount || 0), sign: '+' });
+    });
+    repayments.forEach(function (repayment) {
+      events.push({ date: repayment.date, label: 'Repayment received', kind: 'repayment', amount: Number(repayment.received || repayment.applied || 0), sign: '-' });
+    });
+    applications.forEach(function (payment) {
+      events.push({ date: payment.date, label: 'Credit applied to loan', kind: 'application', amount: Number(payment.amount || 0), sign: '-' });
+    });
+    events = events.filter(function (event) {
+      return (!start || String(event.date || '') >= start) && (!end || String(event.date || '') <= end) && (selectedKind === 'all' || event.kind === selectedKind);
+    }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    var issued = events.filter(function (event) { return event.label === 'Money lent'; })
+      .reduce(function (sum, event) { return sum + event.amount; }, 0);
+    var repaid = events.filter(function (event) { return event.label !== 'Money lent'; })
+      .reduce(function (sum, event) { return sum + event.amount; }, 0);
+    var outstanding = loans.reduce(function (sum, loan) { return sum + loanOutstanding(loan, data); }, 0);
+    var period = (start || 'Beginning') + ' to ' + (end || 'Today') + ' · ' + (selectedKind === 'all' ? 'All transactions' : selectedKind === 'loan' ? 'Loans only' : selectedKind === 'repayment' ? 'Repayments only' : 'Credit applications only');
+    var lines = events.length
+      ? events.map(function (event) { return event.date + ' · ' + event.label + ' · ' + event.sign + amount(event.amount); }).join('\n')
+      : 'No loan transactions found in this date range.';
+    var message = 'BURHAN BUSINESS STORE — LOAN HISTORY\nBorrower: ' + borrower.name + '\nPeriod: ' + period +
+      '\n\nMoney lent in period: ' + amount(issued) + '\nRepayments in period: ' + amount(repaid) +
+      '\nCurrent outstanding balance: ' + amount(outstanding) + '\n\nTRANSACTIONS\n' + lines + '\n\nThank you.';
+    return openWhatsApp(borrower.phone, message);
+  }
+  function addButton(parent, label, handler, className) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = className || 'btn secondary small';
+    button.textContent = label;
+    button.addEventListener('click', handler);
+    parent.appendChild(button);
+    return button;
+  }
+  function enhanceDebtBook() {
+    if (!ownerAllowed() || typeof db === 'undefined') return;
+    var query = (document.getElementById('debtSearch') && document.getElementById('debtSearch').value || '').toLowerCase();
+    var visible = (db.debts || []).filter(function (debt) {
+      return Number(debt.balance || 0) > 0 && (String(debt.customer || '') + ' ' + String(debt.phone || '')).toLowerCase().includes(query);
+    });
+    var rows = document.querySelectorAll('#debtList .debtrow');
+    rows.forEach(function (row, index) {
+      var debt = visible[index];
+      if (!debt || row.querySelector('[data-burhan-credit-reminder]')) return;
+      var button = addButton(row, 'WhatsApp reminder', function () { creditReminder(debt.id); }, 'btn secondary small');
+      button.setAttribute('data-burhan-credit-reminder', 'true');
+    });
+  }
+  function enhanceCreditWorkspace() {
+    var root = document.getElementById('creditOverviewBody');
+    if (!root) return;
+    if (!ownerAllowed() || typeof db === 'undefined') {
+      root.querySelectorAll('[data-burhan-credit-reminder],[data-burhan-credit-payment]').forEach(function (button) {
+        var holder = button.closest('.bfw-credit-payment-notices');
+        if (holder) holder.remove(); else button.remove();
+      });
+      return;
+    }
+    root.querySelectorAll('.bc-credit-list .bc-card').forEach(function (card) {
+      var share = card.querySelector('[data-bc-share]');
+      if (!share) return;
+      var id = share.getAttribute('data-bc-share');
+      var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+      if (!debt) return;
+      var actions = card.querySelector('.bc-actions') || card;
+      if (Number(debt.balance || 0) > 0 && !card.querySelector('[data-burhan-credit-reminder]')) {
+        var reminder = addButton(actions, 'WhatsApp reminder', function () { creditReminder(id); }, 'bc-btn secondary');
+        reminder.setAttribute('data-burhan-credit-reminder', 'true');
+      }
+      var payments = Array.isArray(debt.payments) ? debt.payments : [];
+      var holder = card.querySelector('.bfw-credit-payment-notices');
+      if (!payments.length) { if (holder) holder.remove(); return; }
+      if (!holder) {
+        holder = document.createElement('div');
+        holder.className = 'bfw-credit-payment-notices';
+        holder.style.cssText = 'display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #34566a';
+        actions.insertAdjacentElement('afterend', holder);
+      }
+      if (holder.getAttribute('data-count') === String(payments.length)) return;
+      holder.replaceChildren();
+      var heading = document.createElement('b');
+      heading.textContent = 'Payment notices';
+      holder.appendChild(heading);
+      payments.forEach(function (payment, index) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
+        var detail = document.createElement('span');
+        detail.textContent = (payment.date ? new Date(payment.date).toLocaleDateString() : 'Payment') + ' · ' + amount(payment.amount);
+        row.appendChild(detail);
+        var button = addButton(row, 'Share notice', function () { creditPaymentNotice(id, index); }, 'bc-btn secondary');
+        button.setAttribute('data-burhan-credit-payment', 'true');
+        holder.appendChild(row);
+      });
+      holder.setAttribute('data-count', String(payments.length));
+    });
+  }
+  if (typeof window.renderDebtBook === 'function' && !window.renderDebtBook.__burhanOwnerWhatsApp) {
+    var originalRenderDebtBook = window.renderDebtBook;
+    var wrappedRenderDebtBook = function () {
+      var result = originalRenderDebtBook.apply(this, arguments);
+      enhanceDebtBook();
       return result;
     };
-    wrapped.__bfwWrapped=true;
-    window.ML.borrowerDetail=wrapped;
+    wrappedRenderDebtBook.__burhanOwnerWhatsApp = true;
+    window.renderDebtBook = wrappedRenderDebtBook;
   }
-  const mlRoot=document.getElementById('moneyLentRoot');
-  if(mlRoot){
-    const observer=new MutationObserver(()=>{
-      if(!owner())return;
-      const modal=document.querySelector('#mlModal .ml-modal');
-      if(modal&&!modal.querySelector('.bfw-loan-share-tools')){
-        const title=modal.querySelector('.ml-modal-head h3')?.textContent||'';
-        const borrower=lentData().borrowers.find(item=>item.name===title);
-        if(borrower)decorateBorrowerModal(borrower.id);
+  if (typeof window.debtPayment === 'function' && !window.debtPayment.__burhanOwnerWhatsApp) {
+    var originalDebtPayment = window.debtPayment;
+    var wrappedDebtPayment = function (id) {
+      if (!ownerAllowed()) return originalDebtPayment.apply(this, arguments);
+      var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+      var before = debt && Array.isArray(debt.payments) ? debt.payments.length : 0;
+      var result = originalDebtPayment.apply(this, arguments);
+      var updated = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+      if (updated && Array.isArray(updated.payments) && updated.payments.length > before) {
+        var payment = updated.payments[updated.payments.length - 1];
+        var fullyPaid = Number(updated.balance || 0) <= 0;
+        var notice = 'BURHAN BUSINESS STORE — PAYMENT RECEIPT\nCustomer: ' + updated.customer +
+          '\nAmount received: ' + amount(payment.amount) + '\nPayment date: ' + new Date(payment.date).toLocaleString() +
+          '\n' + (fullyPaid ? 'This credit has been fully settled. Thank you.' : 'Remaining balance: ' + amount(updated.balance) + '\nThank you for your payment.');
+        askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', notice, updated.phone);
       }
-    });
-    observer.observe(document.body,{childList:true,subtree:true});
+      return result;
+    };
+    wrappedDebtPayment.__burhanOwnerWhatsApp = true;
+    window.debtPayment = wrappedDebtPayment;
   }
-  document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-bfw-credit-reminder],[data-bfw-credit-payment],[data-bfw-loan-reminder],[data-bfw-loan-payment],[data-bfw-loan-history]');
-    if(!button)return;
-    event.preventDefault();event.stopPropagation();
-    if(!owner()){notice('This feature is available to the business owner only.');return;}
-    const data=dbRef();
-    if(button.hasAttribute('data-bfw-credit-reminder')){
-      const debt=creditRecords().find(item=>String(item.id)===button.dataset.bfwCreditReminder);
-      if(debt&&Number(debt.balance)>0)askToShare(debt.phone,creditReminder(debt));
-      return;
+
+  if (window.ML && typeof window.ML.borrowerDetail === 'function' && !window.ML.borrowerDetail.__burhanOwnerWhatsApp) {
+    var originalBorrowerDetail = window.ML.borrowerDetail;
+    var wrappedBorrowerDetail = function (borrowerId) {
+      var result = originalBorrowerDetail.apply(this, arguments);
+      if (!ownerAllowed()) return result;
+      var data = loanData();
+      var borrower = borrowerFor(borrowerId, data);
+      var modal = document.querySelector('#mlModal .ml-modal');
+      if (!borrower || !modal || modal.querySelector('[data-burhan-loan-share-tools]')) return result;
+      var actions = modal.querySelector('.ml-detail-actions');
+      if (actions) {
+        var reminder = addButton(actions, 'WhatsApp reminder', function () { loanReminder(borrowerId); }, 'ml-secondary');
+        reminder.setAttribute('data-burhan-loan-share-tools', 'reminder');
+      }
+      var section = document.createElement('section');
+      section.setAttribute('data-burhan-loan-share-tools', 'history');
+      section.style.cssText = 'margin-top:16px;padding-top:12px;border-top:1px solid #32677c';
+      var heading = document.createElement('h4');
+      heading.textContent = 'Share loan history';
+      section.appendChild(heading);
+      var hint = document.createElement('p');
+      hint.className = 'ml-help';
+      hint.textContent = 'Choose a date range to share only the loan transactions within that period.';
+      section.appendChild(hint);
+      var fromLabel = document.createElement('label');
+      fromLabel.textContent = 'From date';
+      var fromInput = document.createElement('input');
+      fromInput.type = 'date';
+      fromInput.id = 'burhanLoanHistoryFrom';
+      fromLabel.appendChild(fromInput);
+      section.appendChild(fromLabel);
+      var toLabel = document.createElement('label');
+      toLabel.textContent = 'To date';
+      var toInput = document.createElement('input');
+      toInput.type = 'date';
+      toInput.id = 'burhanLoanHistoryTo';
+      toLabel.appendChild(toInput);
+      section.appendChild(toLabel);
+      var kindLabel = document.createElement('label');
+      kindLabel.textContent = 'Transaction filter';
+      var kindSelect = document.createElement('select');
+      kindSelect.id = 'burhanLoanHistoryKind';
+      [['all','All transactions'],['loan','Loans only'],['repayment','Repayments only'],['application','Credit applied only']].forEach(function (option) {
+        var item = document.createElement('option');
+        item.value = option[0];
+        item.textContent = option[1];
+        kindSelect.appendChild(item);
+      });
+      kindLabel.appendChild(kindSelect);
+      section.appendChild(kindLabel);
+      addButton(section, 'Share filtered history on WhatsApp', function () { loanHistoryStatement(borrowerId); }, 'ml-primary ml-wide');
+      modal.appendChild(section);
+      return result;
+    };
+    wrappedBorrowerDetail.__burhanOwnerWhatsApp = true;
+    window.ML.borrowerDetail = wrappedBorrowerDetail;
+  }
+  if (window.ML && typeof window.ML.saveRepayment === 'function' && !window.ML.saveRepayment.__burhanOwnerWhatsApp) {
+    var originalSaveRepayment = window.ML.saveRepayment;
+    var wrappedSaveRepayment = function (event) {
+      var loanId = document.getElementById('mlRepayLoan') && document.getElementById('mlRepayLoan').value;
+      var beforeCount = (loanData().repayments || []).length;
+      var result = originalSaveRepayment.apply(this, arguments);
+      var data = loanData();
+      if (ownerAllowed() && (data.repayments || []).length > beforeCount) {
+        var repayment = data.repayments[data.repayments.length - 1];
+        var borrower = borrowerFor(repayment.borrowerId, data);
+        var loan = (data.loans || []).find(function (item) { return item.id === loanId; });
+        if (borrower && loan) {
+          var remaining = loanOutstanding(loan, data);
+          var notice = 'BURHAN BUSINESS STORE — LOAN PAYMENT RECEIPT\nBorrower: ' + borrower.name +
+            '\nAmount received: ' + amount(repayment.received) + '\nPayment date: ' + repayment.date +
+            '\n' + (remaining <= 0 ? 'This loan has been fully repaid. Thank you.' : 'Remaining on this loan: ' + amount(remaining) + '\nThank you for your payment.');
+          askToShare(remaining <= 0 ? 'Loan fully repaid' : 'Loan repayment recorded', notice, borrower.phone);
+        }
+      }
+      return result;
+    };
+    wrappedSaveRepayment.__burhanOwnerWhatsApp = true;
+    window.ML.saveRepayment = wrappedSaveRepayment;
+  }
+
+  window.BURHAN_OWNER_FINANCE_WHATSAPP = {
+    creditReminder: creditReminder,
+    creditPaymentNotice: creditPaymentNotice,
+    loanReminder: loanReminder,
+    loanHistoryStatement: loanHistoryStatement
+  };
+  function installCreditWorkspace() {
+    var root = document.getElementById('creditOverviewBody');
+    if (!root || root.__burhanCreditWhatsAppObserver) return;
+    var observer = new MutationObserver(enhanceCreditWorkspace);
+    observer.observe(root, { childList: true, subtree: true });
+    root.__burhanCreditWhatsAppObserver = observer;
+    enhanceCreditWorkspace();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installCreditWorkspace, { once: true });
+  } else {
+    installCreditWorkspace();
+  }
+  window.addEventListener('burhan-owner-ready', function () {
+    enhanceCreditWorkspace();
+    if (document.getElementById('debtBookPanel') && !document.getElementById('debtBookPanel').classList.contains('hidden')) {
+      if (typeof window.renderDebtBook === 'function') window.renderDebtBook();
     }
-    if(button.hasAttribute('data-bfw-credit-payment')){
-      const debt=creditRecords().find(item=>String(item.id)===button.dataset.bfwCreditPayment);
-      const index=Number(button.dataset.paymentIndex);
-      if(debt)askToShare(debt.phone,creditPaymentNotice(debt,index));
-      return;
+  });
+  window.addEventListener('burhan-staff-access-ready', function () {
+    enhanceCreditWorkspace();
+    if (document.getElementById('debtBookPanel') && !document.getElementById('debtBookPanel').classList.contains('hidden')) {
+      if (typeof window.renderDebtBook === 'function') window.renderDebtBook();
     }
-    const lent=lentData();
-    if(button.hasAttribute('data-bfw-loan-reminder')){
-      const borrower=lent.borrowers.find(item=>String(item.id)===button.dataset.bfwLoanReminder);
-      if(borrower)askToShare(borrower.phone,loanReminder(borrower,lent));
-      return;
-    }
-    if(button.hasAttribute('data-bfw-loan-payment')){
-      const repayment=lent.repayments.find(item=>String(item.id)===button.dataset.bfwLoanPayment);
-      const borrower=repayment&&lent.borrowers.find(item=>String(item.id)===String(repayment.borrowerId));
-      if(repayment&&borrower)askToShare(borrower.phone,loanPaymentNotice(borrower,repayment,lent));
-      return;
-    }
-    if(button.hasAttribute('data-bfw-loan-history'))shareLoanHistory(button.dataset.bfwLoanHistory,button);
-  },true);
-  window.addEventListener('burhan-owner-ready',()=>{decorateCreditCards();});
-  window.addEventListener('burhan-staff-access-ready',()=>{decorateCreditCards();});
-  window.BURHAN_OWNER_FINANCE_WHATSAPP={refresh:decorateCreditCards,askToShare};
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
-else install();
-const style=document.createElement('style');
-style.id='burhanOwnerFinanceWhatsAppStyles';
-style.textContent=`
-.bfw-credit-actions,.bfw-loan-share-tools{display:grid;gap:9px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(148,163,184,.28)}
-.bfw-button{border:0;border-radius:9px;background:#e85d3f;color:#fff;font:800 12px system-ui;padding:10px 12px;cursor:pointer}
-.bfw-button.light{background:#fff0e8;color:#b9472d;border:1px solid #f2c2b3}
-.bfw-payment-notices{display:grid;gap:7px}
-.bfw-payment-notices> b{font-size:12px;color:inherit}
-.bfw-payment-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}
-.bfw-payment-row span{min-width:0;overflow-wrap:anywhere}
-.bfw-history-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bfw-history-filters label{display:grid;gap:4px;font-size:11px;font-weight:750}
-.bfw-history-filters label:last-child{grid-column:1/-1}
-.bfw-history-filters input,.bfw-history-filters select{min-width:0;width:100%;border:1px solid #6b8795;border-radius:8px;background:#12384b;color:#fff;padding:9px;font:600 12px system-ui}
-.bfw-history-share{width:100%}
-.bfw-loan-payment-share{margin-top:7px}
-@media(max-width:380px){.bfw-payment-row{align-items:flex-start;flex-direction:column}.bfw-history-filters{grid-template-columns:1fr}}
-`;
-document.head.appendChild(style);
+  });
 })();
