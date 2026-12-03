@@ -4341,32 +4341,40 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   const DATA_KEY = 'burhan_business_build1';
   const META_KEY = DATA_KEY + '_syncMeta';
   const OUTBOX_KEY = DATA_KEY + '_outbox_v1';
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
+  const MAX_OPERATIONS = 1200;
+  const TRACKED = [
+    ['products','products'],['sales','sales'],['debts','debts'],
+    ['expenses','expenses'],['posRecords','pos_records'],
+    ['chargingRecords','charging_records'],['history','activity_history']
+  ];
   const safeJson = (value, fallback) => {
     try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' ? parsed : fallback; }
     catch (_) { return fallback; }
   };
   const makeId = () => {
-    try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); }
-    catch (_) {}
+    try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch (_) {}
     return 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   };
   const readMeta = () => safeJson(localStorage.getItem(META_KEY), {});
   const readOutbox = () => safeJson(localStorage.getItem(OUTBOX_KEY), null);
   let outbox = readOutbox();
   if (!outbox || outbox.schemaVersion !== SCHEMA_VERSION || typeof outbox.deviceId !== 'string') {
+    const old = outbox || {};
     const meta = readMeta();
     outbox = {
       schemaVersion: SCHEMA_VERSION,
-      deviceId: makeId(),
+      deviceId: typeof old.deviceId === 'string' ? old.deviceId : makeId(),
+      operations: Array.isArray(old.operations) ? old.operations : [],
       pending: meta.pendingLocalChanges ? {
         version: Number(meta.version) || 0,
         changeId: String(meta.lastLocalChangeId || makeId()),
         queuedAt: String(meta.lastLocalSave || new Date().toISOString())
-      } : null,
-      lastAcknowledgedVersion: 0,
-      status: meta.pendingLocalChanges ? 'pending' : 'idle',
-      createdAt: new Date().toISOString(),
+      } : old.pending || null,
+      lastAcknowledgedVersion: Number(old.lastAcknowledgedVersion) || 0,
+      status: 'prepared',
+      needsRebase: !!old.needsRebase,
+      createdAt: old.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
     try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }
@@ -4390,55 +4398,95 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
 
   const renderStatus = () => {
     if (!statusNode) return;
-    const pending = outbox.pending;
+    const count = Array.isArray(outbox.operations) ? outbox.operations.length : 0;
     const connection = navigator.onLine ? 'Device reports internet connection' : 'Device is offline';
-    const pendingText = pending ? `Local changes safely queued (version ${Number(pending.version) || 0}).` : 'No pending local changes recorded.';
-    statusNode.textContent = `Sync preparation · ${pendingText} ${connection}. Cloud upload is not enabled in this stage.`;
+    const pendingText = count ? count + ' record changes safely queued.' :
+      outbox.pending ? 'Local changes are marked pending.' : 'No local record changes queued.';
+    statusNode.textContent = 'Sync preparation · ' + pendingText + ' ' + connection + '. Cloud transfer remains disabled until the full sync checks pass.';
   };
-
   const persist = () => {
     outbox.updatedAt = new Date().toISOString();
-    try {
-      localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
-      renderStatus();
-      return true;
-    } catch (error) {
-      outbox.status = 'storage_error';
-      renderStatus();
-      console.warn('BURHAN sync outbox could not be saved:', error);
-      return false;
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); renderStatus(); return true; }
+    catch (error) {
+      outbox.status = 'storage_error'; renderStatus();
+      console.warn('BURHAN sync outbox could not be saved:', error); return false;
     }
   };
-
-  const markLocalChange = () => {
+  const normalizeRecord = value => JSON.stringify(value ?? null);
+  const recordMap = value => {
+    const map = new Map();
+    if (Array.isArray(value)) value.forEach(record => {
+      if (record && record.id !== undefined && record.id !== null) map.set(String(record.id), record);
+    });
+    return map;
+  };
+  const captureRecordChanges = (beforeRaw, afterRaw, version) => {
+    const before = safeJson(beforeRaw, null), after = safeJson(afterRaw, null);
+    if (!before || !after) return 0;
+    const changes = [];
+    for (const [localKey, tableName] of TRACKED) {
+      const oldRows = recordMap(before[localKey]), newRows = recordMap(after[localKey]);
+      const ids = new Set([...oldRows.keys(), ...newRows.keys()]);
+      for (const id of ids) {
+        const oldRow = oldRows.get(id), newRow = newRows.get(id);
+        if (normalizeRecord(oldRow) === normalizeRecord(newRow)) continue;
+        changes.push({
+          operation_id: makeId(),
+          table_name: tableName,
+          record_id: id,
+          operation: newRow ? (oldRow ? 'UPDATE' : 'INSERT') : 'DELETE',
+          record_data: newRow || oldRow,
+          local_version: version,
+          device_id: outbox.deviceId,
+          captured_at: new Date().toISOString(),
+          state: 'pending'
+        });
+      }
+    }
+    if (!changes.length) return 0;
+    if (outbox.operations.length + changes.length > MAX_OPERATIONS) {
+      outbox.needsRebase = true;
+      outbox.status = 'queue_limit';
+      persist();
+      console.warn('BURHAN sync journal reached its safety limit. No queued operations were discarded.');
+      return 0;
+    }
+    outbox.operations.push(...changes);
+    outbox.status = 'pending';
+    persist();
+    return changes.length;
+  };
+  const markLocalChange = (beforeRaw, afterRaw) => {
     const meta = readMeta();
     const version = Number(meta.version) || 0;
     const changeId = String(meta.lastLocalChangeId || makeId());
-    // One coalesced pending snapshot marker prevents unbounded queue growth.
-    // The full business database remains in its existing LocalStorage key.
-    outbox.pending = { version, changeId, queuedAt: new Date().toISOString() };
-    outbox.status = 'pending';
+    outbox.pending = { version, changeId, queuedAt: String(meta.lastLocalSave || new Date().toISOString()) };
+    captureRecordChanges(beforeRaw, afterRaw, version);
     persist();
   };
 
   window.BURHAN_SYNC_QUEUE = Object.freeze({
     getState: () => JSON.parse(JSON.stringify(outbox)),
-    markLocalChange,
+    markLocalChange: () => markLocalChange(null, null),
     isUploadEnabled: () => false
   });
 
-  // Wrap the existing save function without changing its original business-data logic.
   if (typeof window.save === 'function' && !window.save.__burhanStage2Wrapped) {
     const originalSave = window.save;
     const wrappedSave = function () {
+      let beforeRaw = null;
+      try { beforeRaw = localStorage.getItem(DATA_KEY); } catch (_) {}
       const result = originalSave.apply(this, arguments);
-      if (result !== false) markLocalChange();
+      if (result !== false) {
+        let afterRaw = null;
+        try { afterRaw = localStorage.getItem(DATA_KEY); } catch (_) {}
+        markLocalChange(beforeRaw, afterRaw);
+      }
       return result;
     };
     wrappedSave.__burhanStage2Wrapped = true;
     window.save = wrappedSave;
   }
-
   window.addEventListener('online', renderStatus);
   window.addEventListener('offline', renderStatus);
   renderStatus();
