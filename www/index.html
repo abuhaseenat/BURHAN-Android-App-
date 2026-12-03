@@ -4406,7 +4406,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     const connection = navigator.onLine ? 'Device reports internet connection' : 'Device is offline';
     const pendingText = count ? count + ' record changes safely queued.' :
       outbox.pending ? 'Local changes are marked pending.' : 'No local record changes queued.';
-    statusNode.textContent = 'Sync preparation · ' + pendingText + ' ' + connection + '. Cloud transfer remains disabled until the full sync checks pass.';
+    statusNode.textContent = 'Record sync · ' + pendingText + ' ' + connection + '. Cloud transfers require manual confirmation; background uploads remain disabled.';
   };
   const persist = () => {
     outbox.updatedAt = new Date().toISOString();
