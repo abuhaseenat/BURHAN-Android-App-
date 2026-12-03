@@ -166,6 +166,13 @@
     if(table==='products') incoming=productLocal(row);
     else incoming=cloudLocalRecord(row,table);
     if(table==='debts' && !Array.isArray(incoming.payments))incoming.payments=[];
+    if(index>=0&&(table==='sales'||table==='debts')){
+      const old=arr[index],legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
+      if(table==='sales'){
+        if(!Array.isArray(legacy.items))incoming.items=Array.isArray(old.items)?old.items:(incoming.items||[]);
+        if(!Array.isArray(legacy.paymentBreakdown))incoming.paymentBreakdown=Array.isArray(old.paymentBreakdown)?old.paymentBreakdown:(incoming.paymentBreakdown||[]);
+      }else if(!Array.isArray(legacy.payments))incoming.payments=Array.isArray(old.payments)?old.payments:(incoming.payments||[]);
+    }
     if(table==='products' && index>=0){
       const old=arr[index];
       if(old.photo)incoming.photo=old.photo;
