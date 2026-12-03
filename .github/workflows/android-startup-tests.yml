@@ -5,6 +5,7 @@ on:
     branches:
       - android-experience-complete
       - staff-sync-phase
+      - burhan-business-hub-phase
       - owner-finance-whatsapp
   pull_request:
     branches:
