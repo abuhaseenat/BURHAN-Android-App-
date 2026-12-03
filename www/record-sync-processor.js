@@ -142,6 +142,7 @@
     if(error)throw error;
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud bootstrap returned an unexpected business.');
     const conflicts=[...(state.conflicts||[])];
+    let queueIncomplete=false;
     QUEUE().setRemoteApplying(true);
     try {
       for(const table of snapshotTables){
@@ -177,15 +178,17 @@
           for(const local of localRows(d,table)){
             const rid=recordId(table,local);
             if(cloudIds.has(rid)||hasPending(QUEUE().getState(),table,rid))continue;
-            if(!QUEUE().enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:local}))
+            if(!QUEUE().enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:local})){
+              queueIncomplete=true;
               console.warn('BURHAN sync journal is full; legacy local-only rows remain on this device.',table,rid);
+            }
           }
         }
       }
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
-    QUEUE().updateState({bootstrappedBusinessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,status:conflicts.length?'conflicts':'bootstrapped'});
-    return {snapshotCounts:Object.fromEntries(snapshotTables.map(t=>[t,(data[t]||[]).length])),conflicts};
+    QUEUE().updateState({bootstrappedBusinessId:queueIncomplete?null:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,needsRebase:queueIncomplete||!!state.needsRebase,status:queueIncomplete?'queue_limit':conflicts.length?'conflicts':'bootstrapped'});
+    return {snapshotCounts:Object.fromEntries(snapshotTables.map(t=>[t,(data[t]||[]).length])),conflicts,queueIncomplete};
   }
   async function pullChanges(a,c,d,state) {
     let cursor=Number(QUEUE().getState().remoteCursor)||0, pages=0, applied=0;
