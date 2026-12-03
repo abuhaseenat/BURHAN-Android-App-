@@ -1,4 +1,4 @@
-name: Android startup and record sync regression tests
+name: Android startup and record sync processor checks
 
 on:
   push:
