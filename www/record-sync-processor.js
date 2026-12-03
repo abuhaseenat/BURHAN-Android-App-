@@ -90,9 +90,13 @@
       dueDate:row.due_date||'',cancelled:!!row.cancelled,receiptNo:row.receipt_no||'',status:row.status||'',items:[],paymentBreakdown:[]};
     else if(table==='debts')fallback={id:row.id,saleId:row.sale_id||'',customer:row.customer||'',phone:row.phone||'',
       total:Number(row.total)||0,paid:Number(row.paid)||0,balance:Number(row.balance)||0,dueDate:row.due_date||'',date:row.date||'',payments:[]};
-    else if(table==='expenses')fallback={id:row.id,date:row.date||'',type:row.type||'',name:row.name||row.description||'Expense',
-      category:row.category||'',amount:Number(row.amount)||0,source:row.source||'',description:row.description||'',
-      linkedProductId:row.product_id||null,updatedAt:row.updated_at||''};
+    else if(table==='expenses'){
+      const description=String(row.description||''),saleMatch=description.match(/Linked sale\\s+([^ ·]+)/i);
+      fallback={id:row.id,date:row.date||'',type:row.type||'',name:row.name||row.description||'Expense',
+        category:row.category||'',amount:Number(row.amount)||0,source:row.source||'',description,
+        linkedProductId:row.product_id||null,linkedSaleId:saleMatch?saleMatch[1]:null,
+        linkedPurchaseCost:/^Supplier product purchase/i.test(String(row.name||'')),updatedAt:row.updated_at||''};
+    }
     else if(table==='pos_records')fallback={id:row.id,date:row.date||'',opening:Number(row.opening)||0,
       closing:row.closing==null?null:Number(row.closing),added:Number(row.added)||0,withdrawn:Number(row.withdrawn)||0,
       notes:row.notes||'',savedAt:row.saved_at||'',updatedAt:row.updated_at||''};
