@@ -5,10 +5,12 @@ on:
     branches:
       - android-experience-complete
       - staff-sync-phase
+      - owner-finance-whatsapp
   pull_request:
     branches:
       - android-experience-complete
       - staff-sync-phase
+      - owner-finance-whatsapp
   workflow_dispatch:
 
 permissions:
