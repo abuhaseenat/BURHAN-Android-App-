@@ -182,7 +182,7 @@
             if(hasPending(QUEUE().getState(),'sales',parentId)){
               conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
                 reason:'remote_sale_child_changed_during_local_sale_edit',local_record:clone((d.sales||[]).find(x=>idText(x.id)===parentId)),
-                cloud_record:clone(row),change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+                cloud_record:clone(row),source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote sale item/payment changed while this sale had local edits.'}));
               continue;
@@ -195,7 +195,7 @@
             if(hasPending(QUEUE().getState(),'debts',parentId)){
               conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
                 reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:clone((d.debts||[]).find(x=>idText(x.id)===parentId)),
-                cloud_record:clone(row),change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+                cloud_record:clone(row),source_table_name:'debt_payments',remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote debt payment changed while this debt had local edits.'}));
               continue;
@@ -380,7 +380,7 @@
           if(conflict){
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
               reason:'cloud_record_changed_after_last_sync',local_record:clone(op.record_data),cloud_record:clone(conflict.record_data),
-              change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
+              source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
           await uploadOperation(a,c,d,op,categoryMap);
@@ -397,7 +397,70 @@
     }
     return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
   }
-  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,getState:()=>QUEUE()?.getState?.()||null});
+  async function resolveConflict(conflictId,choice) {
+    const {a,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    const state=q.getState(), conflicts=[...(state.conflicts||[])];
+    const conflict=conflicts.find(x=>x.conflict_id===conflictId);
+    if(!conflict)throw new Error('That sync conflict is no longer available.');
+    const source=conflict.source_table_name||conflict.table_name;
+    const recordId=idText(conflict.record_id);
+    const matching=(state.operations||[]).filter(op=>opMatches(op,conflict.table_name,recordId));
+    if(choice==='cloud'){
+      if(!conflict.cloud_record)throw new Error('The cloud version is unavailable for this conflict.');
+      q.setRemoteApplying(true);
+      try{
+        if(source==='sale_items'||source==='sale_payments'){
+          mergeSaleChild(d,source,conflict.cloud_record,conflict.remote_operation||'UPSERT');
+        }else if(source==='debt_payments'){
+          mergeDebtPayment(d,conflict.cloud_record,conflict.remote_operation||'UPSERT');
+        }else if((conflict.remote_operation||'UPDATE')==='DELETE'){
+          deleteLocalRow(d,conflict.table_name,{...conflict.cloud_record,record_id:recordId});
+        }else{
+          mergeCloudRow(d,conflict.table_name,conflict.cloud_record);
+        }
+        if(typeof window.save==='function'&&window.save()===false)throw new Error('The cloud version could not be saved on this device.');
+      }finally{q.setRemoteApplying(false);}
+      q.acknowledge(matching.map(op=>op.operation_id));
+    }else if(choice==='local'){
+      if(matching.length){
+        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null}));
+      }else{
+        if(!conflict.local_record)throw new Error('There is no local record to keep.');
+        const table=conflict.table_name;
+        const rid=table==='categories'?String(conflict.local_record.name||'').toLowerCase():recordId;
+        const operation=(conflict.remote_operation||'UPDATE')==='DELETE'?'INSERT':'UPDATE';
+        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:conflict.local_record}))
+          throw new Error('The local sync journal is full. No conflict was cleared.');
+      }
+    }else throw new Error('Choose either the cloud version or this device version.');
+    const remaining=conflicts.filter(x=>x.conflict_id!==conflictId);
+    q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'});
+    renderConflictPanel();
+    toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued for the next sync.');
+    return true;
+  }
+  function renderConflictPanel(){
+    const button=document.getElementById('burhanRecordSyncButton');if(!button)return;
+    let panel=document.getElementById('burhanSyncConflictPanel');
+    if(!panel){panel=document.createElement('div');panel.id='burhanSyncConflictPanel';panel.style.cssText='margin-top:10px';button.insertAdjacentElement('afterend',panel);}
+    const conflicts=QUEUE()?.getState?.().conflicts||[];
+    if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
+    panel.hidden=false;
+    panel.innerHTML='<div style="padding:12px;border:1px solid #f0c36d;border-radius:12px;background:#fff9e9;color:#694b16;font-size:12px"><b>'+conflicts.length+' sync conflict(s) need a decision.</b><div data-conflict-list></div></div>';
+    const list=panel.querySelector('[data-conflict-list]');
+    conflicts.forEach(item=>{
+      const card=document.createElement('div');card.style.cssText='border-top:1px solid #ead9b1;margin-top:10px;padding-top:9px';
+      const title=document.createElement('b');title.textContent=(item.table_name||'record')+' · '+String(item.record_id||'').slice(0,32);
+      const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=String(item.reason||'Different versions found').replace(/_/g,' ');
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+      const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
+      const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
+      localBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'local');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
+      cloudBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'cloud');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
+      actions.append(localBtn,cloudBtn);card.append(title,reason,actions);list.appendChild(card);
+    });
+  }
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
@@ -414,10 +477,12 @@
         button.textContent='Synchronising records…';
         const result=await run({allowUpload:true});
         toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
+        renderConflictPanel();
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
       finally{button.disabled=false;button.textContent='Review & Sync Records';}
     });
     anchor.insertAdjacentElement('afterend',button);
+    renderConflictPanel();
   }
   window.addEventListener('burhan-owner-ready',installButton);
   window.addEventListener('burhan-staff-access-ready',installButton);
