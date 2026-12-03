@@ -2460,8 +2460,7 @@ function burhanPhotoDbRead(database,key){
 }
 async function burhanPersistProductPhotos(product,photos,originals=[]){
  const unchanged=Array.isArray(product.photoKeys)&&product.photoKeys.length===photos.length&&
-   JSON.stringify(Array.isArray(product.photos)?product.photos:[])===JSON.stringify(photos)&&
-   JSON.stringify(Array.isArray(product.photoOriginalKeys)?product.photoOriginalKeys:[])===JSON.stringify(originals.map((_,i)=>String(product.photoOriginalKeys?.[i]||'')));
+   JSON.stringify(Array.isArray(product.photos)?product.photos:[])===JSON.stringify(photos);
  const database=await burhanOpenPhotoDb(),keys=[],originalKeys=[];
  for(let i=0;i<photos.length;i++){
   const key=String(product.id)+':'+i;
