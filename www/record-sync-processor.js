@@ -93,6 +93,32 @@
     const key=localKeys[table]; if(!key||!Array.isArray(d[key]))return;
     d[key]=d[key].filter(x=>idText(x?.id)!==idText(row.record_id||row.id));
   };
+  const mergeSaleChild = (d, table, row, operation='UPSERT') => {
+    const sale=(d.sales||[]).find(x=>idText(x.id)===idText(row.sale_id)); if(!sale)return false;
+    const payment=table==='sale_payments', key=payment?'paymentBreakdown':'items';
+    sale[key]=Array.isArray(sale[key])?sale[key]:[];
+    const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
+      payment?{id:row.id,amount:row.amount,method:row.method,date:row.paid_at}:
+      {id:row.id,productId:row.product_id,name:row.name,qty:row.qty,unitPrice:row.unit_price,unitCost:row.unit_cost,variantId:row.variant_id,variantLabel:row.variant_label};
+    let index=sale[key].findIndex(x=>idText(x.id)===idText(row.id));
+    if(index<0)index=sale[key].findIndex(x=>payment?
+      Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''):
+      String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||''));
+    if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
+    if(index>=0)sale[key][index]={...sale[key][index],...legacy};else sale[key].push(legacy);
+    return true;
+  };
+  const mergeDebtPayment = (d, row, operation='UPSERT') => {
+    const debt=(d.debts||[]).find(x=>idText(x.id)===idText(row.debt_id)); if(!debt)return false;
+    debt.payments=Array.isArray(debt.payments)?debt.payments:[];
+    const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
+      {id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
+    let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
+    if(index<0)index=debt.payments.findIndex(x=>Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''));
+    if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
+    if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
+    return true;
+  };
   const equivalentLocalCloud = (local, row, table) => {
     if(!local||!row)return false;
     if(table==='categories')return String(local.name||local).trim().toLowerCase()===String(row.name||'').trim().toLowerCase();
@@ -132,6 +158,9 @@
           mergeCloudRow(d,table,row);
         }
       }
+      (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
+      (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
+      (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
     QUEUE().updateState({bootstrappedBusinessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,status:conflicts.length?'conflicts':'bootstrapped'});
@@ -148,26 +177,21 @@
       try {
         for(const change of changes){
           const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
-          if(table==='sale_items'||table==='sale_payments')continue; // parent sale legacy_data is the canonical local aggregate
+          if(table==='sale_items'||table==='sale_payments'){
+            if(mergeSaleChild(d,table,row,change.operation))applied++;
+            continue;
+          }
           if(table==='debt_payments'){
-            const debtId=idText(row.debt_id), debt=(d.debts||[]).find(x=>idText(x.id)===debtId);
-            if(debt){
-              debt.payments=Array.isArray(debt.payments)?debt.payments:[];
-              const payment=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:{id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
-              const pi=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
-              if(change.operation==='DELETE'){if(pi>=0)debt.payments.splice(pi,1);}
-              else if(pi>=0)debt.payments[pi]={...debt.payments[pi],...payment};else debt.payments.push(payment);
-              applied++;
-            }
+            if(mergeDebtPayment(d,row,change.operation))applied++;
             continue;
           }
           if(!localKeys[table])continue;
           const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
           const pending=hasPending(QUEUE().getState(),table,localRid);
           const local=localFind(d,table,localRid);
-          if(pending || (local && change.changed_by!==a.userId && !equivalentLocalCloud(local,row,table))){
+          if(pending || (local && !equivalentLocalCloud(local,row,table))){
             if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
-              conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid+':'+change.change_id),table_name:table,record_id:rid,
+              conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
                 reason:pending?'local_pending_remote_change':'concurrent_cloud_change',local_record:clone(local),cloud_record:clone(row),
                 change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
             (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
@@ -297,9 +321,12 @@
     let uploaded=0,blocked=0,failed=0;
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
-      const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
-      if(categoryRows.error)throw categoryRows.error;
-      const categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
+      let categoryMap=new Map();
+      if(a.role==='owner'||a.permissions?.['categories.read']===true){
+        const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
+        if(categoryRows.error)throw categoryRows.error;
+        categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
+      }
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const operations=[...(state.operations||[])].filter(x=>x.state!=='blocked_permission'&&x.state!=='conflict')
         .sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
