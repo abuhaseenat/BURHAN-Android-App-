@@ -8123,5 +8123,44 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 @media(max-width:380px){#moneyLent .ml-workspace-tabs button{min-width:68px;padding:8px 9px;font-size:11px}#moneyLent .ml-modal{padding:13px!important}#moneyLent .ml-funding-row{grid-template-columns:minmax(0,1fr) minmax(85px,.8fr) 32px!important}}
 </style>
 
+
+<style id="bos-money-lent-actual-entrypoint-readability">
+/* Correct styles in the Android entry document (www/index.html).
+   Lending dialogs are appended to document.body by modal(), not nested in #moneyLent. */
+#mlModal .ml-modal{
+  background:#0b2a3d!important;color:#f3f8fb!important;
+  border:1px solid #32677c!important;
+}
+#mlModal .ml-modal-head{background:#0b2a3d!important;border-color:#2a566b!important}
+#mlModal .ml-modal-head h3,
+#mlModal .ml-modal h4,
+#mlModal .ml-form-subtitle{color:#f4f9fc!important;font-size:15px!important;font-weight:850!important}
+#mlModal .ml-modal label,
+#mlModal .ml-alloc-row{color:#dceaf0!important;font-size:12px!important;font-weight:750!important}
+#mlModal .ml-help{
+  background:#12384b!important;border:1px solid #32677c!important;
+  color:#e3f0f4!important;font-size:12px!important;line-height:1.65!important;
+}
+#mlModal .ml-preview{
+  background:#12384b!important;border:1px solid #32677c!important;
+  color:#e3f0f4!important;font-size:12px!important;line-height:1.65!important;
+}
+#mlModal .ml-preview b{color:#fff!important}
+#mlModal .ml-preview small{color:#c5dce6!important}
+#mlModal .ml-detail-grid>div{background:#12384b!important;border:1px solid #32677c!important}
+#mlModal .ml-detail-grid small{color:#c5dce6!important;font-size:12px!important;font-weight:750!important}
+#mlModal .ml-detail-grid b{color:#fff!important;font-size:17px!important;font-weight:900!important}
+#mlModal .ml-history-row{background:#10384b!important;border-bottom:1px solid #477184!important}
+#mlModal .ml-history-row b{color:#f4f9fc!important;font-size:14px!important;font-weight:850!important}
+#mlModal .ml-history-row small{color:#c0d4de!important;font-size:12px!important}
+#mlModal .ml-history-row strong{color:#fff!important;font-size:14px!important;font-weight:900!important}
+#mlModal .ml-modal input::placeholder,
+#mlModal .ml-modal textarea::placeholder{color:#91aebb!important;opacity:1!important}
+#mlModal .ml-modal-head button{background:#1b465b!important;color:#fff!important;border:1px solid #3a7085!important}
+/* Preserve the transaction history's financial meaning: loan outflow red, money returned/received green. */
+#moneyLent .ml-history-row strong.red{color:#ff858d!important}
+#moneyLent .ml-history-row strong.green{color:#55d99b!important}
+</style>
+
 </body>
 </html>
