@@ -1,4 +1,4 @@
-name: Android startup regression tests
+name: Android startup and record sync regression tests
 
 on:
   push:
