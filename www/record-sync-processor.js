@@ -95,6 +95,7 @@
   };
   const equivalentLocalCloud = (local, row, table) => {
     if(!local||!row)return false;
+    if(table==='categories')return String(local.name||local).trim().toLowerCase()===String(row.name||'').trim().toLowerCase();
     const cloud=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:null;
     if(!cloud)return false;
     if(table==='products'){
@@ -123,6 +124,8 @@
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
                   reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
                   local_record:clone(local),cloud_record:clone(row),detected_at:new Date().toISOString(),state:'needs_review'});
+              const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
+              queued.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Initial cloud comparison found a different version of this record.'}));
               continue;
             }
           }
@@ -159,13 +162,16 @@
             continue;
           }
           if(!localKeys[table])continue;
-          const pending=hasPending(QUEUE().getState(),table,rid);
-          const local=localFind(d,table,table==='categories'?String(row.name||'').toLowerCase():rid);
+          const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
+          const pending=hasPending(QUEUE().getState(),table,localRid);
+          const local=localFind(d,table,localRid);
           if(pending || (local && change.changed_by!==a.userId && !equivalentLocalCloud(local,row,table))){
             if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
               conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid+':'+change.change_id),table_name:table,record_id:rid,
                 reason:pending?'local_pending_remote_change':'concurrent_cloud_change',local_record:clone(local),cloud_record:clone(row),
                 change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
+              .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
             continue;
           }
           if(change.operation==='DELETE')deleteLocalRow(d,table,{...row,record_id:rid});
@@ -195,7 +201,7 @@
       .gt('change_id',cursor).order('change_id',{ascending:true}).limit(20);
     if(error)throw error;
     for(const event of data||[]){
-      if(event.changed_by!==a.userId || norm(event.record_data)!==norm(op.record_data))
+      if(event.changed_by!==a.userId || !equivalentLocalCloud(op.record_data,event.record_data,op.table_name))
         return {change_id:event.change_id,changed_by:event.changed_by,record_data:event.record_data};
     }
     return null;
@@ -205,7 +211,10 @@
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
-      const {error}=await c.from(table).delete().eq('business_id',businessId).eq('id',op.record_id);
+      let query=c.from(table).delete().eq('business_id',businessId);
+      if(table==='categories')query=query.eq('name',String(r.name||''));
+      else query=query.eq('id',op.record_id);
+      const {error}=await query;
       if(error)throw error; return;
     }
     if(table==='categories'){
@@ -295,6 +304,9 @@
       const operations=[...(state.operations||[])].filter(x=>x.state!=='blocked_permission'&&x.state!=='conflict')
         .sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
+        if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id))){
+          q.markOperation(op.operation_id,{state:'conflict',last_error:'This record already has an unresolved sync conflict.'});failed++;continue;
+        }
         if(!permitted(a,op)){q.markOperation(op.operation_id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change.'});blocked++;continue;}
         try{
           const conflict=await findConflict(c,a,op,cursor);
