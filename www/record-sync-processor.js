@@ -101,9 +101,9 @@
       payment?{id:row.id,amount:row.amount,method:row.method,date:row.paid_at}:
       {id:row.id,productId:row.product_id,name:row.name,qty:row.qty,unitPrice:row.unit_price,unitCost:row.unit_cost,variantId:row.variant_id,variantLabel:row.variant_label};
     let index=sale[key].findIndex(x=>idText(x.id)===idText(row.id));
-    if(index<0)index=sale[key].findIndex(x=>payment?
+    if(index<0)index=sale[key].findIndex(x=>!x.id&&(payment?
       Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''):
-      String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||''));
+      String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||'')));
     if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
     if(index>=0)sale[key][index]={...sale[key][index],...legacy};else sale[key].push(legacy);
     return true;
@@ -114,7 +114,7 @@
     const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
       {id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
     let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
-    if(index<0)index=debt.payments.findIndex(x=>Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''));
+    if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''));
     if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
     if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
     return true;
