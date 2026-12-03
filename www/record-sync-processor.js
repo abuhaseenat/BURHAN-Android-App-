@@ -295,7 +295,7 @@
           const path=businessId+'/products/'+String(r.id)+'-'+(i+1)+'.'+ext;
           const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
           if(error)throw error; paths.push(path);
-        } else if(!/^https?:\\/\\//i.test(src))paths.push(src);
+        } else if(!/^https?:\/\//i.test(src))paths.push(src);
       }
       const photoPaths=paths.length?paths:(prior.data?.photos||[]);
       const legacy={...r};delete legacy.photo;delete legacy.photos;delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
