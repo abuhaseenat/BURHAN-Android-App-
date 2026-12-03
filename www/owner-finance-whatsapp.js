@@ -142,18 +142,20 @@
       events.push({ date: payment.date, label: 'Credit applied to loan', kind: 'application', amount: Number(payment.amount || 0), sign: '-' });
     });
     events = events.filter(function (event) {
-      return (!start || String(event.date || '') >= start) && (!end || String(event.date || '') <= end) && (selectedKind === 'all' || event.kind === selectedKind);
+      var eventDate = String(event.date || '').slice(0, 10);
+      return (!start || eventDate >= start) && (!end || eventDate <= end) && (selectedKind === 'all' || event.kind === selectedKind);
     }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var issued = events.filter(function (event) { return event.label === 'Money lent'; })
       .reduce(function (sum, event) { return sum + event.amount; }, 0);
     var repaid = events.filter(function (event) { return event.label !== 'Money lent'; })
       .reduce(function (sum, event) { return sum + event.amount; }, 0);
     var outstanding = loans.reduce(function (sum, loan) { return sum + loanOutstanding(loan, data); }, 0);
-    var period = (start || 'Beginning') + ' to ' + (end || 'Today') + ' · ' + (selectedKind === 'all' ? 'All transactions' : selectedKind === 'loan' ? 'Loans only' : selectedKind === 'repayment' ? 'Repayments only' : 'Credit applications only');
+    var period = (start || 'Beginning') + ' to ' + (end || 'Today');
+    var filterLabel = selectedKind === 'all' ? 'All transactions' : selectedKind === 'loan' ? 'Loans only' : selectedKind === 'repayment' ? 'Repayments only' : 'Credit applications only';
     var lines = events.length
       ? events.map(function (event) { return event.date + ' · ' + event.label + ' · ' + event.sign + amount(event.amount); }).join('\n')
       : 'No loan transactions found in this date range.';
-    var message = 'BURHAN BUSINESS STORE — LOAN HISTORY\nBorrower: ' + borrower.name + '\nPeriod: ' + period +
+    var message = 'BURHAN BUSINESS STORE — LOAN HISTORY\nBorrower: ' + borrower.name + '\nPeriod: ' + period + '\nFilter: ' + filterLabel +
       '\n\nMoney lent in period: ' + amount(issued) + '\nRepayments in period: ' + amount(repaid) +
       '\nCurrent outstanding balance: ' + amount(outstanding) + '\n\nTRANSACTIONS\n' + lines + '\n\nThank you.';
     return openWhatsApp(borrower.phone, message);
