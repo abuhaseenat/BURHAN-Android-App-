@@ -470,7 +470,7 @@
     if(error)throw error;
     for(const event of data||[]){
       if(event.changed_by!==a.userId || !equivalentLocalCloud(op.record_data,event.record_data,op.table_name))
-        return {change_id:event.change_id,changed_by:event.changed_by,record_data:event.record_data};
+        return {change_id:event.change_id,changed_by:event.changed_by,operation:event.operation,record_data:event.record_data};
     }
     return null;
   }
