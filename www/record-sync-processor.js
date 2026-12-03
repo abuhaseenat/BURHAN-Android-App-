@@ -217,7 +217,7 @@
     if(table==='products'){
       const localProduct=clone(local),cloudProduct=productLocal(row);
       const stripProduct=value=>{
-        ['photo','photos','photosOriginal','photoKeys','photoOriginalKeys','onlineVisible','onlinePrice','onlineDescription','photoRevision'].forEach(key=>delete value[key]);
+        ['photo','photos','photosOriginal','photoKeys','photoOriginalKeys','photoRevision'].forEach(key=>delete value[key]);
         return value;
       };
       if(norm(stripProduct(localProduct))!==norm(stripProduct(cloudProduct)))return false;
