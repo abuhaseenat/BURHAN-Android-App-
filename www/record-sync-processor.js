@@ -266,14 +266,16 @@
       ?localSale.paymentBreakdown:(Array.isArray(localSale.payments)&&localSale.payments.length?localSale.payments:null);
     if(localPayments){
       const cloudPayments=(data.sale_payments||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id));
-      if(norm(localPayments.map(paymentKey))!==norm(cloudPayments.map(paymentKey)))return false;
+      const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      if(norm(sortPayments(localPayments))!==norm(sortPayments(cloudPayments)))return false;
     }
     return true;
   };
   const debtPaymentsEquivalent = (localDebt, debtRow, data) => {
     const localPayments=Array.isArray(localDebt.payments)?localDebt.payments:[];
     const cloudPayments=(data.debt_payments||[]).filter(x=>idText(x.debt_id)===idText(debtRow.id));
-    return norm(localPayments.map(paymentKey))===norm(cloudPayments.map(paymentKey));
+    const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    return norm(sortPayments(localPayments))===norm(sortPayments(cloudPayments));
   };
   const compareFields = (local, cloud, fields) => fields.every(key=>{
     const numeric=['subtotal','discount','surplus','total','paid','balance','amount','opening','closing','added','withdrawn','income','qty','cost'];
