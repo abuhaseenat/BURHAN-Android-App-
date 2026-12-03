@@ -209,6 +209,36 @@
     if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
     return true;
   };
+  const dateKey = value => {
+    if(!value)return '';
+    const time=Date.parse(value);return Number.isNaN(time)?String(value):new Date(time).toISOString();
+  };
+  const saleItemKey = item => [
+    String(item.productId??item.product_id??''),String(item.name||''),Number(item.qty)||0,
+    Number(item.unitPrice??item.unit_price)||0,Number(item.unitCost??item.unit_cost??item.cost_snapshot)||0,
+    Number(item.discount??item.discount_per_unit)||0,String(item.variantId??item.variant_id??''),
+    String(item.variantLabel??item.variant_label??'')
+  ];
+  const paymentKey = payment => [Number(payment.amount)||0,String(payment.method||''),dateKey(payment.date||payment.paidAt||payment.paid_at)];
+  const saleChildrenEquivalent = (localSale, saleRow, data) => {
+    const localItems=Array.isArray(localSale.items)?localSale.items:[];
+    const cloudItems=(data.sale_items||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id))
+      .sort((a,b)=>(Number(a.line_number)||0)-(Number(b.line_number)||0));
+    if(norm(localItems.map(saleItemKey))!==norm(cloudItems.map(saleItemKey)))return false;
+    const localPayments=Array.isArray(localSale.paymentBreakdown)&&localSale.paymentBreakdown.length
+      ?localSale.paymentBreakdown:(Array.isArray(localSale.payments)&&localSale.payments.length?localSale.payments:null);
+    if(localPayments){
+      const cloudPayments=(data.sale_payments||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id));
+      if(norm(localPayments.map(paymentKey))!==norm(cloudPayments.map(paymentKey)))return false;
+    }
+    return true;
+  };
+  const debtPaymentsEquivalent = (localDebt, debtRow, data) => {
+    const localPayments=Array.isArray(localDebt.payments)?localDebt.payments:[];
+    const cloudPayments=(data.debt_payments||[]).filter(x=>idText(x.debt_id)===idText(debtRow.id));
+    return norm(localPayments.map(paymentKey))===norm(cloudPayments.map(paymentKey));
+  };
+  const compareFields = (local, cloud, fields) => fields.every(key=>norm(local[key]??'')===norm(cloud[key]??''));
   const equivalentLocalCloud = (local, row, table) => {
     if(!local||!row)return false;
     if(table==='categories')return String(local.name||local).trim().toLowerCase()===String(row.name||'').trim().toLowerCase();
