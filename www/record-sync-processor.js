@@ -132,6 +132,11 @@
   };
   const recordId = (table,row) => table==='categories'?String(row?.name||'').trim().toLowerCase():idText(row?.id);
   const snapshotTables = ['categories','products','sales','debts','expenses','pos_records','charging_records','activity_history'];
+  const localOnlyCounts = (d,data) => Object.fromEntries(snapshotTables.map(table=>{
+    const cloudRows=Array.isArray(data?.[table])?data[table]:[];
+    const ids=new Set(cloudRows.map(row=>recordId(table,row)));
+    return [table,localRows(d,table).filter(row=>!ids.has(recordId(table,row))).length];
+  }));
   async function bootstrap(a,c,d,state) {
     const {data,error}=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
     if(error)throw error;
@@ -161,6 +166,19 @@
       (data.sale_items||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_items',row);});
       (data.sale_payments||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_payments',row);});
       (data.debt_payments||[]).forEach(row=>{if(!hasPending(state,'debts',row.debt_id))mergeDebtPayment(d,row);});
+      // Only owners can see every business record, so only owners may safely
+      // queue legacy local-only rows discovered during the first snapshot.
+      if(a.role==='owner'){
+        for(const table of snapshotTables){
+          const cloudIds=new Set((data[table]||[]).map(row=>recordId(table,row)));
+          for(const local of localRows(d,table)){
+            const rid=recordId(table,local);
+            if(cloudIds.has(rid)||hasPending(QUEUE().getState(),table,rid))continue;
+            if(!QUEUE().enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:local}))
+              console.warn('BURHAN sync journal is full; legacy local-only rows remain on this device.',table,rid);
+          }
+        }
+      }
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
     QUEUE().updateState({bootstrappedBusinessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,status:conflicts.length?'conflicts':'bootstrapped'});
@@ -336,8 +354,9 @@
     const boot=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
     if(boot.error)throw boot.error;
     const counts=Object.fromEntries(snapshotTables.map(t=>[t,(boot.data?.[t]||[]).length]));
+    const localOnly=d?localOnlyCounts(d,boot.data):{};
     return {business:a.businessName||a.businessId,role:a.role,queued:(state.operations||[]).length,
-      cloud:counts,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
+      cloud:counts,localOnly,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
   }
   async function run(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
