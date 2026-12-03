@@ -156,6 +156,7 @@ declare
   v_current jsonb;
   v_event jsonb;
   v_latest_change bigint;
+  v_child_change bigint;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_business_id is null or not exists (
@@ -172,16 +173,18 @@ begin
 
   select max(c.change_id) into v_latest_change
   from public.business_sync_changes c
-  where c.business_id=p_business_id
-    and c.change_id>coalesce(p_after_change_id,0)
-    and (
-      (c.table_name='sales' and c.record_id=v_sale_id)
-      or (c.table_name in ('sale_items','sale_payments') and c.record_data->>'sale_id'=v_sale_id)
-    );
+  where c.business_id=p_business_id and c.table_name='sales' and c.record_id=v_sale_id
+    and c.change_id>coalesce(p_after_change_id,0);
+  select max(c.change_id) into v_child_change
+  from public.business_sync_changes c
+  where c.business_id=p_business_id and c.table_name in ('sale_items','sale_payments')
+    and c.record_data->>'sale_id'=v_sale_id
+    and c.change_id>coalesce(p_after_change_id,0);
 
   if (p_operation='INSERT' and v_current is not null and not (v_current @> jsonb_build_object('legacy_data',p_sale)))
      or (p_operation='UPDATE' and v_current is null)
-     or (v_latest_change is not null and not (v_current @> jsonb_build_object('legacy_data',p_sale))) then
+     or (v_latest_change is not null and not (v_current @> jsonb_build_object('legacy_data',p_sale)))
+     or v_child_change is not null then
     select to_jsonb(c) into v_event from public.business_sync_changes c
     where c.business_id=p_business_id and c.change_id>coalesce(p_after_change_id,0)
       and (
@@ -322,7 +325,7 @@ begin
     where c.business_id=p_business_id and c.table_name=v_table and c.record_id=p_record_id
       and c.change_id>coalesce(p_after_change_id,0);
   if v_table='debts' then
-    select greatest(coalesce(v_latest_change,0),coalesce(max(c.change_id),0)) into v_latest_change
+    select max(c.change_id) into v_child_change
     from public.business_sync_changes c
     where c.business_id=p_business_id and c.table_name='debt_payments'
       and c.record_data->>'debt_id'=p_record_id
@@ -331,7 +334,8 @@ begin
 
   if (p_operation='INSERT' and v_current is not null and not (v_current @> p_record))
      or (p_operation='UPDATE' and v_current is null)
-     or (v_latest_change is not null and not (v_current @> p_record)) then
+     or (v_latest_change is not null and not (v_current @> p_record))
+     or (v_table='debts' and v_child_change is not null) then
     select to_jsonb(c) into v_event from public.business_sync_changes c
       where c.business_id=p_business_id and c.change_id>coalesce(p_after_change_id,0)
         and (
