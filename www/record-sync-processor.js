@@ -423,21 +423,46 @@
           }
           if(!localKeys[table])continue;
           const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
-          const pending=hasPending(QUEUE().getState(),table,localRid);
+          const currentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid));
+          const pending=currentOps.length>0;
           const local=localFind(d,table,localRid);
           const same=!!local&&equivalentLocalCloud(local,row,table);
-          if((pending&&!same)||(!pending&&local&&!same)){
-            if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
-              conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
-                reason:pending?'local_pending_remote_change':'concurrent_cloud_change',local_record:clone(local),cloud_record:clone(row),
-                source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
-            (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
-              .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
+          if(pending&&change.operation==='DELETE'&&!local&&currentOps.every(op=>op.operation==='DELETE')){
+            QUEUE().acknowledge(currentOps.map(op=>op.operation_id));
             continue;
           }
-          if(pending&&same&&table!=='products'&&table!=='sales'&&table!=='debts'){
-            (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
-              .forEach(op=>QUEUE().acknowledge([op.operation_id]));
+          const remoteDeleteConflict=pending&&change.operation==='DELETE'&&currentOps.some(op=>op.operation!=='DELETE');
+          if(remoteDeleteConflict||(pending&&!same)||(!pending&&local&&!same)){
+            if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
+              conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
+                reason:remoteDeleteConflict?'remote_deleted_local_edit':pending?'local_pending_remote_change':'concurrent_cloud_change',
+                local_record:safeRecord(local),cloud_record:safeRecord(row),source_table_name:table,remote_operation:change.operation,
+                change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            currentOps.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
+            continue;
+          }
+          if(pending&&same&&(table==='sales'||table==='debts')&&change.operation!=='DELETE'){
+            const aggregate=await completeCloudAggregate(c,a,table,row);
+            let childrenSame=true;
+            if(table==='sales'){
+              const items=(aggregate.legacy_data?.items||[]).map((x,i)=>({...x,sale_id:row.id,line_number:i}));
+              const payments=(aggregate.legacy_data?.paymentBreakdown||[]).map(x=>({...x,sale_id:row.id}));
+              childrenSame=saleChildrenEquivalent(local,row,{sale_items:items,sale_payments:payments});
+            }else{
+              const payments=(aggregate.legacy_data?.payments||[]).map(x=>({...x,debt_id:row.id}));
+              childrenSame=debtPaymentsEquivalent(local,row,{debt_payments:payments});
+            }
+            if(!childrenSame){
+              if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
+                conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
+                  reason:'local_pending_remote_child_difference',local_record:safeRecord(local),cloud_record:safeRecord(aggregate),
+                  source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+              currentOps.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Remote sale/debt child records differ from local edits.'}));
+              continue;
+            }
+            QUEUE().acknowledge(currentOps.map(op=>op.operation_id));
+          }else if(pending&&same&&table!=='products'&&table!=='sales'&&table!=='debts'){
+            QUEUE().acknowledge(currentOps.map(op=>op.operation_id));
           }
           if(change.operation==='DELETE')deleteLocalRow(d,table,{...row,record_id:rid});
           else {
