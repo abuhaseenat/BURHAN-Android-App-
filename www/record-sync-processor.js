@@ -240,7 +240,15 @@
       Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''):
       String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||'')));
     if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
-    if(index>=0)sale[key][index]={...sale[key][index],...legacy};else sale[key].push(legacy);
+    if(index>=0){
+      const current=sale[key][index];
+      // Website-order item rows carry a compact cloud snapshot. Keep the richer
+      // local checkout fields (actual supplier cost, line discount and supplier
+      // metadata) while attaching the canonical cloud child ID.
+      sale[key][index]=table==='sale_items'&&String(legacy.source||'')==='Website Order'
+        ?{...legacy,...current,id:row.id}
+        :{...current,...legacy};
+    }else sale[key].push(legacy);
     return true;
   };
   const mergeDebtPayment = (d, row, operation='UPSERT') => {
