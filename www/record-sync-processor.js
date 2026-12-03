@@ -215,9 +215,12 @@
     const cloud=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:null;
     if(!cloud)return false;
     if(table==='products'){
-      const keys=['id','name','category','cost','price','qty','threshold','promo','promoExpiry','variants'];
-      const fieldsMatch=keys.every(k=>norm(local[k]??null)===norm(cloud[k]??null));
-      if(!fieldsMatch)return false;
+      const localProduct=clone(local),cloudProduct=productLocal(row);
+      const stripProduct=value=>{
+        ['photo','photos','photosOriginal','photoKeys','photoOriginalKeys','onlineVisible','onlinePrice','onlineDescription','photoRevision'].forEach(key=>delete value[key]);
+        return value;
+      };
+      if(norm(stripProduct(localProduct))!==norm(stripProduct(cloudProduct)))return false;
       if(cloud.photoRevision&&local.photoRevision!==cloud.photoRevision&&
          (local.photoRevision||((typeof window.getPhotos==='function'?window.getPhotos(local):[]).length>0)))return false;
       return true;
