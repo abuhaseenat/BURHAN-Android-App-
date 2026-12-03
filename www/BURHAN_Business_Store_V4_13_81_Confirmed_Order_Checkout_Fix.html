@@ -7380,5 +7380,34 @@ async function orderAction(id,action){if(!owner())return;if(action==='confirm'){
 #moneyLent .ml-modal .ml-detail-actions .ml-secondary{color:#087b56!important;background:#e8f7ef!important;font-weight:900!important}
 </style>
 
+
+<style id="bos-money-lent-all-pages-readability-final">
+/* Money Lent overlays are mounted at document level, outside #moneyLent.
+   Target the actual modal root so every lending form and borrower detail is covered. */
+#mlModal .ml-modal{color:#edf7fb!important}
+#mlModal .ml-modal .ml-modal-head h3{color:#f4f9fc!important;font-weight:850!important}
+#mlModal .ml-modal h4,
+#mlModal .ml-modal .ml-form-subtitle{color:#f0f7fb!important;font-size:14px!important;font-weight:850!important}
+#mlModal .ml-modal label,
+#mlModal .ml-modal .ml-alloc-row{color:#d5e5ec!important;font-size:12px!important;font-weight:750!important}
+#mlModal .ml-modal .ml-help{background:#f3f7fa!important;border:1px solid #d8e4eb!important;color:#344e62!important;font-size:12px!important;font-weight:550!important;line-height:1.6!important}
+#mlModal .ml-modal .ml-preview{background:#12364a!important;border:1px solid #35677b!important;color:#e5f1f6!important;font-size:12px!important;line-height:1.65!important}
+#mlModal .ml-modal .ml-preview b{color:#ffffff!important}
+#mlModal .ml-modal .ml-preview small{color:#c5dce6!important}
+#mlModal .ml-modal .ml-history-row{background:#103247!important;border-bottom:1px solid #477184!important}
+#mlModal .ml-modal .ml-history-row b{color:#f4f9fc!important;font-size:14px!important;font-weight:850!important}
+#mlModal .ml-modal .ml-history-row small{color:#c0d4de!important;font-size:12px!important}
+#mlModal .ml-modal .ml-history-row strong{color:#ffffff!important;font-size:14px!important;font-weight:900!important}
+#mlModal .ml-modal .ml-detail-grid>div{background:#12364a!important;border:1px solid #35677b!important}
+#mlModal .ml-modal .ml-detail-grid small{color:#c2d7e1!important;font-size:12px!important;font-weight:750!important}
+#mlModal .ml-modal .ml-detail-grid b{color:#ffffff!important;font-size:17px!important;font-weight:900!important}
+#mlModal .ml-modal .ml-small{color:#71340d!important;background:#ffe4ce!important;border:1px solid #ffc99f!important;font-weight:850!important}
+#mlModal .ml-modal input::placeholder,
+#mlModal .ml-modal textarea::placeholder{color:#91aebb!important;opacity:1!important}
+/* Keep the main Money Lent transaction history's original red/green meaning. */
+#moneyLent .ml-history-row strong.red{color:#ff858d!important}
+#moneyLent .ml-history-row strong.green{color:#55d99b!important}
+</style>
+
 </body>
 </html>
