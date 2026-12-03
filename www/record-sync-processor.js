@@ -389,13 +389,14 @@
           if(error)throw error; paths.push(path);
         } else if(!/^https?:\/\//i.test(src))paths.push(src);
       }
-      const photoPaths=paths.length?paths:(prior.data?.photos||[]);
+      const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
+      const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
       const legacy={...p};delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
       delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
       const row={id:String(p.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(p.name||''),
         cost:Number(p.cost)||0,price:Number(p.price)||0,qty:Number(p.qty)||0,threshold:Number(p.threshold)||0,
         promo:p.promo===''||p.promo==null?null:(Number(p.promo)||0),promo_expiry:p.promoExpiry||null,
-        photo_path:photoPaths[0]||prior.data?.photo_path||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
+        photo_path:photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
         legacy_data:legacy,online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
         online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
       const {error}=await c.from('products').upsert(row,{onConflict:'id'});if(error)throw error;return;
