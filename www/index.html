@@ -4493,9 +4493,12 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     acknowledge: operationIds => {
       const ids = new Set(Array.isArray(operationIds) ? operationIds : []);
       if (!ids.size) return true;
+      const acknowledged = outbox.operations.filter(item => ids.has(item.operation_id));
       outbox.operations = outbox.operations.filter(item => !ids.has(item.operation_id));
-      outbox.lastAcknowledgedVersion = Math.max(Number(outbox.lastAcknowledgedVersion)||0,
-        ...Array.from(ids, id => Number(outbox.operations.find(item => item.operation_id === id)?.local_version)||0));
+      if (acknowledged.length) outbox.lastAcknowledgedVersion = Math.max(
+        Number(outbox.lastAcknowledgedVersion)||0,
+        ...acknowledged.map(item => Number(item.local_version)||0)
+      );
       if (!outbox.operations.length) outbox.status = 'idle';
       return persist();
     },
