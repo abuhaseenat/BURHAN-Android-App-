@@ -2397,7 +2397,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <p aria-live="polite" class="muted" id="burhanAuthMessage" role="status" style="font-size:12px;margin:10px 0 0">Waiting for sign-in.</p>
 <div class="hidden" id="burhanStaffSessionPanel" style="margin-top:16px;border-top:1px solid #eee;padding-top:14px">
 <h3>Staff account verified</h3>
-<p class="muted" style="font-size:12px">Your staff membership and assigned permissions have been read from the BURHAN testing database. Assigned permissions control the staff member’s available local app screens and actions. Cloud data synchronisation is not active.
+<p class="muted" style="font-size:12px">Your staff membership and assigned permissions have been read from the BURHAN testing database. Assigned permissions control the staff member’s available local app screens and actions. Record sync is permission-checked and requires manual confirmation; background sync remains off.
     </p>
 <div class="stat"><span class="label">Assigned permissions</span><div id="burhanStaffPermissionSummary" style="font-size:13px;line-height:1.6;margin-top:6px"></div></div>
 </div>
@@ -3899,7 +3899,7 @@ showTab=function(tab){
       const granted = Object.entries(window.BURHAN_ACCESS.permissions).filter(([key,value]) => value === true).map(([key]) => labels[key] || key);
       const summary = byId('burhanStaffPermissionSummary');
       if (summary) summary.textContent = granted.length ? granted.join(' · ') : 'No permissions have been assigned.';
-      setMessage('Staff account verified. Assigned permissions are applied to available screens and actions. Cloud business-data synchronisation is not active.');
+      setMessage('Staff account verified. Assigned permissions are applied to available screens and actions. Record sync is permission-checked and requires manual confirmation; background sync remains off.');
       window.dispatchEvent(new CustomEvent('burhan-staff-access-ready'));
     }
   };
