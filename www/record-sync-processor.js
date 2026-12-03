@@ -150,7 +150,8 @@
           const rid=recordId(table,table==='categories'?row:row);
           const local=localFind(d,table,rid);
           if(local){
-            if(hasPending(state,table,rid)||!equivalentLocalCloud(local,row,table)){
+            const same=equivalentLocalCloud(local,row,table);
+            if(!same){
               if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
                   reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
@@ -159,6 +160,8 @@
               queued.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Initial cloud comparison found a different version of this record.'}));
               continue;
             }
+            const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
+            if(queued.length)QUEUE().acknowledge(queued.map(op=>op.operation_id));
           }
           mergeCloudRow(d,table,row);
         }
@@ -225,14 +228,19 @@
           const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
           const pending=hasPending(QUEUE().getState(),table,localRid);
           const local=localFind(d,table,localRid);
-          if(pending || (local && !equivalentLocalCloud(local,row,table))){
-            if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
+          const same=!!local&&equivalentLocalCloud(local,row,table);
+          if((pending&&!same)||(!pending&&local&&!same)){
+            if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
               conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
                 reason:pending?'local_pending_remote_change':'concurrent_cloud_change',local_record:clone(local),cloud_record:clone(row),
-                change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+                source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
             (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
               .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
             continue;
+          }
+          if(pending&&same){
+            (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
+              .forEach(op=>QUEUE().acknowledge([op.operation_id]));
           }
           if(change.operation==='DELETE')deleteLocalRow(d,table,{...row,record_id:rid});
           else mergeCloudRow(d,table,row);
