@@ -8009,6 +8009,11 @@ async function saveSettings(){
   const orderLines=orderItems.filter(x=>x.order_id===order.id);
   if(!orderLines.length){msg('The order has no item details. Refresh before completing it.',true);return;}
   const localProducts=localDB()?.products||[];
+  const syncQueue=window.BURHAN_SYNC_QUEUE;
+  const affectedProductIds=new Set(orderLines.map(x=>String(x.product_id)));
+  const pendingInventory=(syncQueue?.getState?.()?.operations||[]).filter(op=>op.table_name==='products'&&affectedProductIds.has(String(op.record_id)));
+  if(pendingInventory.length){msg('This order includes inventory with unsynchronised local changes. Sync those product records first, then complete the website order.',true);return;}
+
   for(const line of orderLines){
    const local=localProducts.find(p=>String(p.id)===String(line.product_id));
    const cloud=products.find(p=>String(p.id)===String(line.product_id));
@@ -8070,7 +8075,10 @@ async function saveSettings(){
    });
    const calculatedProfit=typeof cartEstimatedProfit==='function'?cartEstimatedProfit():null;
    const grossProfit=calculatedProfit!==null&&calculatedProfit!==undefined&&Number.isFinite(Number(calculatedProfit))?Number(calculatedProfit):null;
-   const sale={id:saleId,receiptNo,date:now,items:lineItems,subtotal:Number(order.subtotal)||total,discount:Number(order.discount)||0,total,paid,balance,method,customer:order.customer_name,phone:order.customer_phone,dueDate,grossProfit,cancelled:false,source:'Website Order',orderNumber:order.order_number,orderId:order.id,deliveryAddress:order.delivery_address||'',customerNote:order.customer_note||'',paymentBreakdown:payments,...(burhanCurrentActor()||{})};
+   const cloudSalePayments=Array.isArray(data?.sale_payments)?data.sale_payments:[];
+   const usedSalePaymentIndexes=new Set();
+   const salePaymentRows=payments.map(payment=>{const index=cloudSalePayments.findIndex((row,i)=>!usedSalePaymentIndexes.has(i)&&Number(row.amount)===Number(payment.amount)&&String(row.method||'')===String(payment.method||''));if(index<0)return {...payment,date:now};usedSalePaymentIndexes.add(index);return {...payment,id:cloudSalePayments[index].id,date:cloudSalePayments[index].date||now};});
+   const sale={id:saleId,receiptNo,date:now,items:lineItems,subtotal:Number(order.subtotal)||total,discount:Number(order.discount)||0,total,paid,balance,method,customer:order.customer_name,phone:order.customer_phone,dueDate,grossProfit,cancelled:false,source:'Website Order',orderNumber:order.order_number,orderId:order.id,deliveryAddress:order.delivery_address||'',customerNote:order.customer_note||'',paymentBreakdown:salePaymentRows,...(burhanCurrentActor()||{})};
    db.sales=Array.isArray(db.sales)?db.sales:[];
    db.sales.unshift(sale);
    db.expenses=Array.isArray(db.expenses)?db.expenses:[];
@@ -8080,10 +8088,24 @@ async function saveSettings(){
    });
    if(balance>0){
     db.debts=Array.isArray(db.debts)?db.debts:[];
-    db.debts.unshift({id:'WD-'+saleId.slice(-8),saleId,customer:sale.customer,phone:sale.phone,total,paid,balance,dueDate,payments:payments.map(x=>({amount:x.amount,method:x.method,date:now,...(burhanCurrentActor()||{})})),date:now,source:'Website Order'});
+    const debtId=String(data?.debt_id||'');
+    if(!debtId)throw new Error('The cloud completed the order without returning its debt reference. Refresh Orders and verify the order before retrying.');
+    const cloudDebtPayments=Array.isArray(data?.debt_payments)?data.debt_payments:[];
+    const usedDebtPaymentIndexes=new Set();
+    const debtPaymentRows=payments.map(payment=>{const index=cloudDebtPayments.findIndex((row,i)=>!usedDebtPaymentIndexes.has(i)&&Number(row.amount)===Number(payment.amount)&&String(row.method||'')===String(payment.method||''));if(index<0)return {...payment,date:now,...(burhanCurrentActor()||{})};usedDebtPaymentIndexes.add(index);return {...payment,id:cloudDebtPayments[index].id,date:cloudDebtPayments[index].date||now,...(burhanCurrentActor()||{})};});
+    db.debts.unshift({id:debtId,saleId,customer:sale.customer,phone:sale.phone,total,paid,balance,dueDate,payments:debtPaymentRows,date:now,source:'Website Order'});
    }
    if(paid>0&&typeof window.BURHAN_addProductMoneyMovement==='function')window.BURHAN_addProductMoneyMovement(paid,'sale_receipt',`Website order payment · ${order.order_number}`,saleId);
+   const syncStateBeforeSave=syncQueue?.getState?.()||null;
    if(!save())throw new Error('The cloud order was completed, but this device did not save the local sale record. Keep order reference '+order.order_number+' and contact support before retrying.');
+   if(syncQueue?.getState&&syncQueue?.acknowledge){
+    const beforeOperationIds=new Set((syncStateBeforeSave?.operations||[]).map(op=>op.operation_id));
+    const cloudCommittedRecords=new Set([...affectedProductIds].map(id=>'products|'+id));
+    cloudCommittedRecords.add('sales|'+saleId);
+    if(balance>0)cloudCommittedRecords.add('debts|'+String(data.debt_id));
+    const acknowledged=(syncQueue.getState().operations||[]).filter(op=>!beforeOperationIds.has(op.operation_id)&&cloudCommittedRecords.has(op.table_name+'|'+String(op.record_id))).map(op=>op.operation_id);
+    syncQueue.acknowledge(acknowledged);
+   }
    renderSales();renderDebtBook();renderDashboard();
    backdrop?.remove();window.BURHAN_ACTIVE_WEBSITE_ORDER=null;websitePaymentBusy=false;cart.length=0;resetCheckoutForm();const discountInput=document.getElementById('cartDiscount');if(discountInput)discountInput.disabled=false;const holdButton=document.querySelector('#sellingPanel .burhan-cart-heading button');if(holdButton)holdButton.disabled=false;renderCart();showSalesPanel('selling');const normalSubmit=document.querySelector('#sellingPanel .panel:last-child button[onclick^="completeSale"]');if(normalSubmit)normalSubmit.textContent='Complete Sale';const cartHint=document.querySelector('#sellingPanel .burhan-cart-heading small');if(cartHint)cartHint.textContent='Review items, quantities and discounts';const clearCartButton=document.getElementById('clearSaleCartBtn');if(clearCartButton)clearCartButton.disabled=false;const selling=document.getElementById('sellingPanel');if(selling)selling.classList.remove('bos-website-order-mode');const categoryPanel=selling?.querySelector('[data-website-order-hidden="1"]');if(categoryPanel){categoryPanel.hidden=false;delete categoryPanel.dataset.websiteOrderHidden;}const holdSaleButton=document.querySelector('#sellingPanel .burhan-cart-heading button[onclick^="holdSale"]');if(holdSaleButton)holdSaleButton.disabled=false;
    if(cloudOrderStatusSaved){
