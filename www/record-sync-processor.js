@@ -243,7 +243,6 @@
     if(!local||!row)return false;
     if(table==='categories')return String(local.name||local).trim().toLowerCase()===String(row.name||'').trim().toLowerCase();
     const cloud=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:null;
-    if(!cloud)return false;
     if(table==='products'){
       const localProduct=clone(local),cloudProduct=productLocal(row);
       const stripProduct=value=>{
@@ -251,11 +250,25 @@
         return value;
       };
       if(norm(stripProduct(localProduct))!==norm(stripProduct(cloudProduct)))return false;
-      if(cloud.photoRevision&&local.photoRevision!==cloud.photoRevision&&
+      if(cloud?.photoRevision&&local.photoRevision!==cloud.photoRevision&&
          (local.photoRevision||((typeof window.getPhotos==='function'?window.getPhotos(local):[]).length>0)))return false;
       return true;
     }
-    return norm(local)===norm(cloud);
+    if(cloud&&Object.keys(cloud).length){
+      if(table==='sales'&&!Array.isArray(cloud.items))return compareFields(local,cloudLocalRecord(row,'sales'),
+        ['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
+      if(table==='debts&&!Array.isArray(cloud.payments))return compareFields(local,cloudLocalRecord(row,'debts'),
+        ['id','saleId','customer','phone','total','paid','balance','dueDate','date']);
+      return norm(safeRecord(local))===norm(safeRecord(cloud));
+    }
+    const fallback=cloudLocalRecord(row,table);
+    if(table==='sales')return compareFields(local,fallback,['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
+    if(table==='debts')return compareFields(local,fallback,['id','saleId','customer','phone','total','paid','balance','dueDate','date']);
+    if(table==='expenses')return compareFields(local,fallback,['id','date','type','name','category','amount','source','description','linkedProductId','updatedAt']);
+    if(table==='pos_records')return compareFields(local,fallback,['id','date','opening','closing','added','withdrawn','notes','savedAt','updatedAt']);
+    if(table==='charging_records')return compareFields(local,fallback,['id','date','income','notes','savedAt','updatedAt']);
+    if(table==='activity_history')return compareFields(local,fallback,['id','productId','product','category','type','qty','note','date','cost']);
+    return false;
   };
   const recordId = (table,row) => table==='categories'?String(row?.name||'').trim().toLowerCase():idText(row?.id);
   const snapshotTables = ['categories','products','sales','debts','expenses','pos_records','charging_records','activity_history'];
