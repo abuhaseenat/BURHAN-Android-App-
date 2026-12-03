@@ -94,7 +94,13 @@
     const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
     if(!force&&current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
     const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
-    if(!paths.length)return 0;
+    if(!paths.length){
+      if(force){
+        await window.burhanPersistProductPhotos(product,[],[]);
+        product.photoRevision=row.legacy_data?.photoRevision||'cloud:empty';
+      }
+      return 0;
+    }
     const photos=[];
     for(const pathValue of paths.slice(0,4)){
       try{
