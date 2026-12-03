@@ -1,0 +1,345 @@
+/* BURHAN record-level sync processor.
+ * Uses permission-scoped bootstrap/change-feed RPCs and the durable local journal.
+ * Uploads are never automatic: the owner/staff member must explicitly start Sync.
+ */
+(() => {
+  'use strict';
+  const QUEUE = () => window.BURHAN_SYNC_QUEUE;
+  const client = () => window.BURHAN_SUPABASE;
+  const access = () => window.BURHAN_ACCESS;
+  const localDB = () => {
+    try { if (typeof db !== 'undefined' && db && Array.isArray(db.products)) return db; } catch (_) {}
+    return window.db && Array.isArray(window.db.products) ? window.db : null;
+  };
+  const clone = value => JSON.parse(JSON.stringify(value ?? null));
+  const norm = value => JSON.stringify(value ?? null);
+  const idText = value => String(value ?? '');
+  const uuidFrom = value => {
+    let a=2166136261,b=2246822519,c=3266489917,d=668265263;
+    for (const ch of String(value)) { const n=ch.charCodeAt(0); a=Math.imul(a^n,16777619); b=Math.imul(b^n,3266489917); c=Math.imul(c^n,668265263); d=Math.imul(d^n,374761393); }
+    let h=[a,b,c,d].map(x=>(x>>>0).toString(16).padStart(8,'0')).join('').slice(0,32).split('');
+    h[12]='4'; h[16]=((parseInt(h[16],16)&3)|8).toString(16);
+    const x=h.join(''); return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);
+  };
+  const localKeys = {
+    products:'products', categories:'categories', sales:'sales', debts:'debts',
+    expenses:'expenses', pos_records:'posRecords', charging_records:'chargingRecords',
+    activity_history:'history'
+  };
+  const writePermission = {
+    products:'products.write', categories:'categories.write', sales:'sales.create',
+    debts:'debts.write', expenses:'expenses.write', pos_records:'pos.write',
+    charging_records:'charging.write', activity_history:'history.write'
+  };
+  const readPermission = {
+    products:'products.read', categories:'categories.read', sales:'sales.read',
+    debts:'debts.read', expenses:'expenses.read', pos_records:'pos.read',
+    charging_records:'charging.read', activity_history:'history.read'
+  };
+  const localRows = (d, table) => {
+    const key=localKeys[table], value=d?.[key];
+    if (table==='categories') return (Array.isArray(value)?value:[]).filter(x=>typeof x==='string'&&x.trim()).map(name=>({id:name.trim().toLocaleLowerCase(),name:name.trim()}));
+    return Array.isArray(value)?value.filter(x=>x&&x.id!=null):[];
+  };
+  const opMatches = (op, table, recordId) => op.table_name===table && idText(op.record_id)===idText(recordId) && op.state!=='acknowledged';
+  const hasPending = (state, table, recordId) => (state.operations||[]).some(op=>opMatches(op,table,recordId));
+  const localFind = (d, table, id) => localRows(d,table).find(x=>idText(x.id)===idText(id));
+  const categoryName = r => String(r?.category_name||r?.category||'Uncategorised').trim()||'Uncategorised';
+  const toast = message => { if(typeof window.toast==='function')window.toast(message); else console.info(message); };
+  const setStatus = (status, conflicts) => QUEUE()?.updateState?.({status, ...(conflicts?{conflicts}:{}), lastSyncAt:new Date().toISOString()});
+  const requireSession = () => {
+    const a=access(), c=client(), q=QUEUE();
+    if(!a?.userId||!a?.businessId)throw new Error('Sign in to an active business account before synchronising.');
+    if(!c)throw new Error('The secure cloud connection is unavailable.');
+    if(!q)throw new Error('The local sync journal is unavailable.');
+    return {a,c,q,d:localDB()};
+  };
+  const cloudLocalRecord = row => {
+    const base=row?.legacy_data&&typeof row.legacy_data==='object'?clone(row.legacy_data):{};
+    return {...base,id:row.id};
+  };
+  const productLocal = row => {
+    const base=cloudLocalRecord(row);
+    return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
+      cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
+      qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
+      variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
+  };
+  const mergeCloudRow = (d, table, row) => {
+    const key=localKeys[table]; if(!key||!d)return;
+    if(table==='categories'){
+      const name=String(row.name||'').trim(); if(name&&!d.categories.some(x=>String(x).toLowerCase()===name.toLowerCase()))d.categories.push(name);
+      return;
+    }
+    const id=idText(row.id), arr=Array.isArray(d[key])?d[key]:(d[key]=[]);
+    const index=arr.findIndex(x=>idText(x?.id)===id);
+    let incoming;
+    if(table==='products') incoming=productLocal(row);
+    else incoming=cloudLocalRecord(row);
+    if(table==='debts' && !Array.isArray(incoming.payments))incoming.payments=[];
+    if(table==='products' && index>=0){
+      const old=arr[index];
+      if(old.photo)incoming.photo=old.photo;
+      if(Array.isArray(old.photos)&&old.photos.length)incoming.photos=old.photos;
+      if(Array.isArray(old.photoOriginalKeys))incoming.photoOriginalKeys=old.photoOriginalKeys;
+    }
+    if(index>=0)arr[index]={...arr[index],...incoming}; else arr.push(incoming);
+  };
+  const deleteLocalRow = (d, table, row) => {
+    if(table==='categories'){
+      const name=String(row?.name||row?.legacy_data?.name||'').toLowerCase();
+      d.categories=(d.categories||[]).filter(x=>String(x).toLowerCase()!==name); return;
+    }
+    const key=localKeys[table]; if(!key||!Array.isArray(d[key]))return;
+    d[key]=d[key].filter(x=>idText(x?.id)!==idText(row.record_id||row.id));
+  };
+  const equivalentLocalCloud = (local, row, table) => {
+    if(!local||!row)return false;
+    const cloud=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:null;
+    if(!cloud)return false;
+    if(table==='products'){
+      const keys=['id','name','category','cost','price','qty','threshold','promo','promoExpiry','variants'];
+      return keys.every(k=>norm(local[k]??null)===norm(cloud[k]??null));
+    }
+    return norm(local)===norm(cloud);
+  };
+  const recordId = (table,row) => table==='categories'?String(row?.name||'').trim().toLowerCase():idText(row?.id);
+  const snapshotTables = ['categories','products','sales','debts','expenses','pos_records','charging_records','activity_history'];
+  async function bootstrap(a,c,d,state) {
+    const {data,error}=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
+    if(error)throw error;
+    if(!data||data.business_id!==a.businessId)throw new Error('Cloud bootstrap returned an unexpected business.');
+    const conflicts=[...(state.conflicts||[])];
+    QUEUE().setRemoteApplying(true);
+    try {
+      for(const table of snapshotTables){
+        const rows=Array.isArray(data[table])?data[table]:[];
+        for(const row of rows){
+          const rid=recordId(table,table==='categories'?row:row);
+          const local=localFind(d,table,rid);
+          if(local){
+            if(hasPending(state,table,rid)||!equivalentLocalCloud(local,row,table)){
+              if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
+                conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
+                  reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
+                  local_record:clone(local),cloud_record:clone(row),detected_at:new Date().toISOString(),state:'needs_review'});
+              continue;
+            }
+          }
+          mergeCloudRow(d,table,row);
+        }
+      }
+      if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
+    } finally { QUEUE().setRemoteApplying(false); }
+    QUEUE().updateState({bootstrappedBusinessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,status:conflicts.length?'conflicts':'bootstrapped'});
+    return {snapshotCounts:Object.fromEntries(snapshotTables.map(t=>[t,(data[t]||[]).length])),conflicts};
+  }
+  async function pullChanges(a,c,d,state) {
+    let cursor=Number(QUEUE().getState().remoteCursor)||0, pages=0, applied=0;
+    const conflicts=[...(QUEUE().getState().conflicts||[])];
+    while(pages<40){
+      const {data,error}=await c.rpc('burhan_sync_pull_changes',{p_business_id:a.businessId,p_after_change_id:cursor,p_limit:250});
+      if(error)throw error;
+      const changes=Array.isArray(data?.changes)?data.changes:[];
+      QUEUE().setRemoteApplying(true);
+      try {
+        for(const change of changes){
+          const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
+          if(table==='sale_items'||table==='sale_payments')continue; // parent sale legacy_data is the canonical local aggregate
+          if(table==='debt_payments'){
+            const debtId=idText(row.debt_id), debt=(d.debts||[]).find(x=>idText(x.id)===debtId);
+            if(debt){
+              debt.payments=Array.isArray(debt.payments)?debt.payments:[];
+              const payment=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:{id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
+              const pi=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
+              if(change.operation==='DELETE'){if(pi>=0)debt.payments.splice(pi,1);}
+              else if(pi>=0)debt.payments[pi]={...debt.payments[pi],...payment};else debt.payments.push(payment);
+              applied++;
+            }
+            continue;
+          }
+          if(!localKeys[table])continue;
+          const pending=hasPending(QUEUE().getState(),table,rid);
+          const local=localFind(d,table,table==='categories'?String(row.name||'').toLowerCase():rid);
+          if(pending || (local && change.changed_by!==a.userId && !equivalentLocalCloud(local,row,table))){
+            if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
+              conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid+':'+change.change_id),table_name:table,record_id:rid,
+                reason:pending?'local_pending_remote_change':'concurrent_cloud_change',local_record:clone(local),cloud_record:clone(row),
+                change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            continue;
+          }
+          if(change.operation==='DELETE')deleteLocalRow(d,table,{...row,record_id:rid});
+          else mergeCloudRow(d,table,row);
+          applied++;
+        }
+        if(changes.length && typeof window.save==='function' && window.save()===false)
+          throw new Error('Cloud changes were received but could not be saved locally. The remote cursor was not advanced.');
+      } finally { QUEUE().setRemoteApplying(false); }
+      cursor=Number(data.next_cursor)||cursor;
+      QUEUE().updateState({remoteCursor:cursor,conflicts,status:conflicts.length?'conflicts':'pulling'});
+      pages++;
+      if(!data.has_more||!changes.length)break;
+    }
+    return {pages,applied,conflicts};
+  }
+  const permitted = (a,op) => {
+    if(a.role==='owner')return true;
+    if(op.operation==='DELETE')return false; // current database delete policies are owner-only
+    const key=op.table_name==='sales'?(op.operation==='INSERT'?'sales.create':'sales.update'):writePermission[op.table_name];
+    return !!key&&a.permissions?.[key]===true;
+  };
+  async function findConflict(c,a,op,cursor) {
+    if(op.table_name==='categories')return null;
+    const {data,error}=await c.from('business_sync_changes').select('change_id,changed_by,operation,record_data')
+      .eq('business_id',a.businessId).eq('table_name',op.table_name).eq('record_id',idText(op.record_id))
+      .gt('change_id',cursor).order('change_id',{ascending:true}).limit(20);
+    if(error)throw error;
+    for(const event of data||[]){
+      if(event.changed_by!==a.userId || norm(event.record_data)!==norm(op.record_data))
+        return {change_id:event.change_id,changed_by:event.changed_by,record_data:event.record_data};
+    }
+    return null;
+  }
+  async function uploadOperation(a,c,d,op,categoryMap) {
+    const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
+    if(op.operation==='DELETE'){
+      if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
+      if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
+      const {error}=await c.from(table).delete().eq('business_id',businessId).eq('id',op.record_id);
+      if(error)throw error; return;
+    }
+    if(table==='categories'){
+      const name=String(r.name||'').trim(); if(!name)throw new Error('Category name is missing.');
+      const existing=categoryMap.get(name.toLowerCase());
+      if(existing)return;
+      const {data,error}=await c.from('categories').insert({id:uuidFrom(businessId+':category:'+name.toLowerCase()),business_id:businessId,name,legacy_data:{name}});
+      if(error)throw error; categoryMap.set(name.toLowerCase(),data?.id||uuidFrom(businessId+':category:'+name.toLowerCase())); return;
+    }
+    if(table==='sales'){
+      const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
+      const {error}=await c.rpc('burhan_sync_commit_sale',{p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments});
+      if(error)throw error; return;
+    }
+    if(table==='products'){
+      const name=categoryName(r), categoryId=categoryMap.get(name.toLowerCase())||null;
+      const prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(r.id)).maybeSingle();
+      if(prior.error)throw prior.error;
+      const pics=typeof window.getPhotos==='function'?window.getPhotos(r):Array.isArray(r.photos)?r.photos:(r.photo?[r.photo]:[]);
+      const paths=[];
+      for(let i=0;i<(pics||[]).length;i++){
+        const src=pics[i]; if(typeof src!=='string'||!src)continue;
+        if(src.startsWith('data:image/')){
+          const blob=await (await fetch(src)).blob(), ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
+          const path=businessId+'/products/'+String(r.id)+'-'+(i+1)+'.'+ext;
+          const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
+          if(error)throw error; paths.push(path);
+        } else if(!/^https?:\\/\\//i.test(src))paths.push(src);
+      }
+      const photoPaths=paths.length?paths:(prior.data?.photos||[]);
+      const legacy={...r};delete legacy.photo;delete legacy.photos;delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
+      const row={id:String(r.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(r.name||''),
+        cost:Number(r.cost)||0,price:Number(r.price)||0,qty:Number(r.qty)||0,threshold:Number(r.threshold)||0,
+        promo:r.promo===''||r.promo==null?null:(Number(r.promo)||0),promo_expiry:r.promoExpiry||null,
+        photo_path:photoPaths[0]||prior.data?.photo_path||null,photos:photoPaths,created_at:r.createdAt||new Date().toISOString(),
+        legacy_data:legacy,online_visible:!!r.onlineVisible,online_price:r.onlinePrice===''||r.onlinePrice==null?null:(Number(r.onlinePrice)||null),
+        online_description:String(r.onlineDescription||''),variants:Array.isArray(r.variants)?r.variants:[]};
+      const {error}=await c.from('products').upsert(row,{onConflict:'id'});if(error)throw error;return;
+    }
+    if(table==='debts'){
+      const row={id:String(r.id),business_id:businessId,sale_id:r.saleId||null,customer:r.customer||null,phone:r.phone||null,
+        total:Number(r.total)||0,paid:Number(r.paid)||0,balance:Number(r.balance)||0,due_date:r.dueDate||null,date:r.date||null,legacy_data:r};
+      const {error}=await c.from('debts').upsert(row,{onConflict:'id'});if(error)throw error;
+      const payments=Array.isArray(r.payments)?r.payments:[];
+      for(let i=0;i<payments.length;i++){
+        const p=payments[i], pid=p.id||uuidFrom(businessId+':debt-payment:'+r.id+':'+i+':'+norm(p));
+        const {error:pe}=await c.from('debt_payments').upsert({id:pid,business_id:businessId,debt_id:String(r.id),
+          amount:Number(p.amount)||0,method:p.method||null,paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}},{onConflict:'id'});
+        if(pe)throw pe;
+      } return;
+    }
+    let row={id:String(r.id),business_id:businessId,legacy_data:r};
+    if(table==='expenses')row={...row,date:r.date||null,type:r.type||null,description:r.description||r.name||null,amount:Number(r.amount)||0,
+      product_id:r.productId||r.linkedProductId||null,note:r.note||r.description||null,category:r.category||null,name:r.name||null,source:r.source||null,updated_at:r.updatedAt||null};
+    else if(table==='pos_records')row={...row,date:r.date||null,opening:Number(r.opening)||0,closing:r.closing==null?null:Number(r.closing),
+      added:Number(r.added)||0,withdrawn:Number(r.withdrawn)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
+    else if(table==='charging_records')row={...row,date:r.date||null,income:Number(r.income)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
+    else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
+      type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
+    else throw new Error('Unsupported sync table: '+table);
+    const {error}=await c.from(table).upsert(row,{onConflict:'id'});if(error)throw error;
+  }
+  async function preview() {
+    const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    const state=q.getState();
+    const boot=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
+    if(boot.error)throw boot.error;
+    const counts=Object.fromEntries(snapshotTables.map(t=>[t,(boot.data?.[t]||[]).length]));
+    return {business:a.businessName||a.businessId,role:a.role,queued:(state.operations||[]).length,
+      cloud:counts,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
+  }
+  async function run(options={}) {
+    const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    const allowUpload=options.allowUpload===true;
+    let state=q.getState(), bootstrapResult=null;
+    if(state.bootstrappedBusinessId!==a.businessId){
+      bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
+    }
+    const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
+    let uploaded=0,blocked=0,failed=0;
+    if(allowUpload){
+      const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
+      const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
+      if(categoryRows.error)throw categoryRows.error;
+      const categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
+      const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
+      const operations=[...(state.operations||[])].filter(x=>x.state!=='blocked_permission'&&x.state!=='conflict')
+        .sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
+      for(const op of operations){
+        if(!permitted(a,op)){q.markOperation(op.operation_id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change.'});blocked++;continue;}
+        try{
+          const conflict=await findConflict(c,a,op,cursor);
+          if(conflict){
+            const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_id),table_name:op.table_name,record_id:op.record_id,
+              reason:'cloud_record_changed_after_last_sync',local_record:clone(op.record_data),cloud_record:clone(conflict.record_data),
+              change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
+            conflicts.push(item);q.markOperation(op.operation_id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'});failed++;continue;
+          }
+          await uploadOperation(a,c,d,op,categoryMap);
+          q.acknowledge([op.operation_id]);uploaded++;
+        }catch(error){
+          q.markOperation(op.operation_id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()});
+          failed++;
+        }
+      }
+      q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
+      // Pull own upload events too, advancing the cursor and reconciling server canonical rows.
+      const finalPull=await pullChanges(a,c,d,q.getState());
+      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
+    }
+    return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
+  }
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,getState:()=>QUEUE()?.getState?.()||null});
+  function installButton(){
+    const anchor=document.getElementById('burhanAuthMessage'); if(!anchor||document.getElementById('burhanRecordSyncButton'))return;
+    const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
+    button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
+    button.addEventListener('click',async()=>{
+      button.disabled=true;button.textContent='Checking local and cloud records…';
+      try{
+        const report=await preview();
+        const summary=Object.entries(report.cloud).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
+        const message='Business: '+report.business+'\nAccount: '+report.role+'\nQueued local changes: '+report.queued+'\n\nCloud records visible to this account:\n'+summary+'\n\n'+(report.bootstrapNeeded?'Initial device comparison is required.':'Existing sync cursor found.')+'\n\nContinue with permission-checked record sync?';
+        if(!window.confirm(message))return;
+        button.textContent='Synchronising records…';
+        const result=await run({allowUpload:true});
+        toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
+      }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
+      finally{button.disabled=false;button.textContent='Review & Sync Records';}
+    });
+    anchor.insertAdjacentElement('afterend',button);
+  }
+  window.addEventListener('burhan-owner-ready',installButton);
+  window.addEventListener('burhan-staff-access-ready',installButton);
+  window.addEventListener('DOMContentLoaded',installButton);
+  installButton();
+})();
