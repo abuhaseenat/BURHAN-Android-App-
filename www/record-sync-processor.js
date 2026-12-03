@@ -63,6 +63,10 @@
   };
   const hasPermission = (a,key) => a.role==='owner'||a.permissions?.[key]===true||
     (impliedRead[key]||[]).some(implied=>a.permissions?.[implied]===true);
+  const permissionFingerprint = a => JSON.stringify({
+    role:a.role||'',
+    permissions:Object.keys(a.permissions||{}).sort().map(key=>[key,a.permissions[key]===true])
+  });
   const localRows = (d, table) => {
     const key=localKeys[table], value=d?.[key];
     if (table==='categories') return (Array.isArray(value)?value:[]).filter(x=>typeof x==='string'&&x.trim()).map(name=>({id:name.trim().toLocaleLowerCase(),name:name.trim()}));
@@ -329,8 +333,24 @@
     const {data,error}=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
     if(error)throw error;
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud bootstrap returned an unexpected business.');
-    const conflicts=[...(state.conflicts||[])];
+    const currentPermissionFingerprint=permissionFingerprint(a);
+    const permissionsChanged=!!state.permissionFingerprint&&state.permissionFingerprint!==currentPermissionFingerprint;
+    let conflicts=[...(state.conflicts||[])];
     let queueIncomplete=false;
+    if(permissionsChanged){
+      const unreadTables=snapshotTables.filter(table=>!hasPermission(a,readPermission[table]));
+      for(const table of unreadTables){
+        const pendingIds=new Set((QUEUE().getState().operations||[]).filter(op=>op.table_name===table).map(op=>idText(op.record_id)));
+        const key=localKeys[table];
+        if(table==='categories')d.categories=(d.categories||[]).filter(name=>pendingIds.has(String(name).trim().toLowerCase()));
+        else if(Array.isArray(d[key]))d[key]=d[key].filter(row=>pendingIds.has(idText(row?.id)));
+      }
+      const hiddenConflicts=conflicts.filter(item=>!hasPermission(a,readPermission[item.table_name]));
+      hiddenConflicts.forEach(item=>(QUEUE().getState().operations||[])
+        .filter(op=>opMatches(op,item.table_name,item.record_id))
+        .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'pending',last_error:'Permissions changed; this record must be checked again.'})));
+      conflicts=conflicts.filter(item=>hasPermission(a,readPermission[item.table_name]));
+    }
     QUEUE().setRemoteApplying(true);
     try {
       for(const table of snapshotTables){
@@ -379,7 +399,7 @@
       }
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
-    QUEUE().updateState({bootstrappedBusinessId:queueIncomplete?null:a.businessId,bootstrapIncomplete:queueIncomplete,remoteCursor:Number(data.high_watermark)||0,conflicts,needsRebase:!!state.needsRebase,status:queueIncomplete?'queue_limit':conflicts.length?'conflicts':'bootstrapped'});
+    QUEUE().updateState({bootstrappedBusinessId:queueIncomplete?null:a.businessId,bootstrapIncomplete:queueIncomplete,remoteCursor:Number(data.high_watermark)||0,conflicts,needsRebase:queueIncomplete,permissionFingerprint:currentPermissionFingerprint,status:queueIncomplete?'queue_limit':conflicts.length?'conflicts':'bootstrapped'});
     return {snapshotCounts:Object.fromEntries(snapshotTables.map(t=>[t,(data[t]||[]).length])),conflicts,queueIncomplete};
   }
   async function pullChanges(a,c,d,state) {
@@ -621,7 +641,8 @@
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null;
-    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true){
+    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
+      state.permissionFingerprint!==permissionFingerprint(a)){
       bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
