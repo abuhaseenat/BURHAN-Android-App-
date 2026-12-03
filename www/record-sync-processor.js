@@ -187,7 +187,7 @@
       }
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
-    QUEUE().updateState({bootstrappedBusinessId:queueIncomplete?null:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,needsRebase:queueIncomplete||!!state.needsRebase,status:queueIncomplete?'queue_limit':conflicts.length?'conflicts':'bootstrapped'});
+    QUEUE().updateState({bootstrappedBusinessId:queueIncomplete?null:a.businessId,bootstrapIncomplete:queueIncomplete,remoteCursor:Number(data.high_watermark)||0,conflicts,needsRebase:!!state.needsRebase,status:queueIncomplete?'queue_limit':conflicts.length?'conflicts':'bootstrapped'});
     return {snapshotCounts:Object.fromEntries(snapshotTables.map(t=>[t,(data[t]||[]).length])),conflicts,queueIncomplete};
   }
   async function pullChanges(a,c,d,state) {
@@ -373,7 +373,7 @@
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null;
-    if(state.bootstrappedBusinessId!==a.businessId){
+    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true){
       bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
