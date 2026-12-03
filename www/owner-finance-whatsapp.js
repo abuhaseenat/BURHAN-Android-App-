@@ -147,7 +147,9 @@
     }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var issued = events.filter(function (event) { return event.label === 'Money lent'; })
       .reduce(function (sum, event) { return sum + event.amount; }, 0);
-    var repaid = events.filter(function (event) { return event.label !== 'Money lent'; })
+    var repaid = events.filter(function (event) { return event.kind === 'repayment'; })
+      .reduce(function (sum, event) { return sum + event.amount; }, 0);
+    var applied = events.filter(function (event) { return event.kind === 'application'; })
       .reduce(function (sum, event) { return sum + event.amount; }, 0);
     var outstanding = loans.reduce(function (sum, loan) { return sum + loanOutstanding(loan, data); }, 0);
     var period = (start || 'Beginning') + ' to ' + (end || 'Today');
@@ -156,7 +158,7 @@
       ? events.map(function (event) { return event.date + ' · ' + event.label + ' · ' + event.sign + amount(event.amount); }).join('\n')
       : 'No loan transactions found in this date range.';
     var message = 'BURHAN BUSINESS STORE — LOAN HISTORY\nBorrower: ' + borrower.name + '\nPeriod: ' + period + '\nFilter: ' + filterLabel +
-      '\n\nMoney lent in period: ' + amount(issued) + '\nRepayments in period: ' + amount(repaid) +
+      '\n\nMoney lent in period: ' + amount(issued) + '\nRepayments received in period: ' + amount(repaid) + '\nCredit applied in period: ' + amount(applied) +
       '\nCurrent outstanding balance: ' + amount(outstanding) + '\n\nTRANSACTIONS\n' + lines + '\n\nThank you.';
     return openWhatsApp(borrower.phone, message);
   }
@@ -274,7 +276,11 @@
     var sameLoanPayments = (data.repayments || []).filter(function (item) { return String(item.loanId) === String(repayment.loanId); });
     var index = sameLoanPayments.findIndex(function (item) { return String(item.id) === String(repayment.id); });
     var later = sameLoanPayments.slice(index + 1).reduce(function (sum, item) { return sum + Number(item.applied || item.received || 0); }, 0);
-    var remaining = Math.max(0, current + later);
+    var cutoff = String(repayment.createdAt || repayment.date || '');
+    var laterApplications = (data.creditApplications || []).filter(function (item) {
+      return String(item.loanId) === String(repayment.loanId) && String(item.createdAt || item.date || '') > cutoff;
+    }).reduce(function (sum, item) { return sum + Number(item.amount || 0); }, 0);
+    var remaining = Math.max(0, current + later + laterApplications);
     var fullyPaid = remaining <= 0;
     var notice = 'BURHAN BUSINESS STORE — LOAN PAYMENT RECEIPT\\nBorrower: ' + borrower.name +
       '\\nAmount received: ' + amount(repayment.received || repayment.applied) +
