@@ -1,4 +1,4 @@
-name: BURHAN staff sync final regression validation
+name: BURHAN sync syntax and startup validation
 
 on:
   push:
