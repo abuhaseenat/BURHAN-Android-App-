@@ -275,7 +275,10 @@
     const cloudPayments=(data.debt_payments||[]).filter(x=>idText(x.debt_id)===idText(debtRow.id));
     return norm(localPayments.map(paymentKey))===norm(cloudPayments.map(paymentKey));
   };
-  const compareFields = (local, cloud, fields) => fields.every(key=>norm(local[key]??'')===norm(cloud[key]??''));
+  const compareFields = (local, cloud, fields) => fields.every(key=>{
+    const normalize=value=>['date','dueDate','savedAt','updatedAt'].includes(key)?dateKey(value):(value??'');
+    return norm(normalize(local[key]))===norm(normalize(cloud[key]));
+  });
   const equivalentLocalCloud = (local, row, table) => {
     if(!local||!row)return false;
     if(table==='categories')return String(local.name||local).trim().toLowerCase()===String(row.name||'').trim().toLowerCase();
