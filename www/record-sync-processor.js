@@ -182,6 +182,32 @@
     }
     if(index>=0)arr[index]={...arr[index],...incoming}; else arr.push(incoming);
   };
+  async function completeCloudAggregate(c,a,table,row){
+    const stored=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
+    if(table==='sales'&&(!Array.isArray(stored.items)||!Array.isArray(stored.paymentBreakdown))){
+      const [itemsResult,paymentsResult]=await Promise.all([
+        c.from('sale_items').select('*').eq('business_id',a.businessId).eq('sale_id',row.id).order('line_number',{ascending:true}),
+        c.from('sale_payments').select('*').eq('business_id',a.businessId).eq('sale_id',row.id)
+      ]);
+      if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;
+      const base=cloudLocalRecord(row,'sales');
+      base.items=(itemsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+        {id:x.id,productId:x.product_id,name:x.name,qty:Number(x.qty)||0,unitPrice:Number(x.unit_price)||0,
+         unitCost:Number(x.unit_cost)||0,discount:Number(x.discount)||0,variantId:x.variant_id,variantLabel:x.variant_label});
+      base.paymentBreakdown=(paymentsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''});
+      return {...row,legacy_data:base};
+    }
+    if(table==='debts'&&!Array.isArray(stored.payments)){
+      const result=await c.from('debt_payments').select('*').eq('business_id',a.businessId).eq('debt_id',row.id);
+      if(result.error)throw result.error;
+      const base=cloudLocalRecord(row,'debts');
+      base.payments=(result.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''});
+      return {...row,legacy_data:base};
+    }
+    return row;
+  }
   const deleteLocalRow = (d, table, row) => {
     if(table==='categories'){
       const name=String(row?.name||row?.legacy_data?.name||'').toLowerCase();
@@ -608,8 +634,11 @@
         }else if((conflict.remote_operation||'UPDATE')==='DELETE'){
           deleteLocalRow(d,conflict.table_name,{...conflict.cloud_record,record_id:recordId});
         }else{
-          mergeCloudRow(d,conflict.table_name,conflict.cloud_record);
-          if(conflict.table_name==='products')await hydrateProductPhotos(c,d,conflict.cloud_record,true);
+          let cloudRow=conflict.cloud_record;
+          if(source===conflict.table_name&&(conflict.table_name==='sales'||conflict.table_name==='debts'))
+            cloudRow=await completeCloudAggregate(c,a,conflict.table_name,cloudRow);
+          mergeCloudRow(d,conflict.table_name,cloudRow);
+          if(conflict.table_name==='products')await hydrateProductPhotos(c,d,cloudRow,true);
         }
         if(typeof window.save==='function'&&window.save()===false)throw new Error('The cloud version could not be saved on this device.');
       }finally{q.setRemoteApplying(false);}
