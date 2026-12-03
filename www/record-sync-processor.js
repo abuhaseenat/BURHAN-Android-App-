@@ -657,7 +657,7 @@
         if(!conflict.local_record)throw new Error('There is no local record to keep.');
         const table=conflict.table_name;
         const rid=table==='categories'?String(conflict.local_record.name||'').toLowerCase():recordId;
-        const operation=(conflict.remote_operation||'UPDATE')==='DELETE'?'INSERT':'UPDATE';
+        const operation=source===table&&(conflict.remote_operation||'UPDATE')==='DELETE'?'INSERT':'UPDATE';
         if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:conflict.local_record}))
           throw new Error('The local sync journal is full. No conflict was cleared.');
       }
