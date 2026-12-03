@@ -3954,8 +3954,9 @@ showTab=function(tab){
   async function verifyBusinessAccess(user) {
     const { data: memberships, error: memberError } = await client
       .from('business_members')
-      .select('business_id, role, permissions')
-      .eq('user_id', user.id);
+      .select('business_id, role, permissions, is_active')
+      .eq('user_id', user.id)
+      .eq('is_active', true);
     if (memberError) throw memberError;
     if (!memberships?.length) throw new Error('This account is signed in, but it is not connected to a BURHAN business yet. Ask the business owner to check its membership.');
     const membership = memberships.find(m => m.role === 'owner') || memberships.find(m => m.role === 'staff');
