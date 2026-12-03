@@ -379,6 +379,8 @@
         if(prior.error)throw prior.error;
       }
       const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
+      if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
+        throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
       const paths=[];
       for(let i=0;i<(pics||[]).length;i++){
         const src=pics[i]; if(typeof src!=='string'||!src)continue;
