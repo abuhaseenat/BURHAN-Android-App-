@@ -191,19 +191,19 @@
       ]);
       if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;
       const base=cloudLocalRecord(row,'sales');
-      base.items=(itemsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+      base.items=(itemsResult.data||[]).length?(itemsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
         {id:x.id,productId:x.product_id,name:x.name,qty:Number(x.qty)||0,unitPrice:Number(x.unit_price)||0,
-         unitCost:Number(x.unit_cost)||0,discount:Number(x.discount)||0,variantId:x.variant_id,variantLabel:x.variant_label});
-      base.paymentBreakdown=(paymentsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
-        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''});
+         unitCost:Number(x.unit_cost)||0,discount:Number(x.discount)||0,variantId:x.variant_id,variantLabel:x.variant_label}):(Array.isArray(base.items)?base.items:[]);
+      base.paymentBreakdown=(paymentsResult.data||[]).length?(paymentsResult.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.paymentBreakdown)?base.paymentBreakdown:[]);
       return {...row,legacy_data:base};
     }
     if(table==='debts'&&!Array.isArray(stored.payments)){
       const result=await c.from('debt_payments').select('*').eq('business_id',a.businessId).eq('debt_id',row.id);
       if(result.error)throw result.error;
       const base=cloudLocalRecord(row,'debts');
-      base.payments=(result.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
-        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''});
+      base.payments=(result.data||[]).length?(result.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
+        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.payments)?base.payments:[]);
       return {...row,legacy_data:base};
     }
     return row;
