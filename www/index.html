@@ -44,6 +44,10 @@ form{display:grid;gap:10px}label{display:block;font-size:12px;font-weight:700;co
 .product-card .meta-value{color:#e85d3f;font-weight:650;font-size:.95rem;overflow-wrap:anywhere}
 .product-card .stock-state{font-size:.78rem;color:#8b6200;background:#fff4d9;border-radius:8px;padding:3px 7px;display:inline-block;margin-top:7px}
 .product-card .stock-state.out{color:#bd2929;background:#ffeded}
+.burhan-online-quick-toggle{display:inline-flex;align-items:center;gap:7px;margin:7px 0 2px;padding:6px 9px;border:1px solid #dce4ed;border-radius:999px;background:#f7f9fc;color:#425168;font-size:11px;font-weight:750;cursor:pointer;max-width:max-content}
+.burhan-online-quick-toggle input{width:17px;height:17px;margin:0;accent-color:#e85d3f}
+.burhan-online-quick-toggle:has(input:checked){background:#e8f7ee;border-color:#b8e4c9;color:#187443}
+
 .product-card .action-bar{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #edf0f5;padding-top:10px;margin-top:1px}
 .product-card .action-bar .btn{padding:8px 4px;font-size:.78rem;min-width:0}
 .product-card .action-bar .btn.secondary{background:#f1f3f9;color:#262444;border:1px solid #e2e6ef}
@@ -2628,8 +2632,28 @@ function renderDashboard(){
  document.getElementById('dashCredit').textContent=money(credit);
  let alerts=ps.filter(p=>stockState(p)!=='ok').length;document.getElementById('stockAlertBadge').textContent=alerts?`(${alerts})`:'';let qb=document.getElementById('quickStockBadge');if(qb)qb.textContent=alerts?`(${alerts})`:'';renderGeneralActivity();
 }
+function onlinePublishControl(p){
+ if(window.BURHAN_ACCESS?.role!=='owner')return '';
+ return `<label class="burhan-online-quick-toggle" onclick="event.stopPropagation()" title="Publish or hide this product online"><input type="checkbox" ${p.onlineVisible?'checked':''} onchange="toggleProductOnline('${p.id}',this)"><span>${p.onlineVisible?'Online':'Publish'}</span></label>`;
+}
+async function toggleProductOnline(id,control){
+ const p=db.products.find(x=>String(x.id)===String(id));if(!p||!control)return;
+ const enabled=!!control.checked,price=Number(p.onlinePrice||p.price||0);
+ if(enabled&&(!Number.isFinite(price)||price<=0)){control.checked=false;toast('Set a valid selling price before publishing this product.');return;}
+ control.disabled=true;
+ try{
+  const c=window.BURHAN_SUPABASE;
+  if(!c||window.BURHAN_ACCESS?.role!=='owner')throw new Error('Only the signed-in owner can publish products.');
+  const {error}=await c.from('products').update({online_visible:enabled,online_price:enabled?price:(p.onlinePrice==null?null:Number(p.onlinePrice)||null),online_description:String(p.onlineDescription||'')}).eq('id',String(p.id)).eq('business_id',window.BURHAN_ACCESS.businessId);
+  if(error)throw error;
+  p.onlineVisible=enabled;if(enabled&&!(Number(p.onlinePrice)>0))p.onlinePrice=price;
+  if(!save())throw new Error('Cloud setting saved, but this device could not save the matching product setting. Please sync and check this product.');
+  renderStock();toast(enabled?'Product published in the online catalogue.':'Product hidden from the online catalogue.');
+ }catch(e){control.checked=!!p.onlineVisible;toast('Publishing setting was not changed: '+(e.message||'Please try again.'));}
+ finally{control.disabled=false;}
+}
 function itemHTML(p){
- if(p.productType==='supplier'){let av=p.supplierAvailability||'available',label=av==='available'?'Available from supplier':av==='unavailable'?'Temporarily unavailable':'Discontinued';return `<article class="product-card"><div class="photo-wrap">${p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="viewProductImage('${p.id}')">`:`<div class="product-photo placeholder">📦</div>`}</div><div class="product-main"><div class="product-name">${esc(p.name)}</div><div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div><div class="available">Supplier product · Not in shop stock</div><div class="product-meta-grid"><div><div class="meta-label">Selling Price</div><div class="meta-value">${money(p.price)}</div></div><div><div class="meta-label">Supplier</div><div class="meta-value">${esc(p.supplierName||'Not set')}</div></div></div><span class="stock-state ${av==='available'?'':'low'}">${label}</span></div><div class="action-bar"><button class="btn secondary small" onclick="editProduct('${p.id}')">Edit</button><button class="btn secondary small" onclick="convertSupplierProduct('${p.id}')">Add to my stock</button></div></article>`;}
+ if(p.productType==='supplier'){let av=p.supplierAvailability||'available',label=av==='available'?'Available from supplier':av==='unavailable'?'Temporarily unavailable':'Discontinued';return `<article class="product-card"><div class="photo-wrap">${p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="viewProductImage('${p.id}')">`:`<div class="product-photo placeholder">📦</div>`}</div><div class="product-main"><div class="product-name">${esc(p.name)}</div><div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div>${onlinePublishControl(p)}<div class="available">Supplier product · Not in shop stock</div><div class="product-meta-grid"><div><div class="meta-label">Selling Price</div><div class="meta-value">${money(p.price)}</div></div><div><div class="meta-label">Supplier</div><div class="meta-value">${esc(p.supplierName||'Not set')}</div></div></div><span class="stock-state ${av==='available'?'':'low'}">${label}</span></div><div class="action-bar"><button class="btn secondary small" onclick="editProduct('${p.id}')">Edit</button><button class="btn secondary small" onclick="convertSupplierProduct('${p.id}')">Add to my stock</button></div></article>`;}
  let state=stockState(p),tag=state==="out"?'Out of stock':state==="low"?'Low stock':'In stock',cls=state==="out"?"out":state==="low"?"low":"";
  let value=Number(p.qty)*Number(p.cost||0),photo=p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="event.stopPropagation();viewProductImage('${p.id}')">`:`<div class="product-photo placeholder" aria-label="No photo">📦</div>`;
  return `<article class="product-card" onclick="openItemInfo('${p.id}','details')">
@@ -2637,6 +2661,7 @@ function itemHTML(p){
   <div class="product-main">
    <div class="product-name">${esc(p.name)}</div>
    <div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${hasVariants(p)?`<span class="burhan-card-chip variants">${p.variants.length} variation option(s)</span>`:''}${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div>
+   ${onlinePublishControl(p)}
    <div class="available">${Number(p.qty||0).toLocaleString('en-NG')} ${Number(p.qty||0)===1?'Item':'Items'} Available</div>
    <div class="product-meta-grid">
     <div><div class="meta-label">Unit Price</div><div class="meta-value">${money(p.price)}</div></div>
@@ -7867,7 +7892,7 @@ async function editProduct(id){
     priceField.value=whole+decimals;
    });
    box.querySelector('#bosCancel').onclick=()=>box.remove();box.addEventListener('click',e=>{if(e.target===box)box.remove()});
-  box.querySelector('#bosSave').onclick=async()=>{const price=Number(String(box.querySelector('#bosPrice').value).replace(/,/g,'')),visible=box.querySelector('#bosVisible').checked,description=box.querySelector('#bosDescription').value.trim(),status=box.querySelector('#bosEditStatus'),btn=box.querySelector('#bosSave');if(visible&&(!Number.isFinite(price)||price<=0)){status.textContent='Enter a valid online price before publishing.';return;}btn.disabled=true;status.textContent='Saving your settings…';try{const {error}=await client().from('products').update({online_price:price>0?price:null,online_description:description,online_visible:visible}).eq('id',p.id).eq('business_id',access().businessId);if(error)throw error;box.remove();msg('Online product settings saved.');await load();}catch(e){btn.disabled=false;status.textContent='Not saved: '+(e.message||'Please try again.');}};
+  box.querySelector('#bosSave').onclick=async()=>{const price=Number(String(box.querySelector('#bosPrice').value).replace(/,/g,'')),visible=box.querySelector('#bosVisible').checked,description=box.querySelector('#bosDescription').value.trim(),status=box.querySelector('#bosEditStatus'),btn=box.querySelector('#bosSave');if(visible&&(!Number.isFinite(price)||price<=0)){status.textContent='Enter a valid online price before publishing.';return;}btn.disabled=true;status.textContent='Saving your settings…';try{const {error}=await client().from('products').update({online_price:price>0?price:null,online_description:description,online_visible:visible}).eq('id',p.id).eq('business_id',access().businessId);if(error)throw error;const localProduct=(localDB()?.products||[]).find(x=>String(x.id)===String(p.id));if(localProduct){localProduct.onlineVisible=visible;localProduct.onlinePrice=price>0?price:null;localProduct.onlineDescription=description;if(!save())throw new Error('Cloud settings were saved, but this device could not save the matching local settings. Sync and check the product before changing inventory.');}box.remove();msg('Online product settings saved.');toast('Online product settings saved.');await load();}catch(e){btn.disabled=false;status.textContent='Not saved: '+(e.message||'Please try again.');}};
 }
 async function saveSettings(){
  if(!owner())return;
@@ -7969,10 +7994,11 @@ async function saveSettings(){
   msg('Website order opened directly in the normal payment checkout.');
  }
 
+function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toast==='function')toast(message);}
  async function completeFromSaleCart(confirmed=false){
   const order=window.BURHAN_ACTIVE_WEBSITE_ORDER;
   if(!order)return;
-  if(!Array.isArray(cart)||!cart.length){msg('The website order cart is empty. Reopen the order and try again.',true);return;}
+  if(!Array.isArray(cart)||!cart.length){websiteOrderFeedback('The website order cart is empty. Reopen the order and try again.',true);return;}
   const total=Number(order.total)||0;
   const selected=document.getElementById('salePayment')?.value||'Cash';
   if(!confirmed){
@@ -7981,11 +8007,12 @@ async function saveSettings(){
    modal.innerHTML=`<div class="sale-success sale-confirm-card"><div class="sale-confirm-mark">🛍</div><h2>Complete website order?</h2><div class="success-total">${money(total)}</div><div class="success-meta"><div class="receipt-line"><span>Online order</span><b>${esc(order.order_number||'—')}</b></div><div class="receipt-line"><span>Payment method</span><b>${esc(selected)}</b></div><div class="receipt-line"><span>Items in cart</span><b>${cart.reduce((n,x)=>n+x.qty,0)}</b></div></div><p class="sale-confirm-note">This will record the sale, update stock, update the Debt Book if needed and generate the receipt.</p><div class="success-actions"><button class="btn secondary" onclick="document.getElementById('saleConfirmModal').remove()">Cancel</button><button class="btn sale-confirm-primary" onclick="document.getElementById('saleConfirmModal').remove();completeSale(true)">Confirm Website Order</button></div></div>`;
    document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});return;
   }
+  websiteOrderFeedback('Processing website order…');
   const method=selected;
   let payments=[];
   if(method==='Split payment'){
    payments=[['Cash','splitCash'],['Transfer / OPay','splitTransfer'],['POS','splitPos']].map(([m,id])=>({method:m,amount:num(id)})).filter(x=>x.amount>0);
-   if(payments.length<2){msg('Enter at least two payment methods for a split payment.',true);return;}
+   if(payments.length<2){websiteOrderFeedback('Enter at least two payment methods for a split payment.',true);return;}
   }else if(method==='Credit'){
    const amount=num('creditDeposit');
    const depositMethod=document.getElementById('creditDepositMethod')?.value||'Cash';
@@ -7994,40 +8021,41 @@ async function saveSettings(){
    payments=[{method,amount:num('salePaid')}].filter(x=>x.amount>0);
   }
   const paid=payments.reduce((n,x)=>n+Number(x.amount||0),0);
-  if(paid>total){msg('Amount received cannot exceed the order total.',true);return;}
-  if(paid<=0&&method!=='Credit'){msg('Enter the amount received or choose Credit for an unpaid order.',true);return;}
+  if(paid>total){websiteOrderFeedback('Amount received cannot exceed the order total.',true);return;}
+  if(paid<=0&&method!=='Credit'){websiteOrderFeedback('Enter the amount received or choose Credit for an unpaid order.',true);return;}
   const dueDate=method==='Credit'?(document.getElementById('creditDue')?.value||''):'';
   await completeWebsiteOrder(null,order,payments,method,dueDate);
  }
  async function completeWebsiteOrder(backdrop,order,payments,method,normalDueDate=''){
   if(websitePaymentBusy)return;
   const total=Number(order.total)||0,paid=payments.reduce((a,x)=>a+Number(x.amount||0),0),balance=total-paid;
-  if(paid>total){msg('Amount received cannot exceed the order total.',true);return;}
-  if(paid<=0&&method!=='Credit'){msg('Enter the amount received or choose Credit for an unpaid order.',true);return;}
-  if(method==='Split payment'&&payments.length<2){msg('Enter at least two payment methods for a split payment.',true);return;}
+  if(paid>total){websiteOrderFeedback('Amount received cannot exceed the order total.',true);return;}
+  if(paid<=0&&method!=='Credit'){websiteOrderFeedback('Enter the amount received or choose Credit for an unpaid order.',true);return;}
+  if(method==='Split payment'&&payments.length<2){websiteOrderFeedback('Enter at least two payment methods for a split payment.',true);return;}
   const dueDate=normalDueDate||(backdrop?.querySelector('#bosPayDue')?.value||'');
   const orderLines=orderItems.filter(x=>x.order_id===order.id);
-  if(!orderLines.length){msg('The order has no item details. Refresh before completing it.',true);return;}
+  if(!orderLines.length){websiteOrderFeedback('The order has no item details. Refresh before completing it.',true);return;}
   const localProducts=localDB()?.products||[];
   const syncQueue=window.BURHAN_SYNC_QUEUE;
   const affectedProductIds=new Set(orderLines.map(x=>String(x.product_id)));
   const pendingInventory=(syncQueue?.getState?.()?.operations||[]).filter(op=>op.table_name==='products'&&affectedProductIds.has(String(op.record_id)));
-  if(pendingInventory.length){msg('This order includes inventory with unsynchronised local changes. Sync those product records first, then complete the website order.',true);return;}
+  if(pendingInventory.length){websiteOrderFeedback('This order includes inventory with unsynchronised local changes. Sync those product records first, then complete the website order.',true);return;}
 
   for(const line of orderLines){
    const local=localProducts.find(p=>String(p.id)===String(line.product_id));
    const cloud=products.find(p=>String(p.id)===String(line.product_id));
    const supplier=String(local?.productType||cloud?.legacy_data?.productType||'').toLowerCase()==='supplier';
-   if(!local&&!cloud){msg('A product in this order is missing from the inventory. Refresh and sync inventory before completing it.',true);return;}
-   if(!supplier&&local&&line.variant_id&&!(local.variants||[]).some(x=>String(x.id)===String(line.variant_id))){msg('A selected product variation is missing from local inventory. Sync inventory and try again.',true);return;}
+   if(!local&&!cloud){websiteOrderFeedback('A product in this order is missing from the inventory. Refresh and sync inventory before completing it.',true);return;}
+   if(!supplier&&local&&line.variant_id&&!(local.variants||[]).some(x=>String(x.id)===String(line.variant_id))){websiteOrderFeedback('A selected product variation is missing from local inventory. Sync inventory and try again.',true);return;}
   }
   const websiteCart=Array.isArray(window.cart)?window.cart:[];
-  if(websiteCart.length!==orderLines.length){msg('The website order cart no longer matches the submitted order. Reopen the order before completing it.',true);return;}
+  if(websiteCart.length!==orderLines.length){websiteOrderFeedback('The website order cart no longer matches the submitted order. Reopen the order before completing it.',true);return;}
   const missingSupplierCost=websiteCart.find(x=>x.isSupplierSourced&&(x.unitCost===null||x.unitCost===undefined||String(x.unitCost).trim()===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0));
-  if(missingSupplierCost){msg('Enter the actual supplier cost for '+(missingSupplierCost.name||'each supplier product')+' before completing this order.',true);return;}
+  if(missingSupplierCost){websiteOrderFeedback('Enter the actual supplier cost for '+(missingSupplierCost.name||'each supplier product')+' before completing this order.',true);return;}
   const saleId='WB-'+Date.now().toString().slice(-8),receiptNo='WBR-'+Date.now().toString().slice(-8);
   const btn=backdrop?.querySelector('#bosCompleteWebsiteOrder');websitePaymentBusy=true;if(btn){btn.disabled=true;btn.textContent='Processing order…';}
   try{
+   websiteOrderFeedback('Saving sale, stock and payment records…');
    const {data,error}=await client().rpc('complete_public_online_order_sale',{
     p_order_id:order.id,p_payment_method:method,p_payments:payments,
     p_sale_id:saleId,p_receipt_no:receiptNo,p_due_date:dueDate||null
@@ -8120,9 +8148,9 @@ async function saveSettings(){
    }
    window.BURHAN_TOP?.refreshBadge?.();
    showSaleSuccess(saleId);
-   msg(cloudOrderStatusSaved?'Website order completed and moved to Order history.':('Sale recorded, but the order could not be moved to history. '+cloudOrderStatusError),!cloudOrderStatusSaved);
+   websiteOrderFeedback(cloudOrderStatusSaved?'Website order completed and moved to Order history.':('Sale recorded, but the order could not be moved to history. '+cloudOrderStatusError),!cloudOrderStatusSaved);
   }catch(e){
-   msg('Order was not completed: '+(e.message||'Please refresh and try again.'),true);
+   websiteOrderFeedback('Order was not completed: '+(e.message||'Please refresh and try again.'),true);
    if(btn){btn.disabled=false;btn.textContent='Complete order & record sale';}websitePaymentBusy=false;
   }
  }
