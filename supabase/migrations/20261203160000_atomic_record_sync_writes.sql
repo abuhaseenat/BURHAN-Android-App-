@@ -193,7 +193,8 @@ begin
       )
     order by c.change_id desc limit 1;
     return jsonb_build_object('ok',false,'conflict',true,'record_data',coalesce(v_current,v_event->'record_data'),
-      'remote_operation',coalesce(v_event->>'operation','UPDATE'),'change_id',v_latest_change);
+      'remote_operation',case when v_event->>'table_name'='sales' then coalesce(v_event->>'operation','UPDATE') else 'UPDATE' end,
+      'change_id',greatest(coalesce(v_latest_change,0),coalesce(v_child_change,0)));
   end if;
 
   if v_current is not null and v_current @> jsonb_build_object('legacy_data',p_sale) and v_latest_change is not null then
@@ -264,7 +265,8 @@ begin
             and c.record_id=v_current->>'id' and c.change_id>coalesce(p_after_change_id,0)
           order by c.change_id desc limit 1;
         return jsonb_build_object('ok',false,'conflict',true,'record_data',v_current,
-          'remote_operation',coalesce(v_event->>'operation','UPDATE'),'change_id',v_latest_change);
+          'remote_operation',case when v_event->>'table_name'=v_table then coalesce(v_event->>'operation','UPDATE') else 'UPDATE' end,
+      'change_id',greatest(coalesce(v_latest_change,0),coalesce(v_child_change,0)));
       end if;
       delete from public.categories where business_id=p_business_id and lower(name)=lower(coalesce(p_record->>'name',p_record_id));
       return jsonb_build_object('ok',true);
