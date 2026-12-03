@@ -164,6 +164,37 @@ jobs:
                       call.reject("Could not prepare the WhatsApp receipt.", error);
                   }
               }
+
+              @PluginMethod
+              public void shareTextToChat(PluginCall call) {
+                  String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
+                  String message = call.getString("text", "");
+                  if (phone.length() < 10 || phone.length() > 15) {
+                      call.reject("A valid international customer number is required.");
+                      return;
+                  }
+                  try {
+                      Uri chatUri = Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(message));
+                      String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                      for (String target : packages) {
+                          Intent intent = new Intent(Intent.ACTION_VIEW, chatUri);
+                          intent.setPackage(target);
+                          try {
+                              getActivity().startActivity(intent);
+                              JSObject result = new JSObject();
+                              result.put("target", target);
+                              result.put("directChat", true);
+                              call.resolve(result);
+                              return;
+                          } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                              // Try the other installed WhatsApp client.
+                          }
+                      }
+                      call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+                  } catch (Exception error) {
+                      call.reject("Could not open the WhatsApp conversation.", error);
+                  }
+              }
           }
           """
           plugin_path = p.parent / "WhatsAppReceiptPlugin.java"

@@ -945,6 +945,22 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
 
+  // Open a plain-text WhatsApp chat directly, without showing Android's share sheet.
+  window.BURHAN_ANDROID_WHATSAPP_TEXT = async function(payload = {}) {
+    const phone = String(payload.phone || '').replace(/\D/g, '');
+    const message = String(payload.text || '');
+    if (phone.length < 10 || phone.length > 15) {
+      throw new Error('Add a valid international customer number before sharing.');
+    }
+    try {
+      return await WhatsAppReceipt.shareTextToChat({ phone, text: message });
+    } catch (error) {
+      console.warn('Native direct WhatsApp text handoff unavailable; opening the WhatsApp link.', error);
+      window.location.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+      return { shared: false, fallback: true };
+    }
+  };
+
   // Android WhatsApp receipt handoff. The native plugin uses WhatsApp's
   // recipient JID hint with a FileProvider URI. WhatsApp may ignore the hint
   // when no existing chat exists; in that case it opens its own contact picker.

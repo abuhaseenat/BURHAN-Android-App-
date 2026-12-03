@@ -36,6 +36,16 @@ assert.match(html, /showSalesPanel\(which\)[\s\S]*heldSalesPanel[\s\S]*renderHel
 
 const shell = fs.readFileSync('www/android-shell.js', 'utf8');
 const buildWorkflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
+const ownerFinanceWhatsApp = fs.readFileSync('www/owner-finance-whatsapp.js', 'utf8');
+new vm.Script(ownerFinanceWhatsApp, { filename: 'www/owner-finance-whatsapp.js' });
+assert.match(html, /<script src="owner-finance-whatsapp\\.js"><\\/script>/, 'Owner finance WhatsApp actions must be loaded after the existing business modules.');
+assert.match(ownerFinanceWhatsApp, /window\\.BURHAN_ACCESS && window\\.BURHAN_ACCESS\\.role === 'owner'/, 'Credit and loan WhatsApp actions must be owner-only.');
+assert.match(ownerFinanceWhatsApp, /WhatsApp reminder/, 'Owner finance screens must expose manual WhatsApp reminders.');
+assert.match(ownerFinanceWhatsApp, /Share filtered history on WhatsApp/, 'Money Lent borrower history must support date-filtered WhatsApp statements.');
+assert.match(ownerFinanceWhatsApp, /askToShare\\(/, 'Credit and loan repayments must offer optional WhatsApp payment notices.');
+assert.match(shell, /BURHAN_ANDROID_WHATSAPP_TEXT/, 'Android must provide a direct text-only WhatsApp handoff.');
+assert.match(buildWorkflow, /public void shareTextToChat\\(PluginCall call\\)/, 'The signed Android build must register native direct WhatsApp text sharing.');
+
 
 function blockAfter(source, marker, nextMarker) {
   const start = source.indexOf(marker);
