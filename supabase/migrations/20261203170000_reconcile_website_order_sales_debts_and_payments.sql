@@ -237,5 +237,4 @@ begin
     'total',v_order.total,'paid',v_paid,'balance',v_balance
   );
 end;
-$function$
-
+$function$;
