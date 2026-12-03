@@ -9,6 +9,7 @@ on:
     branches:
       - android-experience-complete
       - fix/product-persistence-navigation-dec2
+      - staff-sync-phase
   workflow_dispatch:
 
 permissions:
