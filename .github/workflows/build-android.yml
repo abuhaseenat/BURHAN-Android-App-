@@ -11,6 +11,7 @@ on:
       - fix/product-persistence-navigation-dec2
       - staff-sync-phase
       - owner-finance-whatsapp
+      - burhan-business-hub-phase
   workflow_dispatch:
 
 permissions:
