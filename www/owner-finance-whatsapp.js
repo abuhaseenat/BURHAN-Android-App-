@@ -63,6 +63,41 @@
       console.warn('BURHAN payment notice prompt was dismissed:', error);
     });
   }
+  function receiptMessage(personLabel, person, reference, payment, remaining, settled) {
+    var dateValue = payment && (payment.date || payment.createdAt);
+    var dateText = dateValue ? new Date(dateValue).toLocaleString() : 'Not recorded';
+    var method = payment && payment.method ? payment.method : '';
+    return 'BURHAN BUSINESS STORE\nPAYMENT RECEIPT\n────────────────────\n' +
+      personLabel + ': ' + (person || 'Customer') + '\n' +
+      'Reference: ' + (reference || '—') + '\n' +
+      'Amount received: ' + amount(payment && (payment.amount || payment.received || payment.applied)) + '\n' +
+      'Date: ' + dateText + (method ? '\nMethod: ' + method : '') + '\n' +
+      '────────────────────\n' +
+      (settled ? 'STATUS: FULLY SETTLED' : 'Remaining balance: ' + amount(remaining)) + '\n' +
+      (settled ? 'Thank you. Your payment is complete.' : 'Thank you for your payment.') + '\n' +
+      'BURHAN BUSINESS STORE';
+  }
+  function creditStatement(id) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
+    if (!debt) return;
+    var payments = Array.isArray(debt.payments) ? debt.payments : [];
+    var paymentLines = payments.length ? payments.map(function (p) {
+      return (p.date ? new Date(p.date).toLocaleDateString() : 'Date unavailable') +
+        ' · ' + amount(p.amount) + (p.method ? ' · ' + p.method : '');
+    }).join('\n') : 'No repayments recorded yet.';
+    var message = 'BURHAN BUSINESS STORE\nCUSTOMER CREDIT STATEMENT\n────────────────────\n' +
+      'Customer: ' + (debt.customer || 'Customer') + '\n' +
+      'Sale reference: ' + (debt.saleId || debt.id) + '\n' +
+      'Credit date: ' + (debt.date ? new Date(debt.date).toLocaleDateString() : 'Not recorded') + '\n' +
+      'Credit amount: ' + amount(debt.total) + '\n' +
+      'Total paid: ' + amount(debt.paid) + '\n' +
+      'Outstanding: ' + amount(debt.balance) + '\n' +
+      'Due date: ' + (debt.dueDate || 'Not set') + '\n' +
+      '────────────────────\nPAYMENT HISTORY\n' + paymentLines +
+      '\n────────────────────\nThank you for doing business with BURHAN BUSINESS STORE.';
+    return openWhatsApp(debt.phone, message);
+  }
   function creditReminder(id) {
     if (!ownerAllowed()) return say('This feature is available to the business owner only.');
     var debt = (db.debts || []).find(function (item) { return String(item.id) === String(id); });
@@ -395,6 +430,7 @@
 
   window.BURHAN_OWNER_FINANCE_WHATSAPP = {
     creditReminder: creditReminder,
+    creditStatement: creditStatement,
     creditPaymentNotice: creditPaymentNotice,
     loanReminder: loanReminder,
     loanPaymentNotice: loanPaymentNotice,
