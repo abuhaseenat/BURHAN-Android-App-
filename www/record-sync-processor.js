@@ -88,11 +88,11 @@
       createdAt:row.created_at??base.createdAt??'',
       variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
   };
-  async function hydrateProductPhotos(c,d,row){
+  async function hydrateProductPhotos(c,d,row,force=false){
     const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
     if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
     const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
-    if(current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
+    if(!force&&current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
     const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
     if(!paths.length)return 0;
     const photos=[];
@@ -116,6 +116,7 @@
     }
     if(photos.length){
       await window.burhanPersistProductPhotos(product,photos,[]);
+      product.photoRevision=row.legacy_data?.photoRevision||('cloud:'+paths.join('|'));
       return photos.length;
     }
     return 0;
@@ -182,7 +183,11 @@
     if(!cloud)return false;
     if(table==='products'){
       const keys=['id','name','category','cost','price','qty','threshold','promo','promoExpiry','variants'];
-      return keys.every(k=>norm(local[k]??null)===norm(cloud[k]??null));
+      const fieldsMatch=keys.every(k=>norm(local[k]??null)===norm(cloud[k]??null));
+      if(!fieldsMatch)return false;
+      if(cloud.photoRevision&&local.photoRevision!==cloud.photoRevision&&
+         (local.photoRevision||((typeof window.getPhotos==='function'?window.getPhotos(local):[]).length>0)))return false;
+      return true;
     }
     return norm(local)===norm(cloud);
   };
@@ -515,7 +520,7 @@
           deleteLocalRow(d,conflict.table_name,{...conflict.cloud_record,record_id:recordId});
         }else{
           mergeCloudRow(d,conflict.table_name,conflict.cloud_record);
-          if(conflict.table_name==='products')await hydrateProductPhotos(c,d,conflict.cloud_record);
+          if(conflict.table_name==='products')await hydrateProductPhotos(c,d,conflict.cloud_record,true);
         }
         if(typeof window.save==='function'&&window.save()===false)throw new Error('The cloud version could not be saved on this device.');
       }finally{q.setRemoteApplying(false);}
