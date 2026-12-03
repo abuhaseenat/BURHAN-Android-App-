@@ -199,6 +199,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       '#burhanClearCartDialog',
       '#burhanQuickAdd',
       '#luxRecordEntryModal',
+      '#mlModal',
       '#burhanRecoveryLayer',
       '#burhanExitDialog'
     ];
@@ -226,6 +227,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     }
     if (top.id === 'luxRecordEntryModal' && typeof window.BURHAN_STAGE36_RECORDS?.closeModal === 'function') {
       window.BURHAN_STAGE36_RECORDS.closeModal(); return true;
+    }
+    if (top.id === 'mlModal' && typeof window.ML?.closeModal === 'function') {
+      window.ML.closeModal(); return true;
     }
     const closeButton = top.querySelector(
       'button[aria-label*="close" i], button[title*="close" i], .inventory-modal-close, .receipt-modal-close, #burhanPhotoReviewClose, #burhanSignInClose, .cancel, [data-action="cancel"]'
