@@ -366,7 +366,7 @@
           for(const local of localRows(d,table)){
             const rid=recordId(table,local);
             if(cloudIds.has(rid)||hasPending(QUEUE().getState(),table,rid))continue;
-            if(!QUEUE().enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:local})){
+            if(!QUEUE().enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:safeRecord(local)})){
               queueIncomplete=true;
               console.warn('BURHAN sync journal is full; legacy local-only rows remain on this device.',table,rid);
             }
