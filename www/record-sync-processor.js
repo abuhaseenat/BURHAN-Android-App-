@@ -158,9 +158,9 @@
           mergeCloudRow(d,table,row);
         }
       }
-      (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
-      (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
-      (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
+      (data.sale_items||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_items',row);});
+      (data.sale_payments||[]).forEach(row=>{if(!hasPending(state,'sales',row.sale_id))mergeSaleChild(d,'sale_payments',row);});
+      (data.debt_payments||[]).forEach(row=>{if(!hasPending(state,'debts',row.debt_id))mergeDebtPayment(d,row);});
       if(typeof window.save==='function' && window.save()===false)throw new Error('Cloud records were read, but local storage could not save the initial merge. The sync cursor was not advanced.');
     } finally { QUEUE().setRemoteApplying(false); }
     QUEUE().updateState({bootstrappedBusinessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,conflicts,status:conflicts.length?'conflicts':'bootstrapped'});
@@ -178,10 +178,28 @@
         for(const change of changes){
           const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
           if(table==='sale_items'||table==='sale_payments'){
+            const parentId=idText(row.sale_id);
+            if(hasPending(QUEUE().getState(),'sales',parentId)){
+              conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
+                reason:'remote_sale_child_changed_during_local_sale_edit',local_record:clone((d.sales||[]).find(x=>idText(x.id)===parentId)),
+                cloud_record:clone(row),change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+              (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId))
+                .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote sale item/payment changed while this sale had local edits.'}));
+              continue;
+            }
             if(mergeSaleChild(d,table,row,change.operation))applied++;
             continue;
           }
           if(table==='debt_payments'){
+            const parentId=idText(row.debt_id);
+            if(hasPending(QUEUE().getState(),'debts',parentId)){
+              conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
+                reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:clone((d.debts||[]).find(x=>idText(x.id)===parentId)),
+                cloud_record:clone(row),change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+              (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId))
+                .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote debt payment changed while this debt had local edits.'}));
+              continue;
+            }
             if(mergeDebtPayment(d,row,change.operation))applied++;
             continue;
           }
@@ -255,8 +273,11 @@
     }
     if(table==='products'){
       const name=categoryName(r), categoryId=categoryMap.get(name.toLowerCase())||null;
-      const prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(r.id)).maybeSingle();
-      if(prior.error)throw prior.error;
+      let prior={data:null,error:null};
+      if(a.role==='owner'||a.permissions?.['products.read']===true){
+        prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(r.id)).maybeSingle();
+        if(prior.error)throw prior.error;
+      }
       const pics=typeof window.getPhotos==='function'?window.getPhotos(r):Array.isArray(r.photos)?r.photos:(r.photo?[r.photo]:[]);
       const paths=[];
       for(let i=0;i<(pics||[]).length;i++){
@@ -359,7 +380,9 @@
   }
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,getState:()=>QUEUE()?.getState?.()||null});
   function installButton(){
-    const anchor=document.getElementById('burhanAuthMessage'); if(!anchor||document.getElementById('burhanRecordSyncButton'))return;
+    const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
+    const existing=document.getElementById('burhanRecordSyncButton');
+    if(existing){existing.hidden=!access()?.userId;return;}
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
     button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
