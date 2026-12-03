@@ -4480,7 +4480,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     markLocalChange: () => markLocalChange(null, null),
     updateState: patch => {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
-      const allowed = ['remoteCursor','bootstrappedBusinessId','conflicts','lastSyncAt','status','needsRebase'];
+      const allowed = ['remoteCursor','bootstrappedBusinessId','bootstrapIncomplete','conflicts','lastSyncAt','status','needsRebase'];
       allowed.forEach(key => { if (Object.prototype.hasOwnProperty.call(patch, key)) outbox[key] = patch[key]; });
       return persist();
     },
