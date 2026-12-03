@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - android-experience-complete
+      - staff-sync-phase
   pull_request:
     branches:
       - android-experience-complete
+      - staff-sync-phase
   workflow_dispatch:
 
 permissions:
@@ -24,5 +26,7 @@ jobs:
           node-version: '22'
       - name: Check Android shell module syntax
         run: node --input-type=module --check < www/android-shell.js
+      - name: Check record sync processor syntax
+        run: node --check www/record-sync-processor.js
       - name: Run startup and packaged-app regression checks
         run: node scripts/check-android-startup.mjs
