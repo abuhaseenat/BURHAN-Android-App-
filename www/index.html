@@ -2107,46 +2107,36 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy small{font-size:11px!important;line-height:1.3;overflow-wrap:anywhere;word-break:normal;}
 </style>
 
-<style id="burhan-staff-pos-full-width-layout">
-/* Give the staff POS Float card a full row; keep all other finance cards in the existing two-column grid. */
+<style id="burhan-staff-pos-card-fit-final">
+/* Keep staff POS Float in the original two-column dashboard grid. Give its amount enough room without expanding the card. */
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"]{
-  grid-column:1 / -1!important;
-  width:100%!important;
-  min-height:132px!important;
-  padding:17px 20px!important;
-  gap:18px!important;
+  min-width:0!important;
+  min-height:122px!important;
+  padding:13px 11px!important;
+  gap:10px!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-icon{
-  width:64px!important;height:64px!important;flex:0 0 64px!important;
+  width:42px!important;height:42px!important;flex:0 0 42px!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy{
-  flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;padding-right:18px!important;
-}
-#burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy>b{
-  font-size:13px!important;line-height:1.2!important;
+  flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:100%!important;padding-right:8px!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value{
-  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;
-  width:100%!important;max-width:none!important;margin-top:7px!important;white-space:normal!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;
+  width:100%!important;max-width:100%!important;margin-top:6px!important;white-space:normal!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>span{
-  font-size:12px!important;line-height:1.2!important;
+  font-size:11px!important;line-height:1.2!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>b{
-  display:block!important;width:100%!important;max-width:none!important;
-  color:#64d7e8!important;font-size:clamp(19px,5.4vw,23px)!important;
-  line-height:1.2!important;font-weight:950!important;letter-spacing:-.35px!important;
+  display:block!important;width:auto!important;max-width:100%!important;
+  color:#64d7e8!important;font-size:clamp(15px,4.2vw,18px)!important;
+  line-height:1.2!important;font-weight:950!important;letter-spacing:-.3px!important;
   white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;
 }
 #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy small{
-  display:block!important;margin-top:7px!important;font-size:12px!important;line-height:1.35!important;
-  overflow-wrap:normal!important;word-break:normal!important;
-}
-@media(max-width:380px){
-  #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"]{padding:14px 15px!important;gap:13px!important;min-height:124px!important}
-  #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-icon{width:56px!important;height:56px!important;flex-basis:56px!important}
-  #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-finance-copy{padding-right:12px!important}
-  #burhanLuxuryDashboard.b2-staff-dashboard .b2-finance-card[data-finance-card="pos"] .b2-pos-entry-value>b{font-size:clamp(18px,5vw,21px)!important}
+  display:block!important;margin-top:6px!important;font-size:12px!important;line-height:1.3!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
 }
 </style>
 </head>
