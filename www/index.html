@@ -4377,6 +4377,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
       lastAcknowledgedVersion: Number(old.lastAcknowledgedVersion) || 0,
       remoteCursor: Number(old.remoteCursor) || 0,
       bootstrappedBusinessId: old.bootstrappedBusinessId || null,
+      permissionFingerprint: old.permissionFingerprint || null,
       conflicts: Array.isArray(old.conflicts) ? old.conflicts : [],
       lastSyncAt: old.lastSyncAt || null,
       status: 'prepared',
@@ -4483,7 +4484,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     markLocalChange: () => markLocalChange(null, null),
     updateState: patch => {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
-      const allowed = ['remoteCursor','bootstrappedBusinessId','bootstrapIncomplete','conflicts','lastSyncAt','status','needsRebase'];
+      const allowed = ['remoteCursor','bootstrappedBusinessId','bootstrapIncomplete','permissionFingerprint','conflicts','lastSyncAt','status','needsRebase'];
       allowed.forEach(key => { if (Object.prototype.hasOwnProperty.call(patch, key)) outbox[key] = patch[key]; });
       return persist();
     },
