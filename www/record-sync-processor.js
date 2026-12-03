@@ -233,8 +233,16 @@
   const permitted = (a,op) => {
     if(a.role==='owner')return true;
     if(op.operation==='DELETE')return false; // current database delete policies are owner-only
+    if(op.table_name==='activity_history'&&op.operation!=='INSERT')return false; // activity history is append-only for staff
     const key=op.table_name==='sales'?(op.operation==='INSERT'?'sales.create':'sales.update'):writePermission[op.table_name];
-    return !!key&&a.permissions?.[key]===true;
+    if(!key||a.permissions?.[key]!==true)return false;
+    // Safe updates require read access too, so the processor can check the
+    // server change feed before replacing an existing record.
+    if(op.operation==='UPDATE'){
+      const readKey=readPermission[op.table_name];
+      if(readKey&&a.permissions?.[readKey]!==true)return false;
+    }
+    return true;
   };
   async function findConflict(c,a,op,cursor) {
     if(op.table_name==='categories')return null;
