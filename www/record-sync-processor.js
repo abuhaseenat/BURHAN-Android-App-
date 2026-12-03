@@ -151,6 +151,10 @@
         if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/'))photos.push(dataUrl);
       }catch(error){console.warn('BURHAN cloud product photo download was skipped:',row.id,error);}
     }
+    if(photos.length!==paths.length){
+      if(force)throw new Error('The selected cloud version has product photos that could not all be downloaded. The conflict remains open.');
+      return 0;
+    }
     if(photos.length){
       await window.burhanPersistProductPhotos(product,photos,[]);
       product.photoRevision=row.legacy_data?.photoRevision||('cloud:'+paths.join('|'));
