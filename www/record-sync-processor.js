@@ -298,7 +298,10 @@
           const rid=recordId(table,table==='categories'?row:row);
           const local=localFind(d,table,rid);
           if(local){
-            const same=equivalentLocalCloud(local,row,table);
+            let same=equivalentLocalCloud(local,row,table);
+            const legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
+            if(same&&table==='sales'&&!Array.isArray(legacy.items))same=saleChildrenEquivalent(local,row,data);
+            if(same&&table==='debts'&&!Array.isArray(legacy.payments))same=debtPaymentsEquivalent(local,row,data);
             if(!same){
               if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
