@@ -464,7 +464,7 @@
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
-    if(existing){existing.hidden=!access()?.userId;return;}
+    if(existing){existing.hidden=!access()?.userId;renderConflictPanel();return;}
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
     button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
