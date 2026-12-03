@@ -12,6 +12,18 @@
     return window.db && Array.isArray(window.db.products) ? window.db : null;
   };
   const clone = value => JSON.parse(JSON.stringify(value ?? null));
+  const safeRecord = value => {
+    const copy=clone(value);
+    const strip=node=>{
+      if(Array.isArray(node)){node.forEach(strip);return;}
+      if(!node||typeof node!=='object')return;
+      if(typeof node.photo==='string'&&node.photo.startsWith('data:image/'))delete node.photo;
+      if(Array.isArray(node.photos)&&node.photos.length&&node.photos.every(x=>typeof x==='string'&&x.startsWith('data:image/')))delete node.photos;
+      delete node.photosOriginal;
+      Object.keys(node).forEach(key=>strip(node[key]));
+    };
+    strip(copy);return copy;
+  };
   const norm = value => JSON.stringify(value ?? null);
   const idText = value => String(value ?? '');
   const uuidFrom = value => {
@@ -223,7 +235,7 @@
               if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
                   reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
-                  local_record:clone(local),cloud_record:clone(row),detected_at:new Date().toISOString(),state:'needs_review'});
+                  local_record:safeRecord(local),cloud_record:safeRecord(row),detected_at:new Date().toISOString(),state:'needs_review'});
               const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
               queued.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Initial cloud comparison found a different version of this record.'}));
               continue;
@@ -274,7 +286,7 @@
             if(hasPending(QUEUE().getState(),'sales',parentId)||conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
-                  reason:'remote_sale_child_changed_during_local_sale_edit',local_record:clone((d.sales||[]).find(x=>idText(x.id)===parentId)),
+                  reason:'remote_sale_child_changed_during_local_sale_edit',local_record:safeRecord((d.sales||[]).find(x=>idText(x.id)===parentId)),
                   cloud_record:clone(row),source_table_name:table,remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote sale item/payment changed while this sale had local edits.'}));
@@ -288,7 +300,7 @@
             if(hasPending(QUEUE().getState(),'debts',parentId)||conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
-                  reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:clone((d.debts||[]).find(x=>idText(x.id)===parentId)),
+                  reason:'remote_debt_payment_changed_during_local_debt_edit',local_record:safeRecord((d.debts||[]).find(x=>idText(x.id)===parentId)),
                   cloud_record:clone(row),source_table_name:'debt_payments',remote_operation:change.operation,change_id:change.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
               (QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId))
                 .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote debt payment changed while this debt had local edits.'}));
@@ -488,7 +500,7 @@
           const conflict=await findConflict(c,a,op,cursor);
           if(conflict){
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
-              reason:'cloud_record_changed_after_last_sync',local_record:clone(op.record_data),cloud_record:clone(conflict.record_data),
+              reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
