@@ -334,7 +334,7 @@
     if(error)throw error;
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud bootstrap returned an unexpected business.');
     const currentPermissionFingerprint=permissionFingerprint(a);
-    const permissionsChanged=!!state.permissionFingerprint&&state.permissionFingerprint!==currentPermissionFingerprint;
+    const permissionsChanged=state.bootstrappedBusinessId===a.businessId&&state.permissionFingerprint!==currentPermissionFingerprint;
     let conflicts=[...(state.conflicts||[])];
     let queueIncomplete=false;
     if(permissionsChanged){
