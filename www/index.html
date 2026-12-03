@@ -2459,6 +2459,9 @@ function burhanPhotoDbRead(database,key){
  });
 }
 async function burhanPersistProductPhotos(product,photos,originals=[]){
+ const unchanged=Array.isArray(product.photoKeys)&&product.photoKeys.length===photos.length&&
+   JSON.stringify(Array.isArray(product.photos)?product.photos:[])===JSON.stringify(photos)&&
+   JSON.stringify(Array.isArray(product.photoOriginalKeys)?product.photoOriginalKeys:[])===JSON.stringify(originals.map((_,i)=>String(product.photoOriginalKeys?.[i]||'')));
  const database=await burhanOpenPhotoDb(),keys=[],originalKeys=[];
  for(let i=0;i<photos.length;i++){
   const key=String(product.id)+':'+i;
@@ -2475,6 +2478,7 @@ async function burhanPersistProductPhotos(product,photos,originals=[]){
  product.photoOriginalKeys=originalKeys;
  product.photos=[...photos];
  product.photo=photos[0]||'';
+ if(!unchanged)product.photoRevision=new Date().toISOString();
  return true;
 }
 function burhanStripPhotoPayloads(value){
