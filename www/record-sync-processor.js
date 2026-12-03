@@ -276,7 +276,9 @@
     return norm(localPayments.map(paymentKey))===norm(cloudPayments.map(paymentKey));
   };
   const compareFields = (local, cloud, fields) => fields.every(key=>{
-    const normalize=value=>['date','dueDate','savedAt','updatedAt'].includes(key)?dateKey(value):(value??'');
+    const numeric=['subtotal','discount','surplus','total','paid','balance','amount','opening','closing','added','withdrawn','income','qty','cost'];
+    const normalize=value=>['date','dueDate','savedAt','updatedAt'].includes(key)?dateKey(value):
+      numeric.includes(key)?(Number(value)||0):(value??'');
     return norm(normalize(local[key]))===norm(normalize(cloud[key]));
   });
   const equivalentLocalCloud = (local, row, table) => {
