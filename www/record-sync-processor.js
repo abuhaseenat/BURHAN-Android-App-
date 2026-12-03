@@ -490,9 +490,9 @@
       button.disabled=true;button.textContent='Checking local and cloud records…';
       try{
         const report=await preview();
-        const summary=Object.entries(report.cloud).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\\n');
-        const localOnly=Object.entries(report.localOnly||{}).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\\n');
-        const message='Business: '+report.business+'\\nAccount: '+report.role+'\\nQueued local changes: '+report.queued+'\\n\\nCloud records visible to this account:\\n'+summary+'\\n\\nLocal-only records found:\\n'+(localOnly||'None')+'\\n\\n'+(report.bootstrapNeeded?'Initial device comparison is required.':'Existing sync cursor found.')+'\\n\\nContinue with permission-checked record sync?';
+        const summary=Object.entries(report.cloud).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
+        const localOnly=Object.entries(report.localOnly||{}).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
+        const message='Business: '+report.business+'\nAccount: '+report.role+'\nQueued local changes: '+report.queued+'\n\nCloud records visible to this account:\n'+summary+'\n\nLocal-only records found:\n'+(localOnly||'None')+'\n\n'+(report.bootstrapNeeded?'Initial device comparison is required.':'Existing sync cursor found.')+'\n\nContinue with permission-checked record sync?';
         if(!window.confirm(message))return;
         button.textContent='Synchronising records…';
         const result=await run({allowUpload:true});
