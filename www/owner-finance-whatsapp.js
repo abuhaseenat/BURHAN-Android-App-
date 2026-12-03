@@ -263,6 +263,25 @@
     window.debtPayment = wrappedDebtPayment;
   }
 
+  function loanPaymentNotice(borrowerId, repaymentId) {
+    if (!ownerAllowed()) return say('This feature is available to the business owner only.');
+    var data = loanData();
+    var borrower = borrowerFor(borrowerId, data);
+    var repayment = (data.repayments || []).find(function (item) { return String(item.id) === String(repaymentId); });
+    if (!borrower || !repayment) return;
+    var loan = (data.loans || []).find(function (item) { return String(item.id) === String(repayment.loanId); });
+    var current = loan ? loanOutstanding(loan, data) : 0;
+    var sameLoanPayments = (data.repayments || []).filter(function (item) { return String(item.loanId) === String(repayment.loanId); });
+    var index = sameLoanPayments.findIndex(function (item) { return String(item.id) === String(repayment.id); });
+    var later = sameLoanPayments.slice(index + 1).reduce(function (sum, item) { return sum + Number(item.applied || item.received || 0); }, 0);
+    var remaining = Math.max(0, current + later);
+    var fullyPaid = remaining <= 0;
+    var notice = 'BURHAN BUSINESS STORE — LOAN PAYMENT RECEIPT\\nBorrower: ' + borrower.name +
+      '\\nAmount received: ' + amount(repayment.received || repayment.applied) +
+      '\\nPayment date: ' + repayment.date +
+      '\\n' + (fullyPaid ? 'This loan has been fully repaid. Thank you.' : 'Remaining on this loan: ' + amount(remaining) + '\\nThank you for your payment.');
+    return askToShare(fullyPaid ? 'Loan fully repaid' : 'Loan repayment recorded', notice, borrower.phone);
+  }
   if (window.ML && typeof window.ML.borrowerDetail === 'function' && !window.ML.borrowerDetail.__burhanOwnerWhatsApp) {
     var originalBorrowerDetail = window.ML.borrowerDetail;
     var wrappedBorrowerDetail = function (borrowerId) {
@@ -315,6 +334,29 @@
       section.appendChild(kindLabel);
       addButton(section, 'Share filtered history on WhatsApp', function () { loanHistoryStatement(borrowerId); }, 'ml-primary ml-wide');
       modal.appendChild(section);
+      var historyHeading = Array.prototype.find.call(modal.querySelectorAll('h4'), function (item) { return item.textContent.trim() === 'Borrower history'; });
+      if (historyHeading) {
+        var usedRepayments = [];
+        var historyRow = historyHeading.nextElementSibling;
+        while (historyRow && historyRow.classList && historyRow.classList.contains('ml-history-row')) {
+          var kindLabel = historyRow.querySelector('b');
+          if (kindLabel && kindLabel.textContent.trim() === 'Repayment') {
+            var dateLabel = historyRow.querySelector('small');
+            var dateValue = dateLabel ? dateLabel.textContent.trim() : '';
+            var match = (data.repayments || []).find(function (item) {
+              return String(item.borrowerId) === String(borrowerId) &&
+                String(item.date || '') === dateValue && usedRepayments.indexOf(String(item.id)) < 0;
+            });
+            if (match) {
+              usedRepayments.push(String(match.id));
+              addButton(historyRow, 'Share payment notice', function (repaymentId) {
+                return function () { loanPaymentNotice(borrowerId, repaymentId); };
+              }(match.id), 'ml-small');
+            }
+          }
+          historyRow = historyRow.nextElementSibling;
+        }
+      }
       return result;
     };
     wrappedBorrowerDetail.__burhanOwnerWhatsApp = true;
@@ -349,6 +391,7 @@
     creditReminder: creditReminder,
     creditPaymentNotice: creditPaymentNotice,
     loanReminder: loanReminder,
+    loanPaymentNotice: loanPaymentNotice,
     loanHistoryStatement: loanHistoryStatement
   };
   function installCreditWorkspace() {
