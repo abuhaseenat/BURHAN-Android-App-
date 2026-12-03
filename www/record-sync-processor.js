@@ -427,7 +427,7 @@
               .forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'A remote change arrived while this record had local edits.'}));
             continue;
           }
-          if(pending&&same&&table!=='products'){
+          if(pending&&same&&table!=='products'&&table!=='sales'&&table!=='debts'){
             (QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid))
               .forEach(op=>QUEUE().acknowledge([op.operation_id]));
           }
