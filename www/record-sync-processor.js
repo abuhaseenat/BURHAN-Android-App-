@@ -304,7 +304,7 @@
     const fallback=cloudLocalRecord(row,table);
     if(table==='sales')return compareFields(local,fallback,['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
     if(table==='debts')return compareFields(local,fallback,['id','saleId','customer','phone','total','paid','balance','dueDate','date']);
-    if(table==='expenses')return compareFields(local,fallback,['id','date','type','name','category','amount','source','description','linkedProductId','updatedAt']);
+    if(table==='expenses')return compareFields(local,fallback,['id','date','type','name','category','amount','source','description','linkedProductId','linkedSaleId','linkedPurchaseCost','updatedAt']);
     if(table==='pos_records')return compareFields(local,fallback,['id','date','opening','closing','added','withdrawn','notes','updatedAt']);
     if(table==='charging_records')return compareFields(local,fallback,['id','date','income','notes','updatedAt']);
     if(table==='activity_history')return compareFields(local,fallback,['id','productId','product','category','type','qty','note','date','cost']);
