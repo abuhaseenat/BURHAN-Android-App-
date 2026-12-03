@@ -91,7 +91,7 @@
     else if(table==='debts')fallback={id:row.id,saleId:row.sale_id||'',customer:row.customer||'',phone:row.phone||'',
       total:Number(row.total)||0,paid:Number(row.paid)||0,balance:Number(row.balance)||0,dueDate:row.due_date||'',date:row.date||'',payments:[]};
     else if(table==='expenses'){
-      const description=String(row.description||''),saleMatch=description.match(/Linked sale\\s+([^ ·]+)/i);
+      const description=String(row.description||''),saleMatch=description.match(/Linked sale\s+([^ ·]+)/i);
       fallback={id:row.id,date:row.date||'',type:row.type||'',name:row.name||row.description||'Expense',
         category:row.category||'',amount:Number(row.amount)||0,source:row.source||'',description,
         linkedProductId:row.product_id||null,linkedSaleId:saleMatch?saleMatch[1]:null,
