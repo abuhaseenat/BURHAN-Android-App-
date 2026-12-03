@@ -1,4 +1,4 @@
-name: Android startup and record sync processor checks
+name: BURHAN sync and startup regression checks
 
 on:
   push:
