@@ -900,11 +900,13 @@
     try{
       const result=await run({allowUpload:true});
       autoSyncFailures=0;
-      if(result.conflicts||result.failed||result.blocked){
-        // Keep the journal intact. A later online/foreground/local-save event
-        // may retry transient failures; conflicts always stop automatic upload.
-        if(result.conflicts)console.info('BURHAN automatic sync paused for record review.');
+      if(result.conflicts){
+        console.info('BURHAN automatic sync paused for record review.');
+      }else if(result.failed){
+        autoSyncFailures=Math.min(autoSyncFailures+1,6);
+        scheduleAutomaticSync(Math.min(300000,15000*Math.pow(2,autoSyncFailures-1)));
       }
+      // Permission-blocked records remain queued and are not retried in a loop.
     }catch(error){
       autoSyncFailures=Math.min(autoSyncFailures+1,6);
       const retry=Math.min(300000,15000*Math.pow(2,autoSyncFailures-1));
