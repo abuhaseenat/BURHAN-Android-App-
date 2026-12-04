@@ -760,11 +760,12 @@
         // Keep one journal entry for this record and refresh its payload from
         // the current local database snapshot shown in the conflict review.
         // This prevents an old queued payload from overwriting newer local data.
-        q.markOperation(first.operation_id,{
+        if(!q.markOperation(first.operation_id,{
           state:'pending',last_error:null,record_data:safeRecord(conflict.local_record),
           operation:remoteDeleted?'INSERT':(first.operation==='INSERT'?'INSERT':latestOperation.operation==='INSERT'?'INSERT':'UPDATE')
-        });
-        if(ordered.length>1)q.acknowledge(ordered.slice(1).map(op=>op.operation_id));
+        }))throw new Error('The updated local record could not be saved to the sync queue. The conflict remains open.');
+        if(ordered.length>1&&!q.acknowledge(ordered.slice(1).map(op=>op.operation_id)))
+          throw new Error('The older queued entries could not be cleared safely. The conflict remains open.');
       }else{
         const table=conflict.table_name;
         const rid=table==='categories'?String(conflict.local_record.name||'').toLowerCase():recordId;
@@ -774,7 +775,8 @@
       }
     }else throw new Error('Choose either the cloud version or this device version.');
     const remaining=conflicts.filter(x=>x.conflict_id!==conflictId);
-    q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'});
+    if(!q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'}))
+      throw new Error('The conflict decision could not be saved. It remains unresolved.');
     renderConflictPanel();
     toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued for the next sync.');
     return true;
