@@ -751,14 +751,25 @@
       }finally{q.setRemoteApplying(false);}
       q.acknowledge(matching.map(op=>op.operation_id));
     }else if(choice==='local'){
+      if(!conflict.local_record)throw new Error('There is no current local record to keep.');
       if(matching.length){
-        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null}));
+        const ordered=[...matching].sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
+        const first=ordered[0];
+        const latestOperation=ordered[ordered.length-1];
+        const remoteDeleted=source===conflict.table_name&&(conflict.remote_operation||'UPDATE')==='DELETE';
+        // Keep one journal entry for this record and refresh its payload from
+        // the current local database snapshot shown in the conflict review.
+        // This prevents an old queued payload from overwriting newer local data.
+        q.markOperation(first.operation_id,{
+          state:'pending',last_error:null,record_data:safeRecord(conflict.local_record),
+          operation:remoteDeleted?'INSERT':(first.operation==='INSERT'?'INSERT':latestOperation.operation==='INSERT'?'INSERT':'UPDATE')
+        });
+        if(ordered.length>1)q.acknowledge(ordered.slice(1).map(op=>op.operation_id));
       }else{
-        if(!conflict.local_record)throw new Error('There is no local record to keep.');
         const table=conflict.table_name;
         const rid=table==='categories'?String(conflict.local_record.name||'').toLowerCase():recordId;
         const operation=source===table&&(conflict.remote_operation||'UPDATE')==='DELETE'?'INSERT':'UPDATE';
-        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:conflict.local_record}))
+        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:safeRecord(conflict.local_record)}))
           throw new Error('The local sync journal is full. No conflict was cleared.');
       }
     }else throw new Error('Choose either the cloud version or this device version.');
