@@ -655,6 +655,14 @@
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
     let uploaded=0,blocked=0,failed=0;
+    // Never upload any record while a conflict remains unresolved. This is a
+    // whole-sync gate, not merely a per-record skip, so a partial upload cannot
+    // occur while the owner is still reviewing the comparison.
+    if(allowUpload&&(state.conflicts||[]).length){
+      return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,
+        remaining:(state.operations||[]).length,conflicts:state.conflicts.length,
+        uploadsDisabled:true,reason:'Resolve every sync conflict before uploading any local records.'};
+    }
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
@@ -767,18 +775,38 @@
     const conflicts=QUEUE()?.getState?.().conflicts||[];
     if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<div style="padding:12px;border:1px solid #f0c36d;border-radius:12px;background:#fff9e9;color:#694b16;font-size:12px"><b>'+conflicts.length+' sync conflict(s) need a decision.</b><div data-conflict-list role="region" aria-label="Sync conflicts" tabindex="0" style="max-height:min(62vh,620px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y;padding-right:3px"></div></div>';
-    const list=panel.querySelector('[data-conflict-list]');
-    conflicts.forEach(item=>{
-      const card=document.createElement('div');card.style.cssText='border-top:1px solid #ead9b1;margin-top:10px;padding-top:9px';
-      const title=document.createElement('b');title.textContent=(item.table_name||'record')+' · '+String(item.record_id||'').slice(0,32);
-      const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=String(item.reason||'Different versions found').replace(/_/g,' ');
-      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-      const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
-      const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
-      localBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'local');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
-      cloudBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'cloud');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
-      actions.append(localBtn,cloudBtn);card.append(title,reason,actions);list.appendChild(card);
+    panel.innerHTML='<div style="padding:12px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' sync conflict(s) need a decision.</b><p style="margin:6px 0 12px;color:#b5cbd2">Compare both versions before choosing. No local records will upload until every conflict is resolved.</p><div data-conflict-groups></div></div>';
+    const groups=panel.querySelector('[data-conflict-groups]');
+    const labels={categories:'Categories',products:'Products',sales:'Sales',debts:'Debts',expenses:'Expenses',pos_records:'POS records',charging_records:'Charging records',activity_history:'Activity history'};
+    const order=['products','sales','debts','expenses','categories','pos_records','charging_records','activity_history'];
+    const buckets=new Map();
+    conflicts.forEach(item=>{const key=item.table_name||'other';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);});
+    [...buckets.keys()].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))).forEach(table=>{
+      const section=document.createElement('section');section.style.cssText='margin:14px 0 4px';
+      const heading=document.createElement('h3');heading.textContent=(labels[table]||table.replace(/_/g,' '))+' · '+buckets.get(table).length;heading.style.cssText='margin:0 0 8px;color:#ffd18a;font-size:14px';
+      section.appendChild(heading);
+      buckets.get(table).forEach(item=>{
+        const card=document.createElement('article');card.style.cssText='border:1px solid rgba(119,172,187,.25);border-radius:12px;background:rgba(4,22,35,.72);padding:11px;margin:8px 0';
+        const title=document.createElement('b');title.textContent=String(item.record_id||'record');title.style.cssText='display:block;color:#fff;overflow-wrap:anywhere';
+        const reason=document.createElement('p');reason.style.cssText='margin:5px 0 9px;color:#b5cbd2';reason.textContent=String(item.reason||'Different versions found').replace(/_/g,' ');
+        const details=document.createElement('details');details.style.cssText='margin:8px 0 10px';
+        const summary=document.createElement('summary');summary.textContent='View local and cloud values';summary.style.cssText='color:#8fd5d4;font-weight:750;cursor:pointer;padding:5px 0';
+        details.appendChild(summary);
+        const makeVersion=(name,value)=>{
+          const wrap=document.createElement('div');wrap.style.cssText='margin:8px 0;padding:9px;border-radius:9px;background:rgba(18,55,73,.8);border:1px solid rgba(119,172,187,.2)';
+          const h=document.createElement('b');h.textContent=name;h.style.cssText='display:block;color:#ffd18a;margin-bottom:5px';
+          const pre=document.createElement('pre');pre.textContent=value==null?'Unavailable':JSON.stringify(value,null,2);pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;margin:0;color:#e1edf0;font:12px/1.45 ui-monospace,monospace';
+          wrap.append(h,pre);return wrap;
+        };
+        details.append(makeVersion('This device',item.local_record),makeVersion('Cloud',item.cloud_record));
+        const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+        const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
+        const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
+        const resolve=(choice)=>async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,choice);}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}};
+        localBtn.addEventListener('click',resolve('local'));cloudBtn.addEventListener('click',resolve('cloud'));
+        actions.append(localBtn,cloudBtn);card.append(title,reason,details,actions);section.appendChild(card);
+      });
+      groups.appendChild(section);
     });
   }
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
