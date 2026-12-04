@@ -782,6 +782,32 @@
     });
   }
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
+  function showSyncReview(report){
+    return new Promise(resolve=>{
+      const prior=document.getElementById('burhanSyncReviewDialog');if(prior)prior.remove();
+      const overlay=document.createElement('div');overlay.id='burhanSyncReviewDialog';
+      overlay.style.cssText='position:fixed;inset:0;z-index:2147482000;background:rgba(1,10,19,.8);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
+      const panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','burhanSyncReviewTitle');
+      panel.style.cssText='width:min(100%,520px);max-height:88dvh;overflow:auto;background:linear-gradient(155deg,#123b50,#071c2b 78%);border:1px solid rgba(93,204,211,.42);border-radius:22px;padding:20px;color:#e8f4f6;box-shadow:0 24px 70px #000a;font:500 14px/1.5 system-ui,sans-serif';
+      const title=document.createElement('h2');title.id='burhanSyncReviewTitle';title.textContent=report.bootstrapNeeded?'Initial device comparison':'Review record synchronisation';title.style.cssText='margin:0 0 7px;color:#fff;font-size:21px;font-weight:800';
+      const intro=document.createElement('p');intro.textContent='Business: '+report.business+' · Account: '+report.role;intro.style.cssText='margin:0 0 14px;color:#a9c6d0';
+      const note=document.createElement('p');note.textContent=report.bootstrapNeeded?'This first step compares local and cloud records, pulls cloud changes and identifies differences. It does NOT upload local-only records.':'Review the counts below. Records with unresolved differences remain protected and will not upload.';
+      note.style.cssText='padding:12px;border:1px solid rgba(89,198,205,.25);border-radius:13px;background:rgba(6,26,41,.72);margin:0 0 13px;color:#d7e9ed';
+      const makeSection=(heading,rows)=>{
+        const wrap=document.createElement('div');wrap.style.cssText='margin:12px 0';
+        const h=document.createElement('h3');h.textContent=heading;h.style.cssText='font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#ffd18a;margin:0 0 7px';wrap.appendChild(h);
+        Object.entries(rows||{}).forEach(([key,value])=>{const line=document.createElement('div');line.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:4px 2px;border-bottom:1px solid rgba(143,185,198,.12)';const name=document.createElement('span');name.textContent=key.replace(/_/g,' ');const count=document.createElement('strong');count.textContent=String(value);count.style.cssText='font-variant-numeric:tabular-nums;color:#fff';line.append(name,count);wrap.appendChild(line);});
+        return wrap;
+      };
+      const queued=document.createElement('p');queued.textContent='Queued local changes: '+report.queued;queued.style.cssText='margin:12px 0;color:#f5c77e;font-weight:750';
+      panel.append(title,intro,note,makeSection('Cloud records visible',report.cloud),makeSection('Local-only records',report.localOnly),queued);
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px';
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='padding:11px 17px;border-radius:12px;border:1px solid #37677a;background:#103449;color:#dcecf0;font-weight:750';
+      const go=document.createElement('button');go.type='button';go.textContent=report.bootstrapNeeded?'Compare first':'Continue sync';go.style.cssText='padding:11px 17px;border-radius:12px;border:0;background:linear-gradient(110deg,#ffc45d,#ed762a);color:#172a35;font-weight:850';
+      const finish=value=>{overlay.remove();resolve(value);};cancel.addEventListener('click',()=>finish(false));go.addEventListener('click',()=>finish(true));overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false);});
+      actions.append(cancel,go);panel.appendChild(actions);overlay.appendChild(panel);document.body.appendChild(overlay);go.focus();
+    });
+  }
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
@@ -792,13 +818,12 @@
       button.disabled=true;button.textContent='Checking local and cloud records…';
       try{
         const report=await preview();
-        const summary=Object.entries(report.cloud).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
-        const localOnly=Object.entries(report.localOnly||{}).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
-        const message='Business: '+report.business+'\nAccount: '+report.role+'\nQueued local changes: '+report.queued+'\n\nCloud records visible to this account:\n'+summary+'\n\nLocal-only records found:\n'+(localOnly||'None')+'\n\n'+(report.bootstrapNeeded?'Initial device comparison is required.':'Existing sync cursor found.')+'\n\nContinue with permission-checked record sync?';
-        if(!window.confirm(message))return;
-        button.textContent='Synchronising records…';
-        const result=await run({allowUpload:true});
-        toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
+        if(!await showSyncReview(report))return;
+        button.textContent=report.bootstrapNeeded?'Comparing records…':'Synchronising records…';
+        const result=await run({allowUpload:!report.bootstrapNeeded});
+        if(report.bootstrapNeeded){
+          toast('Initial comparison finished · uploaded 0 · conflicts '+result.conflicts+'. Review any conflicts, then run Sync again to upload clear records.');
+        }else toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
         renderConflictPanel();
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
       finally{button.disabled=false;button.textContent='Review & Sync Records';}
