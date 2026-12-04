@@ -788,16 +788,29 @@
     const conflicts=QUEUE()?.getState?.().conflicts||[];
     if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<div style="padding:12px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' sync conflict(s) need a decision.</b><p style="margin:6px 0 12px;color:#b5cbd2">Review the fields that differ before choosing. No local records will upload until every conflict is resolved.</p><div data-conflict-groups role="region" aria-label="Sync conflicts" tabindex="0" style="max-height:min(62vh,620px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y;padding-right:3px"></div></div>';
+    panel.innerHTML='<div style="padding:13px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' records need your review</b><p style="margin:6px 0 12px;color:#c3d5da">A copy on this phone is different from the online copy. Nothing is being replaced right now. Review the differences before choosing which copy to keep.</p><div data-conflict-groups role="region" aria-label="Records needing review" tabindex="0" style="max-height:min(62vh,620px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y;padding-right:3px"></div></div>';
     const groups=panel.querySelector('[data-conflict-groups]');
     const labels={categories:'Categories',products:'Products',sales:'Sales',debts:'Debts',expenses:'Expenses',pos_records:'POS records',charging_records:'Charging records',activity_history:'Activity history'};
-    const fieldLabel=key=>String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
-    const displayValue=value=>{
-      if(value===undefined)return 'Not present';
-      if(value===null)return '—';
+    const friendly={
+      name:'Name',category:'Category',category_name:'Category',cost:'Buying price',price:'Selling price',qty:'Quantity in stock',
+      threshold:'Low-stock alert level',promo:'Promotion',promoExpiry:'Promotion expiry',onlineVisible:'Visible in online shop',
+      onlinePrice:'Online price',onlineDescription:'Online description',variants:'Product options',
+      customer:'Customer',customer_name:'Customer',phone:'Phone number',date:'Date',total:'Total amount',paid:'Amount paid',
+      balance:'Remaining balance',subtotal:'Subtotal',discount:'Discount',surplus:'Change given',method:'Payment method',
+      dueDate:'Due date',due_date:'Due date',payments:'Payment records',items:'Items in this sale',
+      amount:'Amount',type:'Type',source:'Source',description:'Description',opening:'Opening cash',closing:'Closing cash',
+      added:'Cash added',withdrawn:'Cash withdrawn',income:'Income',notes:'Notes',product:'Product',qty:'Quantity',
+      note:'Note',performedBy:'Recorded by',status:'Status',cancelled:'Cancelled'
+    };
+    const hidden=new Set(['id','business_id','user_id','record_id','created_at','updated_at','createdAt','updatedAt','savedAt','photoRevision','photoKeys','photoOriginalKeys','photosOriginal','source_table_name']);
+    const fieldLabel=key=>friendly[key]||String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
+    const displayValue=(key,value)=>{
+      if(value===undefined)return 'Not saved';
+      if(value===null||value==='')return '—';
       if(typeof value==='boolean')return value?'Yes':'No';
-      if(Array.isArray(value))return value.length?JSON.stringify(value):'None';
-      if(value&&typeof value==='object')return JSON.stringify(value);
+      if(typeof value==='number'&&/(price|cost|amount|total|paid|balance|income|discount|opening|closing|added|withdrawn|subtotal|surplus)/i.test(key))return '₦'+value.toLocaleString('en-NG');
+      if(Array.isArray(value))return value.length?value.length+' item(s) — details differ':'None';
+      if(value&&typeof value==='object')return 'Details differ';
       return String(value);
     };
     const isSame=(a,b)=>norm(a)===norm(b);
@@ -806,24 +819,23 @@
     conflicts.forEach(item=>{const key=item.table_name||'other';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);});
     [...buckets.keys()].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))).forEach(table=>{
       const section=document.createElement('section');section.style.cssText='margin:14px 0 4px';
-      const heading=document.createElement('h3');heading.textContent=(labels[table]||table.replace(/_/g,' '))+' · '+buckets.get(table).length;heading.style.cssText='margin:0 0 8px;color:#ffd18a;font-size:14px';
+      const heading=document.createElement('h3');heading.textContent=(labels[table]||'Other records')+' · '+buckets.get(table).length+' to review';heading.style.cssText='margin:0 0 8px;color:#ffd18a;font-size:14px';
       section.appendChild(heading);
       buckets.get(table).forEach(item=>{
         const card=document.createElement('article');card.style.cssText='border:1px solid rgba(119,172,187,.25);border-radius:12px;background:rgba(4,22,35,.72);padding:11px;margin:8px 0';
         const local=item.local_record&&typeof item.local_record==='object'?item.local_record:{};
         const cloud=item.cloud_record&&typeof item.cloud_record==='object'?item.cloud_record:{};
-        const recordName=local.name||cloud.name||local.customer||cloud.customer||local.product||cloud.product||item.record_id||'Record';
-        const title=document.createElement('b');title.textContent=String(recordName);title.style.cssText='display:block;color:#fff;overflow-wrap:anywhere';
-        const meta=document.createElement('p');meta.style.cssText='margin:3px 0 8px;color:#91b2bd;font-size:11px';meta.textContent='Record ID: '+String(item.record_id||'—');
-        const reason=document.createElement('p');reason.style.cssText='margin:5px 0 9px;color:#b5cbd2';reason.textContent=String(item.reason||'Different versions found').replace(/_/g,' ');
-        const keys=[...new Set([...Object.keys(local),...Object.keys(cloud)])].sort();
+        const recordName=local.name||cloud.name||local.customer||cloud.customer||local.product||cloud.product||labels[table]||'Record';
+        const title=document.createElement('b');title.textContent=String(recordName);title.style.cssText='display:block;color:#fff;overflow-wrap:anywhere;font-size:14px';
+        const reason=document.createElement('p');reason.style.cssText='margin:4px 0 9px;color:#b5cbd2;font-size:12px';reason.textContent='The saved information is different in these two places:';
+        const keys=[...new Set([...Object.keys(local),...Object.keys(cloud)])].filter(key=>!hidden.has(key)).sort();
         const changed=keys.filter(key=>!isSame(local[key],cloud[key]));
-        const diffHeading=document.createElement('b');diffHeading.textContent=changed.length+' field(s) differ';diffHeading.style.cssText='display:block;color:#ffd18a;margin:7px 0';
-        const diffList=document.createElement('div');diffList.style.cssText='display:grid;gap:7px;margin:0 0 10px';
+        const diffHeading=document.createElement('b');diffHeading.textContent=changed.length+' difference(s)';diffHeading.style.cssText='display:block;color:#ffd18a;margin:7px 0';
+        const diffList=document.createElement('div');diffList.style.cssText='display:grid;gap:7px;margin:0 0 11px';
         if(!item.local_record||!item.cloud_record){
-          const unavailable=document.createElement('p');unavailable.textContent='One version is unavailable, so a field comparison cannot be completed.';unavailable.style.cssText='color:#ffd18a;margin:5px 0 10px';diffList.appendChild(unavailable);
+          const unavailable=document.createElement('p');unavailable.textContent='We could not compare both copies. Please leave this record unchanged for now.';unavailable.style.cssText='color:#ffd18a;margin:5px 0 10px';diffList.appendChild(unavailable);
         }else if(!changed.length){
-          const none=document.createElement('p');none.textContent='No field differences were found in the saved snapshots.';none.style.cssText='color:#a9d9c6;margin:5px 0 10px';diffList.appendChild(none);
+          const none=document.createElement('p');none.textContent='No visible business details differ. This record still needs a closer check.';none.style.cssText='color:#a9d9c6;margin:5px 0 10px';diffList.appendChild(none);
         }else{
           changed.forEach(key=>{
             const row=document.createElement('div');row.style.cssText='border:1px solid rgba(119,172,187,.2);border-radius:9px;padding:8px;background:rgba(18,55,73,.65);min-width:0';
@@ -832,28 +844,33 @@
             const makeSide=(name,value,color)=>{
               const side=document.createElement('div');side.style.cssText='min-width:0;padding:7px;border-radius:7px;background:rgba(2,15,25,.55)';
               const caption=document.createElement('span');caption.textContent=name;caption.style.cssText='display:block;color:'+color+';font-size:10px;font-weight:800;margin-bottom:4px';
-              const content=document.createElement('div');content.textContent=displayValue(value);content.style.cssText='color:#e1edf0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;max-height:130px;overflow:auto';
+              const content=document.createElement('div');content.textContent=displayValue(key,value);content.style.cssText='color:#e1edf0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap';
               side.append(caption,content);return side;
             };
-            values.append(makeSide('THIS DEVICE',local[key],'#ffd18a'),makeSide('CLOUD',cloud[key],'#8fd5d4'));
+            values.append(makeSide('ON THIS PHONE',local[key],'#ffd18a'),makeSide('ONLINE COPY',cloud[key],'#8fd5d4'));
             row.append(label,values);diffList.appendChild(row);
           });
         }
         const details=document.createElement('details');details.style.cssText='margin:7px 0 10px';
-        const summary=document.createElement('summary');summary.textContent='View complete record details';summary.style.cssText='color:#8fd5d4;font-weight:750;cursor:pointer;padding:5px 0';
+        const summary=document.createElement('summary');summary.textContent='Advanced details (technical)';summary.style.cssText='color:#8fd5d4;font-weight:750;cursor:pointer;padding:5px 0';
         const makeRaw=(name,value)=>{
           const wrap=document.createElement('div');wrap.style.cssText='margin:7px 0;padding:8px;border-radius:8px;background:rgba(18,55,73,.8)';
           const h=document.createElement('b');h.textContent=name;h.style.cssText='display:block;color:#ffd18a;margin-bottom:5px';
           const pre=document.createElement('pre');pre.textContent=value==null?'Unavailable':JSON.stringify(value,null,2);pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:0;color:#e1edf0;font:11px/1.4 ui-monospace,monospace';
           wrap.append(h,pre);return wrap;
         };
-        details.append(summary,makeRaw('This device',item.local_record),makeRaw('Cloud',item.cloud_record));
-        const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-        const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
-        const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
+        details.append(summary,makeRaw('On this phone',item.local_record),makeRaw('Online copy',item.cloud_record));
+        const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px';
+        const localChoice=document.createElement('div');localChoice.style.cssText='min-width:0';
+        const cloudChoice=document.createElement('div');cloudChoice.style.cssText='min-width:0';
+        const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.style.cssText+='width:100%;white-space:normal;min-height:42px';localBtn.textContent='Keep phone copy';
+        const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.style.cssText+='width:100%;white-space:normal;min-height:42px';cloudBtn.textContent='Keep online copy';
+        const localHelp=document.createElement('small');localHelp.textContent='Use the information saved on this device.';localHelp.style.cssText='display:block;color:#b5cbd2;font-size:10px;line-height:1.3;margin-top:5px';
+        const cloudHelp=document.createElement('small');cloudHelp.textContent='Replace this device’s copy with the online information.';cloudHelp.style.cssText='display:block;color:#b5cbd2;font-size:10px;line-height:1.3;margin-top:5px';
         const resolve=(choice)=>async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,choice);}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}};
         localBtn.addEventListener('click',resolve('local'));cloudBtn.addEventListener('click',resolve('cloud'));
-        card.append(title,meta,reason,diffHeading,diffList,details,actions);actions.append(localBtn,cloudBtn);section.appendChild(card);
+        localChoice.append(localBtn,localHelp);cloudChoice.append(cloudBtn,cloudHelp);
+        card.append(title,reason,diffHeading,diffList,details,actions);actions.append(localChoice,cloudChoice);section.appendChild(card);
       });
       groups.appendChild(section);
     });
