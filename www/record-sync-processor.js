@@ -775,7 +775,7 @@
     const conflicts=QUEUE()?.getState?.().conflicts||[];
     if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<div style="padding:12px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' sync conflict(s) need a decision.</b><p style="margin:6px 0 12px;color:#b5cbd2">Compare both versions before choosing. No local records will upload until every conflict is resolved.</p><div data-conflict-groups></div></div>';
+    panel.innerHTML='<div style="padding:12px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' sync conflict(s) need a decision.</b><p style="margin:6px 0 12px;color:#b5cbd2">Compare both versions before choosing. No local records will upload until every conflict is resolved.</p><div data-conflict-groups role="region" aria-label="Sync conflicts" tabindex="0" style="max-height:min(62vh,620px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y;padding-right:3px"></div></div>';
     const groups=panel.querySelector('[data-conflict-groups]');
     const labels={categories:'Categories',products:'Products',sales:'Sales',debts:'Debts',expenses:'Expenses',pos_records:'POS records',charging_records:'Charging records',activity_history:'Activity history'};
     const order=['products','sales','debts','expenses','categories','pos_records','charging_records','activity_history'];
