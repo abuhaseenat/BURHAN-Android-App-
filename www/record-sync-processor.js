@@ -879,7 +879,7 @@
   // Quiet automatic sync: only operate after this device has completed its
   // permission-scoped bootstrap. Never auto-resolve conflicts or bootstrap a
   // device in the background; never upload while any conflict is open.
-  let autoSyncTimer=null, autoSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
+  let autoSyncTimer=null, autoSyncBusy=false, manualSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
   const AUTO_SYNC_MIN_GAP=12000;
   function scheduleAutomaticSync(delay=1800){
     if(autoSyncTimer)clearTimeout(autoSyncTimer);
@@ -887,7 +887,7 @@
   }
   async function runAutomaticSync(){
     autoSyncTimer=null;
-    if(autoSyncBusy||!navigator.onLine||document.visibilityState==='hidden')return;
+    if(autoSyncBusy||manualSyncBusy||!navigator.onLine||document.visibilityState==='hidden')return;
     let session;
     try{session=requireSession();}catch(_){return;}
     const {a,q}=session, state=q.getState();
@@ -956,7 +956,8 @@
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
     button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
-      button.disabled=true;button.textContent='Checking local and cloud records…';
+      if(manualSyncBusy||autoSyncBusy)return;
+      manualSyncBusy=true;button.disabled=true;button.textContent='Checking local and cloud records…';
       try{
         const report=await preview();
         if(!await showSyncReview(report))return;
@@ -967,7 +968,7 @@
         }else toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
         renderConflictPanel();
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
-      finally{button.disabled=false;button.textContent='Review & Sync Records';}
+      finally{manualSyncBusy=false;button.disabled=false;button.textContent='Review & Sync Records';}
     });
     anchor.insertAdjacentElement('afterend',button);
     renderConflictPanel();
