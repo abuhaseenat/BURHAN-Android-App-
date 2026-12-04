@@ -1,6 +1,6 @@
 /* BURHAN record-level sync processor.
  * Uses permission-scoped bootstrap/change-feed RPCs and the durable local journal.
- * Uploads are never automatic: the owner/staff member must explicitly start Sync.
+ * Automatic sync runs only after a completed bootstrap with no unresolved conflicts.
  */
 (() => {
   'use strict';
@@ -875,6 +875,53 @@
       groups.appendChild(section);
     });
   }
+
+  // Quiet automatic sync: only operate after this device has completed its
+  // permission-scoped bootstrap. Never auto-resolve conflicts or bootstrap a
+  // device in the background; never upload while any conflict is open.
+  let autoSyncTimer=null, autoSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
+  const AUTO_SYNC_MIN_GAP=12000;
+  function scheduleAutomaticSync(delay=1800){
+    if(autoSyncTimer)clearTimeout(autoSyncTimer);
+    autoSyncTimer=setTimeout(runAutomaticSync,delay);
+  }
+  async function runAutomaticSync(){
+    autoSyncTimer=null;
+    if(autoSyncBusy||!navigator.onLine||document.visibilityState==='hidden')return;
+    let session;
+    try{session=requireSession();}catch(_){return;}
+    const {a,q}=session, state=q.getState();
+    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
+       state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a)||
+       (state.conflicts||[]).length)return;
+    const elapsed=Date.now()-autoSyncLastAt;
+    if(elapsed<AUTO_SYNC_MIN_GAP){scheduleAutomaticSync(AUTO_SYNC_MIN_GAP-elapsed);return;}
+    autoSyncBusy=true;autoSyncLastAt=Date.now();
+    try{
+      const result=await run({allowUpload:true});
+      autoSyncFailures=0;
+      if(result.conflicts||result.failed||result.blocked){
+        // Keep the journal intact. A later online/foreground/local-save event
+        // may retry transient failures; conflicts always stop automatic upload.
+        if(result.conflicts)console.info('BURHAN automatic sync paused for record review.');
+      }
+    }catch(error){
+      autoSyncFailures=Math.min(autoSyncFailures+1,6);
+      const retry=Math.min(300000,15000*Math.pow(2,autoSyncFailures-1));
+      console.warn('BURHAN automatic sync will retry safely:',error?.message||error);
+      scheduleAutomaticSync(retry);
+    }finally{autoSyncBusy=false;}
+  }
+  window.addEventListener('burhan-local-sync-change',()=>scheduleAutomaticSync());
+  window.addEventListener('online',()=>scheduleAutomaticSync(1200));
+  window.addEventListener('focus',()=>scheduleAutomaticSync(1200));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(1200);});
+  window.addEventListener('burhan-owner-ready',()=>scheduleAutomaticSync(2500));
+  window.addEventListener('burhan-staff-access-ready',()=>scheduleAutomaticSync(2500));
+  // Periodic retry catches a dropped request or a missed save event without
+  // repeatedly syncing while the app is backgrounded.
+  setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},60000);
+
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
   function showSyncReview(report){
     return new Promise(resolve=>{
