@@ -696,7 +696,7 @@
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
               reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
-            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
+            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;break;
           }
           const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
           if(outcome?.conflict){
@@ -707,7 +707,7 @@
               source_table_name:remote.source_table_name||op.table_name,remote_operation:remote.remote_operation||'UPDATE',
               change_id:remote.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
-            failed++;continue;
+            failed++;break;
           }
           q.acknowledge(op.operation_ids);uploaded++;
         }catch(error){
