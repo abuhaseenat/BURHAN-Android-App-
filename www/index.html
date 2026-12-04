@@ -44,10 +44,11 @@ form{display:grid;gap:10px}label{display:block;font-size:12px;font-weight:700;co
 .product-card .meta-value{color:#e85d3f;font-weight:650;font-size:.95rem;overflow-wrap:anywhere}
 .product-card .stock-state{font-size:.78rem;color:#8b6200;background:#fff4d9;border-radius:8px;padding:3px 7px;display:inline-block;margin-top:7px}
 .product-card .stock-state.out{color:#bd2929;background:#ffeded}
-/* Style Hub: quick publish control */
-.burhan-online-quick-toggle{display:inline-flex;align-items:center;gap:7px;margin:7px 0 2px;padding:6px 9px;border:1px solid #dce4ed;border-radius:999px;background:#f7f9fc;color:#425168;font-size:11px;font-weight:750;cursor:pointer;max-width:max-content}
-.burhan-online-quick-toggle input{width:17px;height:17px;margin:0;accent-color:#e85d3f}
-.burhan-online-quick-toggle:has(input:checked){background:#e8f7ee;border-color:#b8e4c9;color:#187443}
+/* Style Hub: compact publish checkbox integrated into product metrics */
+.product-card .product-meta-grid{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:end}
+.burhan-online-quick-toggle{display:flex;align-items:center;justify-content:center;width:22px;height:24px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;cursor:pointer}
+.burhan-online-quick-toggle input{appearance:auto;-webkit-appearance:checkbox;width:16px!important;height:16px!important;margin:0!important;padding:0!important;border:0;background:transparent;accent-color:#e85d3f;cursor:pointer}
+.burhan-online-quick-toggle:has(input:checked){background:transparent;border:0;color:inherit}
 
 .product-card .action-bar{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #edf0f5;padding-top:10px;margin-top:1px}
 .product-card .action-bar .btn{padding:8px 4px;font-size:.78rem;min-width:0}
@@ -2635,7 +2636,7 @@ function renderDashboard(){
 }
 function onlinePublishControl(p){
  if(window.BURHAN_ACCESS?.role!=='owner')return '';
- return `<label class="burhan-online-quick-toggle" onclick="event.stopPropagation()" title="Publish or hide this product online"><input type="checkbox" ${p.onlineVisible?'checked':''} onchange="toggleProductOnline('${p.id}',this)"><span>${p.onlineVisible?'Online':'Publish'}</span></label>`;
+ return `<label class="burhan-online-quick-toggle" onclick="event.stopPropagation()" title="${p.onlineVisible?'Published online — tap to hide':'Not published — tap to publish'}"><input aria-label="Publish ${esc(p.name)} online" type="checkbox" ${p.onlineVisible?'checked':''} onchange="toggleProductOnline('${p.id}',this)"></label>`;
 }
 async function toggleProductOnline(id,control){
  const p=db.products.find(x=>String(x.id)===String(id));if(!p||!control)return;
@@ -2654,7 +2655,7 @@ async function toggleProductOnline(id,control){
  finally{control.disabled=false;}
 }
 function itemHTML(p){
- if(p.productType==='supplier'){let av=p.supplierAvailability||'available',label=av==='available'?'Available from supplier':av==='unavailable'?'Temporarily unavailable':'Discontinued';return `<article class="product-card"><div class="photo-wrap">${p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="viewProductImage('${p.id}')">`:`<div class="product-photo placeholder">📦</div>`}</div><div class="product-main"><div class="product-name">${esc(p.name)}</div><div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div>${onlinePublishControl(p)}<div class="available">Supplier product · Not in shop stock</div><div class="product-meta-grid"><div><div class="meta-label">Selling Price</div><div class="meta-value">${money(p.price)}</div></div><div><div class="meta-label">Supplier</div><div class="meta-value">${esc(p.supplierName||'Not set')}</div></div></div><span class="stock-state ${av==='available'?'':'low'}">${label}</span></div><div class="action-bar"><button class="btn secondary small" onclick="editProduct('${p.id}')">Edit</button><button class="btn secondary small" onclick="convertSupplierProduct('${p.id}')">Add to my stock</button></div></article>`;}
+ if(p.productType==='supplier'){let av=p.supplierAvailability||'available',label=av==='available'?'Available from supplier':av==='unavailable'?'Temporarily unavailable':'Discontinued';return `<article class="product-card"><div class="photo-wrap">${p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="viewProductImage('${p.id}')">`:`<div class="product-photo placeholder">📦</div>`}</div><div class="product-main"><div class="product-name">${esc(p.name)}</div><div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div><div class="available">Supplier product · Not in shop stock</div><div class="product-meta-grid"><div><div class="meta-label">Selling Price</div><div class="meta-value">${money(p.price)}</div></div>${onlinePublishControl(p)}<div><div class="meta-label">Supplier</div><div class="meta-value">${esc(p.supplierName||'Not set')}</div></div></div><span class="stock-state ${av==='available'?'':'low'}">${label}</span></div><div class="action-bar"><button class="btn secondary small" onclick="editProduct('${p.id}')">Edit</button><button class="btn secondary small" onclick="convertSupplierProduct('${p.id}')">Add to my stock</button></div></article>`;}
  let state=stockState(p),tag=state==="out"?'Out of stock':state==="low"?'Low stock':'In stock',cls=state==="out"?"out":state==="low"?"low":"";
  let value=Number(p.qty)*Number(p.cost||0),photo=p.photo?`<img class="product-photo" src="${p.photo}" alt="${esc(p.name)}" onclick="event.stopPropagation();viewProductImage('${p.id}')">`:`<div class="product-photo placeholder" aria-label="No photo">📦</div>`;
  return `<article class="product-card" onclick="openItemInfo('${p.id}','details')">
@@ -2662,10 +2663,10 @@ function itemHTML(p){
   <div class="product-main">
    <div class="product-name">${esc(p.name)}</div>
    <div class="burhan-card-context"><span class="burhan-card-chip">${esc(p.mainCategory||burhanGuessMainCategory(p.category))}${p.category?` · ${esc(p.category)}`:''}</span>${hasVariants(p)?`<span class="burhan-card-chip variants">${p.variants.length} variation option(s)</span>`:''}${p.onlineVisible?'<span class="burhan-card-chip online">Published online</span>':''}</div>
-   ${onlinePublishControl(p)}
    <div class="available">${Number(p.qty||0).toLocaleString('en-NG')} ${Number(p.qty||0)===1?'Item':'Items'} Available</div>
    <div class="product-meta-grid">
     <div><div class="meta-label">Unit Price</div><div class="meta-value">${money(p.price)}</div></div>
+    ${onlinePublishControl(p)}
     <div><div class="meta-label">Product Value</div><div class="meta-value">${money(value)}</div></div>
    </div>
    <span class="stock-state ${cls}">${tag}</span>
@@ -8049,8 +8050,10 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
    if(!local&&!cloud){websiteOrderFeedback('A product in this order is missing from the inventory. Refresh and sync inventory before completing it.',true);return;}
    if(!supplier&&local&&line.variant_id&&!(local.variants||[]).some(x=>String(x.id)===String(line.variant_id))){websiteOrderFeedback('A selected product variation is missing from local inventory. Sync inventory and try again.',true);return;}
   }
-  const websiteCart=Array.isArray(window.cart)?window.cart:[];
-  if(websiteCart.length!==orderLines.length){websiteOrderFeedback('The website order cart no longer matches the submitted order. Reopen the order before completing it.',true);return;}
+  // The sales cart is a top-level lexical variable (let cart), not window.cart.
+  // Read that canonical cart directly; window.cart is undefined in this app build.
+  const websiteCart=Array.isArray(cart)?cart:[];
+  if(websiteCart.length!==orderLines.length){websiteOrderFeedback('The checkout cart does not contain the same number of items as this submitted order. Reopen the order and try again.',true);return;}
   const missingSupplierCost=websiteCart.find(x=>x.isSupplierSourced&&(x.unitCost===null||x.unitCost===undefined||String(x.unitCost).trim()===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0));
   if(missingSupplierCost){websiteOrderFeedback('Enter the actual supplier cost for '+(missingSupplierCost.name||'each supplier product')+' before completing this order.',true);return;}
   const saleId='WB-'+Date.now().toString().slice(-8),receiptNo='WBR-'+Date.now().toString().slice(-8);
