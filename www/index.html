@@ -4503,6 +4503,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     outbox.pending = { version, changeId, queuedAt: String(meta.lastLocalSave || new Date().toISOString()) };
     captureRecordChanges(beforeRaw, afterRaw, version);
     persist();
+    try { window.dispatchEvent(new CustomEvent('burhan-local-sync-change')); } catch (_) {}
   };
 
   let applyingRemote = false;
