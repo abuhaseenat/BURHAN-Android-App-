@@ -805,8 +805,10 @@ function categories(){
  if(host){host.hidden=category==='All'||!subs.length;host.innerHTML=category==='All'||!subs.length?'':`<div class="subcategory-label">Browse ${esc(category)} by type</div><div class="subcategory-chips">${['All',...subs].map(n=>`<button class="chip sub-chip ${n===subcategory?'active':''}" data-subcat="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;}
 }
 function isStorefrontAvailable(p){
- const variantStock=Array.isArray(p.variants)&&p.variants.length?p.variants.reduce((n,v)=>n+Math.max(0,Number(v.available)||0),0):0;
- return variantStock>0||Number(p.available||0)>0||!!p.supplier_available;
+ const hasVariants=Array.isArray(p.variants)&&p.variants.length>0;
+ const variantStock=hasVariants?p.variants.reduce((n,v)=>n+Math.max(0,Number(v.available)||0),0):0;
+ // When variants exist, their quantities are authoritative; do not fall back to a stale parent quantity.
+ return (hasVariants?variantStock>0:Number(p.available||0)>0)||!!p.supplier_available;
 }
 function storefrontProducts(){return products.filter(isStorefrontAvailable);}
 function visible(){
@@ -946,7 +948,18 @@ function cartHtml(){
   </div>`;
  }).join('');
  const inCart=new Set(cart.map(x=>String(x.product_id)));
- const suggestions=shuffleItems(storefrontProducts().filter(p=>!inCart.has(String(p.id)))).slice(0,4);
+ const cartCategories=new Set(cart.map(x=>products.find(p=>String(p.id)===String(x.product_id))).filter(Boolean).map(mainCategoryOf));
+ const complements={
+  Shoes:['Bags','Accessories','Other Products'],
+  Bags:['Shoes','Accessories','Other Products'],
+  Accessories:['Bags','Shoes','Other Products'],
+  'Other Products':['Accessories','Bags','Shoes']
+ };
+ const preferredCategories=[...new Set([...cartCategories].flatMap(c=>complements[c]||['Accessories','Bags','Shoes','Other Products']))];
+ const availableSuggestions=storefrontProducts().filter(p=>!inCart.has(String(p.id)));
+ const preferredSuggestions=preferredCategories.flatMap(c=>availableSuggestions.filter(p=>mainCategoryOf(p)===c));
+ const preferredIds=new Set(preferredSuggestions.map(p=>String(p.id)));
+ const suggestions=[...preferredSuggestions,...availableSuggestions.filter(p=>!preferredIds.has(String(p.id)))].slice(0,4);
  const recs=suggestions.length?`<section class="cart-recommendations"><div class="cart-recommendation-heading"><div><b>Complete your look</b><small>You may also like</small></div><span>✦</span></div><div class="cart-recommendation-grid">${suggestions.map(p=>{const img=p.images?.[0]||p.photos?.[0]||p.image;return `<article class="cart-suggestion"><button type="button" class="cart-suggestion-image" data-cart-details="${esc(p.id)}">${img?`<img src="${esc(img)}" alt="${esc(p.name)}">`:'<span>🛍</span>'}</button><button type="button" class="cart-suggestion-name" data-cart-details="${esc(p.id)}">${esc(p.name)}</button><b>${money(p.price)}</b><button type="button" class="cart-suggestion-add" data-cart-add="${esc(p.id)}">Add</button></article>`;}).join('')}</div></section>`:'';
  host.innerHTML=lines;
  recommendations.innerHTML=recs;
