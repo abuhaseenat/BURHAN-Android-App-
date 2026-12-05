@@ -8058,6 +8058,7 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
   const missingSupplierCost=websiteCart.find(x=>x.isSupplierSourced&&(x.unitCost===null||x.unitCost===undefined||String(x.unitCost).trim()===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0));
   if(missingSupplierCost){websiteOrderFeedback('Enter the actual supplier cost for '+(missingSupplierCost.name||'each supplier product')+' before completing this order.',true);return;}
   const saleId='WB-'+Date.now().toString().slice(-8),receiptNo='WBR-'+Date.now().toString().slice(-8);
+  let cloudOrderCommitted=false;
   const btn=backdrop?.querySelector('#bosCompleteWebsiteOrder');websitePaymentBusy=true;if(btn){btn.disabled=true;btn.textContent='Processing order…';}
   try{
    websiteOrderFeedback('Saving sale, stock and payment records…');
@@ -8066,6 +8067,9 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
     p_sale_id:saleId,p_receipt_no:receiptNo,p_due_date:dueDate||null
    });
    if(error)throw error;
+   // From this point the database transaction has committed. Any later device-side error
+   // must never invite the operator to submit the same order again.
+   cloudOrderCommitted=true;
    const now=new Date().toISOString();
    // The completion RPC may create the sale without moving the order status out of the active queue.
    // Normalize the status here so the order reliably appears under Order history.
@@ -8155,8 +8159,19 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
    showSaleSuccess(saleId);
    websiteOrderFeedback(cloudOrderStatusSaved?'Website order completed and moved to Order history.':('Sale recorded, but the order could not be moved to history. '+cloudOrderStatusError),!cloudOrderStatusSaved);
   }catch(e){
-   websiteOrderFeedback('Order was not completed: '+(e.message||'Please refresh and try again.'),true);
-   if(btn){btn.disabled=false;btn.textContent='Complete order & record sale';}websitePaymentBusy=false;
+   if(cloudOrderCommitted){
+    // The server has already committed the sale/order. Keep it out of the active queue
+    // locally as well, and refresh cloud state before showing the recovery message.
+    orderView='history';
+    orders=orders.map(o=>String(o.id)===String(order.id)?{...o,status:'completed',payment_status:balance<=0?'paid':(paid>0?'partial':'unpaid')}:o);
+    try{render();await load();}catch(refreshError){}
+    websiteOrderFeedback('The cloud has already recorded this order. Do not complete it again. Refresh Order History and verify the sale using order reference '+order.order_number+'. Device-side saving or refresh needs attention: '+(e.message||'Please refresh the app.'),true);
+    if(btn){btn.disabled=true;btn.textContent='Already recorded — refresh Orders';}
+   }else{
+    websiteOrderFeedback('Order was not completed: '+(e.message||'Please refresh and try again.'),true);
+    if(btn){btn.disabled=false;btn.textContent='Complete order & record sale';}
+   }
+   websitePaymentBusy=false;
   }
  }
 async function orderAction(id,action){if(!owner())return;if(action==='confirm'){openWebsiteOrderPayment(id);return;}const yes=await bosDialog({title:'Reject customer order',subtitle:'Owner approval required',body:'Reject this customer order? No stock will be deducted and no sale will be recorded.',confirmText:'Reject order'});if(!yes)return;try{msg('Rejecting order…');const {data,error}=await client().from('online_orders').update({status:'rejected',updated_at:new Date().toISOString()}).eq('id',id).eq('business_id',access().businessId).in('status',['pending','confirmed']).select('id,status').maybeSingle();if(error)throw error;if(!data)throw new Error('Order is no longer pending. Refresh and check its status.');msg('Order rejected and moved to Order history.');orderView='history';await load();window.BURHAN_TOP?.refreshBadge?.();}catch(e){msg('Action not completed: '+(e.message||'Please refresh and try again.'),true);}}
