@@ -1,0 +1,81 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const BUSINESS_ID = "11111111-1111-4111-8111-111111111111";
+const BUCKET = "burhan-business-testing";
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+const reply = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers });
+async function signed(admin: any, path: string | null) {
+  if (!path || /^https?:\/\//i.test(path)) return null;
+  const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 1800);
+  return data?.signedUrl || null;
+}
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "GET") return reply(405, { error: "Method not allowed." });
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return reply(500, { error: "Store catalogue is not configured." });
+  try {
+    const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const [{ data: business, error: businessError }, { data: products, error: productError }, { data: settings, error: settingsError }] = await Promise.all([
+      admin.from("businesses").select("id,name").eq("id", BUSINESS_ID).maybeSingle(),
+      admin.from("products").select("id,name,category_name,price,online_price,online_description,qty,variants,photos,photo_path,legacy_data")
+        .eq("business_id", BUSINESS_ID).eq("online_visible", true).order("name", { ascending: true }).limit(100),
+      admin.from("online_store_settings").select("store_name,tagline,description,whatsapp_phone,contact_phone,delivery_information,logo_path")
+        .eq("business_id", BUSINESS_ID).maybeSingle(),
+    ]);
+    if (businessError || productError || settingsError) throw new Error("Could not load the public catalogue.");
+    if (!business) return reply(404, { error: "Store not found." });
+    const safeProducts = await Promise.all((products || []).map(async (p: any) => {
+      const paths: string[] = [];
+      if (typeof p.photo_path === "string" && p.photo_path) paths.push(p.photo_path);
+      if (Array.isArray(p.photos)) for (const photo of p.photos) {
+        const path = typeof photo === "string" ? photo : (photo?.path || photo?.object_path);
+        if (typeof path === "string" && path && !/^https?:\/\//i.test(path)) paths.push(path);
+      }
+      const images = await Promise.all([...new Set(paths)].slice(0, 4).map(path => signed(admin, path)));
+      const variants = Array.isArray(p.variants) ? p.variants.map((v: any) => ({
+        id: String(v?.id || ""), color: String(v?.color || ""), size: String(v?.size || ""),
+        available: Math.max(0, Number(v?.qty) || 0),
+      })).filter((v: any) => v.id) : [];
+      const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
+      const supplierAvailable = legacy.productType === "supplier" &&
+        String(legacy.supplierAvailability || "").toLowerCase() === "available";
+      return {
+        id: p.id, name: p.name, category: p.category_name || "",
+        description: p.online_description || "",
+        price: Number(p.online_price ?? p.price ?? 0),
+        available: Math.max(0, Number(p.qty) || 0),
+        supplier_available: supplierAvailable,
+        supplier_name: supplierAvailable ? String(legacy.supplierName || "") : "",
+        variants, images: images.filter(Boolean),
+      };
+    }));
+    const logoUrl = settings ? await signed(admin, settings.logo_path) : null;
+    return reply(200, {
+      store: {
+        id: BUSINESS_ID,
+        name: settings?.store_name || business.name,
+        tagline: settings?.tagline || "",
+        description: settings?.description || "",
+        whatsapp_phone: settings?.whatsapp_phone || "",
+        contact_phone: settings?.contact_phone || "",
+        delivery_information: settings?.delivery_information || "",
+        logo_url: logoUrl,
+      },
+      products: safeProducts,
+      generated_at: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("public catalogue error", error);
+    return reply(500, { error: "The store catalogue is temporarily unavailable." });
+  }
+});
