@@ -55,7 +55,6 @@ Deno.serve(async (req: Request) => {
         price: Number(p.online_price ?? p.price ?? 0),
         available: Math.max(0, Number(p.qty) || 0),
         supplier_available: supplierAvailable,
-        supplier_name: supplierAvailable ? String(legacy.supplierName || "") : "",
         variants, images: images.filter(Boolean),
       };
     }));
