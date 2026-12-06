@@ -4515,7 +4515,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   let applyingRemote = false;
   window.BURHAN_SYNC_QUEUE = Object.freeze({
     getState: () => JSON.parse(JSON.stringify(outbox)),
-    markLocalChange: () => markLocalChange(null, null),
+    markLocalChange: (beforeRaw, afterRaw) => markLocalChange(beforeRaw, afterRaw),
     updateState: patch => {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
       const allowed = ['remoteCursor','bootstrappedBusinessId','bootstrapIncomplete','permissionFingerprint','conflicts','lastSyncAt','status','needsRebase'];
@@ -6683,7 +6683,7 @@ window.BURHAN_V3_NAV={history:function(){
      return false;
    }catch(error){
      let stored=null;try{stored=localStorage.getItem(typeof KEY==='string'?KEY:'burhan_business_build1');}catch(e){}
-     if(stored===candidate){try{window.BURHAN_SYNC_QUEUE?.markLocalChange?.();}catch(syncError){console.warn('BURHAN sync queue update deferred.',syncError);}console.warn('BURHAN data saved; a post-save screen refresh failed.',error);return true;}
+     if(stored===candidate){try{const metaKey=(typeof KEY==='string'?KEY:'burhan_business_build1')+'_syncMeta';const meta=JSON.parse(localStorage.getItem(metaKey)||'{}');meta.version=(Number(meta.version)||0)+1;meta.pendingLocalChanges=true;meta.lastLocalSave=new Date().toISOString();meta.lastLocalChangeId=uid();localStorage.setItem(metaKey,JSON.stringify(meta));window.BURHAN_SYNC_QUEUE?.markLocalChange?.(before,stored);}catch(syncError){console.warn('BURHAN saved data could not be journaled yet; it remains on this device for safe retry.',syncError);}console.warn('BURHAN data saved; a post-save screen refresh failed.',error);return true;}
      if(before!==null)restoreObject(before);
      console.error('BURHAN save failed; previous saved data restored in memory.',error);
      return false;
