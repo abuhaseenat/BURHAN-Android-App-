@@ -1,0 +1,27 @@
+name: Export Style Hub HTML
+on:
+  push:
+    branches:
+      - burhan-business-hub-phase
+    paths:
+      - hub-site/index.html
+      - .github/workflows/export-style-hub-html.yml
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Package current Style Hub HTML
+        run: |
+          mkdir -p export
+          cp hub-site/index.html export/BURHAN_Style_Hub_Test.html
+      - name: Upload downloadable HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: BURHAN-Style-Hub-HTML
+          path: export/BURHAN_Style_Hub_Test.html
+          if-no-files-found: error
+          retention-days: 3
