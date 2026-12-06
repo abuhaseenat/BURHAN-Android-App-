@@ -128,7 +128,7 @@
   // other product fields. Any name/price/photo/variant-definition edit stays
   // protected for manual conflict review.
   const withoutProductStock = value => {
-    const copy=clone(value);
+    const copy=safeRecord(value);
     if(!copy||typeof copy!=='object')return copy;
     delete copy.qty;
     if(Array.isArray(copy.variants))copy.variants=copy.variants.map(variant=>{
@@ -688,9 +688,9 @@
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
     let uploaded=0,blocked=0,failed=0;
-    // Never upload any record while a conflict remains unresolved. This is a
-    // whole-sync gate, not merely a per-record skip, so a partial upload cannot
-    // occur while the owner is still reviewing the comparison.
+    // Keep conflicted records protected. Product stock-only rebases are the
+    // narrow exception below: they preserve cloud product details and upload
+    // only the changed stock quantities when the initial conflict is understood.
     const allowSafeProductUploadsWithConflicts=options.allowSafeProductUploadsWithConflicts===true;
     if(allowUpload&&(state.conflicts||[]).length&&!allowSafeProductUploadsWithConflicts){
       return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,
@@ -929,8 +929,8 @@
   }
 
   // Quiet automatic sync: only operate after this device has completed its
-  // permission-scoped bootstrap. Never auto-resolve conflicts or bootstrap a
-  // device in the background; never upload while any conflict is open.
+  // permission-scoped bootstrap. Never auto-resolve general conflicts or
+  // bootstrap a device in the background; only safe product stock rebases pass.
   let autoSyncTimer=null, autoSyncBusy=false, manualSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
   const AUTO_SYNC_MIN_GAP=1200;
   function scheduleAutomaticSync(delay=350){
