@@ -4513,6 +4513,33 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   };
 
   let applyingRemote = false;
+  // Journal at the actual persistence boundary, not only around save() wrappers.
+  // This also captures a durable write if a later render step throws.
+  try {
+    const storagePrototype = window.Storage && window.Storage.prototype;
+    const nativeSetItem = storagePrototype && storagePrototype.setItem;
+    const nativeGetItem = storagePrototype && storagePrototype.getItem;
+    if (storagePrototype && typeof nativeSetItem === 'function' && typeof nativeGetItem === 'function') {
+      storagePrototype.setItem = function(key, value) {
+        const isBusinessData = this === window.localStorage && String(key) === DATA_KEY && !applyingRemote;
+        const before = isBusinessData ? nativeGetItem.call(this, DATA_KEY) : null;
+        const result = nativeSetItem.call(this, key, value);
+        if (isBusinessData) {
+          try {
+            const after = nativeGetItem.call(this, DATA_KEY);
+            if (before !== after) markLocalChange(before, after);
+          } catch (journalError) {
+            console.warn('BURHAN saved data is safe; its sync journal will retry:', journalError);
+          }
+        }
+        return result;
+      };
+      window.__BURHAN_STORAGE_JOURNAL_ACTIVE = true;
+    }
+  } catch (storageJournalError) {
+    window.__BURHAN_STORAGE_JOURNAL_ACTIVE = false;
+    console.warn('BURHAN storage-boundary journal unavailable; save-wrapper fallback remains active.', storageJournalError);
+  }
   window.BURHAN_SYNC_QUEUE = Object.freeze({
     getState: () => JSON.parse(JSON.stringify(outbox)),
     markLocalChange: (beforeRaw, afterRaw) => markLocalChange(beforeRaw, afterRaw),
@@ -4566,9 +4593,15 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
       try { beforeRaw = localStorage.getItem(DATA_KEY); } catch (_) {}
       const result = originalSave.apply(this, arguments);
       if (result !== false && !applyingRemote) {
-        let afterRaw = null;
-        try { afterRaw = localStorage.getItem(DATA_KEY); } catch (_) {}
-        markLocalChange(beforeRaw, afterRaw);
+        if (window.__BURHAN_STORAGE_JOURNAL_ACTIVE === true) {
+          // The storage hook already captured the exact persisted record diff.
+          // Refresh pending metadata after the outer save wrapper updates it.
+          markLocalChange(null, null);
+        } else {
+          let afterRaw = null;
+          try { afterRaw = localStorage.getItem(DATA_KEY); } catch (_) {}
+          markLocalChange(beforeRaw, afterRaw);
+        }
       }
       return result;
     };
@@ -6683,7 +6716,7 @@ window.BURHAN_V3_NAV={history:function(){
      return false;
    }catch(error){
      let stored=null;try{stored=localStorage.getItem(typeof KEY==='string'?KEY:'burhan_business_build1');}catch(e){}
-     if(stored===candidate){try{const metaKey=(typeof KEY==='string'?KEY:'burhan_business_build1')+'_syncMeta';const meta=JSON.parse(localStorage.getItem(metaKey)||'{}');meta.version=(Number(meta.version)||0)+1;meta.pendingLocalChanges=true;meta.lastLocalSave=new Date().toISOString();meta.lastLocalChangeId=uid();localStorage.setItem(metaKey,JSON.stringify(meta));window.BURHAN_SYNC_QUEUE?.markLocalChange?.(before,stored);}catch(syncError){console.warn('BURHAN saved data could not be journaled yet; it remains on this device for safe retry.',syncError);}console.warn('BURHAN data saved; a post-save screen refresh failed.',error);return true;}
+     if(stored===candidate){try{const metaKey=(typeof KEY==='string'?KEY:'burhan_business_build1')+'_syncMeta';const meta=JSON.parse(localStorage.getItem(metaKey)||'{}');meta.version=(Number(meta.version)||0)+1;meta.pendingLocalChanges=true;meta.lastLocalSave=new Date().toISOString();meta.lastLocalChangeId=uid();localStorage.setItem(metaKey,JSON.stringify(meta));window.BURHAN_SYNC_QUEUE?.markLocalChange?.(window.__BURHAN_STORAGE_JOURNAL_ACTIVE===true?null:before,window.__BURHAN_STORAGE_JOURNAL_ACTIVE===true?null:stored);}catch(syncError){console.warn('BURHAN saved data could not be journaled yet; it remains on this device for safe retry.',syncError);}console.warn('BURHAN data saved; a post-save screen refresh failed.',error);return true;}
      if(before!==null)restoreObject(before);
      console.error('BURHAN save failed; previous saved data restored in memory.',error);
      return false;
