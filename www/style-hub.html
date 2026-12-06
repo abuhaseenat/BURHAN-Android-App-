@@ -1110,7 +1110,17 @@ function validateHubOrderForm(form){
 $('orderForm').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget;if(!form||!cart.length)return;if(!validateHubOrderForm(form))return;renderOrderConfirmation(form);$('checkoutOverlay').classList.remove('show');$('orderConfirmOverlay').classList.add('show');});
 $('editOrderBtn').onclick=()=>{$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');};
 $('confirmSendOrderBtn').onclick=sendConfirmedOrder;
-load();
+let hubAutoRefreshBusy=true;
+load().finally(()=>{hubAutoRefreshBusy=false;});
+async function refreshCatalogueAutomatically(){
+ if(hubAutoRefreshBusy||!navigator.onLine||document.visibilityState==='hidden')return;
+ hubAutoRefreshBusy=true;
+ try{await load();}finally{hubAutoRefreshBusy=false;}
+}
+setInterval(refreshCatalogueAutomatically,15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogueAutomatically();});
+window.addEventListener('focus',refreshCatalogueAutomatically);
+window.addEventListener('online',refreshCatalogueAutomatically);
 })();
 </script>
 
