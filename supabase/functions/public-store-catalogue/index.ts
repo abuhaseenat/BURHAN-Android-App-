@@ -55,6 +55,8 @@ Deno.serve(async (req: Request) => {
         price: Number(p.online_price ?? p.price ?? 0),
         available: Math.max(0, Number(p.qty) || 0),
         supplier_available: supplierAvailable,
+        is_featured: legacy.isFeatured === true,
+        created_at: p.created_at || legacy.createdAt || null,
         variants, images: images.filter(Boolean),
       };
     }));
