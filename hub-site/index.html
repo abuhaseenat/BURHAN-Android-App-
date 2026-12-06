@@ -840,7 +840,10 @@ function renderProducts(){
  $('arrivalSection').hidden=!homepageArrivals.length;
  $('newArrivals').innerHTML=homepageArrivals.map(productCard).join('');
 }
-function refreshCart(){const qty=cart.reduce((n,x)=>n+x.quantity,0),total=cart.reduce((n,x)=>n+x.price*x.quantity,0);$('cartCount').textContent=`Your cart · ${qty} item${qty===1?'':'s'}`;$('cartTotal').textContent=money(total);$('sheetTotal').textContent=money(total);$('headerCartCount').textContent=qty;$('bottomCartCount').textContent=qty; $('bottomCartCount').hidden=qty===0;}
+function cartItemIssue(x){const p=products.find(v=>String(v.id)===String(x.product_id));if(!p)return 'This product is no longer listed and cannot be ordered.';const variants=Array.isArray(p.variants)?p.variants:[];if(x.variant_id){const v=variants.find(y=>String(y.id)===String(x.variant_id));if(!v)return 'This selected option is no longer available.';const stock=Math.max(0,Number(v.available)||0);x.stock=stock;x.name=p.name;x.price=Number(p.price)||0;x.variant_label=[v.color,v.size].filter(Boolean).join(' / ');return stock<x.quantity?'Only '+stock+' of this option remain. Please reduce the quantity or remove it.':null;}if(variants.length)return 'This product now requires a colour/size selection. Remove it and choose an available option.';const stock=p.supplier_available?999999:Math.max(0,Number(p.available)||0);x.stock=stock;x.name=p.name;x.price=Number(p.price)||0;return stock<x.quantity?'Only '+stock+' remain in stock. Please reduce the quantity or remove it.':null;}
+function reconcileCartWithCatalogue(){cart.forEach(x=>{cartItemIssue(x);});}
+function ensureCartAvailable(){const issue=cart.map(cartItemIssue).find(Boolean);if(issue){refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();showHubMessage(issue,'Cart availability changed');return false;}return true;}
+function refreshCart(){const qty=cart.reduce((n,x)=>n+x.quantity,0),total=cart.reduce((n,x)=>n+x.price*x.quantity,0);$('cartCount').textContent=`Your cart · ${qty} item${qty===1?'':'s'}`;$('cartTotal').textContent=money(total);$('sheetTotal').textContent=money(total);$('headerCartCount').textContent=qty;$('bottomCartCount').textContent=qty; $('bottomCartCount').hidden=qty===0;$('checkoutBtn').disabled=!cart.length||cart.some(x=>!!cartItemIssue(x));}
 function putInCart(p,variant=null){const key=p.id+'::'+(variant?.id||'');const existing=cart.find(x=>x.key===key);const stock=variant?variant.available:(p.supplier_available?999999:Number(p.available||0));if(existing){if(existing.quantity>=stock){showHubMessage('You have reached the available quantity for this item.','Quantity limit reached');return;}existing.quantity++;}else cart.push({key,product_id:p.id,variant_id:variant?.id||null,name:p.name,variant_label:variant?[variant.color,variant.size].filter(Boolean).join(' / '):'',price:p.price,quantity:1,stock});refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();}
 let variantOptions=[],variantPage=0,variantSelected='';
 function renderVariantChoices(){const host=$('variantChoiceList'),start=variantPage*5,items=variantOptions.slice(start,start+5);host.innerHTML=items.map(v=>{const label=[v.color,v.size].filter(Boolean).join(' / ')||'Available option';return `<button type="button" class="variant-choice-card ${String(v.id)===variantSelected?'selected':''}" data-variant-id="${esc(v.id)}" aria-pressed="${String(v.id)===variantSelected}"><span class="variant-radio">${String(v.id)===variantSelected?'✓':''}</span><span class="variant-choice-copy"><b>${esc(label)}</b><small>${Number(v.available)||0} available</small></span><span class="variant-choice-arrow">›</span></button>`;}).join('');$('variantPageInfo').textContent=`${start+1}–${Math.min(start+5,variantOptions.length)} of ${variantOptions.length}`;$('variantPrev').disabled=variantPage===0;$('variantNext').disabled=(variantPage+1)*5>=variantOptions.length;}
@@ -940,11 +943,11 @@ function cartHtml(){
  $('checkoutBtn').disabled=false;
  const lines=cart.map(x=>{
   const p=products.find(v=>String(v.id)===String(x.product_id));
-  const img=p?(p.images?.[0]||p.photos?.[0]||p.image):'';
+  const img=p?(p.images?.[0]||p.photos?.[0]||p.image):'';const issue=cartItemIssue(x);
   return `<div class="cartline">
    <button type="button" class="cart-item-preview" data-cart-details="${esc(x.product_id)}" aria-label="View details for ${esc(x.name)}">${img?`<img src="${esc(img)}" alt="${esc(x.name)}">`:'<span class="cart-image-placeholder">🛍</span>'}</button>
    <button type="button" class="grow cart-item-copy" data-cart-details="${esc(x.product_id)}"><strong>${esc(x.name)}</strong><small>${esc(x.variant_label||'Standard item')} · ${money(x.price)} each</small><span class="cart-view-hint">Tap to view details</span></button>
-   <div class="qty"><button data-dec="${esc(x.key)}" aria-label="Decrease quantity">−</button><b>${x.quantity}</b><button data-inc="${esc(x.key)}" aria-label="Increase quantity">+</button></div>
+   <div class="qty"><button data-dec="${esc(x.key)}" aria-label="Decrease quantity">−</button><b>${x.quantity}</b><button data-inc="${esc(x.key)}" aria-label="Increase quantity" ${issue?'disabled':''}>+</button></div>${issue?`<small style="display:block;grid-column:1/-1;color:#b42318;font-weight:700;padding:0 4px 8px">${esc(issue)}</small>`:''}
   </div>`;
  }).join('');
  const inCart=new Set(cart.map(x=>String(x.product_id)));
@@ -997,12 +1000,12 @@ function renderCachedCatalogue(){
   store=saved.data.store||{};products=saved.data.products;homepagePicksReady=false;
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
-  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();say('Showing recently loaded products · refreshing catalogue…');
+  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();say('Showing recently loaded products · refreshing catalogue…');
   return true;
  }catch(e){console.warn('Catalogue cache unavailable',e);return false;}
 }
-async function load(){
- const hadFreshCache=renderCachedCatalogue();
+async function load(options={}){
+ const hadFreshCache=options.useCache!==false&&renderCachedCatalogue();
  if(!hadFreshCache){
   say('Connecting to store catalogue…');
   $('count').textContent='Loading products…';
@@ -1012,10 +1015,10 @@ async function load(){
   let r;for(let attempt=0;attempt<2;attempt++){try{r=await fetch(CATALOGUE,{headers:{'apikey':KEY},cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.ok||attempt===1)break;}catch(err){if(attempt===1)throw err;}await new Promise(resolve=>setTimeout(resolve,650));}
   const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The catalogue returned an unreadable response.');}
   if(!r.ok)throw new Error(data.error||data.message||('Catalogue unavailable ('+r.status+').'));
-  store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));}catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
+  store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;reconcileCartWithCatalogue();try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
-  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();
+  setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();
   say(products.length?`Catalogue updated · ${store.name||'BURHAN Style Hub'}`:'The store is preparing its collection. Please check again soon.');
  }catch(e){
   console.error('BURHAN catalogue load:',e);
@@ -1075,7 +1078,7 @@ document.querySelectorAll('[data-category-shortcut]').forEach(b=>b.addEventListe
  const route=key.includes('shoe')?'Shoes':key.includes('bag')?'Bags':key.includes('accessor')?'Accessories':'Other Products';
  category=route;subcategory='All';categories();renderProducts();showCollection();go('collectionSection');
 }));
-$('refresh').onclick=load;$('browseBtn').onclick=()=>{showCollection();};
+$('refresh').onclick=()=>load({useCache:false});$('browseBtn').onclick=()=>{showCollection();};
 $('openCart').onclick=()=>{$('cartOverlay').classList.add('show');cartHtml();refreshCart();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('show'));
 $('cartLines').addEventListener('click',e=>{
@@ -1093,10 +1096,10 @@ $('cartRecommendations').addEventListener('click',e=>{
  const details=e.target.closest('[data-cart-details]');
  if(details){openProductDetails(details.dataset.cartDetails);return;}
 });
-$('checkoutBtn').onclick=()=>{if(!cart.length)return;$('cartOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');};
+$('checkoutBtn').onclick=()=>{if(!cart.length||!ensureCartAvailable())return;$('cartOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');};
 let orderSending=false;
 function renderOrderConfirmation(form){const f=new FormData(form);const items=cart.map(x=>`<div class="confirm-line"><div><b>${esc(x.name)}</b><small>${esc(x.variant_label||'Standard item')} · Qty ${x.quantity}</small></div><strong>${money(x.price*x.quantity)}</strong></div>`).join('');const total=cart.reduce((n,x)=>n+x.price*x.quantity,0);const address=String(f.get('address')||'').trim();$('orderConfirmContent').innerHTML=`<div class="confirm-section"><div class="confirm-section-title">ORDER SUMMARY</div>${items}<div class="confirm-total"><span>Total</span><b>${money(total)}</b></div></div><div class="confirm-section"><div class="confirm-section-title">CUSTOMER & DELIVERY</div><div class="confirm-detail"><small>Full name</small><b>${esc(f.get('name'))}</b></div><div class="confirm-detail"><small>Phone number</small><b>${esc(f.get('phone'))}</b></div>${address?`<div class="confirm-detail"><small>Delivery address</small><b>${esc(address)}</b></div>`:''}${String(f.get('note')||'').trim()?`<div class="confirm-detail"><small>Additional note</small><b>${esc(f.get('note'))}</b></div>`:''}</div>`;}
-async function sendConfirmedOrder(){if(orderSending)return;const form=$('orderForm');if(!form||!cart.length)return;orderSending=true;const btn=$('confirmSendOrderBtn');btn.disabled=true;btn.textContent='Sending order…';try{const f=new FormData(form);const payload={business_id:BUSINESS,customer_name:String(f.get('name')||'').trim(),customer_phone:String(f.get('phone')||'').trim(),delivery_address:String(f.get('address')||'').trim()||null,customer_note:String(f.get('note')||'').trim(),items:cart.map(x=>({product_id:x.product_id,...(x.variant_id?{variant_id:x.variant_id}:{}),quantity:x.quantity}))};const r=await fetch(ORDER,{method:'POST',headers:headers(),body:JSON.stringify(payload)});const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The order service returned an unreadable response. Please try again.');}if(!r.ok)throw new Error(data.error||data.message||('Order could not be sent ('+r.status+').'));$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.remove('show');const successMessage=`Your request ${data.order_number||''} has been received. It is pending store confirmation. The store will contact you using the number provided.`;$('orderMessage').hidden=false;$('orderMessage').className='notice';$('orderMessage').textContent=successMessage;cart=[];refreshCart();form.reset();showHubMessage(successMessage,'Order received');}catch(err){$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');$('orderMessage').hidden=false;$('orderMessage').className='notice error';$('orderMessage').textContent=err.message||'Could not send your order. Please try again.';}finally{orderSending=false;btn.disabled=false;btn.textContent='Confirm & send order';}}
+async function sendConfirmedOrder(){if(orderSending)return;const form=$('orderForm');if(!form||!cart.length||!ensureCartAvailable())return;orderSending=true;const btn=$('confirmSendOrderBtn');btn.disabled=true;btn.textContent='Sending order…';try{const f=new FormData(form);const payload={business_id:BUSINESS,customer_name:String(f.get('name')||'').trim(),customer_phone:String(f.get('phone')||'').trim(),delivery_address:String(f.get('address')||'').trim()||null,customer_note:String(f.get('note')||'').trim(),items:cart.map(x=>({product_id:x.product_id,...(x.variant_id?{variant_id:x.variant_id}:{}),quantity:x.quantity}))};const r=await fetch(ORDER,{method:'POST',headers:headers(),body:JSON.stringify(payload)});const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The order service returned an unreadable response. Please try again.');}if(!r.ok)throw new Error(data.error||data.message||('Order could not be sent ('+r.status+').'));$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.remove('show');const successMessage=`Your request ${data.order_number||''} has been received. It is pending store confirmation. The store will contact you using the number provided.`;$('orderMessage').hidden=false;$('orderMessage').className='notice';$('orderMessage').textContent=successMessage;cart=[];refreshCart();form.reset();showHubMessage(successMessage,'Order received');}catch(err){$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');$('orderMessage').hidden=false;$('orderMessage').className='notice error';$('orderMessage').textContent=err.message||'Could not send your order. Please try again.';}finally{orderSending=false;btn.disabled=false;btn.textContent='Confirm & send order';}}
 function validateHubOrderForm(form){
  const name=form.elements.name,phone=form.elements.phone,address=form.elements.address;
  const customerName=String(name?.value||'').trim(),customerPhone=String(phone?.value||'').trim();
@@ -1107,17 +1110,17 @@ function validateHubOrderForm(form){
  if(String(address?.value||'').length>500){showHubMessage('Your delivery address is too long. Please use 500 characters or fewer.','Check delivery address');address?.focus();return false;}
  return true;
 }
-$('orderForm').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget;if(!form||!cart.length)return;if(!validateHubOrderForm(form))return;renderOrderConfirmation(form);$('checkoutOverlay').classList.remove('show');$('orderConfirmOverlay').classList.add('show');});
+$('orderForm').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget;if(!form||!cart.length||!ensureCartAvailable())return;if(!validateHubOrderForm(form))return;renderOrderConfirmation(form);$('checkoutOverlay').classList.remove('show');$('orderConfirmOverlay').classList.add('show');});
 $('editOrderBtn').onclick=()=>{$('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.add('show');};
 $('confirmSendOrderBtn').onclick=sendConfirmedOrder;
 let hubAutoRefreshBusy=true;
 load().finally(()=>{hubAutoRefreshBusy=false;});
 async function refreshCatalogueAutomatically(){
- if(hubAutoRefreshBusy||!navigator.onLine||document.visibilityState==='hidden')return;
+ if(hubAutoRefreshBusy||!navigator.onLine)return;
  hubAutoRefreshBusy=true;
- try{await load();}finally{hubAutoRefreshBusy=false;}
+ try{await load({useCache:false});}finally{hubAutoRefreshBusy=false;}
 }
-setInterval(refreshCatalogueAutomatically,15000);
+setInterval(refreshCatalogueAutomatically,8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogueAutomatically();});
 window.addEventListener('focus',refreshCatalogueAutomatically);
 window.addEventListener('online',refreshCatalogueAutomatically);
