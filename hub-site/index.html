@@ -1266,11 +1266,11 @@ window.addEventListener('online',refreshCatalogueAutomatically);
 </style>
 
 <style id="burhan-cart-stock-partition-v1">
-.cart-oos-box{margin:10px 0 14px;border:1px solid #efc9bf;border-radius:12px;background:#fff8f6;overflow:hidden}
-.cart-oos-box>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;cursor:pointer;list-style:none;color:#9c4334;font-size:12px;font-weight:800}
+.cart-oos-box{display:block;width:max-content;max-width:100%;margin:9px 0 13px;border:1px solid #efc9bf;border-radius:11px;background:#fff8f6;overflow:hidden}
+.cart-oos-box>summary{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 9px;cursor:pointer;list-style:none;color:#9c4334;font-size:11px;font-weight:800;min-width:132px}
 .cart-oos-box>summary::-webkit-details-marker{display:none}
 .cart-oos-box>summary b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:99px;background:#f8e4df;color:#9c4334;font-size:11px}
-.cart-oos-items{padding:0 9px 8px;border-top:1px solid #f2ded9}
+.cart-oos-items{width:min(340px,calc(100vw - 72px));max-width:100%;padding:0 9px 8px;border-top:1px solid #f2ded9}
 .cart-oos-item{display:flex;align-items:center;gap:9px;padding:8px 1px;border-bottom:1px solid #f3e5e1}
 .cart-oos-item:last-child{border-bottom:0}
 .cart-oos-item>img,.cart-oos-item>.cart-image-placeholder{width:42px;height:42px;flex:none;border-radius:8px;object-fit:cover;background:#f0eeee;display:grid;place-items:center}
