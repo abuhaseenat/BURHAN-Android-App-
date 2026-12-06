@@ -7696,67 +7696,30 @@ window.BURHAN_V3_NAV={history:function(){
  function localSummary(){const d=localDB();const rows=d?.products||[];return {count:rows.length,withPhotos:rows.filter(p=>localPhotoList(p).some(x=>x.startsWith('data:image/'))).length,categories:Array.isArray(d?.categories)?d.categories.length:0};}
  async function syncLocalInventory(){
   if(!owner()){msg('Only the signed-in business owner can synchronise inventory.',true);return;}
-  const d=localDB(), c=client(), businessId=access().businessId;
-  if(!d){msg('Local inventory is not loaded. Open the Products section and try again.',true);return;}
-  if(!c){msg('Secure cloud connection is unavailable.',true);return;}
-  const local=(d.products||[]).filter(p=>p&&p.id&&p.name);
-  if(!local.length){msg('There are no local products to synchronise.',true);return;}
-  const {data:existing,error:readError}=await c.from('products').select('id,business_id,photo_path,photos').in('id',local.map(p=>String(p.id)));
-  if(readError){msg('Could not compare cloud products: '+readError.message,true);return;}
-  const foreign=(existing||[]).filter(p=>p.business_id!==businessId);
-  if(foreign.length){msg('Sync stopped: one or more local product IDs belong to another business. No product records were changed.',true);return;}
-  const localCategories=[...new Set([...(Array.isArray(d.categories)?d.categories:[]),...local.map(p=>p.category||'Uncategorised')].map(x=>String(x||'Uncategorised').trim()).filter(Boolean))];
-  const {data:cloudCategories,error:categoryReadError}=await c.from('categories').select('id,name').eq('business_id',businessId);
-  if(categoryReadError){msg('Could not compare cloud categories: '+categoryReadError.message,true);return;}
-  const categoryMap=new Map((cloudCategories||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
-  const missingCategories=localCategories.filter(name=>!categoryMap.has(name.toLowerCase()));
-  const map=new Map((existing||[]).map(p=>[String(p.id),p]));
-  const newCount=local.filter(p=>!map.has(String(p.id))).length;
-  const updateCount=local.length-newCount;
-  const photoCount=local.reduce((n,p)=>n+localPhotoList(p).filter(x=>x.startsWith('data:image/')).length,0);
-  const yes=await bosDialog({title:'Confirm inventory sync',subtitle:'BURHAN testing · Review before continuing',body:'Synchronise '+local.length+' local products and '+localCategories.length+' categories?\n\nNew cloud products: '+newCount+'\nExisting products to update: '+updateCount+'\nNew categories: '+missingCategories.length+'\nProduct photos to upload: '+photoCount+'\n\nMatching cloud records will be updated from this device. Cloud-only products will not be deleted, and local records will not be changed.',confirmText:'Confirm sync'});
-  if(!yes)return;
-  if(missingCategories.length){
-   const inserts=missingCategories.map(name=>({id:crypto.randomUUID(),business_id:businessId,name}));
-   const {data:addedCategories,error:categoryInsertError}=await c.from('categories').insert(inserts).select('id,name');
-   if(categoryInsertError){msg('Category sync could not be completed: '+categoryInsertError.message+'. No product records were changed.',true);return;}
-   (addedCategories||[]).forEach(x=>categoryMap.set(String(x.name).toLowerCase(),x.id));
+  const sync=window.BURHAN_RECORD_SYNC;
+  if(!sync||typeof sync.preview!=='function'||typeof sync.run!=='function'){
+   msg('The safe record-sync processor is not ready. Reopen the app and try again.',true);return;
   }
-  const progress=(t)=>msg(t);
-  let uploaded=0,failedPhotos=0;
+  const button=root()?.querySelector('[data-bos-sync]');
+  if(button){button.disabled=true;button.textContent='Checking queued changes…';}
   try{
-   const rows=[];
-   for(let i=0;i<local.length;i++){
-    const p=local[i], prior=map.get(String(p.id)), pics=localPhotoList(p), paths=[];
-    progress('Preparing product '+(i+1)+' of '+local.length+'…');
-    for(let j=0;j<pics.length;j++){
-     const src=pics[j];
-     if(src.startsWith('data:image/')){
-      try{
-       const blob=await (await fetch(src)).blob();
-       const ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-       const path=businessId+'/products/'+String(p.id)+'-'+(j+1)+'.'+ext;
-       const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
-       if(error)throw error;paths.push(path);uploaded++;
-      }catch(photoError){failedPhotos++;console.warn('Product photo upload failed',p.id,j,photoError);}
-     }else if(!/^https?:\/\//i.test(src)){paths.push(src);}
-    }
-    const safeLegacy={...p};delete safeLegacy.photo;delete safeLegacy.photos;delete safeLegacy.onlineVisible;delete safeLegacy.onlinePrice;delete safeLegacy.onlineDescription;
-    const photoPaths=paths.length?paths:(prior?.photos||[]);
-    rows.push({
-     id:String(p.id),business_id:businessId,category_id:categoryMap.get(String(p.category||'Uncategorised').toLowerCase())||null,category_name:String(p.category||'Uncategorised'),name:String(p.name),
-     cost:Number(p.cost)||0,price:Number(p.price)||0,qty:Number(p.qty)||0,threshold:Number(p.threshold)||0,
-     promo:p.promo===''||p.promo==null?null:(Number(p.promo)||0),promo_expiry:p.promoExpiry||null,
-     photo_path:photoPaths[0]||prior?.photo_path||null,photos:photoPaths,
-     created_at:p.createdAt||new Date().toISOString(),legacy_data:safeLegacy,
-     online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
-     online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]
-    });
+   const report=await sync.preview();
+   const summary='Queued local changes: '+report.queued+'\\nUnresolved record conflicts: '+report.conflicts+'\\n\\nThis uses protected record-level sync. It will not overwrite every cloud product from this phone.';
+   const yes=await bosDialog({title:'Synchronise inventory changes',subtitle:'Safe record-level sync',body:summary,confirmText:report.bootstrapNeeded?'Compare devices':'Sync queued changes'});
+   if(!yes)return;
+   msg(report.bootstrapNeeded?'Comparing this device with cloud records…':'Uploading safe queued product and category changes…');
+   const result=await sync.run({allowUpload:!report.bootstrapNeeded,allowSafeProductUploadsWithConflicts:true});
+   if(report.bootstrapNeeded){
+    msg('Initial device comparison completed. No local-only records were uploaded yet. Tap Sync local inventory again to upload changes that are clear.');
+   }else{
+    msg('Sync checked. Uploaded '+result.uploaded+', still queued '+result.remaining+', conflicts '+result.conflicts+', failed '+result.failed+'. Conflicting records remain protected.',!!result.failed);
    }
-   for(let i=0;i<rows.length;i+=20){progress('Saving cloud products '+Math.min(i+20,rows.length)+' of '+rows.length+'…');const {error}=await c.from('products').upsert(rows.slice(i,i+20),{onConflict:'id'});if(error)throw error;}
    await load();
-   msg('Inventory sync completed: '+rows.length+' products checked, '+newCount+' added, '+updateCount+' updated, '+missingCategories.length+' categories added, '+uploaded+' photos uploaded'+(failedPhotos?'; '+failedPhotos+' photos could not upload':'')+'.');
-  }catch(e){msg('Inventory sync stopped: '+(e.message||'Please try again. Some photo files may already have uploaded; no local records were changed.'),true);}
+  }catch(e){
+   msg('Safe inventory sync stopped: '+(e.message||'Please try again.'),true);
+  }finally{
+   if(button){button.disabled=false;button.textContent='Sync local inventory';}
+  }
  }
  function productRows(){if(!products.length)return '<div class="bos-note">No cloud products are registered yet. Add products in the app; they will upload automatically after the initial device comparison.</div>';
   return products.map(p=>`<div class="bos-row">${p.image_url?`<img class="bos-product-img" src="${esc(p.image_url)}" alt="" loading="lazy">`:'<div class="bos-product-img" style="display:grid;place-items:center;font-size:20px">▦</div>'}<div class="bos-row-main"><b>${esc(p.name)}</b><small>${esc(p.category_name||'Uncategorised')} · Stock ${Number(p.qty)||0}<br>Online price: ${cash(p.online_price??p.price)}</small></div><span class="bos-pill ${p.online_visible?'live':''}">${p.online_visible?'PUBLISHED':'HIDDEN'}</span><button class="bos-btn ${p.online_visible?'secondary':''}" data-bos-edit="${esc(p.id)}">${p.online_visible?'Edit':'Set up'}</button></div>`).join('');
