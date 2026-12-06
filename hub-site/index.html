@@ -826,7 +826,7 @@ function homepageProductAvailable(p){
 function buildHomepagePicks(){
  const eligible=storefrontProducts().filter(p=>homepageProductAvailable(p)&&['Shoes','Bags','Accessories'].includes(mainCategoryOf(p)));
  homepageFeatured=eligible.filter(p=>p.is_featured===true).slice(0,4);
- homepageArrivals=eligible.slice().sort((a,b)=>{
+ homepageArrivals=eligible.filter(p=>!homepageFeatured.some(featured=>String(featured.id)===String(p.id))).sort((a,b)=>{
   const ad=Date.parse(a.created_at||a.createdAt||'')||0;
   const bd=Date.parse(b.created_at||b.createdAt||'')||0;
   return bd-ad||String(a.name||'').localeCompare(String(b.name||''));
