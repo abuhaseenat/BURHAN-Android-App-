@@ -990,19 +990,19 @@ function cartHtml(){
  const renderLine=x=>{
   const p=products.find(v=>String(v.id)===String(x.product_id));
   const img=p?(p.images?.[0]||p.photos?.[0]||p.image):'';
-  return \`<div class="cartline">
-   <button type="button" class="cart-item-preview" data-cart-details="\${esc(x.product_id)}" aria-label="View details for \${esc(x.name)}">\${img?\`<img src="\${esc(img)}" alt="\${esc(x.name)}">\`:'<span class="cart-image-placeholder">🛍</span>'}</button>
-   <button type="button" class="grow cart-item-copy" data-cart-details="\${esc(x.product_id)}"><strong>\${esc(x.name)}</strong><small>\${esc(x.variant_label||'Standard item')} · \${money(x.price)} each</small><span class="cart-view-hint">Tap to view details</span></button>
-   <div class="qty"><button data-dec="\${esc(x.key)}" aria-label="Decrease quantity">−</button><b>\${x.quantity}</b><button data-inc="\${esc(x.key)}" aria-label="Increase quantity" \${x.quantity>=x.stock?'disabled':''}>+</button></div>
-  </div>\`;
+  return `<div class="cartline">
+   <button type="button" class="cart-item-preview" data-cart-details="${esc(x.product_id)}" aria-label="View details for ${esc(x.name)}">${img?`<img src="${esc(img)}" alt="${esc(x.name)}">`:'<span class="cart-image-placeholder">🛍</span>'}</button>
+   <button type="button" class="grow cart-item-copy" data-cart-details="${esc(x.product_id)}"><strong>${esc(x.name)}</strong><small>${esc(x.variant_label||'Standard item')} · ${money(x.price)} each</small><span class="cart-view-hint">Tap to view details</span></button>
+   <div class="qty"><button data-dec="${esc(x.key)}" aria-label="Decrease quantity">−</button><b>${x.quantity}</b><button data-inc="${esc(x.key)}" aria-label="Increase quantity" ${x.quantity>=x.stock?'disabled':''}>+</button></div>
+  </div>`;
  };
  const availableLines=available.map(renderLine).join('');
- const unavailableBox=unavailable.length?\`<details class="cart-oos-box"><summary><span>Out of stock</span><b>\${unavailable.length}</b></summary><div class="cart-oos-items">\${unavailable.map(x=>{
+ const unavailableBox=unavailable.length?`<details class="cart-oos-box"><summary><span>Out of stock</span><b>${unavailable.length}</b></summary><div class="cart-oos-items">${unavailable.map(x=>{
   const p=products.find(v=>String(v.id)===String(x.product_id));
   const img=p?(p.images?.[0]||p.photos?.[0]||p.image):'';
   const reason=cartItemIssue(x)||'Unavailable';
-  return \`<div class="cart-oos-item">\${img?\`<img src="\${esc(img)}" alt="">\`:'<span class="cart-image-placeholder">🛍</span>'}<div class="cart-oos-copy"><b>\${esc(x.name)}</b><small>\${esc(x.variant_label||'Standard item')} · Qty \${x.quantity}</small><small>\${esc(reason)}</small></div><button type="button" data-remove-oos="\${esc(x.key)}">Remove</button></div>\`;
- }).join('')}</div></details>\`:'';
+  return `<div class="cart-oos-item">${img?`<img src="${esc(img)}" alt="">`:'<span class="cart-image-placeholder">🛍</span>'}<div class="cart-oos-copy"><b>${esc(x.name)}</b><small>${esc(x.variant_label||'Standard item')} · Qty ${x.quantity}</small><small>${esc(reason)}</small></div><button type="button" data-remove-oos="${esc(x.key)}">Remove</button></div>`;
+ }).join('')}</div></details>`:'';
  host.innerHTML=(availableLines||'<div class="empty">No available items in your cart.</div>')+unavailableBox;
  if(!cart.length)host.innerHTML='<div class="empty">Your cart is empty.</div>';
  const inCart=new Set(available.map(x=>String(x.product_id)));
@@ -1013,7 +1013,7 @@ function cartHtml(){
  const preferredSuggestions=preferredCategories.flatMap(c=>availableSuggestions.filter(p=>mainCategoryOf(p)===c));
  const preferredIds=new Set(preferredSuggestions.map(p=>String(p.id)));
  const suggestions=[...preferredSuggestions,...availableSuggestions.filter(p=>!preferredIds.has(String(p.id)))].slice(0,4);
- const recs=suggestions.length?\`<section class="cart-recommendations"><div class="cart-recommendation-heading"><div><b>Complete your look</b><small>You may also like</small></div><span>✦</span></div><div class="cart-recommendation-grid">\${suggestions.map(p=>{const img=p.images?.[0]||p.photos?.[0]||p.image;return \`<article class="cart-suggestion"><button type="button" class="cart-suggestion-image" data-cart-details="\${esc(p.id)}">\${img?\`<img src="\${esc(img)}" alt="\${esc(p.name)}">\`:'<span>🛍</span>'}</button><button type="button" class="cart-suggestion-name" data-cart-details="\${esc(p.id)}">\${esc(p.name)}</button><b>\${money(p.price)}</b><button type="button" class="cart-suggestion-add" data-cart-add="\${esc(p.id)}">Add</button></article>\`;}).join('')}</div></section>\`:'';
+ const recs=suggestions.length?`<section class="cart-recommendations"><div class="cart-recommendation-heading"><div><b>Complete your look</b><small>You may also like</small></div><span>✦</span></div><div class="cart-recommendation-grid">${suggestions.map(p=>{const img=p.images?.[0]||p.photos?.[0]||p.image;return `<article class="cart-suggestion"><button type="button" class="cart-suggestion-image" data-cart-details="${esc(p.id)}">${img?`<img src="${esc(img)}" alt="${esc(p.name)}">`:'<span>🛍</span>'}</button><button type="button" class="cart-suggestion-name" data-cart-details="${esc(p.id)}">${esc(p.name)}</button><b>${money(p.price)}</b><button type="button" class="cart-suggestion-add" data-cart-add="${esc(p.id)}">Add</button></article>`;}).join('')}</div></section>`:'';
  recommendations.innerHTML=recs;
  refreshCart();
 }
@@ -1153,9 +1153,9 @@ let orderSending=false;
 function renderOrderConfirmation(form){
  const items=cartAvailability().available,f=new FormData(form);
  if(!items.length)return;
- const itemHtml=items.map(x=>\`<div class="confirm-line"><div><b>\${esc(x.name)}</b><small>\${esc(x.variant_label||'Standard item')} · Qty \${x.quantity}</small></div><strong>\${money(x.price*x.quantity)}</strong></div>\`).join('');
+ const itemHtml=items.map(x=>`<div class="confirm-line"><div><b>${esc(x.name)}</b><small>${esc(x.variant_label||'Standard item')} · Qty ${x.quantity}</small></div><strong>${money(x.price*x.quantity)}</strong></div>`).join('');
  const total=items.reduce((n,x)=>n+x.price*x.quantity,0),address=String(f.get('address')||'').trim();
- $('orderConfirmContent').innerHTML=\`<div class="confirm-section"><div class="confirm-section-title">ORDER SUMMARY</div>\${itemHtml}<div class="confirm-total"><span>Total</span><b>\${money(total)}</b></div></div><div class="confirm-section"><div class="confirm-section-title">CUSTOMER & DELIVERY</div><div class="confirm-detail"><small>Full name</small><b>\${esc(f.get('name'))}</b></div><div class="confirm-detail"><small>Phone number</small><b>\${esc(f.get('phone'))}</b></div>\${address?\`<div class="confirm-detail"><small>Delivery address</small><b>\${esc(address)}</b></div>\`:''}\${String(f.get('note')||'').trim()?\`<div class="confirm-detail"><small>Additional note</small><b>\${esc(f.get('note'))}</b></div>\`:''}</div>\`;
+ $('orderConfirmContent').innerHTML=`<div class="confirm-section"><div class="confirm-section-title">ORDER SUMMARY</div>${itemHtml}<div class="confirm-total"><span>Total</span><b>${money(total)}</b></div></div><div class="confirm-section"><div class="confirm-section-title">CUSTOMER & DELIVERY</div><div class="confirm-detail"><small>Full name</small><b>${esc(f.get('name'))}</b></div><div class="confirm-detail"><small>Phone number</small><b>${esc(f.get('phone'))}</b></div>${address?`<div class="confirm-detail"><small>Delivery address</small><b>${esc(address)}</b></div>`:''}${String(f.get('note')||'').trim()?`<div class="confirm-detail"><small>Additional note</small><b>${esc(f.get('note'))}</b></div>`:''}</div>`;
 }
 async function sendConfirmedOrder(){
  if(orderSending)return;
@@ -1168,7 +1168,7 @@ async function sendConfirmedOrder(){
   try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The order service returned an unreadable response. Please try again.');}
   if(!r.ok)throw new Error(data.error||data.message||('Order could not be sent ('+r.status+').'));
   $('orderConfirmOverlay').classList.remove('show');$('checkoutOverlay').classList.remove('show');
-  const successMessage=\`Your request \${data.order_number||''} has been received. It is pending store confirmation. The store will contact you using the number provided.\`;
+  const successMessage=`Your request ${data.order_number||''} has been received. It is pending store confirmation. The store will contact you using the number provided.`;
   $('orderMessage').hidden=false;$('orderMessage').className='notice';$('orderMessage').textContent=successMessage;
   cart=cart.filter(x=>!available.some(a=>a.key===x.key));refreshCart();cartHtml();form.reset();showHubMessage(successMessage,'Order received');
  }catch(err){
