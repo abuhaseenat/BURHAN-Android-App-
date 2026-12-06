@@ -136,9 +136,15 @@
     });
     return copy;
   };
-  const productStockOnlyDelta = (baseline,current) => {
-    if(!baseline||!current||idText(baseline.id)!==idText(current.id))return false;
+  const productStockOnlyDelta = (baseline,current,cloudBase) => {
+    if(!baseline||!current||!cloudBase||idText(baseline.id)!==idText(current.id)||idText(cloudBase.id)!==idText(current.id))return false;
     if(norm(withoutProductStock(baseline))!==norm(withoutProductStock(current)))return false;
+    const variantsWithoutQty=value=>(Array.isArray(value?.variants)?value.variants:[]).map(v=>{
+      const item=safeRecord(v);delete item.qty;return item;
+    });
+    // Stock can only be rebased when the same variant definitions exist in
+    // both copies. A colour/size/variant-list difference stays manual.
+    if(norm(variantsWithoutQty(baseline))!==norm(variantsWithoutQty(cloudBase)))return false;
     const baseVariants=Array.isArray(baseline.variants)?baseline.variants:[];
     const currentVariants=Array.isArray(current.variants)?current.variants:[];
     if(baseVariants.length!==currentVariants.length)return false;
@@ -734,7 +740,7 @@
             ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(recordConflict.reason);
           const currentLocal=canRebaseStock?localFind(d,'products',op.record_id):null;
           const cloudBase=canRebaseStock&&recordConflict.cloud_record?productLocal(recordConflict.cloud_record):null;
-          if(canRebaseStock&&currentLocal&&cloudBase&&productStockOnlyDelta(recordConflict.local_record,currentLocal)){
+          if(canRebaseStock&&currentLocal&&cloudBase&&productStockOnlyDelta(recordConflict.local_record,currentLocal,cloudBase)){
             uploadOp={...op,record_data:mergeProductStock(cloudBase,currentLocal),useRecordSnapshot:true};
           }else{
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record has an unresolved difference outside a safe stock-only change.'}));failed++;continue;
