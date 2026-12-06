@@ -2320,9 +2320,9 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 #websiteCloud>.panel .stat strong{color:#ffb36e!important}
 </style>
 <div class="panel" style="margin-bottom:12px"><div class="row" style="align-items:center;justify-content:space-between"><h3 style="margin:0">BURHAN Online Store</h3><span class="badge" style="background:#fff0e8;color:#b94a30">Not connected</span></div>
-<p class="muted" style="line-height:1.55;margin:10px 0">Manage the testing cloud catalogue and prepare products for your customer-facing online store. Your local inventory remains the working copy until you choose to synchronise it until cloud connection is completed.</p>
-<div class="stat" style="margin-top:12px"><span class="label">Storefront connection</span><strong style="font-size:15px">Not configured yet</strong><small>We will connect the website after the testing database is prepared.</small></div>
-<div class="stat" style="margin-top:10px"><span class="label">Cloud synchronisation</span><strong style="font-size:15px">Not active</strong><small>No records are being uploaded or synchronised at this stage.</small></div>
+<p class="muted" style="line-height:1.55;margin:10px 0">Manage the testing cloud catalogue and prepare products for your customer-facing online store. After the initial device comparison, product and stock changes upload automatically whenever this app is online.</p>
+<div class="stat" style="margin-top:12px"><span class="label">Storefront connection</span><strong style="font-size:15px">Testing catalogue active</strong><small>The customer-facing Hub reads its published products from the testing database.</small></div>
+<div class="stat" style="margin-top:10px"><span class="label">Cloud synchronisation</span><strong style="font-size:15px">Automatic after setup</strong><small>Offline changes remain queued; conflicts are protected until reviewed.</small></div>
 </div>
 <div class="panel" id="burhanOnlineWorkspace" style="margin-bottom:12px">
 <style>
@@ -2373,9 +2373,9 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <div class="bos-hero"><div class="bos-hero-top"><div class="bos-mark">B</div><div><h3>BURHAN Style Hub</h3><small style="color:#b9d0dc;font-size:10px">OWNER STORE MANAGEMENT</small></div></div><p>Manage products published to your online catalogue and review customer orders from one workspace.</p><span class="bos-state" id="bosConnectionState">TEST ENVIRONMENT · NOT LIVE</span></div>
 <div class="bos-tabs" role="tablist"><button class="active" data-bos-tab="overview" type="button">Overview</button><button data-bos-tab="products" type="button">Products</button><button data-bos-tab="orders" type="button">Orders</button><button data-bos-tab="settings" type="button">Settings</button></div>
 <div id="bosContent"><div class="bos-status">Sign in with the business owner account to load your online store workspace.</div></div>
-<div class="bos-status" id="bosMessage" aria-live="polite">Testing database connected · Local business records are not synchronised.</div>
+<div class="bos-status" id="bosMessage" aria-live="polite">Testing database connected · product and stock changes sync automatically after initial setup.</div>
 </div>
-<div class="panel" id="burhanCloudMappingPanel" style="margin-bottom:12px"><h3>Cloud data preparation</h3><p class="muted" style="font-size:12px;line-height:1.5">The local record groups have been matched to the testing database structure. This is a preparation check only; it does not upload or synchronise any business data.</p><div class="record-history-row"><b>Products &amp; stock</b><small class="meta">products · categories</small></div><div class="record-history-row"><b>Sales &amp; receipts</b><small class="meta">sales · sale_items · sale_payments</small></div><div class="record-history-row"><b>Debts &amp; repayments</b><small class="meta">debts · debt_payments</small></div><div class="record-history-row"><b>Expenses &amp; daily records</b><small class="meta">expenses · pos_records · charging_records</small></div><div class="record-history-row"><b>Activity history &amp; access</b><small class="meta">activity_history · business_members · businesses</small></div><div class="stat" style="margin-top:10px"><span class="label">Synchronisation status</span><strong style="font-size:15px">Not active — local data only</strong><small>No business records have been uploaded or changed.</small></div></div>
+<div class="panel" id="burhanCloudMappingPanel" style="margin-bottom:12px"><h3>Cloud data preparation</h3><p class="muted" style="font-size:12px;line-height:1.5">The local change journal and permission-aware sync processor are connected. After the first device comparison, supported record changes are uploaded automatically; unresolved conflicts remain protected.</p><div class="record-history-row"><b>Products &amp; stock</b><small class="meta">products · categories</small></div><div class="record-history-row"><b>Sales &amp; receipts</b><small class="meta">sales · sale_items · sale_payments</small></div><div class="record-history-row"><b>Debts &amp; repayments</b><small class="meta">debts · debt_payments</small></div><div class="record-history-row"><b>Expenses &amp; daily records</b><small class="meta">expenses · pos_records · charging_records</small></div><div class="record-history-row"><b>Activity history &amp; access</b><small class="meta">activity_history · business_members · businesses</small></div><div class="stat" style="margin-top:10px"><span class="label">Synchronisation status</span><strong style="font-size:15px">Not active — local data only</strong><small>No business records have been uploaded or changed.</small></div></div>
 <div class="panel" id="burhanCloudAuthPanel" style="margin-bottom:12px">
 <div class="row" style="align-items:center;justify-content:space-between;gap:10px">
 <h3 style="margin:0">Secure business sign-in</h3>
@@ -2419,7 +2419,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <div class="row" style="align-items:center;justify-content:space-between;margin-top:18px"><h3 style="margin:0">Current staff</h3><button class="btn secondary small" id="burhanRefreshStaff" type="button">Refresh</button></div>
 <div id="burhanStaffList" style="margin-top:10px"><p class="muted">No staff list loaded.</p></div>
 </div>
-<p class="muted" style="font-size:11px;margin:8px 0 0">Testing environment only · Local data remains untouched · Cloud synchronisation is not active yet.</p>
+<p class="muted" style="font-size:11px;margin:8px 0 0">Testing environment only · local changes remain saved on this device and sync automatically when connected.</p>
 </div>
 <div class="panel" style="margin-bottom:12px"><h3>Store identity</h3><label for="storefrontName">Store name</label><input disabled="" id="storefrontName" maxlength="80" type="text" value="BURHAN Business Store"/><label for="storefrontDescription">Store introduction</label><textarea disabled="" id="storefrontDescription" placeholder="Your customer-facing store introduction will be configured during website setup." rows="3"></textarea><p class="muted" style="font-size:12px">Store branding and website settings will become editable when the storefront setup is implemented.</p></div>
 <div class="panel"><h3>Coming in the cloud setup</h3><ul style="line-height:1.8;padding-left:20px;margin-bottom:0"><li>Secure owner sign-in and business access</li><li>Shared product, variation and photo records</li><li>Private business data protected from public visitors</li><li>Online orders and customer details</li><li>Order status and stock reservation controls</li><li>Connection to the future BURHAN shopping website</li></ul></div>
@@ -4434,10 +4434,16 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   const renderStatus = () => {
     if (!statusNode) return;
     const count = Array.isArray(outbox.operations) ? outbox.operations.length : 0;
-    const connection = navigator.onLine ? 'Device reports internet connection' : 'Device is offline';
-    const pendingText = count ? count + ' record changes safely queued.' :
-      outbox.pending ? 'Local changes are marked pending.' : 'No local record changes queued.';
-    statusNode.textContent = 'Record sync · ' + pendingText + ' ' + connection + '. Cloud transfers require manual confirmation; background uploads remain disabled.';
+    const conflicts = Array.isArray(outbox.conflicts) ? outbox.conflicts.length : 0;
+    const ready = !!outbox.bootstrappedBusinessId && !outbox.bootstrapIncomplete && !outbox.needsRebase;
+    let detail;
+    if (!navigator.onLine) detail = 'Offline · ' + count + ' change(s) safely queued; automatic retry starts when internet returns.';
+    else if (!ready) detail = 'Initial device comparison required. After setup, product and stock changes upload automatically.';
+    else if (conflicts) detail = conflicts + ' record conflict(s) need review; unrelated product and stock changes continue syncing.';
+    else if (count) detail = count + ' change(s) waiting for automatic upload.';
+    else detail = 'Automatic sync is active · no pending changes.';
+    const last = outbox.lastSyncAt ? ' Last sync check: ' + new Date(outbox.lastSyncAt).toLocaleString() + '.' : '';
+    statusNode.textContent = 'Record sync · ' + detail + last;
   };
   const persist = () => {
     outbox.updatedAt = new Date().toISOString();
@@ -4545,12 +4551,12 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
         Number(outbox.lastAcknowledgedVersion)||0,
         ...acknowledged.map(item => Number(item.local_version)||0)
       );
-      if (!outbox.operations.length) outbox.status = 'idle';
+      if (!outbox.operations.length) { outbox.status = 'idle'; outbox.pending = null; }
       return persist();
     },
     setRemoteApplying: value => { applyingRemote = value === true; return true; },
     isRemoteApplying: () => applyingRemote,
-    isUploadEnabled: () => false
+    isUploadEnabled: () => !!outbox.bootstrappedBusinessId && !outbox.bootstrapIncomplete && !outbox.needsRebase
   });
 
   if (typeof window.save === 'function' && !window.save.__burhanStage2Wrapped) {
@@ -7752,7 +7758,7 @@ window.BURHAN_V3_NAV={history:function(){
    msg('Inventory sync completed: '+rows.length+' products checked, '+newCount+' added, '+updateCount+' updated, '+missingCategories.length+' categories added, '+uploaded+' photos uploaded'+(failedPhotos?'; '+failedPhotos+' photos could not upload':'')+'.');
   }catch(e){msg('Inventory sync stopped: '+(e.message||'Please try again. Some photo files may already have uploaded; no local records were changed.'),true);}
  }
- function productRows(){if(!products.length)return '<div class="bos-note">No cloud products are registered yet. Use Sync local inventory to upload products from this device.</div>';
+ function productRows(){if(!products.length)return '<div class="bos-note">No cloud products are registered yet. Add products in the app; they will upload automatically after the initial device comparison.</div>';
   return products.map(p=>`<div class="bos-row">${p.image_url?`<img class="bos-product-img" src="${esc(p.image_url)}" alt="" loading="lazy">`:'<div class="bos-product-img" style="display:grid;place-items:center;font-size:20px">▦</div>'}<div class="bos-row-main"><b>${esc(p.name)}</b><small>${esc(p.category_name||'Uncategorised')} · Stock ${Number(p.qty)||0}<br>Online price: ${cash(p.online_price??p.price)}</small></div><span class="bos-pill ${p.online_visible?'live':''}">${p.online_visible?'PUBLISHED':'HIDDEN'}</span><button class="bos-btn ${p.online_visible?'secondary':''}" data-bos-edit="${esc(p.id)}">${p.online_visible?'Edit':'Set up'}</button></div>`).join('');
  }
  function isTerminalOnlineOrder(o){
@@ -7857,7 +7863,7 @@ function render(){if(!root())return;if(!owner()){content('<div class="bos-note">
   root().querySelectorAll('[data-bos-tab]').forEach(b=>b.classList.toggle('active',b.dataset.bosTab===tab));
   if(tab==='overview'){
    const published=products.filter(p=>p.online_visible).length,pending=orders.filter(o=>o.status==='pending').length;
-   content(`<div class="bos-metrics"><div class="bos-metric"><small>CLOUD PRODUCTS</small><b>${products.length}</b></div><div class="bos-metric"><small>PUBLISHED</small><b>${published}</b></div><div class="bos-metric"><small>PENDING ORDERS</small><b>${pending}</b></div></div><div class="bos-row"><div class="bos-row-main"><b>Product catalogue</b><small>Manage what customers can see and the online selling price.</small></div><button class="bos-btn" data-bos-goto="products">Open</button></div><div class="bos-row"><div class="bos-row-main"><b>Customer orders</b><small>Review requests before confirming. Stock is deducted only after confirmation.</small></div><button class="bos-btn" data-bos-goto="orders">Open</button></div><div class="bos-note">This workspace currently manages products already stored in the testing database. It does not automatically upload your phone’s local inventory. The public catalogue endpoint is active for testing; a finished customer-facing website and public URL have not been launched.</div><div class="bos-actions"><button class="bos-btn" data-bos-sync>Sync local inventory</button><button class="bos-btn secondary" data-bos-refresh>Refresh data</button><button class="bos-btn secondary" data-bos-preview>Preview catalogue data</button></div>`);
+   content(`<div class="bos-metrics"><div class="bos-metric"><small>CLOUD PRODUCTS</small><b>${products.length}</b></div><div class="bos-metric"><small>PUBLISHED</small><b>${published}</b></div><div class="bos-metric"><small>PENDING ORDERS</small><b>${pending}</b></div></div><div class="bos-row"><div class="bos-row-main"><b>Product catalogue</b><small>Manage what customers can see and the online selling price.</small></div><button class="bos-btn" data-bos-goto="products">Open</button></div><div class="bos-row"><div class="bos-row-main"><b>Customer orders</b><small>Review requests before confirming. Stock is deducted only after confirmation.</small></div><button class="bos-btn" data-bos-goto="orders">Open</button></div><div class="bos-note">Product additions, edits, restocks and sale deductions are queued from the app and uploaded automatically after the initial device comparison. Offline changes retry when the connection returns; records with conflicts remain protected. The public catalogue endpoint is active for testing; a finished customer-facing website and public URL have not been launched.</div><div class="bos-actions"><button class="bos-btn" data-bos-sync>Sync local inventory</button><button class="bos-btn secondary" data-bos-refresh>Refresh data</button><button class="bos-btn secondary" data-bos-preview>Preview catalogue data</button></div>`);
   }else if(tab==='products'){
    content(`<p class="bos-status">Cloud products · ${products.length} record(s). Only published products are returned by the public catalogue.</p><div class="bos-actions"><button class="bos-btn" data-bos-sync>Sync local inventory</button><button class="bos-btn secondary" data-bos-refresh>Refresh products</button></div><div class="bos-product-list" id="bosProductList">${productRows()}</div>`);
   }else if(tab==='orders'){
