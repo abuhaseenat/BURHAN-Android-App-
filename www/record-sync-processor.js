@@ -1,6 +1,6 @@
 /* BURHAN record-level sync processor.
  * Uses permission-scoped bootstrap/change-feed RPCs and the durable local journal.
- * Automatic sync runs only after a completed bootstrap with no unresolved conflicts.
+ * Automatic uploads start after the initial comparison; conflicting records remain protected.
  */
 (() => {
   'use strict';
@@ -658,10 +658,11 @@
     // Never upload any record while a conflict remains unresolved. This is a
     // whole-sync gate, not merely a per-record skip, so a partial upload cannot
     // occur while the owner is still reviewing the comparison.
-    if(allowUpload&&(state.conflicts||[]).length){
+    const allowSafeProductUploadsWithConflicts=options.allowSafeProductUploadsWithConflicts===true;
+    if(allowUpload&&(state.conflicts||[]).length&&!allowSafeProductUploadsWithConflicts){
       return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,
         remaining:(state.operations||[]).length,conflicts:state.conflicts.length,
-        uploadsDisabled:true,reason:'Resolve every sync conflict before uploading any local records.'};
+        uploadsDisabled:true,reason:'Resolve sync conflicts before uploading non-product records.'};
     }
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
@@ -686,6 +687,10 @@
         return merged;
       }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
+        // While any conflict is open, keep the broader business journal protected,
+        // but allow unrelated product/category changes through so storefront stock
+        // does not remain stale because (for example) a debt record needs review.
+        if(allowSafeProductUploadsWithConflicts&&conflicts.length&&!['products','categories'].includes(op.table_name))continue;
         if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id))){
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record already has an unresolved sync conflict.'}));failed++;continue;
         }
@@ -778,6 +783,7 @@
     if(!q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'}))
       throw new Error('The conflict decision could not be saved. It remains unresolved.');
     renderConflictPanel();
+    scheduleAutomaticSync(400);
     toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued for the next sync.');
     return true;
   }
@@ -880,8 +886,8 @@
   // permission-scoped bootstrap. Never auto-resolve conflicts or bootstrap a
   // device in the background; never upload while any conflict is open.
   let autoSyncTimer=null, autoSyncBusy=false, manualSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
-  const AUTO_SYNC_MIN_GAP=12000;
-  function scheduleAutomaticSync(delay=1800){
+  const AUTO_SYNC_MIN_GAP=1200;
+  function scheduleAutomaticSync(delay=350){
     if(autoSyncTimer)clearTimeout(autoSyncTimer);
     autoSyncTimer=setTimeout(runAutomaticSync,delay);
   }
@@ -892,37 +898,47 @@
     try{session=requireSession();}catch(_){return;}
     const {a,q}=session, state=q.getState();
     if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
-       state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a)||
-       (state.conflicts||[]).length)return;
+       state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a))return;
     const elapsed=Date.now()-autoSyncLastAt;
     if(elapsed<AUTO_SYNC_MIN_GAP){scheduleAutomaticSync(AUTO_SYNC_MIN_GAP-elapsed);return;}
     autoSyncBusy=true;autoSyncLastAt=Date.now();
+    let retryScheduled=false;
     try{
-      const result=await run({allowUpload:true});
+      const result=await run({allowUpload:true,allowSafeProductUploadsWithConflicts:true});
       autoSyncFailures=0;
       if(result.conflicts){
-        console.info('BURHAN automatic sync paused for record review.');
+        // Continue checking periodically: safe, non-conflicting stock changes
+        // can still upload while the owner reviews a different record.
+        scheduleAutomaticSync(15000);retryScheduled=true;
       }else if(result.failed){
         autoSyncFailures=Math.min(autoSyncFailures+1,6);
         scheduleAutomaticSync(Math.min(300000,15000*Math.pow(2,autoSyncFailures-1)));
+        retryScheduled=true;
       }
       // Permission-blocked records remain queued and are not retried in a loop.
     }catch(error){
       autoSyncFailures=Math.min(autoSyncFailures+1,6);
       const retry=Math.min(300000,15000*Math.pow(2,autoSyncFailures-1));
       console.warn('BURHAN automatic sync will retry safely:',error?.message||error);
-      scheduleAutomaticSync(retry);
-    }finally{autoSyncBusy=false;}
+      scheduleAutomaticSync(retry);retryScheduled=true;
+    }finally{
+      autoSyncBusy=false;
+      // A save that occurs during an in-flight upload is not part of that
+      // upload's snapshot. Queue another pass so it is not left until polling.
+      const latest=QUEUE()?.getState?.();
+      const hasNewPending=(latest?.operations||[]).some(op=>op.state==='pending');
+      if(!retryScheduled&&hasNewPending&&!(latest?.conflicts||[]).length&&
+         navigator.onLine&&document.visibilityState!=='hidden')scheduleAutomaticSync(500);
+    }
   }
   window.addEventListener('burhan-local-sync-change',()=>scheduleAutomaticSync());
-  window.addEventListener('online',()=>scheduleAutomaticSync(1200));
-  window.addEventListener('focus',()=>scheduleAutomaticSync(1200));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(1200);});
-  window.addEventListener('burhan-owner-ready',()=>scheduleAutomaticSync(2500));
-  window.addEventListener('burhan-staff-access-ready',()=>scheduleAutomaticSync(2500));
-  // Periodic retry catches a dropped request or a missed save event without
-  // repeatedly syncing while the app is backgrounded.
-  setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},60000);
+  window.addEventListener('online',()=>scheduleAutomaticSync(350));
+  window.addEventListener('focus',()=>scheduleAutomaticSync(350));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(350);});
+  window.addEventListener('burhan-owner-ready',()=>scheduleAutomaticSync(600));
+  window.addEventListener('burhan-staff-access-ready',()=>scheduleAutomaticSync(600));
+  // Polling also catches a missed save event and pulls changes from other devices.
+  setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},30000);
 
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
   function showSyncReview(report){
@@ -969,6 +985,7 @@
           toast('Initial comparison finished · uploaded 0 · conflicts '+result.conflicts+'. Review any conflicts, then run Sync again to upload clear records.');
         }else toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
         renderConflictPanel();
+        scheduleAutomaticSync(result.conflicts?15000:400);
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
       finally{manualSyncBusy=false;button.disabled=false;button.textContent='Review & Sync Records';}
     });
