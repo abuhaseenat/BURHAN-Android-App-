@@ -123,6 +123,39 @@
       createdAt:row.created_at??base.createdAt??'',
       variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
   };
+  // When an initial snapshot finds an older product-detail difference, allow a
+  // later stock-only change to reach the cloud without replacing the cloud's
+  // other product fields. Any name/price/photo/variant-definition edit stays
+  // protected for manual conflict review.
+  const withoutProductStock = value => {
+    const copy=clone(value);
+    if(!copy||typeof copy!=='object')return copy;
+    delete copy.qty;
+    if(Array.isArray(copy.variants))copy.variants=copy.variants.map(variant=>{
+      const item={...variant};delete item.qty;return item;
+    });
+    return copy;
+  };
+  const productStockOnlyDelta = (baseline,current) => {
+    if(!baseline||!current||idText(baseline.id)!==idText(current.id))return false;
+    if(norm(withoutProductStock(baseline))!==norm(withoutProductStock(current)))return false;
+    const baseVariants=Array.isArray(baseline.variants)?baseline.variants:[];
+    const currentVariants=Array.isArray(current.variants)?current.variants:[];
+    if(baseVariants.length!==currentVariants.length)return false;
+    const byId=new Map(currentVariants.map(v=>[idText(v.id),v]));
+    if(baseVariants.some(v=>!byId.has(idText(v.id))))return false;
+    const changed=Number(baseline.qty||0)!==Number(current.qty||0)||
+      baseVariants.some(v=>Number(v.qty||0)!==Number(byId.get(idText(v.id)).qty||0));
+    return changed;
+  };
+  const mergeProductStock = (cloudProduct,currentLocal) => {
+    const merged=clone(cloudProduct), currentVariants=new Map((currentLocal.variants||[]).map(v=>[idText(v.id),v]));
+    merged.qty=Number(currentLocal.qty)||0;
+    if(Array.isArray(merged.variants))merged.variants=merged.variants.map(v=>({
+      ...v,qty:Number(currentVariants.get(idText(v.id))?.qty)||0
+    }));
+    return merged;
+  };
   async function hydrateProductPhotos(c,d,row,force=false){
     const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
     if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
@@ -565,7 +598,7 @@
       return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
     }
     if(table==='products'){
-      const p=(d.products||[]).find(x=>idText(x.id)===idText(r.id))||r;
+      const p=op.useRecordSnapshot?r:((d.products||[]).find(x=>idText(x.id)===idText(r.id))||r);
       const name=categoryName(p), categoryId=categoryMap.get(name.toLowerCase())||null;
       let prior={data:null,error:null};
       if(hasPermission(a,'products.read')){
@@ -675,7 +708,10 @@
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const grouped=new Map();
       for(const op of state.operations||[]){
-        if(op.state==='conflict')continue;
+        const hasInitialProductConflict=op.table_name==='products'&&conflicts.some(item=>
+          item.table_name==='products'&&idText(item.record_id)===idText(op.record_id)&&
+          ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(item.reason));
+        if(op.state==='conflict'&&!hasInitialProductConflict)continue;
         const key=op.table_name+'|'+idText(op.record_id), group=grouped.get(key)||{ops:[]};
         group.ops.push(op);grouped.set(key,group);
       }
@@ -691,19 +727,29 @@
         // but allow unrelated product/category changes through so storefront stock
         // does not remain stale because (for example) a debt record needs review.
         if(allowSafeProductUploadsWithConflicts&&conflicts.length&&!['products','categories'].includes(op.table_name))continue;
-        if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id))){
-          op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record already has an unresolved sync conflict.'}));failed++;continue;
+        const recordConflict=conflicts.find(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id));
+        let uploadOp=op;
+        if(recordConflict){
+          const canRebaseStock=op.table_name==='products'&&
+            ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(recordConflict.reason);
+          const currentLocal=canRebaseStock?localFind(d,'products',op.record_id):null;
+          const cloudBase=canRebaseStock&&recordConflict.cloud_record?productLocal(recordConflict.cloud_record):null;
+          if(canRebaseStock&&currentLocal&&cloudBase&&productStockOnlyDelta(recordConflict.local_record,currentLocal)){
+            uploadOp={...op,record_data:mergeProductStock(cloudBase,currentLocal),useRecordSnapshot:true};
+          }else{
+            op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record has an unresolved difference outside a safe stock-only change.'}));failed++;continue;
+          }
         }
-        if(!permitted(a,op)){op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;}
+        if(!permitted(a,uploadOp)){op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;}
         try{
-          const conflict=await findConflict(c,a,op,cursor);
+          const conflict=await findConflict(c,a,uploadOp,cursor);
           if(conflict){
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
               reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;break;
           }
-          const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
+          const outcome=await uploadOperation(a,c,d,uploadOp,categoryMap,cursor);
           if(outcome?.conflict){
             const remote=outcome.conflict;
             conflicts.push({conflict_id:uuidFrom(a.businessId+':atomic:'+op.operation_ids.join(',')),
