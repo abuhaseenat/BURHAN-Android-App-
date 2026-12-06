@@ -940,7 +940,6 @@ $('variantAdd').onclick=()=>{if(!pendingProduct)return;const v=variantOptions.fi
 function cartHtml(){
  const host=$('cartLines'),recommendations=$('cartRecommendations');
  if(!cart.length){host.innerHTML='<div class="empty">Your cart is empty.</div>';recommendations.innerHTML='';$('checkoutBtn').disabled=true;return;}
- $('checkoutBtn').disabled=false;
  const lines=cart.map(x=>{
   const p=products.find(v=>String(v.id)===String(x.product_id));
   const img=p?(p.images?.[0]||p.photos?.[0]||p.image):'';const issue=cartItemIssue(x);
@@ -1015,7 +1014,7 @@ async function load(options={}){
   let r;for(let attempt=0;attempt<2;attempt++){try{r=await fetch(CATALOGUE,{headers:{'apikey':KEY},cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.ok||attempt===1)break;}catch(err){if(attempt===1)throw err;}await new Promise(resolve=>setTimeout(resolve,650));}
   const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The catalogue returned an unreadable response.');}
   if(!r.ok)throw new Error(data.error||data.message||('Catalogue unavailable ('+r.status+').'));
-  store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;reconcileCartWithCatalogue();try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
+  store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;reconcileCartWithCatalogue();try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));}catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
   setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();
