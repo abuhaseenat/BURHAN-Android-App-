@@ -2195,7 +2195,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <div><label for="promoExpiry">Promo expiry (optional)</label><input id="promoExpiry" type="date"/></div>
 <div class="panel" style="background:#fff8f4"><label class="action-checkline"><input id="enableVariants" onchange="toggleVariantEditor()" type="checkbox"/> This product has colours and/or sizes</label><div class="hidden" id="variantEditor"><div class="meta">Add only combinations you actually have. Their quantities must add up to the opening quantity above. When editing an existing product, allocate its current stock before saving.</div><div id="variantRows"></div><button class="btn secondary small" onclick="addVariantRow()" type="button">+ Add colour / size option</button></div></div>
 <div><label for="photo">Product photos (up to 4)</label><input accept="image/*" id="photo" multiple="multiple" type="file"/><div id="photoGalleryEditor" class="burhan-photo-manager" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px"></div><small id="photoGalleryHint" style="display:block;margin-top:6px;color:var(--muted)">Choose up to four photos. They are automatically optimized before saving.</small></div>
-<div><label class="action-checkline"><input id="onlineVisible" type="checkbox"/> Show on future online store</label><label class="action-checkline"><input id="isFeatured" type="checkbox"/> Feature on BURHAN Style Hub (owner only)</label><label for="onlinePrice">Online price (optional, ₦)</label><input id="onlinePrice" min="0" placeholder="Use regular price if empty" step="0.01" type="number"/><label for="onlineDescription">Online product description (optional)</label><textarea id="onlineDescription" maxlength="1000"></textarea></div>
+<div><label class="action-checkline"><input id="onlineVisible" type="checkbox"/> Show on future online store</label><label class="action-checkline"><input id="isFeatured" type="checkbox" disabled/> Feature on BURHAN Style Hub (owner only)</label><label for="onlinePrice">Online price (optional, ₦)</label><input id="onlinePrice" min="0" placeholder="Use regular price if empty" step="0.01" type="number"/><label for="onlineDescription">Online product description (optional)</label><textarea id="onlineDescription" maxlength="1000"></textarea></div>
 <div class="row"><button class="btn" id="saveProduct" type="submit">Save product</button><button class="btn secondary" onclick="resetProductForm()" type="button">Clear</button></div>
 </form></div>
 </section>
@@ -3872,6 +3872,8 @@ showTab=function(tab){
       })
     : null;
   window.BURHAN_SUPABASE = client;
+  window.addEventListener('burhan-owner-ready',()=>{const field=document.getElementById('isFeatured');if(field)field.disabled=false;});
+  window.addEventListener('burhan-staff-access-ready',()=>{const field=document.getElementById('isFeatured');if(field)field.disabled=true;});
 
   const byId = id => document.getElementById(id);
   const setMessage = (message, error = false) => {
