@@ -125,9 +125,12 @@ assert.match(html, /productPhotosAreUnchanged\(old,productPhotos,productPhotoOri
 const cloudBackup = blockAfter(html, '<script id="burhan-v4-13-29-cloud-backup">', '</script>');
 assert.match(cloudBackup, /lastRows=all\.filter\(r=>r\.backup_kind!=='pre_restore'\)/, 'Unreliable legacy pre-restore cloud copies must not be presented as usable backups.');
 assert.doesNotMatch(cloudBackup, /createBackup\('pre_restore'/, 'Cloud restore must not create undersized pre-restore cloud copies.');
-assert.match(cloudBackup, /window\.exportBackup\(\{safetyCopy:true,silent:true\}\)/, 'Cloud restore must create a local full-data safety export before replacing current records.');
-assert.match(cloudBackup, /confirmation!=='BACKUP SAVED'/, 'Cloud restore must stop unless the user confirms the local safety file is saved.');
-assert.match(cloudBackup, /currentSnapshot\.length<2048[\s\S]*currentCounts/, 'A tiny or empty local snapshot must never be treated as a valid safety backup.');
+assert.match(cloudBackup, /if\(hasExistingBusinessRecords\)/, 'Existing-device cloud restore must retain its local safety-copy protection.');
+assert.match(cloudBackup, /window\.exportBackup\(\{safetyCopy:true,silent:true\}\)/, 'Existing-device cloud restore must create a local full-data safety export.');
+assert.match(cloudBackup, /confirmation!=='BACKUP SAVED'/, 'Existing-device restore must stop unless the local safety file is confirmed saved.');
+assert.match(cloudBackup, /RESTORE EMPTY DEVICE/, 'An empty new device must be able to confirm cloud restore without requiring a nonexistent local safety copy.');
+assert.match(cloudBackup, /initializeRestoredSnapshot\(\)/, 'A successful cloud restore must initialize a clean sync baseline.');
+assert.match(cloudBackup, /if\(currentSnapshot\.length<2048\)/, 'Existing-device restore must reject an incomplete local safety snapshot.');
 
 const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
 assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
