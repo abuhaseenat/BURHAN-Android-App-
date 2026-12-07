@@ -683,19 +683,27 @@
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud baseline returned an unexpected business.');
     if(!q.resetForRestore({businessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,permissionFingerprint:permissionFingerprint(a)}))
       throw new Error('The old local sync journal could not be reset safely.');
-    // Product images are stored separately from the JSON business backup.
-    // Rehydrate any already-synced cloud photos before queuing restored products.
+    // The cloud is the current shared baseline. Merge its existing records into
+    // the restored local database first; do not enqueue UPDATEs for every old
+    // backup row, because that creates artificial optimistic-concurrency conflicts.
+    // Only records absent from the cloud are candidates for INSERT.
+    for(const table of snapshotTables){
+      for(const row of (Array.isArray(data[table])?data[table]:[]))mergeCloudRow(d,table,row);
+    }
     for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
+    (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
+    (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
+    (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
+    if(typeof window.save==='function'&&window.save()===false)
+      throw new Error('Cloud records were merged, but the restored local database could not be saved. The sync baseline remains incomplete.');
     let queued=0;
     for(const table of snapshotTables){
       const cloudIds=new Set((Array.isArray(data[table])?data[table]:[]).map(row=>recordId(table,row)));
       for(const row of localRows(d,table)){
         const rid=recordId(table,row);
-        if(table==='categories'&&cloudIds.has(rid))continue;
-        // Activity history is append-only: keep existing cloud entries and only add missing local entries.
-        if(table==='activity_history'&&cloudIds.has(rid))continue;
-        const operation=table==='activity_history'?'INSERT':(cloudIds.has(rid)?'UPDATE':'INSERT');
-        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:safeRecord(row)})){
+        if(cloudIds.has(rid))continue;
+        // Activity history is append-only; missing entries are safe INSERTs.
+        if(!q.enqueueOperation({table_name:table,record_id:rid,operation:'INSERT',record_data:safeRecord(row)})){
           q.updateState({bootstrappedBusinessId:null,bootstrapIncomplete:true,needsRebase:true,status:'queue_limit'});
           throw new Error('The restored records exceed the local sync queue capacity. The restore is saved, but the sync baseline is incomplete.');
         }
