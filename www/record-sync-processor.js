@@ -673,6 +673,35 @@
     if(error)throw error;
     return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
   }
+  async function initializeRestoredSnapshot() {
+    const {a,c,q,d}=requireSession();
+    if(a.role!=='owner')throw new Error('Only the business owner can initialize a restored business backup.');
+    if(!d)throw new Error('Restored business records are not loaded.');
+    if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
+    const {data,error}=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
+    if(error)throw error;
+    if(!data||data.business_id!==a.businessId)throw new Error('Cloud baseline returned an unexpected business.');
+    if(!q.resetForRestore({businessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,permissionFingerprint:permissionFingerprint(a)}))
+      throw new Error('The old local sync journal could not be reset safely.');
+    let queued=0;
+    for(const table of snapshotTables){
+      const cloudIds=new Set((Array.isArray(data[table])?data[table]:[]).map(row=>recordId(table,row)));
+      for(const row of localRows(d,table)){
+        const rid=recordId(table,row);
+        if(table==='categories'&&cloudIds.has(rid))continue;
+        const operation=cloudIds.has(rid)?'UPDATE':'INSERT';
+        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:safeRecord(row)})){
+          q.updateState({bootstrappedBusinessId:null,bootstrapIncomplete:true,needsRebase:true,status:'queue_limit'});
+          throw new Error('The restored records exceed the local sync queue capacity. The restore is saved, but the sync baseline is incomplete.');
+        }
+        queued++;
+      }
+    }
+    const result=await run({allowUpload:true});
+    if(result.failed||result.conflicts||result.remaining)
+      throw new Error('The restored baseline is queued but not fully synchronized yet ('+result.remaining+' remaining, '+result.conflicts+' conflicts, '+result.failed+' failed).');
+    return {...result,queued};
+  }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const state=q.getState();
@@ -992,7 +1021,7 @@
   // Polling also catches a missed save event and pulls changes from other devices.
   setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},30000);
 
-  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,initializeRestoredSnapshot,getState:()=>QUEUE()?.getState?.()||null});
   function showSyncReview(report){
     return new Promise(resolve=>{
       const prior=document.getElementById('burhanSyncReviewDialog');if(prior)prior.remove();
