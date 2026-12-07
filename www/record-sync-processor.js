@@ -683,6 +683,9 @@
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud baseline returned an unexpected business.');
     if(!q.resetForRestore({businessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,permissionFingerprint:permissionFingerprint(a)}))
       throw new Error('The old local sync journal could not be reset safely.');
+    // Product images are stored separately from the JSON business backup.
+    // Rehydrate any already-synced cloud photos before queuing restored products.
+    for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
     let queued=0;
     for(const table of snapshotTables){
       const cloudIds=new Set((Array.isArray(data[table])?data[table]:[]).map(row=>recordId(table,row)));
