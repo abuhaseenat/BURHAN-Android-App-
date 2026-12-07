@@ -4592,6 +4592,20 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   }
   window.BURHAN_SYNC_QUEUE = Object.freeze({
     getState: () => JSON.parse(JSON.stringify(outbox)),
+    resetForRestore: ({businessId,remoteCursor,permissionFingerprint}) => {
+      if(!businessId||!Number.isFinite(Number(remoteCursor)))return false;
+      outbox.operations=[];
+      outbox.pending=null;
+      outbox.conflicts=[];
+      outbox.remoteCursor=Number(remoteCursor)||0;
+      outbox.bootstrappedBusinessId=String(businessId);
+      outbox.bootstrapIncomplete=false;
+      outbox.needsRebase=false;
+      outbox.permissionFingerprint=String(permissionFingerprint||'');
+      outbox.lastAcknowledgedVersion=Number(readMeta().version)||0;
+      outbox.status='restored_baseline';
+      return persist();
+    },
     markLocalChange: (beforeRaw, afterRaw) => markLocalChange(beforeRaw, afterRaw),
     updateState: patch => {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
@@ -7583,11 +7597,19 @@ window.BURHAN_V3_NAV={history:function(){
   for(const k of ['products','categories','history','sales','debts','expenses','posRecords','chargingRecords','suppliers'])if(data[k]!==undefined&&!Array.isArray(data[k]))throw new Error('The backup contains an invalid '+k+' section. Your current records were not changed.');
   if(data.products.some(x=>!x||typeof x!=='object'||Array.isArray(x))||data.categories.some(x=>typeof x!=='string')||data.history.some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new Error('The backup contains invalid records. Your current records were not changed.');
   const currentCounts=recordCounts(db),currentSnapshot=JSON.stringify(makePayload('local-pre-restore-safety-copy'));
-  if(currentSnapshot.length<2048||!Object.values(currentCounts).some(Number))throw new Error('A complete local safety copy could not be verified because the current business records are not fully loaded. Your records were not changed. Reopen the app, wait for the dashboard to finish loading, and try again.');
-  if(typeof window.exportBackup!=='function')throw new Error('The local safety-copy function is unavailable. Your records were not changed.');
-  window.exportBackup({safetyCopy:true,silent:true});
-  const confirmation=await window.burhanPrompt({title:'Confirm safety copy',message:'A complete safety copy has been downloaded to this device. Check your Downloads folder, then type BACKUP SAVED to continue with the cloud restore.',placeholder:'Type BACKUP SAVED'});
-  if(confirmation!=='BACKUP SAVED'){status('Cloud restore cancelled. Your current records were not changed.');return;}
+  const extraLocalCounts=['borrowers','loans','repayments','sourceAccounts','sourceMoves','creditCollections','creditApplications','fundsHeld','movements']
+    .reduce((n,k)=>n+(Array.isArray(db?.moneyLent?.[k])?db.moneyLent[k].length:0)+(Array.isArray(db?.productFinance?.[k])?db.productFinance[k].length:0),0);
+  const hasExistingBusinessRecords=Object.entries(currentCounts).some(([key,value])=>key!=='categories'&&Number(value)>0)||extraLocalCounts>0;
+  if(hasExistingBusinessRecords){
+    if(currentSnapshot.length<2048)throw new Error('The current business records are not fully loaded, so a safety copy cannot be verified. Your records were not changed. Reopen the app, wait for the dashboard to finish loading, and try again.');
+    if(typeof window.exportBackup!=='function')throw new Error('The local safety-copy function is unavailable. Your records were not changed.');
+    window.exportBackup({safetyCopy:true,silent:true});
+    const confirmation=await window.burhanPrompt({title:'Confirm safety copy',message:'A complete safety copy has been downloaded to this device. Check your Downloads folder, then type BACKUP SAVED to continue with the cloud restore.',placeholder:'Type BACKUP SAVED'});
+    if(confirmation!=='BACKUP SAVED'){status('Cloud restore cancelled. Your current records were not changed.');return;}
+  }else{
+    const confirmation=await window.burhanPrompt({title:'Restore to this device',message:'This device has no existing business records to protect. The selected cloud backup will populate its local database. Type RESTORE EMPTY DEVICE to continue.',placeholder:'Type RESTORE EMPTY DEVICE'});
+    if(confirmation!=='RESTORE EMPTY DEVICE'){status('Cloud restore cancelled. No business records were changed.');return;}
+  }
   const previous=db,next={...data};
   ['sales','debts','expenses','posRecords','chargingRecords','suppliers'].forEach(k=>{next[k]=Array.isArray(next[k])?next[k]:[];});
   next.moneyLent=next.moneyLent&&typeof next.moneyLent==='object'&&!Array.isArray(next.moneyLent)?next.moneyLent:{};
@@ -7597,7 +7619,18 @@ window.BURHAN_V3_NAV={history:function(){
   db=next;let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(_){saved=false;}
   if(!saved){db=previous;try{if(typeof save==='function')save();}catch(_){}throw new Error('Restore could not be saved locally. The previous records have been put back; the cloud safety backup is available.');}
   try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}catch(e){console.warn('Some screens will refresh when reopened.',e);}
-  status('Cloud restore completed. Check products, sales, debts and reports before continuing.');
+  try{
+    if(typeof window.BURHAN_RECORD_SYNC?.initializeRestoredSnapshot==='function'){
+      status('Cloud records restored. Establishing a clean sync baseline…');
+      const syncResult=await window.BURHAN_RECORD_SYNC.initializeRestoredSnapshot();
+      status('Cloud restore completed and sync baseline initialized. '+(syncResult?.uploaded||0)+' record group(s) uploaded. Check products, sales, debts and reports before continuing.');
+    }else{
+      status('Cloud restore completed. Sync baseline setup is unavailable in this app version; do not clear app data yet.');
+    }
+  }catch(syncError){
+    console.warn('BURHAN restored records are saved locally; sync baseline setup needs retry:',syncError);
+    status('Cloud restore completed on this device, but sync baseline setup did not finish: '+(syncError.message||'Unknown error')+'. Your restored records are saved; do not clear app data yet.',true);
+  }
  }
  async function refresh(){try{if(!owner()){status('Sign in with the business owner account to use cloud backups.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=true;return;}if(!client())throw new Error('Secure cloud connection is unavailable.');status('Loading private cloud backup history…');await fetchRows();status('Cloud backup connection is ready.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=false;}catch(e){status('Could not load cloud backups: '+(e.message||'Unknown error'),true);}}
  async function dailyCheck(){try{if(!owner())return;const rows=await fetchRows();const today=new Date().toLocaleDateString('en-CA');const done=rows.some(r=>r.backup_kind==='automatic'&&new Date(r.created_at).toLocaleDateString('en-CA')===today);if(!done){status('No automatic backup found for today. Creating one…');await createBackup('automatic',true);status('Today’s automatic cloud backup completed.');}}catch(e){status('Automatic backup was not completed: '+(e.message||'Unknown error')+'. Use Back Up Now to retry.',true);}}
