@@ -692,7 +692,9 @@
       for(const row of localRows(d,table)){
         const rid=recordId(table,row);
         if(table==='categories'&&cloudIds.has(rid))continue;
-        const operation=cloudIds.has(rid)?'UPDATE':'INSERT';
+        // Activity history is append-only: keep existing cloud entries and only add missing local entries.
+        if(table==='activity_history'&&cloudIds.has(rid))continue;
+        const operation=table==='activity_history'?'INSERT':(cloudIds.has(rid)?'UPDATE':'INSERT');
         if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:safeRecord(row)})){
           q.updateState({bootstrappedBusinessId:null,bootstrapIncomplete:true,needsRebase:true,status:'queue_limit'});
           throw new Error('The restored records exceed the local sync queue capacity. The restore is saved, but the sync baseline is incomplete.');
