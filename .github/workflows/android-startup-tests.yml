@@ -6,6 +6,7 @@ on:
       - android-experience-complete
       - staff-sync-phase
       - burhan-business-hub-phase
+      - restore-empty-device-fix
       - owner-finance-whatsapp
   pull_request:
     branches:
