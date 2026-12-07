@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html = fs.readFileSync('www/index.html', 'utf8');
+const syncProcessor = fs.readFileSync('www/record-sync-processor.js', 'utf8');
 const saleCompletion = blockAfter(html, 'function completeSale(confirmed=false){', 'function ');
 assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmModal'\)\.remove\(\)">Cancel/, 'The sale confirmation Cancel control must only dismiss the confirmation.');
 assert.match(saleCompletion, /onclick="document\.getElementById\('saleConfirmModal'\)\.remove\(\);completeSale\(true\)">Confirm Sale/, 'Only the explicit Confirm Sale control may continue a sale.');
@@ -130,6 +131,8 @@ assert.match(cloudBackup, /window\.exportBackup\(\{safetyCopy:true,silent:true\}
 assert.match(cloudBackup, /confirmation!=='BACKUP SAVED'/, 'Existing-device restore must stop unless the local safety file is confirmed saved.');
 assert.match(cloudBackup, /RESTORE EMPTY DEVICE/, 'An empty new device must be able to confirm cloud restore without requiring a nonexistent local safety copy.');
 assert.match(cloudBackup, /initializeRestoredSnapshot\(\)/, 'A successful cloud restore must initialize a clean sync baseline.');
+assert.match(syncProcessor, /for\(const row of localRows\(d,table\)\)\{\s*const rid=recordId\(table,row\);\s*if\(cloudIds\.has\(rid\)\)continue;\s*\/\/ Activity history is append-only; missing entries are safe INSERTs\.\s*if\(!q\.enqueueOperation\(\{table_name:table,record_id:rid,operation:'INSERT'/, 'Restored baseline must enqueue only records missing from cloud, never blanket-update existing cloud records.');
+assert.match(syncProcessor, /for\(const row of \(Array\.isArray\(data\[table\]\)\?data\[table\]:\[\]\)\)mergeCloudRow\(d,table,row\)/, 'Existing cloud records must be merged into the restored local database before syncing.');
 assert.match(cloudBackup, /BURHAN_DB_LOAD_COMPLETE!==true/, 'Cloud restore must verify that local storage completed loading.');
 assert.match(cloudBackup, /verifiedSnapshot\.data/, 'Existing-device restore must validate the safety snapshot structure.');
 assert.doesNotMatch(cloudBackup, /currentSnapshot\.length<2048/, 'Safety snapshot validity must not depend on an arbitrary byte-size threshold.');
