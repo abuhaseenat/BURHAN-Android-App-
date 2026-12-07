@@ -12,6 +12,7 @@ on:
       - staff-sync-phase
       - owner-finance-whatsapp
       - burhan-business-hub-phase
+      - restore-empty-device-fix
   workflow_dispatch:
 
 permissions:
