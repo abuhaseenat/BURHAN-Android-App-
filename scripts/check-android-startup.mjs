@@ -130,7 +130,9 @@ assert.match(cloudBackup, /window\.exportBackup\(\{safetyCopy:true,silent:true\}
 assert.match(cloudBackup, /confirmation!=='BACKUP SAVED'/, 'Existing-device restore must stop unless the local safety file is confirmed saved.');
 assert.match(cloudBackup, /RESTORE EMPTY DEVICE/, 'An empty new device must be able to confirm cloud restore without requiring a nonexistent local safety copy.');
 assert.match(cloudBackup, /initializeRestoredSnapshot\(\)/, 'A successful cloud restore must initialize a clean sync baseline.');
-assert.match(cloudBackup, /if\(currentSnapshot\.length<2048\)/, 'Existing-device restore must reject an incomplete local safety snapshot.');
+assert.match(cloudBackup, /BURHAN_DB_LOAD_COMPLETE!==true/, 'Cloud restore must verify that local storage completed loading.');
+assert.match(cloudBackup, /verifiedSnapshot\.data/, 'Existing-device restore must validate the safety snapshot structure.');
+assert.doesNotMatch(cloudBackup, /currentSnapshot\.length<2048/, 'Safety snapshot validity must not depend on an arbitrary byte-size threshold.');
 
 const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
 assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
