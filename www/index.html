@@ -2531,9 +2531,10 @@ async function burhanHydrateProductPhotos(){
  return true;
 }
 function load(){
+ window.BURHAN_DB_LOAD_COMPLETE=false;
  let raw=null;
  try{raw=localStorage.getItem(KEY);}catch(e){window.BURHAN_STORAGE_LOAD_ERROR='Local business storage could not be read on this device.';console.error('BURHAN storage read failed:',e);return false;}
- if(raw===null||raw===''){window.BURHAN_PHOTO_STORAGE_READY_DONE=true;window.BURHAN_PHOTO_STORAGE_READY=Promise.resolve(true);return true;}
+ if(raw===null||raw===''){window.BURHAN_STORAGE_LOAD_ERROR='';window.BURHAN_DB_LOAD_COMPLETE=true;window.BURHAN_PHOTO_STORAGE_READY_DONE=true;window.BURHAN_PHOTO_STORAGE_READY=Promise.resolve(true);return true;}
  try{
   const x=JSON.parse(raw);
   if(!x||typeof x!=='object'||Array.isArray(x)||!Array.isArray(x.products)||!Array.isArray(x.categories)||!Array.isArray(x.history)){
@@ -2543,6 +2544,7 @@ function load(){
   }
   db=x;
   window.BURHAN_STORAGE_LOAD_ERROR='';
+  window.BURHAN_DB_LOAD_COMPLETE=true;
   window.BURHAN_PHOTO_STORAGE_READY_DONE=false;
   window.BURHAN_PHOTO_STORAGE_READY=burhanHydrateProductPhotos().then(()=>{
    if(typeof renderAll==='function')renderAll();
@@ -7596,14 +7598,18 @@ window.BURHAN_V3_NAV={history:function(){
   if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.products)||!Array.isArray(data.categories)||!Array.isArray(data.history))throw new Error('The selected cloud backup has an invalid BURHAN data structure. Your current records were not changed.');
   for(const k of ['products','categories','history','sales','debts','expenses','posRecords','chargingRecords','suppliers'])if(data[k]!==undefined&&!Array.isArray(data[k]))throw new Error('The backup contains an invalid '+k+' section. Your current records were not changed.');
   if(data.products.some(x=>!x||typeof x!=='object'||Array.isArray(x))||data.categories.some(x=>typeof x!=='string')||data.history.some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new Error('The backup contains invalid records. Your current records were not changed.');
+  if(window.BURHAN_DB_LOAD_COMPLETE!==true||window.BURHAN_STORAGE_LOAD_ERROR)throw new Error('Local business storage has not passed its load check. Your records were not changed. Restart BURHAN and try again.');
+  if(window.BURHAN_PHOTO_STORAGE_READY&&await window.BURHAN_PHOTO_STORAGE_READY!==true)throw new Error('Product photo storage is not ready. Your records were not changed. Restart BURHAN and try again.');
   const currentCounts=recordCounts(db),currentSnapshot=JSON.stringify(makePayload('local-pre-restore-safety-copy'));
   const extraLocalCounts=['borrowers','loans','repayments','sourceAccounts','sourceMoves','creditCollections','creditApplications','fundsHeld','movements']
     .reduce((n,k)=>n+(Array.isArray(db?.moneyLent?.[k])?db.moneyLent[k].length:0)+(Array.isArray(db?.productFinance?.[k])?db.productFinance[k].length:0),0);
   const hasExistingBusinessRecords=Object.entries(currentCounts).some(([key,value])=>key!=='categories'&&Number(value)>0)||extraLocalCounts>0;
   if(hasExistingBusinessRecords){
-    if(currentSnapshot.length<2048)throw new Error('The current business records are not fully loaded, so a safety copy cannot be verified. Your records were not changed. Reopen the app, wait for the dashboard to finish loading, and try again.');
+    let verifiedSnapshot=null;
+    try{verifiedSnapshot=JSON.parse(currentSnapshot);}catch(_){throw new Error('A valid local safety copy could not be prepared. Your records were not changed.');}
+    if(!verifiedSnapshot?.data||!Array.isArray(verifiedSnapshot.data.products)||!Array.isArray(verifiedSnapshot.data.categories)||!Array.isArray(verifiedSnapshot.data.history))throw new Error('The local safety copy failed its data check. Your records were not changed.');
     if(typeof window.exportBackup!=='function')throw new Error('The local safety-copy function is unavailable. Your records were not changed.');
-    window.exportBackup({safetyCopy:true,silent:true});
+    if(window.exportBackup({safetyCopy:true,silent:true})!==true)throw new Error('The local safety-copy download could not be started. Your records were not changed.');
     const confirmation=await window.burhanPrompt({title:'Confirm safety copy',message:'A complete safety copy has been downloaded to this device. Check your Downloads folder, then type BACKUP SAVED to continue with the cloud restore.',placeholder:'Type BACKUP SAVED'});
     if(confirmation!=='BACKUP SAVED'){status('Cloud restore cancelled. Your current records were not changed.');return;}
   }else{
