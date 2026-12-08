@@ -366,7 +366,7 @@ assert.match(html, /photos=await Promise\.all\(product\.photoKeys\.map\(key=>bur
 
 const restoredProductMergeSource = blockAfter(syncProcessor, 'const mergeRestoredProduct = (d,row) => {', '  async function completeCloudAggregate');
 const mergeRestoredProduct = new Function('clone','idText','productLocal','mergeCloudRow',
-  restoredProductMergeSource + '\\nreturn mergeRestoredProduct;')(
+  restoredProductMergeSource + '\nreturn mergeRestoredProduct;')(
   value=>JSON.parse(JSON.stringify(value)),
   value=>String(value??''),
   row=>({...row,id:row.id,price:Number(row.price)||0,cost:Number(row.cost)||0,qty:Number(row.qty)||0,variants:Array.isArray(row.variants)?row.variants:[]}),
