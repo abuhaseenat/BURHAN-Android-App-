@@ -683,19 +683,22 @@
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud baseline returned an unexpected business.');
     if(!q.resetForRestore({businessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,permissionFingerprint:permissionFingerprint(a)}))
       throw new Error('The old local sync journal could not be reset safely.');
-    // The cloud is the current shared baseline. Merge its existing records into
-    // the restored local database first; do not enqueue UPDATEs for every old
-    // backup row, because that creates artificial optimistic-concurrency conflicts.
-    // Only records absent from the cloud are candidates for INSERT.
-    for(const table of snapshotTables){
-      for(const row of (Array.isArray(data[table])?data[table]:[]))mergeCloudRow(d,table,row);
-    }
-    for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
-    (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
-    (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
-    (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
-    if(typeof window.save==='function'&&window.save()===false)
-      throw new Error('Cloud records were merged, but the restored local database could not be saved. The sync baseline remains incomplete.');
+    // Treat the downloaded backup as a local snapshot, then merge the authoritative
+    // cloud baseline without journaling those remote rows as new local edits.
+    // This is essential: otherwise every merged cloud row becomes a false outbox
+    // operation and immediately creates artificial conflicts on a fresh phone.
+    q.setRemoteApplying(true);
+    try {
+      for(const table of snapshotTables){
+        for(const row of (Array.isArray(data[table])?data[table]:[]))mergeCloudRow(d,table,row);
+      }
+      for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
+      (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
+      (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
+      (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
+      if(typeof window.save==='function'&&window.save()===false)
+        throw new Error('Cloud records were merged, but the restored local database could not be saved. The sync baseline remains incomplete.');
+    } finally { q.setRemoteApplying(false); }
     let queued=0;
     for(const table of snapshotTables){
       const cloudIds=new Set((Array.isArray(data[table])?data[table]:[]).map(row=>recordId(table,row)));
