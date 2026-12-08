@@ -2496,14 +2496,15 @@ async function burhanPersistRestoredProductPhotos(products){
   let photos=(Array.isArray(product.photos)?product.photos:[]).filter(Boolean);
   if(!photos.length&&product.photo)photos=[product.photo];
   const dataPhotos=photos.filter(src=>typeof src==='string'&&src.startsWith('data:image/'));
+  const keys=Array.isArray(product.photoKeys)?product.photoKeys.filter(Boolean):[];
   if(dataPhotos.length){
    if(dataPhotos.length!==photos.length)throw new Error('Product '+String(product.name||product.id)+' contains an unsupported photo reference. Restore stopped before replacing your records.');
+   if(keys.length&&keys.length!==dataPhotos.length)throw new Error('Product '+String(product.name||product.id)+' has an incomplete photo gallery in the backup. Restore stopped to protect the missing images.');
    const cachedOriginals=window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?(window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(String(product.id))||[]):[];
    const originals=Array.isArray(product.photosOriginal)&&product.photosOriginal.length?product.photosOriginal.filter(src=>typeof src==='string'&&src.startsWith('data:image/')):cachedOriginals;
    await burhanPersistProductPhotos(product,dataPhotos,originals);
    restoredProducts++;restoredPhotos+=dataPhotos.length;continue;
   }
-  const keys=Array.isArray(product.photoKeys)?product.photoKeys.filter(Boolean):[];
   if(keys.length){
    const database=await burhanOpenPhotoDb();
    const stored=await Promise.all(keys.map(key=>burhanPhotoDbRead(database,key)));
