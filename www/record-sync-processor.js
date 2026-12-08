@@ -1102,20 +1102,23 @@
     });
   }
   function installResetButton(syncButton){
-    if(document.getElementById('burhanResetSyncBaselineButton'))return;
-    const button=document.createElement('button');button.id='burhanResetSyncBaselineButton';
-    button.type='button';button.className='btn danger';button.style.cssText='width:100%;margin-top:8px';
+    let button=document.getElementById('burhanResetSyncBaselineButton');
+    if(button){button.hidden=access()?.role!=='owner';return;}
+    button=document.createElement('button');button.id='burhanResetSyncBaselineButton';
+    button.type='button';button.className='btn danger';
+    button.style.cssText='position:fixed;right:14px;bottom:88px;z-index:2147481000;width:min( calc(100vw - 28px), 340px);min-height:48px;padding:12px 16px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);font-weight:800';
     button.textContent='Reset test sync on this device';button.hidden=access()?.role!=='owner';
     button.addEventListener('click',async()=>{
-      if(manualSyncBusy||autoSyncBusy)return;
-      const phrase=window.prompt('This replaces this device’s synced business sections with the current cloud copy and clears its old queued test changes and conflicts. Cloud products, sales, staff accounts and backups are NOT deleted.\n\nType RESET TEST SYNC to continue.');
+      if(access()?.role!=='owner'){toast('Only the business owner can reset test sync.');return;}
+      if(manualSyncBusy||autoSyncBusy){toast('Please wait for the current sync to finish, then try again.');return;}
+      const phrase=window.prompt('This replaces this device’s synced business sections with the current cloud copy and clears its old queued test changes and conflicts. Cloud products, sales, staff accounts and backups are NOT deleted.\\n\\nType RESET TEST SYNC to continue.');
       if(phrase!=='RESET TEST SYNC')return;
       manualSyncBusy=true;button.disabled=true;button.textContent='Resetting from cloud…';
       try{await resetToCloudBaseline();toast('This device now matches the cloud baseline. Old local test conflicts and queued changes were cleared.');renderConflictPanel();scheduleAutomaticSync(500);}
       catch(error){toast('Sync reset stopped safely: '+(error.message||'Please try again.'));}
       finally{manualSyncBusy=false;button.disabled=false;button.textContent='Reset test sync on this device';}
     });
-    syncButton.insertAdjacentElement('afterend',button);
+    document.body.appendChild(button);
   }
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
