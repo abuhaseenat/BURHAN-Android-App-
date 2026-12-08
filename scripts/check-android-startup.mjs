@@ -174,6 +174,7 @@ const keyOnlyFixture={id:'existing-product',name:'Existing local shoe',photoKeys
 const keyOnlyReport=await restorePhotoFunction([keyOnlyFixture]);
 assert.equal(keyOnlyReport.photos,1,'A restore on the same phone may reuse photo keys only when the referenced image bytes actually exist.');
 await assert.rejects(()=>restorePhotoFunction([{id:'missing-product',name:'Missing photo shoe',photoKeys:['missing-product:0']}]),/references product photos that are not present/, 'A missing photo blob must stop restore instead of silently losing the image.');
+await assert.rejects(()=>restorePhotoFunction([{id:'partial-product',name:'Partial photo shoe',photo:'data:image/jpeg;base64,AAECAwQ=',photos:['data:image/jpeg;base64,AAECAwQ='],photoKeys:['partial-product:0','partial-product:1']}]),/incomplete photo gallery/, 'A backup with fewer image payloads than its saved photo references must not silently lose gallery images.');
 const priceFunctionSource = html.match(/function activePrice\(p\)\{[^\n]*\}/)?.[0];
 assert.ok(priceFunctionSource, 'The sale-price selector must remain present.');
 const activePriceTest = vm.runInNewContext('(' + priceFunctionSource + ')');
