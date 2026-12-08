@@ -2489,6 +2489,33 @@ async function burhanPersistProductPhotos(product,photos,originals=[]){
  if(!unchanged)product.photoRevision=new Date().toISOString();
  return true;
 }
+async function burhanPersistRestoredProductPhotos(products){
+ const rows=Array.isArray(products)?products:[];let restoredProducts=0,restoredPhotos=0;
+ for(const product of rows){
+  if(!product||typeof product!=='object')continue;
+  let photos=(Array.isArray(product.photos)?product.photos:[]).filter(Boolean);
+  if(!photos.length&&product.photo)photos=[product.photo];
+  const dataPhotos=photos.filter(src=>typeof src==='string'&&src.startsWith('data:image/'));
+  if(dataPhotos.length){
+   if(dataPhotos.length!==photos.length)throw new Error('Product '+String(product.name||product.id)+' contains an unsupported photo reference. Restore stopped before replacing your records.');
+   const cachedOriginals=window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?(window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(String(product.id))||[]):[];
+   const originals=Array.isArray(product.photosOriginal)&&product.photosOriginal.length?product.photosOriginal.filter(src=>typeof src==='string'&&src.startsWith('data:image/')):cachedOriginals;
+   await burhanPersistProductPhotos(product,dataPhotos,originals);
+   restoredProducts++;restoredPhotos+=dataPhotos.length;continue;
+  }
+  const keys=Array.isArray(product.photoKeys)?product.photoKeys.filter(Boolean):[];
+  if(keys.length){
+   const database=await burhanOpenPhotoDb();
+   const stored=await Promise.all(keys.map(key=>burhanPhotoDbRead(database,key)));
+   if(stored.length!==keys.length||stored.some(src=>typeof src!=='string'||!src.startsWith('data:image/')))
+    throw new Error('The backup references product photos that are not present in this backup or on this phone ('+String(product.name||product.id)+'). Restore stopped to prevent missing product images.');
+   product.photos=stored;product.photo=stored[0]||'';
+   restoredProducts++;restoredPhotos+=stored.length;continue;
+  }
+  if(photos.length)throw new Error('Product '+String(product.name||product.id)+' has photo data that could not be restored. Your existing records were not replaced.');
+ }
+ return {products:restoredProducts,photos:restoredPhotos};
+}
 function burhanStripPhotoPayloads(value){
  if(Array.isArray(value)){value.forEach(burhanStripPhotoPayloads);return value;}
  if(value&&typeof value==='object'){
@@ -3139,7 +3166,7 @@ function restoreSaleDraft(){
  }
 }
 
-function activePrice(p){let today=new Date().toISOString().slice(0,10);return p.promo!=null&&(!p.promoExpiry||p.promoExpiry>=today)?Number(p.promo):Number(p.price)}
+function activePrice(p){const today=new Date().toISOString().slice(0,10),promo=p?.promo,promoText=promo==null?'':String(promo).trim(),hasPromo=promoText!==''&&Number.isFinite(Number(promoText))&&(!p.promoExpiry||p.promoExpiry>=today);return hasPromo?Number(promoText):Number(p?.price)||0}
 function updateExpectedProfit(){
  let c=num('cost'),s=num('price');
  let promo=document.getElementById('promo').value,expiry=document.getElementById('promoExpiry').value,today=new Date().toISOString().slice(0,10);
@@ -7673,6 +7700,8 @@ window.BURHAN_V3_NAV={history:function(){
   ['borrowers','loans','repayments','sourceAccounts','sourceMoves','creditCollections','creditApplications','fundsHeld'].forEach(k=>{next.moneyLent[k]=Array.isArray(next.moneyLent[k])?next.moneyLent[k]:[];});
   next.productFinance=next.productFinance&&typeof next.productFinance==='object'&&!Array.isArray(next.productFinance)?next.productFinance:{openingBalance:0,movements:[]};
   next.productFinance.movements=Array.isArray(next.productFinance.movements)?next.productFinance.movements:[];
+  status('Preparing product photos for this phone…');
+  const photoRestore=await burhanPersistRestoredProductPhotos(next.products);
   db=next;let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(_){saved=false;}
   if(!saved){db=previous;try{if(typeof save==='function')save();}catch(_){}throw new Error('Restore could not be saved locally. The previous records have been put back; the cloud safety backup is available.');}
   try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}catch(e){console.warn('Some screens will refresh when reopened.',e);}
