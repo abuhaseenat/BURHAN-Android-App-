@@ -7582,12 +7582,13 @@ window.BURHAN_V3_NAV={history:function(){
     throw new Error('Backup paused: this device currently has no loaded business records. The existing cloud backups have not been changed.');
    if(kind==='automatic'){
     const previous=await fetchAllRows();
-    const latest=previous.find(row=>row.backup_kind!=='pre_restore');
-    const previousCounts=latest?.record_counts||{};
+    const baseline=previous.filter(row=>row.backup_kind!=='pre_restore'&&Number(row.file_size_bytes)>10000)
+      .sort((a,b)=>Number(b.file_size_bytes)-Number(a.file_size_bytes))[0];
+    const previousCounts=baseline?.record_counts||{};
     const previousTotal=Object.values(previousCounts).reduce((n,v)=>n+(Number(v)||0),0);
     const currentTotal=Object.values(counts).reduce((n,v)=>n+(Number(v)||0),0)+financeRecords;
-    if(latest&&Number(latest.file_size_bytes)>10000&&Number(latest.file_size_bytes)>0&&currentTotal<Math.max(1,previousTotal*0.5))
-     throw new Error('Automatic backup paused: this device has far fewer loaded records than the latest cloud backup. The previous backup was preserved. Check that all business data has finished loading before retrying.');
+    if(baseline&&previousTotal>0&&currentTotal<Math.max(1,previousTotal*0.5))
+     throw new Error('Automatic backup paused: this device has far fewer loaded records than the last substantial cloud backup. The previous backup was preserved. Check that all business data has finished loading before retrying.');
    }
    const json=JSON.stringify(payload),blob=new Blob([json],{type:'application/json'});
    if(blob.size>MAX_BYTES)throw new Error('This backup is larger than the 50 MB cloud backup limit.');
