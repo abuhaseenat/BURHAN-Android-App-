@@ -7557,6 +7557,33 @@ window.BURHAN_V3_NAV={history:function(){
  function renderRows(){const box=el('burhanCloudBackupList');if(!box)return;if(!lastRows.length){box.innerHTML='<p class="meta">No cloud backups have been created yet.</p>';return;}
   box.innerHTML='<h4 style="margin:0 0 8px">Recent cloud backups</h4>'+lastRows.map(row=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(120,130,145,.2)"><div style="min-width:0;flex:1"><b>${row.backup_kind==='automatic'?'Automatic':row.backup_kind==='pre_restore'?'Pre-restore safety':'Manual'} backup</b><div class="meta">${fmt(row.created_at)} · ${formatBytes(row.file_size_bytes)}</div></div><button class="btn danger" type="button" data-cloud-restore="${row.id}" style="padding:7px 10px">Restore</button></div>`).join('');
  }
+ async function verifyBackupSyncReadiness(){
+  const sync=window.BURHAN_RECORD_SYNC;
+  if(!sync||typeof sync.getState!=='function'||typeof sync.preview!=='function')
+   throw new Error('Cloud backup is waiting for the record synchronisation service to become ready.');
+  const state=sync.getState()||{};
+  if(state.bootstrappedBusinessId!==window.BURHAN_ACCESS.businessId||state.bootstrapIncomplete||state.needsRebase)
+   throw new Error('Cloud backup paused: this device has not completed its initial cloud comparison and synchronisation.');
+  if((state.operations||[]).length||(state.conflicts||[]).length)
+   throw new Error('Cloud backup paused: synchronise pending changes and review conflicts before creating a recovery backup.');
+  const report=await sync.preview();
+  if(report.role!=='owner'||report.business!== (window.BURHAN_ACCESS.businessName||window.BURHAN_ACCESS.businessId))
+   throw new Error('Cloud backup paused: the owner business could not be verified.');
+  const localCounts={categories:Array.isArray(db?.categories)?db.categories.length:0,
+   products:Array.isArray(db?.products)?db.products.length:0,sales:Array.isArray(db?.sales)?db.sales.length:0,
+   debts:Array.isArray(db?.debts)?db.debts.length:0,expenses:Array.isArray(db?.expenses)?db.expenses.length:0,
+   pos_records:Array.isArray(db?.posRecords)?db.posRecords.length:0,
+   charging_records:Array.isArray(db?.chargingRecords)?db.chargingRecords.length:0,
+   activity_history:Array.isArray(db?.history)?db.history.length:0};
+  const localKeys={categories:'categories',products:'products',sales:'sales',debts:'debts',expenses:'expenses',
+   pos_records:'posRecords',charging_records:'chargingRecords',activity_history:'history'};
+  for(const [table,key] of Object.entries(localKeys)){
+   const cloud=Number(report.cloud?.[table]??0),local=Number(localCounts[table]??0);
+   if(cloud!==local||Number(report.localOnly?.[table]??0)>0)
+    throw new Error('Cloud backup paused: '+table.replace(/_/g,' ')+' records on this device do not yet match the cloud. Finish synchronisation first.');
+  }
+  return true;
+ }
  async function createBackup(kind='manual',quiet=false){
   if(busy)throw new Error('A cloud backup operation is already in progress.');
   if(!owner())throw new Error('Only the business owner can create cloud backups.');
@@ -7564,6 +7591,7 @@ window.BURHAN_V3_NAV={history:function(){
   busy=true;const btn=el('burhanCloudBackupNow');if(btn){btn.disabled=true;btn.textContent='Backing up…';}
   let path=null,uploaded=false;
   try{
+   await verifyBackupSyncReadiness();
    // Never publish a backup from a partially loaded or failed local database.
    if(window.BURHAN_DB_LOAD_COMPLETE!==true||window.BURHAN_STORAGE_LOAD_ERROR)
     throw new Error('Backup paused: local business records have not passed the storage-load check. Reopen BURHAN and wait for records to load, then try again.');
@@ -7665,7 +7693,7 @@ window.BURHAN_V3_NAV={history:function(){
   }
  }
  async function refresh(){try{if(!owner()){status('Sign in with the business owner account to use cloud backups.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=true;return;}if(!client())throw new Error('Secure cloud connection is unavailable.');status('Loading private cloud backup history…');await fetchRows();status('Cloud backup connection is ready.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=false;}catch(e){status('Could not load cloud backups: '+(e.message||'Unknown error'),true);}}
- async function dailyCheck(){try{if(!owner())return;const rows=await fetchRows();const today=new Date().toLocaleDateString('en-CA');const done=rows.some(r=>r.backup_kind==='automatic'&&new Date(r.created_at).toLocaleDateString('en-CA')===today);if(!done){status('No automatic backup found for today. Creating one…');await createBackup('automatic',true);status('Today’s automatic cloud backup completed.');}}catch(e){status('Automatic backup was not completed: '+(e.message||'Unknown error')+'. Use Back Up Now to retry.',true);}}
+ async function dailyCheck(){try{if(!owner()||busy)return;await verifyBackupSyncReadiness();const rows=await fetchRows();const today=new Date().toLocaleDateString('en-CA');const done=rows.some(r=>r.backup_kind==='automatic'&&new Date(r.created_at).toLocaleDateString('en-CA')===today);if(!done){status('No verified automatic backup found for today. Creating one…');await createBackup('automatic',true);status('Today’s verified automatic cloud backup completed.');}}catch(e){status('Automatic backup paused: '+(e.message||'Unknown error')+'. Existing cloud backups were kept.',true);}}
  el('burhanCloudBackupNow')?.addEventListener('click',async()=>{try{status('Uploading a secure cloud backup…');await createBackup('manual');}catch(e){status('Cloud backup failed: '+(e.message||'Unknown error'),true);}});
  el('burhanCloudBackupRefresh')?.addEventListener('click',refresh);
  el('burhanCloudBackupList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-cloud-restore]');if(!b)return;b.disabled=true;try{await restoreCloud(b.dataset.cloudRestore);}catch(err){status('Cloud restore failed: '+(err.message||'Unknown error'),true);}finally{b.disabled=false;}});
