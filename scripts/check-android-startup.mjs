@@ -144,6 +144,47 @@ assert.match(cloudBackup, /Backup paused: local business records have not passed
 assert.match(cloudBackup, /Backup paused: this device currently has no loaded business records/, 'Cloud backup must not upload an empty placeholder database.');
 assert.match(cloudBackup, /last substantial cloud backup/, 'Automatic backup must protect against a sudden drastic drop in loaded records.');
 
+// Restore must seed the separate IndexedDB photo vault before compact LocalStorage saves remove image payloads.
+const restoredPhotoHelper = html.match(/async function burhanPersistRestoredProductPhotos\(products\)\{[\\s\\S]*?\\n\}/)?.[0];
+assert.ok(restoredPhotoHelper, 'Cloud restore must have a dedicated product-photo vault seeding step.');
+assert.match(cloudBackup, /await burhanPersistRestoredProductPhotos\(next\.products\)/, 'Cloud restore must persist all restored product images before replacing the local database.');
+const restoreCloudSource = blockAfter(cloudBackup, 'async function restoreCloud(id){', 'async function refresh(){');
+assert.ok(restoreCloudSource.indexOf('await burhanPersistRestoredProductPhotos(next.products)') < restoreCloudSource.indexOf('db=next;let saved=false;'), 'Photo files must reach IndexedDB before the compact business database is saved.');
+assert.match(restoredPhotoHelper, /await burhanPersistProductPhotos\(product,dataPhotos,originals\)/, 'Restored image payloads must be written into this phone\'s IndexedDB photo store.');
+assert.match(restoredPhotoHelper, /stored\.some\(src=>typeof src!=='string'\|\|!src\.startsWith\('data:image\/'\)\)/, 'A backup with photo keys but missing image files must fail visibly instead of reporting a successful restore.');
+const priceFunctionSource = html.match(/function activePrice\(p\)\{[^\\n]*\}/)?.[0];
+assert.ok(priceFunctionSource, 'The sale-price selector must remain present.');
+const activePriceTest = vm.runInNewContext('(' + priceFunctionSource + ')');
+assert.equal(activePriceTest({price:3000,promo:''}), 3000, 'An empty promotional-price field must fall back to the normal selling price.');
+assert.equal(activePriceTest({price:3000,promo:'',promoExpiry:''}), 3000, 'An empty promo with no expiry must never turn a sale item into a free item.');
+assert.equal(activePriceTest({price:3000,promo:2500,promoExpiry:'2099-12-31'}), 2500, 'A real active promotional price must still be used.');
+assert.equal(activePriceTest({price:3000,promo:2500,promoExpiry:'2000-01-01'}), 3000, 'An expired promotional price must fall back to the normal selling price.');
+
+// Exercise the actual sync photo-hydration function: local backup payloads must be copied to IndexedDB, not skipped.
+const hydratePhotoFunction = blockAfter(syncProcessor, 'async function hydrateProductPhotos(c,d,row,force=false){', '  const mergeCloudRow =');
+const photoWrites = [];
+const photoTestContext = {
+  idText: value => String(value ?? ''),
+  console: {warn(){},info(){}},
+  window: {
+    getPhotos: product => Array.isArray(product.photos) ? product.photos : (product.photo ? [product.photo] : []),
+    BURHAN_PRODUCT_PHOTO_ORIGINALS: new Map(),
+    burhanPersistProductPhotos: async (product,photos,originals) => {
+      photoWrites.push({id:product.id,photos:[...photos],originals:[...originals]});
+      product.photoKeys=photos.map((_,i)=>String(product.id)+':'+i);
+      product.photos=[...photos];product.photo=photos[0]||'';
+      return true;
+    }
+  }
+};
+vm.runInNewContext(hydratePhotoFunction + '\\nglobalThis.__hydrateProductPhotos=hydrateProductPhotos;', photoTestContext);
+const restoredPhotoData='data:image/jpeg;base64,AAECAwQ=';
+const restoredPhotoProduct={id:'restored-product',name:'Restored shoe',photo:restoredPhotoData,photos:[restoredPhotoData],photoKeys:[]};
+const hydratedCount=await photoTestContext.__hydrateProductPhotos(null,{products:[restoredPhotoProduct]},{id:'restored-product',photos:[]},false);
+assert.equal(hydratedCount,1, 'A restored local photo must be counted as hydrated.');
+assert.equal(photoWrites.length,1, 'A restored local photo must be written to the phone photo vault.');
+assert.deepEqual(Array.from(restoredPhotoProduct.photoKeys),['restored-product:0'], 'The restored product must retain a durable IndexedDB key.');
+
 const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
 assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
 assert.doesNotMatch(overlayCloser, /\.querySelector\([^)]*(?:confirm|completeSale|submitSale)/i, 'Overlay dismissal must never invoke a sale-confirmation control.');
