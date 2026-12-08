@@ -353,6 +353,42 @@ assert.match(html, /canvas\.width=640;canvas\.height=640[\s\S]*ctx\.drawImage\(i
 assert.match(html, /productPhotos\[index\]=edited[\s\S]*renderPhotoEditor\(\)/, 'Applying edits must update the selected photo preview without changing other photos.');
 assert.doesNotMatch(html, /<canvas\b/i, 'The photo editor must use a programmatic canvas, not a visible canvas element.');
 
+
+const cloudRestoreSource = blockAfter(html, 'async function restoreCloud(id){', ' async function refresh(){');
+assert.ok(cloudRestoreSource.indexOf('await burhanHydrateProductPhotos()') > cloudRestoreSource.indexOf('db=next;'),
+  'Cloud restore must persist restored photo bytes into IndexedDB after selecting the backup database.');
+assert.ok(cloudRestoreSource.indexOf('await burhanHydrateProductPhotos()') < cloudRestoreSource.indexOf("save()"),
+  'Cloud restore must persist photo bytes before compact save strips in-memory image payloads.');
+assert.match(cloudRestoreSource, /catch\(photoError\)[\s\S]*db=previous[\s\S]*Product photos could not be safely prepared/,
+  'A failed cloud photo migration must roll back the in-memory restore instead of silently losing images.');
+assert.match(html, /photos=await Promise\.all\(product\.photoKeys\.map\(key=>burhanPhotoDbRead\(database,key\)\)\);[\s\S]*photos\.some\(photo=>typeof photo!=='string'\|\|!photo\.startsWith\('data:image\/'\)\)/,
+  'A missing IndexedDB photo must be reported as an integrity failure, not silently filtered into an empty gallery.');
+
+const restoredProductMergeSource = blockAfter(syncProcessor, 'const mergeRestoredProduct = (d,row) => {', '  async function completeCloudAggregate');
+const mergeRestoredProduct = new Function('clone','idText','productLocal','mergeCloudRow',
+  restoredProductMergeSource + '\\nreturn mergeRestoredProduct;')(
+  value=>JSON.parse(JSON.stringify(value)),
+  value=>String(value??''),
+  row=>({...row,id:row.id,price:Number(row.price)||0,cost:Number(row.cost)||0,qty:Number(row.qty)||0,variants:Array.isArray(row.variants)?row.variants:[]}),
+  (data,table,row)=>{data.products.push({...row});}
+);
+const restoredProduct={id:'restore-price-test',name:'Restored shoe',price:9500,cost:5000,qty:12,
+  photo:'data:image/jpeg;base64,AAECAwQ=',photos:['data:image/jpeg;base64,AAECAwQ='],
+  photoKeys:['restore-price-test:0'],photoRevision:'backup-revision',
+  variants:[{id:'v1',label:'Black · 42',qty:6}]};
+const restoredDb={products:[restoredProduct]};
+mergeRestoredProduct(restoredDb,{id:'restore-price-test',name:'Cloud shoe',price:0,cost:0,qty:7,variants:[{id:'v1',label:'Black · 42',qty:3}]});
+assert.equal(restoredDb.products[0].price,9500,'A stale zero cloud price must not erase the restored selling price.');
+assert.equal(restoredDb.products[0].cost,5000,'A stale zero cloud cost must not erase the restored product cost.');
+assert.equal(restoredDb.products[0].qty,7,'Cloud stock quantity must still be applied to the restored product.');
+assert.deepEqual(restoredDb.products[0].photoKeys,['restore-price-test:0'],'The restored IndexedDB photo references must survive cloud baseline merging.');
+assert.equal(restoredDb.products[0].photoRevision,'backup-revision','The restored photo revision must survive cloud baseline merging.');
+assert.equal(restoredDb.products[0].variants[0].qty,3,'Cloud variant stock must be applied without discarding the restored variant definition.');
+const cloudOnlyDb={products:[]};
+mergeRestoredProduct(cloudOnlyDb,{id:'cloud-only',name:'Cloud-only shoe',price:6000,cost:2500,qty:4,variants:[]});
+assert.equal(cloudOnlyDb.products[0].price,6000,'A cloud-only product must still be imported with its cloud selling price.');
+console.log('Cloud restore regression checks passed: photo bytes are persisted before compact save, missing photo keys fail safely, and restored product prices/photos survive cloud baseline merging.');
+
 console.log('Product photo manager checks passed: four photo slots, automatic JPEG optimization, pinch zoom, drag reposition, square crop, reorder/remove, legacy data compatibility and swipe gallery.');
 const coreBusinessFunctions = [
   'editProduct','restock','renderStock',
