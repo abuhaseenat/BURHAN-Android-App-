@@ -4596,17 +4596,14 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     getState: () => JSON.parse(JSON.stringify(outbox)),
     resetForRestore: ({businessId,remoteCursor,permissionFingerprint}) => {
       if(!businessId||!Number.isFinite(Number(remoteCursor)))return false;
-      outbox.operations=[];
-      outbox.pending=null;
-      outbox.conflicts=[];
-      outbox.remoteCursor=Number(remoteCursor)||0;
-      outbox.bootstrappedBusinessId=String(businessId);
-      outbox.bootstrapIncomplete=false;
-      outbox.needsRebase=false;
-      outbox.permissionFingerprint=String(permissionFingerprint||'');
-      outbox.lastAcknowledgedVersion=Number(readMeta().version)||0;
-      outbox.status='restored_baseline';
-      return persist();
+      // Persist the replacement first. If storage is full, keep the in-memory
+      // queue untouched so a failed reset cannot silently discard its journal.
+      const next={...outbox,operations:[],pending:null,conflicts:[],
+        remoteCursor:Number(remoteCursor)||0,bootstrappedBusinessId:String(businessId),
+        bootstrapIncomplete:false,needsRebase:false,permissionFingerprint:String(permissionFingerprint||''),
+        lastAcknowledgedVersion:Number(readMeta().version)||0,status:'restored_baseline',updatedAt:new Date().toISOString()};
+      try{localStorage.setItem(OUTBOX_KEY,JSON.stringify(next));outbox=next;renderStatus();return true;}
+      catch(error){console.warn('BURHAN sync journal reset could not be saved; the previous queue was retained.',error);return false;}
     },
     markLocalChange: (beforeRaw, afterRaw) => markLocalChange(beforeRaw, afterRaw),
     updateState: patch => {
@@ -7693,7 +7690,7 @@ window.BURHAN_V3_NAV={history:function(){
   }
  }
  async function refresh(){try{if(!owner()){status('Sign in with the business owner account to use cloud backups.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=true;return;}if(!client())throw new Error('Secure cloud connection is unavailable.');status('Loading private cloud backup history…');await fetchRows();status('Cloud backup connection is ready.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=false;}catch(e){status('Could not load cloud backups: '+(e.message||'Unknown error'),true);}}
- async function dailyCheck(){try{if(!owner()||busy)return;await verifyBackupSyncReadiness();const rows=await fetchRows();const today=new Date().toLocaleDateString('en-CA');const done=rows.some(r=>r.backup_kind==='automatic'&&new Date(r.created_at).toLocaleDateString('en-CA')===today);if(!done){status('No verified automatic backup found for today. Creating one…');await createBackup('automatic',true);status('Today’s verified automatic cloud backup completed.');}}catch(e){status('Automatic backup paused: '+(e.message||'Unknown error')+'. Existing cloud backups were kept.',true);}}
+ async function dailyCheck(){try{if(!owner()||busy)return;await verifyBackupSyncReadiness();const rows=await fetchRows();const today=new Date().toLocaleDateString('en-CA');const done=rows.some(r=>r.backup_kind==='automatic'&&Number(r.file_size_bytes)>10000&&new Date(r.created_at).toLocaleDateString('en-CA')===today);if(!done){status('No substantial verified automatic backup found for today. Creating one…');await createBackup('automatic',true);status('Today’s verified automatic cloud backup completed.');}}catch(e){status('Automatic backup paused: '+(e.message||'Unknown error')+'. Existing cloud backups were kept.',true);}}
  el('burhanCloudBackupNow')?.addEventListener('click',async()=>{try{status('Uploading a secure cloud backup…');await createBackup('manual');}catch(e){status('Cloud backup failed: '+(e.message||'Unknown error'),true);}});
  el('burhanCloudBackupRefresh')?.addEventListener('click',refresh);
  el('burhanCloudBackupList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-cloud-restore]');if(!b)return;b.disabled=true;try{await restoreCloud(b.dataset.cloudRestore);}catch(err){status('Cloud restore failed: '+(err.message||'Unknown error'),true);}finally{b.disabled=false;}});
