@@ -145,14 +145,36 @@ assert.match(cloudBackup, /Backup paused: this device currently has no loaded bu
 assert.match(cloudBackup, /last substantial cloud backup/, 'Automatic backup must protect against a sudden drastic drop in loaded records.');
 
 // Restore must seed the separate IndexedDB photo vault before compact LocalStorage saves remove image payloads.
-const restoredPhotoHelper = html.match(/async function burhanPersistRestoredProductPhotos\(products\)\{[\\s\\S]*?\\n\}/)?.[0];
+const restoredPhotoHelper = html.match(/async function burhanPersistRestoredProductPhotos\(products\)\{[\s\S]*?\n\}/)?.[0];
 assert.ok(restoredPhotoHelper, 'Cloud restore must have a dedicated product-photo vault seeding step.');
 assert.match(cloudBackup, /await burhanPersistRestoredProductPhotos\(next\.products\)/, 'Cloud restore must persist all restored product images before replacing the local database.');
 const restoreCloudSource = blockAfter(cloudBackup, 'async function restoreCloud(id){', 'async function refresh(){');
 assert.ok(restoreCloudSource.indexOf('await burhanPersistRestoredProductPhotos(next.products)') < restoreCloudSource.indexOf('db=next;let saved=false;'), 'Photo files must reach IndexedDB before the compact business database is saved.');
 assert.match(restoredPhotoHelper, /await burhanPersistProductPhotos\(product,dataPhotos,originals\)/, 'Restored image payloads must be written into this phone\'s IndexedDB photo store.');
 assert.match(restoredPhotoHelper, /stored\.some\(src=>typeof src!=='string'\|\|!src\.startsWith\('data:image\/'\)\)/, 'A backup with photo keys but missing image files must fail visibly instead of reporting a successful restore.');
-const priceFunctionSource = html.match(/function activePrice\(p\)\{[^\\n]*\}/)?.[0];
+const restorePhotoContext = {
+  window: { BURHAN_PRODUCT_PHOTO_ORIGINALS: new Map() },
+  burhanPersistProductPhotos: async (product,photos,originals) => {
+    product.photoKeys=photos.map((_,i)=>String(product.id)+':'+i);
+    product.photos=[...photos];product.photo=photos[0]||'';
+    restorePhotoWrites.push({id:product.id,photos:[...photos],originals:[...originals]});
+    return true;
+  },
+  burhanOpenPhotoDb: async()=>({}),
+  burhanPhotoDbRead: async(_database,key)=>key==='existing-product:0'?'data:image/jpeg;base64,AAECAwQ=':''
+};
+const restorePhotoWrites=[];
+const restorePhotoFunction=vm.runInNewContext('('+restoredPhotoHelper+')',restorePhotoContext);
+const restoreFixture={id:'restore-fixture',name:'Backup shoe',photo:'data:image/jpeg;base64,AAECAwQ=',photos:['data:image/jpeg;base64,AAECAwQ='],photoKeys:[]};
+const photoRestoreReport=await restorePhotoFunction([restoreFixture]);
+assert.equal(photoRestoreReport.photos,1,'Cloud restore must persist each photo payload before compacting product records.');
+assert.equal(restorePhotoWrites.length,1,'The restore photo helper must write image bytes to IndexedDB.');
+assert.deepEqual(Array.from(restoreFixture.photoKeys),['restore-fixture:0'],'The restored product must receive a valid local photo key.');
+const keyOnlyFixture={id:'existing-product',name:'Existing local shoe',photoKeys:['existing-product:0']};
+const keyOnlyReport=await restorePhotoFunction([keyOnlyFixture]);
+assert.equal(keyOnlyReport.photos,1,'A restore on the same phone may reuse photo keys only when the referenced image bytes actually exist.');
+await assert.rejects(()=>restorePhotoFunction([{id:'missing-product',name:'Missing photo shoe',photoKeys:['missing-product:0']}]),/photo references that are not present/, 'A missing photo blob must stop restore instead of silently losing the image.');
+const priceFunctionSource = html.match(/function activePrice\(p\)\{[^\n]*\}/)?.[0];
 assert.ok(priceFunctionSource, 'The sale-price selector must remain present.');
 const activePriceTest = vm.runInNewContext('(' + priceFunctionSource + ')');
 assert.equal(activePriceTest({price:3000,promo:''}), 3000, 'An empty promotional-price field must fall back to the normal selling price.');
