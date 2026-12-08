@@ -199,7 +199,7 @@ const photoTestContext = {
     }
   }
 };
-vm.runInNewContext(hydratePhotoFunction + '\\nglobalThis.__hydrateProductPhotos=hydrateProductPhotos;', photoTestContext);
+vm.runInNewContext(hydratePhotoFunction + '\nglobalThis.__hydrateProductPhotos=hydrateProductPhotos;', photoTestContext);
 const restoredPhotoData='data:image/jpeg;base64,AAECAwQ=';
 const restoredPhotoProduct={id:'restored-product',name:'Restored shoe',photo:restoredPhotoData,photos:[restoredPhotoData],photoKeys:[]};
 const hydratedCount=await photoTestContext.__hydrateProductPhotos(null,{products:[restoredPhotoProduct]},{id:'restored-product',photos:[]},false);
