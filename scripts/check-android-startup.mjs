@@ -136,6 +136,10 @@ assert.match(syncProcessor, /for\(const row of \(Array\.isArray\(data\[table\]\)
 assert.match(cloudBackup, /BURHAN_DB_LOAD_COMPLETE!==true/, 'Cloud restore must verify that local storage completed loading.');
 assert.match(cloudBackup, /verifiedSnapshot\.data/, 'Existing-device restore must validate the safety snapshot structure.');
 assert.doesNotMatch(cloudBackup, /currentSnapshot\.length<2048/, 'Safety snapshot validity must not depend on an arbitrary byte-size threshold.');
+assert.match(cloudBackup, /BURHAN_PHOTO_STORAGE_READY/, 'Cloud backup must wait for product photo storage to finish loading.');
+assert.match(cloudBackup, /Backup paused: local business records have not passed the storage-load check/, 'Cloud backup must refuse to run when local storage has not loaded cleanly.');
+assert.match(cloudBackup, /Backup paused: this device currently has no loaded business records/, 'Cloud backup must not upload an empty placeholder database.');
+assert.match(cloudBackup, /last substantial cloud backup/, 'Automatic backup must protect against a sudden drastic drop in loaded records.');
 
 const overlayCloser = blockAfter(shell, 'function closeTopmostOverlay() {', 'function goToRoute(id) {');
 assert.match(overlayCloser, /top\.id === 'saleConfirmModal'[\s\S]*top\.remove\(\)/, 'Back on the sale confirmation overlay must cancel the overlay, not trigger its confirm action.');
