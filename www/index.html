@@ -2511,7 +2511,9 @@ async function burhanHydrateProductPhotos(){
    await burhanPersistProductPhotos(product,photos,originals);
    changed=true;
   }else if(Array.isArray(product.photoKeys)&&product.photoKeys.length){
-   photos=(await Promise.all(product.photoKeys.map(key=>burhanPhotoDbRead(database,key)))).filter(Boolean);
+   photos=await Promise.all(product.photoKeys.map(key=>burhanPhotoDbRead(database,key)));
+   if(photos.some(photo=>typeof photo!=='string'||!photo.startsWith('data:image/')))
+    throw new Error('A saved product photo is missing from this device. Restore the original backup again before continuing.');
    product.photos=photos;product.photo=photos[0]||'';
    const originalKeys=Array.isArray(product.photoOriginalKeys)?product.photoOriginalKeys:[];
    if(originalKeys.length){
@@ -7673,7 +7675,14 @@ window.BURHAN_V3_NAV={history:function(){
   ['borrowers','loans','repayments','sourceAccounts','sourceMoves','creditCollections','creditApplications','fundsHeld'].forEach(k=>{next.moneyLent[k]=Array.isArray(next.moneyLent[k])?next.moneyLent[k]:[];});
   next.productFinance=next.productFinance&&typeof next.productFinance==='object'&&!Array.isArray(next.productFinance)?next.productFinance:{openingBalance:0,movements:[]};
   next.productFinance.movements=Array.isArray(next.productFinance.movements)?next.productFinance.movements:[];
-  db=next;let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(_){saved=false;}
+  db=next;
+  // A cloud backup contains photo payloads in the restored snapshot. Persist
+  // those bytes into this device's IndexedDB photo store BEFORE save() strips
+  // them from the compact LocalStorage database. Without this step the app can
+  // look correct until the next login, then load empty photo keys.
+  try{await burhanHydrateProductPhotos();}
+  catch(photoError){db=previous;throw new Error('Product photos could not be safely prepared on this device. Your previous records were kept. '+(photoError.message||''));}
+  let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(_){saved=false;}
   if(!saved){db=previous;try{if(typeof save==='function')save();}catch(_){}throw new Error('Restore could not be saved locally. The previous records have been put back; the cloud safety backup is available.');}
   try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}catch(e){console.warn('Some screens will refresh when reopened.',e);}
   try{
