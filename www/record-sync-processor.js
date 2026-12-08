@@ -718,6 +718,43 @@
       throw new Error('The restored baseline is queued but not fully synchronized yet ('+result.remaining+' remaining, '+result.conflicts+' conflicts, '+result.failed+' failed).');
     return {...result,queued};
   }
+  async function resetToCloudBaseline() {
+    const {a,c,q,d}=requireSession();
+    if(a.role!=='owner')throw new Error('Only the business owner can reset this device to the cloud baseline.');
+    if(!d)throw new Error('Local business records are not loaded.');
+    if(window.BURHAN_DB_LOAD_COMPLETE!==true||window.BURHAN_STORAGE_LOAD_ERROR)
+      throw new Error('The local business database has not finished loading. No records were changed.');
+    if(window.BURHAN_PHOTO_STORAGE_READY){
+      const ready=await window.BURHAN_PHOTO_STORAGE_READY;
+      if(ready!==true)throw new Error('Product photo storage is not ready. No records were changed.');
+    }
+    const {data,error}=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
+    if(error)throw error;
+    if(!data||data.business_id!==a.businessId)throw new Error('Cloud baseline returned an unexpected business. No records were changed.');
+    const previous=Object.fromEntries(snapshotTables.map(table=>[localKeys[table],clone(d[localKeys[table]]||[])]));
+    q.setRemoteApplying(true);
+    try{
+      // Replace tracked sections, not merge: cloud-deleted rows must not be
+      // reintroduced as local-only INSERTs on the next sync.
+      for(const table of snapshotTables)d[localKeys[table]]=[];
+      for(const table of snapshotTables)for(const row of (Array.isArray(data[table])?data[table]:[]))mergeCloudRow(d,table,row);
+      (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
+      (data.sale_payments||[]).forEach(row=>mergeSaleChild(d,'sale_payments',row));
+      (data.debt_payments||[]).forEach(row=>mergeDebtPayment(d,row));
+      for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row,true);
+      if(typeof window.save!=='function'||window.save()===false)
+        throw new Error('The cloud records could not be saved on this device. The previous local records were restored.');
+      if(!q.resetForRestore({businessId:a.businessId,remoteCursor:Number(data.high_watermark)||0,permissionFingerprint:permissionFingerprint(a)}))
+        throw new Error('The local sync journal could not be saved. The previous local records were restored.');
+    }catch(error){
+      Object.entries(previous).forEach(([key,value])=>{d[key]=value;});
+      try{if(typeof window.save==='function')window.save();}catch(rollbackError){console.error('BURHAN local reset rollback needs attention:',rollbackError);}
+      throw error;
+    }finally{q.setRemoteApplying(false);}
+    try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}
+    catch(renderError){console.warn('Some screens will refresh when reopened.',renderError);}
+    return {counts:Object.fromEntries(snapshotTables.map(table=>[table,(data[table]||[]).length])),highWatermark:Number(data.high_watermark)||0};
+  }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const state=q.getState();
@@ -1037,7 +1074,7 @@
   // Polling also catches a missed save event and pulls changes from other devices.
   setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},30000);
 
-  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,initializeRestoredSnapshot,getState:()=>QUEUE()?.getState?.()||null});
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,initializeRestoredSnapshot,resetToCloudBaseline,getState:()=>QUEUE()?.getState?.()||null});
   function showSyncReview(report){
     return new Promise(resolve=>{
       const prior=document.getElementById('burhanSyncReviewDialog');if(prior)prior.remove();
@@ -1064,10 +1101,26 @@
       actions.append(cancel,go);panel.appendChild(actions);overlay.appendChild(panel);document.body.appendChild(overlay);go.focus();
     });
   }
+  function installResetButton(syncButton){
+    if(document.getElementById('burhanResetSyncBaselineButton'))return;
+    const button=document.createElement('button');button.id='burhanResetSyncBaselineButton';
+    button.type='button';button.className='btn danger';button.style.cssText='width:100%;margin-top:8px';
+    button.textContent='Reset test sync on this device';button.hidden=access()?.role!=='owner';
+    button.addEventListener('click',async()=>{
+      if(manualSyncBusy||autoSyncBusy)return;
+      const phrase=window.prompt('This replaces this device’s synced business sections with the current cloud copy and clears its old queued test changes and conflicts. Cloud products, sales, staff accounts and backups are NOT deleted.\n\nType RESET TEST SYNC to continue.');
+      if(phrase!=='RESET TEST SYNC')return;
+      manualSyncBusy=true;button.disabled=true;button.textContent='Resetting from cloud…';
+      try{await resetToCloudBaseline();toast('This device now matches the cloud baseline. Old local test conflicts and queued changes were cleared.');renderConflictPanel();scheduleAutomaticSync(500);}
+      catch(error){toast('Sync reset stopped safely: '+(error.message||'Please try again.'));}
+      finally{manualSyncBusy=false;button.disabled=false;button.textContent='Reset test sync on this device';}
+    });
+    syncButton.insertAdjacentElement('afterend',button);
+  }
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
-    if(existing){existing.hidden=!access()?.userId;renderConflictPanel();return;}
+    if(existing){existing.hidden=!access()?.userId;renderConflictPanel();installResetButton(existing);return;}
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
     button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
@@ -1087,6 +1140,7 @@
       finally{manualSyncBusy=false;button.disabled=false;button.textContent='Review & Sync Records';}
     });
     anchor.insertAdjacentElement('afterend',button);
+    installResetButton(button);
     renderConflictPanel();
   }
   window.addEventListener('burhan-owner-ready',installButton);
