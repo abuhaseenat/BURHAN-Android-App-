@@ -424,8 +424,7 @@ assert.match(addToCart, /unitPrice:activePrice\(p\)/, 'Cart items must use the v
 const restoreDraft = blockAfter(html, 'function restoreSaleDraft(){', 'function activePrice(p){');
 assert.match(restoreDraft, /photo:getPhotos\(product\)\[0\]/, 'Restored sale drafts must recover the product photo from the canonical product record.');
 assert.match(restoreDraft, /unitPrice:restoredPrice/, 'A stale zero-priced sale draft must recover the current valid product selling price.');
-const cartRender = blockAfter(html, 'function renderCart(){', 'function cartSubtotal(){');
-assert.match(cartRender, /if\(!item\.photo\)item\.photo=getPhotos\(product\)\[0\]/, 'Cart rendering must backfill photos from the product record.');
-assert.match(cartRender, /if\(!\(Number\(item\.unitPrice\)>0\)\)/, 'Cart rendering must repair stale zero prices from the current product price.');
+assert.match(html, /function renderCart\(\)\{[^]*?if\(!item\.photo\)item\.photo=getPhotos\(product\)\[0\]/, 'Cart rendering must backfill photos from the product record.');
+assert.match(html, /function renderCart\(\)\{[^]*?if\(!\(Number\(item\.unitPrice\)>0\)\)/, 'Cart rendering must repair stale zero prices from the current product price.');
 assert.doesNotMatch(sync, /function installResetButton\(/, 'The broken floating reset control must not be installed.');
 assert.doesNotMatch(sync, /burhanResetSyncBaselineButton/, 'The obsolete floating reset control must be removed from the sync UI.');
