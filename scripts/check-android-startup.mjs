@@ -173,7 +173,7 @@ assert.deepEqual(Array.from(restoreFixture.photoKeys),['restore-fixture:0'],'The
 const keyOnlyFixture={id:'existing-product',name:'Existing local shoe',photoKeys:['existing-product:0']};
 const keyOnlyReport=await restorePhotoFunction([keyOnlyFixture]);
 assert.equal(keyOnlyReport.photos,1,'A restore on the same phone may reuse photo keys only when the referenced image bytes actually exist.');
-await assert.rejects(()=>restorePhotoFunction([{id:'missing-product',name:'Missing photo shoe',photoKeys:['missing-product:0']}]),/photo references that are not present/, 'A missing photo blob must stop restore instead of silently losing the image.');
+await assert.rejects(()=>restorePhotoFunction([{id:'missing-product',name:'Missing photo shoe',photoKeys:['missing-product:0']}]),/references product photos that are not present/, 'A missing photo blob must stop restore instead of silently losing the image.');
 const priceFunctionSource = html.match(/function activePrice\(p\)\{[^\n]*\}/)?.[0];
 assert.ok(priceFunctionSource, 'The sale-price selector must remain present.');
 const activePriceTest = vm.runInNewContext('(' + priceFunctionSource + ')');
