@@ -413,3 +413,19 @@ assert.doesNotMatch(shell, /history\.length=0;\s*currentRoute = after/, 'Normal 
 assert.match(shell, /if\(activeRoute!=='home'\)[\s\S]*showExitConfirmation/, 'The exit confirmation must be reachable from the dashboard root.');
 console.log(`Business workflow regression checks passed for ${coreBusinessFunctions.length} existing inventory, POS, charging, debt, expense, report and backup functions.`);
 console.log(`Style Hub regression checks passed. Parsed ${styleHubInlineCount} inline scripts and verified cloud catalogue, order submission, contact settings and owner order handling.`);
+
+const activePrice = blockAfter(html, 'function activePrice(p){', 'function updateExpectedProfit(){');
+assert.match(activePrice, /promoText===\x27\x27\?NaN:Number\(promoText\)/, 'An empty promo field must never override a real selling price with zero.');
+assert.match(activePrice, /Number\.isFinite\(promoValue\)/, 'Only a valid numeric promotion may override the normal selling price.');
+assert.match(activePrice, /return Number\.isFinite\(basePrice\)[\s\S]*basePrice:0/, 'The normal selling price must be the fallback when no valid promotion exists.');
+const addToCart = blockAfter(html, 'function addVariantToCart(id,variantId){', 'function cartSubtotal(){');
+assert.match(addToCart, /photo:getPhotos\(p\)\[0\]/, 'Cart items must use the canonical product photo resolver, including IndexedDB-hydrated photos.');
+assert.match(addToCart, /unitPrice:activePrice\(p\)/, 'Cart items must use the validated active selling price.');
+const restoreDraft = blockAfter(html, 'function restoreSaleDraft(){', 'function activePrice(p){');
+assert.match(restoreDraft, /photo:getPhotos\(product\)\[0\]/, 'Restored sale drafts must recover the product photo from the canonical product record.');
+assert.match(restoreDraft, /unitPrice:restoredPrice/, 'A stale zero-priced sale draft must recover the current valid product selling price.');
+const cartRender = blockAfter(html, 'function renderCart(){', 'function cartSubtotal(){');
+assert.match(cartRender, /if\(!item\.photo\)item\.photo=getPhotos\(product\)\[0\]/, 'Cart rendering must backfill photos from the product record.');
+assert.match(cartRender, /if\(!\(Number\(item\.unitPrice\)>0\)\)/, 'Cart rendering must repair stale zero prices from the current product price.');
+assert.doesNotMatch(sync, /function installResetButton\(/, 'The broken floating reset control must not be installed.');
+assert.doesNotMatch(sync, /burhanResetSyncBaselineButton/, 'The obsolete floating reset control must be removed from the sync UI.');
