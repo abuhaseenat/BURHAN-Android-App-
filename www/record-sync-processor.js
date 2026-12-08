@@ -115,7 +115,8 @@
     const base=cloudLocalRecord(row,'products');
     delete base.photo;delete base.photos;delete base.photoKeys;delete base.photoOriginalKeys;delete base.photosOriginal;
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
-      cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
+      cost:Number(row.cost)>0?Number(row.cost):(Number(base.cost)||0),
+      price:Number(row.price)>0?Number(row.price):(Number(base.price)||0),
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
       promo:row.promo??base.promo??'',promoExpiry:row.promo_expiry??base.promoExpiry??'',
       onlineVisible:row.online_visible??base.onlineVisible??false,onlinePrice:row.online_price??base.onlinePrice??'',
@@ -232,6 +233,35 @@
       if(Array.isArray(old.photoOriginalKeys))incoming.photoOriginalKeys=old.photoOriginalKeys;
     }
     if(index>=0)arr[index]={...arr[index],...incoming}; else arr.push(incoming);
+  };
+  // A restored backup is the user's chosen product-detail snapshot. The cloud
+  // remains authoritative for live stock, but must not silently replace a
+  // valid restored selling price/cost or photo references with stale/empty
+  // product metadata. Cloud-only products are still imported in full.
+  const mergeRestoredProduct = (d,row) => {
+    const arr=Array.isArray(d.products)?d.products:(d.products=[]);
+    const index=arr.findIndex(x=>idText(x?.id)===idText(row.id));
+    if(index<0){mergeCloudRow(d,'products',row);return;}
+    const local=clone(arr[index]),cloud=productLocal(row);
+    const merged={...cloud,...local,id:row.id};
+    const cloudQty=Number(row.qty??cloud.qty);
+    if(Number.isFinite(cloudQty))merged.qty=cloudQty;
+    if(!(Number(local.price)>0)&&Number(cloud.price)>0)merged.price=Number(cloud.price);
+    if(!(Number(local.cost)>0)&&Number(cloud.cost)>0)merged.cost=Number(cloud.cost);
+    const localVariants=Array.isArray(local.variants)?local.variants:[];
+    const cloudVariants=Array.isArray(row.variants)?row.variants:[];
+    if(cloudVariants.length){
+      if(!localVariants.length)merged.variants=cloudVariants;
+      else{
+        const cloudById=new Map(cloudVariants.map(v=>[idText(v.id),v]));
+        const localIds=new Set(localVariants.map(v=>idText(v.id)));
+        merged.variants=localVariants.map(v=>{
+          const remote=cloudById.get(idText(v.id));
+          return remote?{...remote,...v,qty:Number(remote.qty??v.qty)||0}:v;
+        }).concat(cloudVariants.filter(v=>!localIds.has(idText(v.id))));
+      }
+    }
+    arr[index]=merged;
   };
   async function completeCloudAggregate(c,a,table,row){
     const stored=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
@@ -690,7 +720,10 @@
     q.setRemoteApplying(true);
     try {
       for(const table of snapshotTables){
-        for(const row of (Array.isArray(data[table])?data[table]:[]))mergeCloudRow(d,table,row);
+        for(const row of (Array.isArray(data[table])?data[table]:[])){
+          if(table==='products')mergeRestoredProduct(d,row);
+          else mergeCloudRow(d,table,row);
+        }
       }
       for(const row of (data.products||[]))await hydrateProductPhotos(c,d,row);
       (data.sale_items||[]).forEach(row=>mergeSaleChild(d,'sale_items',row));
