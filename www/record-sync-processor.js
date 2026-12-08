@@ -166,7 +166,14 @@
     const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
     if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
     const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
-    if(!force&&current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
+    const localPhotos=current.filter(x=>typeof x==='string'&&x.startsWith('data:image/'));
+    if(!force&&localPhotos.length){
+      if(localPhotos.length!==current.length)throw new Error('A product has a partially loaded photo gallery. The sync baseline was not advanced.');
+      const originals=Array.isArray(product.photosOriginal)?product.photosOriginal.filter(x=>typeof x==='string'&&x.startsWith('data:image/')):
+        (window.BURHAN_PRODUCT_PHOTO_ORIGINALS instanceof Map?(window.BURHAN_PRODUCT_PHOTO_ORIGINALS.get(String(product.id))||[]):[]);
+      await window.burhanPersistProductPhotos(product,localPhotos,originals);
+      return localPhotos.length;
+    }
     const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
     if(!paths.length){
       if(force){
