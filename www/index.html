@@ -7564,7 +7564,32 @@ window.BURHAN_V3_NAV={history:function(){
   busy=true;const btn=el('burhanCloudBackupNow');if(btn){btn.disabled=true;btn.textContent='Backing up…';}
   let path=null,uploaded=false;
   try{
-   const payload=makePayload(kind),json=JSON.stringify(payload),blob=new Blob([json],{type:'application/json'});
+   // Never publish a backup from a partially loaded or failed local database.
+   if(window.BURHAN_DB_LOAD_COMPLETE!==true||window.BURHAN_STORAGE_LOAD_ERROR)
+    throw new Error('Backup paused: local business records have not passed the storage-load check. Reopen BURHAN and wait for records to load, then try again.');
+   if(window.BURHAN_PHOTO_STORAGE_READY){
+    const photosReady=await window.BURHAN_PHOTO_STORAGE_READY;
+    if(photosReady!==true)throw new Error('Backup paused: product photo storage is not ready. Your previous cloud backups have been kept.');
+   }
+   const payload=makePayload(kind),data=payload?.data;
+   if(!data||!Array.isArray(data.products)||!Array.isArray(data.categories)||!Array.isArray(data.history))
+    throw new Error('Backup paused: the local business snapshot failed its structure check.');
+   const counts=recordCounts(data);
+   const meaningfulRecords=Object.entries(counts).some(([key,value])=>key!=='categories'&&Number(value)>0);
+   const financeRecords=['borrowers','loans','repayments','sourceAccounts','sourceMoves','creditCollections','creditApplications','fundsHeld'].reduce((n,k)=>n+(Array.isArray(data.moneyLent?.[k])?data.moneyLent[k].length:0),0)
+    +(Array.isArray(data.productFinance?.movements)?data.productFinance.movements.length:0);
+   if(!meaningfulRecords&&financeRecords===0)
+    throw new Error('Backup paused: this device currently has no loaded business records. The existing cloud backups have not been changed.');
+   if(kind==='automatic'){
+    const previous=await fetchAllRows();
+    const latest=previous.find(row=>row.backup_kind!=='pre_restore');
+    const previousCounts=latest?.record_counts||{};
+    const previousTotal=Object.values(previousCounts).reduce((n,v)=>n+(Number(v)||0),0);
+    const currentTotal=Object.values(counts).reduce((n,v)=>n+(Number(v)||0),0)+financeRecords;
+    if(latest&&Number(latest.file_size_bytes)>10000&&Number(latest.file_size_bytes)>0&&currentTotal<Math.max(1,previousTotal*0.5))
+     throw new Error('Automatic backup paused: this device has far fewer loaded records than the latest cloud backup. The previous backup was preserved. Check that all business data has finished loading before retrying.');
+   }
+   const json=JSON.stringify(payload),blob=new Blob([json],{type:'application/json'});
    if(blob.size>MAX_BYTES)throw new Error('This backup is larger than the 50 MB cloud backup limit.');
    const a=window.BURHAN_ACCESS,stamp=safeName(),fileName=`${stamp}_${crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)}.json`;path=`${a.businessId}/${fileName}`;
    const {error:upError}=await c.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(upError)throw upError;uploaded=true;
