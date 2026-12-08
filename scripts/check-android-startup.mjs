@@ -357,7 +357,7 @@ assert.doesNotMatch(html, /<canvas\b/i, 'The photo editor must use a programmati
 const cloudRestoreSource = blockAfter(html, 'async function restoreCloud(id){', ' async function refresh(){');
 assert.ok(cloudRestoreSource.indexOf('await burhanHydrateProductPhotos()') > cloudRestoreSource.indexOf('db=next;'),
   'Cloud restore must persist restored photo bytes into IndexedDB after selecting the backup database.');
-assert.ok(cloudRestoreSource.indexOf('await burhanHydrateProductPhotos()') < cloudRestoreSource.indexOf("save()"),
+assert.ok(cloudRestoreSource.indexOf('await burhanHydrateProductPhotos()') < cloudRestoreSource.indexOf("typeof save==='function'&&save()!==false"),
   'Cloud restore must persist photo bytes before compact save strips in-memory image payloads.');
 assert.match(cloudRestoreSource, /catch\(photoError\)[\s\S]*db=previous[\s\S]*Product photos could not be safely prepared/,
   'A failed cloud photo migration must roll back the in-memory restore instead of silently losing images.');
