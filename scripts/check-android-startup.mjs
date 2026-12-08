@@ -426,5 +426,5 @@ assert.match(restoreDraft, /photo:getPhotos\(product\)\[0\]/, 'Restored sale dra
 assert.match(restoreDraft, /unitPrice:restoredPrice/, 'A stale zero-priced sale draft must recover the current valid product selling price.');
 assert.match(html, /function renderCart\(\)\{[^]*?if\(!item\.photo\)item\.photo=getPhotos\(product\)\[0\]/, 'Cart rendering must backfill photos from the product record.');
 assert.match(html, /function renderCart\(\)\{[^]*?if\(!\(Number\(item\.unitPrice\)>0\)\)/, 'Cart rendering must repair stale zero prices from the current product price.');
-assert.doesNotMatch(sync, /function installResetButton\(/, 'The broken floating reset control must not be installed.');
-assert.doesNotMatch(sync, /burhanResetSyncBaselineButton/, 'The obsolete floating reset control must be removed from the sync UI.');
+assert.doesNotMatch(syncProcessor, /function installResetButton\(/, 'The broken floating reset control must not be installed.');
+assert.doesNotMatch(syncProcessor, /burhanResetSyncBaselineButton/, 'The obsolete floating reset control must be removed from the sync UI.');
