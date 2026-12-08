@@ -13,6 +13,7 @@ on:
       - owner-finance-whatsapp
       - burhan-business-hub-phase
       - restore-empty-device-fix
+      - fix/backup-restore-photo-price-root-cause
   workflow_dispatch:
 
 permissions:
