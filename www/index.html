@@ -4436,7 +4436,12 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   const captureRecordChanges = (beforeRaw, afterRaw, version) => {
     const before = safeJson(beforeRaw, null), after = safeJson(afterRaw, null);
     if (!before || !after) return 0;
-    const saleStockDeltas = new Map(), websiteOrderStockDeltas = new Map();
+    const saleStockDeltas = new Map(), websiteOrderStockDeltas = new Map(), absoluteStockProducts = new Set();
+    const oldHistory = recordMap(before.history, 'history'), newHistory = recordMap(after.history, 'history');
+    for (const [historyId, historyRow] of newHistory) {
+      if (!oldHistory.has(historyId) && String(historyRow?.type||'').toLowerCase()==='quantity edited' && historyRow?.productId!=null)
+        absoluteStockProducts.add(String(historyRow.productId));
+    }
     const oldSales = recordMap(before.sales, 'sales'), newSales = recordMap(after.sales, 'sales');
     const saleIds = new Set([...oldSales.keys(), ...newSales.keys()]);
     const addSaleDelta = (sale, sign, target=saleStockDeltas) => {
@@ -4493,6 +4498,8 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
             comparableBefore.qty = newRow.qty;
             if (Array.isArray(newRow.variants)) comparableBefore.variants = JSON.parse(JSON.stringify(newRow.variants));
             if (normalizeRecord(comparableBefore) === normalizeRecord(newRow)) continue;
+          } else if (absoluteStockProducts.has(String(id)) && qtyDelta!==0) {
+            change.stock_change_kind = 'absolute';
           } else {
             const saleDelta = saleStockDeltas.get(String(id)) || 0;
             if (saleDelta < 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale';
