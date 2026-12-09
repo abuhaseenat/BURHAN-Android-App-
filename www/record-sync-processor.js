@@ -685,7 +685,7 @@
       record_id:String(op.record_id),operation:op.operation,
       after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
       base_record:baseRow,record:row,device_id:op.device_id||null,
-      change_kind:op.stock_change_kind||null
+      change_kind:op.stock_change_kind||null,source_sale_id:op.stock_change_sale_id||null
     })};
   }
   async function uploadOperation(a,c,d,op,categoryMap,cursor) {
