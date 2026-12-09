@@ -126,16 +126,24 @@
   async function hydrateProductPhotos(c,d,row,force=false){
     const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
     if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
+    // Never replace locally edited photos while their product operation is pending.
+    if(!force&&hasPending(QUEUE().getState(),'products',row.id))return 0;
     const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
-    if(!force&&current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
     const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
     if(!paths.length){
+      // Missing cloud references are not proof that local photos should be erased.
       if(force){
         await window.burhanPersistProductPhotos(product,[],[]);
         product.photoRevision=row.legacy_data?.photoRevision||'cloud:empty';
+        product.photoCloudSignature='';
       }
       return 0;
     }
+    const cloudSignature=paths.join('|');
+    const cloudRevision=String(row.legacy_data?.photoRevision||('cloud:'+cloudSignature));
+    const hasCompleteLocalGallery=current.length===paths.length&&current.every(x=>typeof x==='string'&&x.startsWith('data:image/'));
+    if(!force&&hasCompleteLocalGallery&&
+       (product.photoCloudSignature===cloudSignature||String(product.photoRevision||'')===cloudRevision))return 0;
     const photos=[];
     for(const pathValue of paths.slice(0,4)){
       try{
@@ -161,7 +169,8 @@
     }
     if(photos.length){
       await window.burhanPersistProductPhotos(product,photos,[]);
-      product.photoRevision=row.legacy_data?.photoRevision||('cloud:'+paths.join('|'));
+      product.photoRevision=cloudRevision;
+      product.photoCloudSignature=cloudSignature;
       return photos.length;
     }
     return 0;
@@ -597,7 +606,7 @@
     const toCloudRow=(product,photoPaths,photoPath)=>{
       const name=categoryName(product),categoryId=categoryMap.get(name.toLowerCase())||null;
       const legacy={...product};
-      delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
+      delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;delete legacy.photoCloudSignature;
       delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
       return {id:String(product.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(product.name||''),
         cost:Number(product.cost)||0,price:Number(product.price)||0,qty:Number(product.qty)||0,threshold:Number(product.threshold)||0,
