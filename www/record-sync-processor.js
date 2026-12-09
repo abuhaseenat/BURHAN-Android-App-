@@ -412,7 +412,7 @@
     if(!data||data.business_id!==a.businessId)throw new Error('Cloud bootstrap returned an unexpected business.');
     const currentPermissionFingerprint=permissionFingerprint(a);
     const permissionsChanged=state.bootstrappedBusinessId===a.businessId&&state.permissionFingerprint!==currentPermissionFingerprint;
-    let conflicts=[...(state.conflicts||[])];
+    let conflicts=[...(state.conflicts||[])].filter(item=>!['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(item.reason)||hasPending(state,item.table_name,item.record_id));
     let queueIncomplete=false;
     if(permissionsChanged){
       const unreadTables=snapshotTables.filter(table=>!hasPermission(a,readPermission[table]));
@@ -440,7 +440,7 @@
             const legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
             if(same&&table==='sales'&&!Array.isArray(legacy.items))same=saleChildrenEquivalent(local,row,data);
             if(same&&table==='debts'&&!Array.isArray(legacy.payments))same=debtPaymentsEquivalent(local,row,data);
-            if(!same){
+            if(!same&&hasPending(state,table,rid)){
               if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
                   reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
@@ -809,15 +809,6 @@
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
     let uploaded=0,blocked=0,failed=0;
-    // Keep conflicted records protected. Product stock-only rebases are the
-    // narrow exception below: they preserve cloud product details and upload
-    // only the changed stock quantities when the initial conflict is understood.
-    const allowSafeProductUploadsWithConflicts=options.allowSafeProductUploadsWithConflicts===true;
-    if(allowUpload&&(state.conflicts||[]).length&&!allowSafeProductUploadsWithConflicts){
-      return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,
-        remaining:(state.operations||[]).length,conflicts:state.conflicts.length,
-        uploadsDisabled:true,reason:'Resolve sync conflicts before uploading non-product records.'};
-    }
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
@@ -844,10 +835,6 @@
         return merged;
       }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
-        // While any conflict is open, keep the broader business journal protected,
-        // but allow unrelated product/category changes through so storefront stock
-        // does not remain stale because (for example) a debt record needs review.
-        if(allowSafeProductUploadsWithConflicts&&conflicts.length&&!['products','categories'].includes(op.table_name))continue;
         const recordConflict=conflicts.find(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id));
         let uploadOp=op;
         if(recordConflict){
@@ -868,7 +855,7 @@
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
               reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
-            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;break;
+            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
           const outcome=await uploadOperation(a,c,d,uploadOp,categoryMap,cursor);
           if(outcome?.conflict){
@@ -879,7 +866,7 @@
               source_table_name:remote.source_table_name||op.table_name,remote_operation:remote.remote_operation||'UPDATE',
               change_id:remote.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
-            failed++;break;
+            failed++;continue;
           }
           q.acknowledge(op.operation_ids);uploaded++;
         }catch(error){
