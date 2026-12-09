@@ -888,6 +888,12 @@
         const table=command.local_table_name==='products'?'products':command.local_table_name;
         return table+':'+String(command.local_record_id);
       };
+      // Commit the sale transition before its linked stock effects. The server
+      // verifies each sale-linked stock effect against this committed sale row.
+      readyCommands.sort((left,right)=>{
+        const priority=command=>command.command_type==='sale_commit'?0:command.command_type==='product_write'?1:2;
+        return priority(left)-priority(right);
+      });
       for(const command of readyCommands){
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
