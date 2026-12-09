@@ -1056,13 +1056,16 @@
     let session;
     try{session=requireSession();}catch(_){return;}
     const {a,q}=session, state=q.getState();
-    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
-       state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a))return;
+    const needsBootstrap=state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
+      state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a);
     const elapsed=Date.now()-autoSyncLastAt;
     if(elapsed<AUTO_SYNC_MIN_GAP){scheduleAutomaticSync(AUTO_SYNC_MIN_GAP-elapsed);return;}
     autoSyncBusy=true;autoSyncLastAt=Date.now();
     let retryScheduled=false;
     try{
+      // Bootstrap is part of automatic sync, not a manual review step. The
+      // processor first applies the cloud baseline and queues only owner-owned
+      // local-only legacy rows; staff devices simply receive permitted cloud data.
       const result=await run({allowUpload:true,allowSafeProductUploadsWithConflicts:true});
       autoSyncFailures=0;
       if(result.conflicts){
@@ -1131,22 +1134,19 @@
     const existing=document.getElementById('burhanRecordSyncButton');
     if(existing){existing.hidden=!access()?.userId;renderConflictPanel();return;}
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
-    button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
+    button.style.cssText='width:100%;margin-top:10px';button.textContent='Sync Now';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
       if(manualSyncBusy||autoSyncBusy)return;
-      manualSyncBusy=true;button.disabled=true;button.textContent='Checking local and cloud records…';
+      manualSyncBusy=true;button.disabled=true;button.textContent='Synchronising…';
       try{
-        const report=await preview();
-        if(!await showSyncReview(report))return;
-        button.textContent=report.bootstrapNeeded?'Comparing records…':'Synchronising records…';
-        const result=await run({allowUpload:!report.bootstrapNeeded});
-        if(report.bootstrapNeeded){
-          toast('Initial comparison finished · uploaded 0 · conflicts '+result.conflicts+'. Review any conflicts, then run Sync again to upload clear records.');
-        }else toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
+        // A normal sync automatically performs first-device bootstrap when needed.
+        const result=await run({allowUpload:true,allowSafeProductUploadsWithConflicts:true});
+        toast('Sync finished · uploaded '+result.uploaded+', waiting '+result.remaining+
+          (result.conflicts?' · '+result.conflicts+' exceptional record(s) need safe reconciliation.':''));
         renderConflictPanel();
         scheduleAutomaticSync(result.conflicts?15000:400);
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
-      finally{manualSyncBusy=false;button.disabled=false;button.textContent='Review & Sync Records';}
+      finally{manualSyncBusy=false;button.disabled=false;button.textContent='Sync Now';}
     });
     anchor.insertAdjacentElement('afterend',button);
     renderConflictPanel();
