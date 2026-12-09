@@ -77,6 +77,15 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 - The inactive `BURHAN business store.` project remains out of scope. All development work must continue against `BURHAN testing` only.
 - Existing test records and storage objects remain intact. No destructive SQL, schema changes, or storage writes have been performed by this audit.
 
+
+## Product lifecycle and Hub controls (9 December 2026)
+- Restored two separate owner controls in the app: `onlineVisible` (Publish to Hub) and `isFeatured` (Featured on Hub). Both are available in the product editor and as compact checkboxes on regular in-stock product cards.
+- The featured property deliberately uses the exact `legacy_data.isFeatured` contract consumed by the existing `public-store-catalogue` Edge Function. The product sync mapper preserves it inside `legacy_data`; it is not a new, unverified database column. The catalogue exposes it as `is_featured`.
+- Added owner-only permanent product deletion from the item details view. The local product record is removed through the normal save/journal path; the existing product sync command supports owner-only DELETE with a base snapshot and appends a cloud change event. The Hub catalogue query reads only rows where `online_visible=true`, so a successfully synchronized product deletion removes it from the published catalogue too.
+- Deletion leaves historical sales and financial records intact; sale records are not deleted or rewritten. Staff cannot delete products even if a UI handler is invoked directly.
+- Local IndexedDB photo keys are cleaned after the local deletion is safely saved. Cloud Storage object garbage collection is not yet implemented; orphaned image objects may remain until the dedicated photo lifecycle cleanup is added. Do not claim storage cleanup is complete.
+- Static validation: all 48 inline scripts in the app HTML parse successfully. The app editor/card controls and deletion entry point are present. Full end-to-end cloud deletion and Hub refresh still require the integrated sync worker and scenario tests; this branch is not ready for installation.
+
 ## Redesign implementation sequence
 1. Add an isolated, versioned command/idempotency protocol on the testing project without dropping or renaming current tables.
 2. Add durable operation receipts and append-only server events in the same transaction as each command. Define explicit command types for product metadata, stock delta/restock/absolute adjustment, sale commit/cancel, and photo manifest changes.
@@ -102,6 +111,6 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 - A database transaction test simulated two devices changing different and overlapping product metadata fields. The resulting row retained the local edit for the overlapping field and the remote edit for an untouched field; variation metadata followed the same rule. The test transaction was rolled back.
 - A separate stock-guard test confirmed that two concurrent sales cannot reduce server stock below zero; the later sale is rejected by the transactional product write. The test transaction was rolled back.
 - The client integration is still on the isolated redesign branch and is not deployed or connected to the live Hub. The legacy manual conflict panel remains temporarily while automatic rebase/merge behaviour is completed. No existing business rows or storage objects were changed.
-- The existing app still uses the legacy processor; the new gateway is not wired into the app yet. No user-facing sync behaviour has changed at this stage.
+- The redesign branch now includes the refactored batch-based processor in the app entry point, plus the restored Hub publish/featured controls and owner-only product deletion. These are development-branch changes only; the branch is not deployed and full sync scenarios are not yet proven.
 
-Next: validate the gateway's transaction/replay contract, then build the versioned client outbox and worker against it. Legacy RPCs remain in place until the replacement is proven.
+Next: complete safe automatic reconciliation for generic records and debt child rows, finish sale transition protection, implement photo manifest cleanup, and connect/test the full pull + push worker. Keep legacy RPCs until the replacement is proven.
