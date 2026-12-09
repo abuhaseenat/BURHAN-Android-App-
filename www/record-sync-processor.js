@@ -785,8 +785,9 @@
         return merged;
       }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
+        let saleProducts=[];
         if(op.table_name==='sales'){
-          const saleProducts=(Array.isArray(op.record_data?.items)?op.record_data.items:[])
+          saleProducts=(Array.isArray(op.record_data?.items)?op.record_data.items:[])
             .map(item=>idText(item.productId??item.product_id)).filter(Boolean);
           if(saleProducts.some(id=>blockedStockProducts.has(id))){
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_stock',last_error:'Waiting for the related product stock update to synchronise safely.'}));
@@ -864,8 +865,9 @@
             try{remote=JSON.parse(detail);}catch(_){}
           }else if(detail&&typeof detail==='object')remote=detail;
           if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
-            const table=remote.source_table_name||remote.table_name||'products';
             const recordId=remote.record_id||remote.id||'';
+            const inferred=readyCommands.find(x=>String(x.local_record_id)===String(recordId));
+            const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
             const match=readyCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
             const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
               table_name:table,record_id:recordId,reason:'cloud_record_changed_during_atomic_batch',
