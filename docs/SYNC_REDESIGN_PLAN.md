@@ -49,5 +49,42 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 - Backup/restore continues to work independently of the sync journal.
 - No routine manual conflict controls or unresolved stale conflict queue.
 
+## Detailed audit findings (9 December 2026)
+
+### Client outbox and wake-up
+- The outbox is stored in localStorage under `burhan_business_build1_outbox_v1`, with a hard cap of 1,200 operations. When the cap is reached, new changes are deliberately not enqueued; the code marks `needsRebase` and preserves the existing queue. This avoids deleting queued operations, but later local changes can remain only on that device until a separate rebase/bootstrap succeeds.
+- The journal is populated by wrapping the global `save()` function and diffing complete serialized business snapshots. This is fragile around multiple save wrappers, remote-apply suppression, and actions that update data outside the normal save path.
+- Automatic sync currently wakes after a captured local change, browser `online`, or auth state change. It is a debounced one-shot run; there is no visible realtime subscription, periodic retry loop, or foreground-resume wake-up in this processor.
+- The processor injects a manual Review & Sync Records button and per-record Keep-this-device / Use-cloud-version actions. This contradicts the requested hands-off experience.
+
+### Server protocol
+- Pull uses a permission-scoped change feed and a cursor. Bootstrap returns a snapshot and high-watermark.
+- Product writes use a dedicated merge RPC with operation-ID idempotency checks and per-product advisory locking. Stock delta and absolute-quantity paths are distinct, which is necessary to avoid double deductions and preserve manual quantity edits.
+- Sales use a separate guarded transactional RPC. It checks parent and child change-feed rows after the client cursor; a concurrent child edit can reject the whole sale sync even when the business operation could be reconciled.
+- Other records use a generic optimistic write RPC. It checks whether the record changed after the client's cursor and can return a conflict instead of applying a safe merge. Thus the current system has different concurrency rules by record type.
+- The feed includes separate events for parent and child entities (e.g. sales, sale items, sale payments). The client must coordinate them, increasing the ways a parent can be blocked by child events.
+- The testing database has 2 rows in the applied-operation ledger at audit time. No rows were modified by this audit.
+
+### Photo lifecycle
+- Local product photo bytes are kept in IndexedDB, while compact business data is saved in localStorage.
+- Sync payload normalization intentionally strips photo bytes; cloud references are stored separately in product fields.
+- The current download path skips cloud photo hydration whenever it finds any existing local data URL. It does not compare per-photo revisions/hashes before deciding to skip. This can leave a device with a stale or incomplete gallery after a cloud photo change.
+- When any requested cloud photo fails to download, the current non-forced hydration path leaves the local gallery unchanged. This avoids accidental deletion but does not provide a durable retry record or guarantee eventual completion.
+- The photo storage bucket in the testing project is private and named `burhan-business-testing`; the separate private backup bucket is `burhan-business-backups`.
+
+### Security and data boundaries
+- The testing project has active membership and per-table RLS policies. The sync change feed has a permission-scoped SELECT policy; privileged sync RPCs independently check active membership and permissions.
+- The inactive `BURHAN business store.` project remains out of scope. All development work must continue against `BURHAN testing` only.
+- Existing test records and storage objects remain intact. No destructive SQL, schema changes, or storage writes have been performed by this audit.
+
+## Redesign implementation sequence
+1. Add an isolated, versioned command/idempotency protocol on the testing project without dropping or renaming current tables.
+2. Add durable operation receipts and append-only server events in the same transaction as each command. Define explicit command types for product metadata, stock delta/restock/absolute adjustment, sale commit/cancel, and photo manifest changes.
+3. Replace snapshot-diff queueing with a durable local command outbox. Keep a compatibility reader for the current outbox so pending work is migrated, not discarded.
+4. Add a single worker with a lock, bounded batches, retry/backoff, foreground/online/auth/realtime wake-ups, and cursor advancement only after local application succeeds.
+5. Add a revision/hash-based photo manifest and retryable transfer worker. Cloud photo paths are stable and immutable per revision; a failed download never clears the last good local photo.
+6. Remove manual conflict-resolution UI only after the new worker has passed the acceptance suite. Do not remove old RPCs/tables until no supported client depends on them.
+7. Run automated SQL/JS tests and scenario tests on a disposable test business before asking the user to test on a second phone.
+
 ## Current status
 Audit and design only. No application code, database schema, storage objects or records have been changed by this redesign branch yet.
