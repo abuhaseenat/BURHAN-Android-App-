@@ -281,11 +281,19 @@
     let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
     if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
       (debt.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')));
-    if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
-    if(index>=0){
+    if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);}
+    else if(index>=0){
       const old=debt.payments[index];
       debt.payments[index]=debt.source==='Website Order'?{...legacy,...old,id:legacy.id}:{...old,...legacy};
     }else debt.payments.push(legacy);
+    // Debt payment rows are the canonical ledger. Recompute totals after every
+    // child event so two devices never overwrite each other's paid/balance totals.
+    if(debt.payments.length){
+      const paid=debt.payments.reduce((sum,payment)=>sum+(Number(payment.amount)||0),0);
+      debt.paid=paid;debt.balance=Math.max(0,(Number(debt.total)||0)-paid);
+      const sale=(d.sales||[]).find(x=>idText(x.id)===idText(debt.saleId));
+      if(sale){sale.paid=paid;sale.balance=debt.balance;}
+    }
     return true;
   };
   const dateKey = value => {
