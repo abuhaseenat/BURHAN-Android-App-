@@ -359,6 +359,10 @@
           const rid=recordId(table,table==='categories'?row:row);
           const local=localFind(d,table,rid);
           if(local){
+            // A pending product edit carries its own base snapshot. Keep that
+            // local intent until the atomic product RPC merges it with the
+            // latest cloud row; bootstrap must not turn it into a false conflict.
+            if(table==='products'&&hasPending(state,'products',rid))continue;
             let same=equivalentLocalCloud(local,row,table);
             const legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
             if(same&&table==='sales'&&!Array.isArray(legacy.items))same=saleChildrenEquivalent(local,row,data);
@@ -452,6 +456,12 @@
           const pending=currentOps.length>0;
           const local=localFind(d,table,localRid);
           const same=!!local&&equivalentLocalCloud(local,row,table);
+          if(table==='products'&&pending){
+            // Do not replace a product with a stale cloud snapshot while this
+            // device has local edits. The upload RPC performs a three-way merge
+            // and adds stock deltas to the latest cloud quantity.
+            continue;
+          }
           if(pending&&change.operation==='DELETE'&&!local&&currentOps.every(op=>op.operation==='DELETE')){
             QUEUE().acknowledge(currentOps.map(op=>op.operation_id));
             continue;
@@ -508,6 +518,10 @@
   }
   const permitted = (a,op) => {
     if(a.role==='owner')return true;
+    if(op.table_name==='products'&&op.stock_change_kind==='sale'&&
+       a.permissions?.['sales.create']===true&&hasPermission(a,'products.read'))return true;
+    if(op.table_name==='products'&&op.stock_change_kind==='sale_reversal'&&
+       a.permissions?.['sales.update']===true&&hasPermission(a,'products.read'))return true;
     if(op.operation==='DELETE')return false; // current database delete policies are owner-only
     if(op.table_name==='activity_history'&&op.operation!=='INSERT')return false; // activity history is append-only for staff
     const key=op.table_name==='sales'?(op.operation==='INSERT'?'sales.create':'sales.update'):writePermission[op.table_name];
@@ -521,7 +535,10 @@
     return true;
   };
   async function findConflict(c,a,op,cursor) {
-    if(op.table_name==='categories')return null;
+    // Product writes are checked by the atomic field-aware RPC. A device's
+    // ordinary stock delta must not be rejected merely because another
+    // authorised device changed the same product after this device's cursor.
+    if(op.table_name==='categories'||op.table_name==='products')return null;
     const effectiveCursor=Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0);
     const {data,error}=await c.from('business_sync_changes').select('change_id,changed_by,operation,record_data')
       .eq('business_id',a.businessId).eq('table_name',op.table_name).eq('record_id',idText(op.record_id))
@@ -534,7 +551,68 @@
     }
     return null;
   }
+  async function uploadProductOperation(a,c,d,op,categoryMap,cursor){
+    const businessId=a.businessId, base=op.base_record_data||null;
+    const currentLocal=(d.products||[]).find(x=>idText(x.id)===idText(op.record_id));
+    const p=op.operation==='DELETE'?(base||op.record_data):(currentLocal||op.record_data);
+    if(!p)throw new Error('The product record needed for synchronisation is missing.');
+    let prior={data:null,error:null};
+    if(op.operation!=='INSERT'&&hasPermission(a,'products.read')){
+      prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
+      if(prior.error)throw prior.error;
+    }
+    const toCloudRow=(product,photoPaths,photoPath)=>{
+      const name=categoryName(product),categoryId=categoryMap.get(name.toLowerCase())||null;
+      const legacy={...product};
+      delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
+      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
+      return {id:String(product.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(product.name||''),
+        cost:Number(product.cost)||0,price:Number(product.price)||0,qty:Number(product.qty)||0,threshold:Number(product.threshold)||0,
+        promo:product.promo===''||product.promo==null?null:(Number(product.promo)||0),promo_expiry:product.promoExpiry||null,
+        photo_path:photoPath||null,photos:Array.isArray(photoPaths)?photoPaths:[],created_at:product.createdAt||new Date().toISOString(),
+        legacy_data:legacy,online_visible:!!product.onlineVisible,online_price:product.onlinePrice===''||product.onlinePrice==null?null:(Number(product.onlinePrice)||null),
+        online_description:String(product.onlineDescription||''),variants:Array.isArray(product.variants)?product.variants:[]};
+    };
+    let row,baseRow=null;
+    if(op.operation==='DELETE'){
+      row=toCloudRow(p,prior.data?.photos||[],prior.data?.photo_path||null);
+      baseRow=row;
+    }else{
+      const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
+      if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
+        throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
+      const paths=[];
+      for(let i=0;i<(pics||[]).length;i++){
+        const src=pics[i];if(typeof src!=='string'||!src)continue;
+        if(src.startsWith('data:image/')){
+          const blob=await (await fetch(src)).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
+          const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
+          const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
+          const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
+          if(error)throw error;paths.push(path);
+        }else if(!/^https?:\\/\\//i.test(src))paths.push(src);
+      }
+      const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
+      const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
+      row=toCloudRow(p,photoPaths,photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null);
+      if(base){
+        // Photo storage paths are cloud-owned; the local base snapshot carries
+        // photoRevision, which the SQL merge uses to detect a real photo edit.
+        baseRow=toCloudRow(base,prior.data?.photos||[],prior.data?.photo_path||null);
+      }
+    }
+    const {data,error}=await c.rpc('burhan_sync_write_product',{
+      p_business_id:businessId,p_record_id:String(op.record_id),p_operation:op.operation,
+      p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      p_base_record:baseRow,p_record:row,
+      p_operation_ids:op.operation_ids||[op.operation_id],p_device_id:op.device_id||null,
+      p_change_kind:op.stock_change_kind||null
+    });
+    if(error)throw error;
+    return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
+  }
   async function uploadOperation(a,c,d,op,categoryMap,cursor) {
+    if(op.table_name==='products')return uploadProductOperation(a,c,d,op,categoryMap,cursor);
     const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
@@ -561,45 +639,6 @@
       });
       if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
-    }
-    if(table==='products'){
-      const p=(d.products||[]).find(x=>idText(x.id)===idText(r.id))||r;
-      const name=categoryName(p), categoryId=categoryMap.get(name.toLowerCase())||null;
-      let prior={data:null,error:null};
-      if(hasPermission(a,'products.read')){
-        prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(p.id)).maybeSingle();
-        if(prior.error)throw prior.error;
-      }
-      const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
-      if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
-        throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
-      const paths=[];
-      for(let i=0;i<(pics||[]).length;i++){
-        const src=pics[i]; if(typeof src!=='string'||!src)continue;
-        if(src.startsWith('data:image/')){
-          const blob=await (await fetch(src)).blob(), ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-          const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
-          const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
-          const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
-          if(error)throw error; paths.push(path);
-        } else if(!/^https?:\/\//i.test(src))paths.push(src);
-      }
-      const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
-      const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
-      const legacy={...p};delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
-      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
-      const row={id:String(p.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(p.name||''),
-        cost:Number(p.cost)||0,price:Number(p.price)||0,qty:Number(p.qty)||0,threshold:Number(p.threshold)||0,
-        promo:p.promo===''||p.promo==null?null:(Number(p.promo)||0),promo_expiry:p.promoExpiry||null,
-        photo_path:photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
-        legacy_data:legacy,online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
-        online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:'products',p_record_id:String(p.id),
-        p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:[]
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
     }
     if(table==='debts'){
       const row={id:String(r.id),business_id:businessId,sale_id:r.saleId||null,customer:r.customer||null,phone:r.phone||null,
@@ -672,7 +711,10 @@
       const operations=[...grouped.values()].map(group=>{
         group.ops.sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
         const first=group.ops[0], latest=group.ops[group.ops.length-1];
+        const sameStockKind=group.ops.length>0&&group.ops.every(x=>x.stock_change_kind===group.ops[0].stock_change_kind);
         const merged={...latest,operation:first.operation==='INSERT'&&latest.operation!=='DELETE'?'INSERT':latest.operation,
+          base_record_data:first.base_record_data||null,
+          stock_change_kind:sameStockKind?group.ops[0].stock_change_kind:null,
           operation_ids:group.ops.map(x=>x.operation_id)};
         return merged;
       }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
