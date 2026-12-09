@@ -88,7 +88,7 @@ $function$
 
 revoke all on function public.burhan_sync_write_record(uuid,text,text,text,bigint,jsonb,jsonb,jsonb) from public, anon;
 
-grant execute on function public.burhan_sync_write_record(uuid,text,text,text,bigint,jsonb,jsonb,jsonb) to authenticated;
+-- Execute privilege is granted by the following ordered grant migration.
 
 CREATE OR REPLACE FUNCTION public.burhan_sync_execute_batch(p_business_id uuid, p_commands jsonb)
  RETURNS jsonb
