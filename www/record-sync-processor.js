@@ -219,13 +219,30 @@
         {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.paymentBreakdown)?base.paymentBreakdown:[]);
       return {...row,legacy_data:base};
     }
-    if(table==='debts'&&!Array.isArray(stored.payments)){
+    if(table==='debts'){
+      // Child payment rows are authoritative; parent legacy_data may be an old
+      // snapshot and must never hide payments added by another device.
       const result=await c.from('debt_payments').select('*').eq('business_id',a.businessId).eq('debt_id',row.id);
       if(result.error)throw result.error;
       const base=cloudLocalRecord(row,'debts');
-      base.payments=(result.data||[]).length?(result.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
-        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.payments)?base.payments:[]);
-      return {...row,legacy_data:base};
+      const legacyPayments=Array.isArray(base.payments)?base.payments:[];
+      const byId=new Map();
+      legacyPayments.forEach((payment,index)=>{
+        const id=payment.id||uuidFrom(a.businessId+':debt-payment:'+row.id+':legacy:'+index+':'+norm(payment));
+        byId.set(String(id),{...payment,id});
+      });
+      (result.data||[]).forEach(payment=>{
+        const value=payment.legacy_data&&Object.keys(payment.legacy_data).length
+          ?{...payment.legacy_data,id:payment.id}
+          :{id:payment.id,amount:Number(payment.amount)||0,method:payment.method||'',date:payment.paid_at||''};
+        byId.set(String(payment.id),value);
+      });
+      base.payments=[...byId.values()];
+      if((result.data||[]).length){
+        base.paid=base.payments.reduce((sum,payment)=>sum+(Number(payment.amount)||0),0);
+        base.balance=Math.max(0,(Number(base.total)||0)-base.paid);
+      }
+      return {...row,legacy_data:base,paid:base.paid,balance:base.balance};
     }
     return row;
   }
