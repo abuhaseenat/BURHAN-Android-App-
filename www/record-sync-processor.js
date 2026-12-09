@@ -78,6 +78,15 @@
   const categoryName = r => String(r?.category_name||r?.category||'Uncategorised').trim()||'Uncategorised';
   const toast = message => { if(typeof window.toast==='function')window.toast(message); else console.info(message); };
   const setStatus = (status, conflicts) => QUEUE()?.updateState?.({status, ...(conflicts?{conflicts}:{}), lastSyncAt:new Date().toISOString()});
+  async function executeSyncCommand(c,a,op,commandType,payload){
+    const ids=Array.isArray(op.operation_ids)&&op.operation_ids.length?op.operation_ids:[op.operation_id];
+    const commandId=uuidFrom(a.businessId+':sync-v2:'+ids.map(String).join('|'));
+    const {data,error}=await c.rpc('burhan_sync_execute_command',{
+      p_business_id:a.businessId,p_command_id:commandId,p_command_type:commandType,p_payload:payload
+    });
+    if(error)throw error;
+    return data||{};
+  }
   const requireSession = () => {
     const a=access(), c=client(), q=QUEUE();
     if(!a?.userId||!a?.businessId)throw new Error('Sign in to an active business account before synchronising.');
@@ -633,14 +642,12 @@
         baseRow=toCloudRow(base,prior.data?.photos||[],prior.data?.photo_path||null);
       }
     }
-    const {data,error}=await c.rpc('burhan_sync_write_product',{
-      p_business_id:businessId,p_record_id:String(op.record_id),p_operation:op.operation,
-      p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
-      p_base_record:baseRow,p_record:row,
-      p_operation_ids:op.operation_ids||[op.operation_id],p_device_id:op.device_id||null,
-      p_change_kind:op.stock_change_kind||null
+    const data=await executeSyncCommand(c,a,op,'product_write',{
+      record_id:String(op.record_id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      base_record:baseRow,record:row,device_id:op.device_id||null,
+      change_kind:op.stock_change_kind||null
     });
-    if(error)throw error;
     return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
   }
   async function uploadOperation(a,c,d,op,categoryMap,cursor) {
@@ -649,11 +656,11 @@
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:table,p_record_id:String(op.record_id),
-        p_operation:'DELETE',p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:safeRecord(r),p_children:[]
+      const data=await executeSyncCommand(c,a,op,'record_write',{
+        table_name:table,record_id:String(op.record_id),operation:'DELETE',
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:safeRecord(r),children:[]
       });
-      if(error)throw error;
       return data?.conflict?{conflict:data}:null;
     }
     if(table==='categories'){
@@ -665,11 +672,11 @@
     }
     if(table==='sales'){
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
-      const {data,error}=await c.rpc('burhan_sync_commit_sale_guard',{
-        p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments,
-        p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_operation:op.operation
+      const data=await executeSyncCommand(c,a,op,'sale_commit',{
+        sale,items,payments,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        operation:op.operation
       });
-      if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
     }
     if(table==='debts'){
@@ -680,11 +687,11 @@
         return {id:pid,amount:Number(p.amount)||0,method:p.method||null,
           paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}};
       });
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:'debts',p_record_id:String(r.id),
-        p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:payments
+      const data=await executeSyncCommand(c,a,op,'record_write',{
+        table_name:'debts',record_id:String(r.id),operation:op.operation,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:row,children:payments
       });
-      if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'debts'}}:null;
     }
     let row={id:String(r.id),business_id:businessId,legacy_data:r};
@@ -696,11 +703,11 @@
     else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
       type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
     else throw new Error('Unsupported sync table: '+table);
-    const {data,error}=await c.rpc('burhan_sync_write_record',{
-      p_business_id:businessId,p_table_name:table,p_record_id:String(r.id),
-      p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:[]
+    const data=await executeSyncCommand(c,a,op,'record_write',{
+      table_name:table,record_id:String(r.id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      record:row,children:[]
     });
-    if(error)throw error;
     return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
   }
   async function preview() {
