@@ -87,4 +87,10 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 7. Run automated SQL/JS tests and scenario tests on a disposable test business before asking the user to test on a second phone.
 
 ## Current status
-Audit and design only. No application code, database schema, storage objects or records have been changed by this redesign branch yet.
+- Completed the first client/server audit and documented the concrete failure points above.
+- Added migration `20261209170000_sync_command_gateway.sql` to the redesign branch.
+- Applied the additive `sync_command_gateway` migration to the ACTIVE `BURHAN testing` project only. It creates a private RLS-protected command receipt ledger and a single authenticated command RPC that wraps the existing atomic product, sale and record-write transactions.
+- Verified the gateway exists, RLS is enabled, authenticated users can execute the RPC, anonymous users cannot, and the new receipt ledger is empty. No existing business rows or storage objects were changed.
+- The existing app still uses the legacy processor; the new gateway is not wired into the app yet. No user-facing sync behaviour has changed at this stage.
+
+Next: validate the gateway's transaction/replay contract, then build the versioned client outbox and worker against it. Legacy RPCs remain in place until the replacement is proven.
