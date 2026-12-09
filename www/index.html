@@ -4410,7 +4410,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     const connection = navigator.onLine ? 'Device reports internet connection' : 'Device is offline';
     const pendingText = count ? count + ' record changes safely queued.' :
       outbox.pending ? 'Local changes are marked pending.' : 'No local record changes queued.';
-    statusNode.textContent = 'Record sync · ' + pendingText + ' ' + connection + '. Cloud transfers require manual confirmation; background uploads remain disabled.';
+    statusNode.textContent = 'Record sync · ' + pendingText + ' ' + connection + '. Permitted record changes sync automatically when the device is online.';
   };
   const persist = () => {
     outbox.updatedAt = new Date().toISOString();
@@ -4474,8 +4474,11 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     const version = Number(meta.version) || 0;
     const changeId = String(meta.lastLocalChangeId || makeId());
     outbox.pending = { version, changeId, queuedAt: String(meta.lastLocalSave || new Date().toISOString()) };
-    captureRecordChanges(beforeRaw, afterRaw, version);
+    const captured = captureRecordChanges(beforeRaw, afterRaw, version);
     persist();
+    if (captured > 0 && typeof window.dispatchEvent === 'function') {
+      try { window.dispatchEvent(new Event('burhan:local-record-change')); } catch (_) {}
+    }
   };
 
   let applyingRemote = false;
