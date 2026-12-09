@@ -428,3 +428,16 @@ assert.match(html, /function renderCart\(\)\{[^]*?if\(!item\.photo\)item\.photo=
 assert.match(html, /function renderCart\(\)\{[^]*?if\(!\(Number\(item\.unitPrice\)>0\)\)/, 'Cart rendering must repair stale zero prices from the current product price.');
 assert.doesNotMatch(syncProcessor, /function installResetButton\(/, 'The broken floating reset control must not be installed.');
 assert.doesNotMatch(syncProcessor, /burhanResetSyncBaselineButton/, 'The obsolete floating reset control must be removed from the sync UI.');
+
+
+const automaticSync = blockAfter(syncProcessor, 'async function runAutomaticSync(){', 'window.addEventListener(\'burhan-local-sync-change\'');
+assert.match(automaticSync, /run\(\{allowUpload:true,allowSafeProductUploadsWithConflicts:true\}\)/,
+  'Automatic sync must bootstrap new owner/staff devices and upload permitted queued changes without a manual first-run gate.');
+assert.doesNotMatch(automaticSync, /bootstrappedBusinessId!==a\.businessId[\s\S]*?return;/,
+  'Automatic sync must not remain permanently idle on a newly signed-in device that has not bootstrapped yet.');
+const syncButton = blockAfter(syncProcessor, 'function installButton(){', 'window.addEventListener(\'burhan-owner-ready\',installButton);');
+assert.match(syncButton, /button\.textContent='Sync Now'/, 'The manual sync action must be a simple Sync Now action, not a conflict-review workflow.');
+assert.match(syncButton, /run\(\{allowUpload:true,allowSafeProductUploadsWithConflicts:true\}\)/,
+  'Manual sync must perform bootstrap, pull and permitted upload in one normal pass.');
+assert.doesNotMatch(syncButton, /await preview\(\)|showSyncReview\(/,
+  'Normal syncing must not require the user to inspect a preview or approve an ordinary sync comparison.');
