@@ -54,7 +54,7 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 ### Client outbox and wake-up
 - The outbox is stored in localStorage under `burhan_business_build1_outbox_v1`, with a hard cap of 1,200 operations. When the cap is reached, new changes are deliberately not enqueued; the code marks `needsRebase` and preserves the existing queue. This avoids deleting queued operations, but later local changes can remain only on that device until a separate rebase/bootstrap succeeds.
 - The journal is populated by wrapping the global `save()` function and diffing complete serialized business snapshots. This is fragile around multiple save wrappers, remote-apply suppression, and actions that update data outside the normal save path.
-- Automatic sync currently wakes after a captured local change, browser `online`, or auth state change. It is a debounced one-shot run; there is no visible realtime subscription, periodic retry loop, or foreground-resume wake-up in this processor.
+- Automatic sync now wakes after a captured local change, browser `online`, auth change, Realtime INSERT notifications on the permission-scoped change feed, app focus/foreground resume, and a 30-second foreground polling fallback. Realtime is only a wake-up; the client still fetches data through the cursor-based permission-scoped pull RPC.
 - The processor injects a manual Review & Sync Records button and per-record Keep-this-device / Use-cloud-version actions. This contradicts the requested hands-off experience.
 
 ### Server protocol
@@ -83,6 +83,8 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 - SQL transaction tests passed for overlapping and non-overlapping expense edits, including nested legacy metadata; POS opening/closing reconciliation; charging notes/income reconciliation; and a full batch-gateway generic update. The atomic batch rollback test was rerun after this gateway change: a successful first command was rolled back when the second command failed. Every test transaction was rolled back.
 - Product lifecycle tests passed inside rollback-only transactions: an owner product DELETE removed the temporary cloud row and wrote a product DELETE change-feed event; a product update preserved `legacy_data.isFeatured=true` and `online_visible=true`, matching the public catalogue Edge Function's `is_featured` mapping. No temporary product, expense, POS or charging rows remain.
 - The two generic merge migrations are recorded on the testing project as `sync_generic_metadata_auto_merge` and `grant_sync_generic_merge_gateway`, with matching migration files committed to the isolated GitHub branch. Authenticated users can execute the wrapper; anonymous users cannot. The internal JSON merge helper is not executable by client roles.
+
+- The testing project's `business_sync_changes` table is now in the `supabase_realtime` publication. RLS remains enabled and the existing SELECT policy calls `private.can_read_business_sync_change`; Realtime payloads are never applied directly by the client. The subscription only schedules the same cursor pull, with the 30-second foreground poll as a fallback.
 
 ## Product lifecycle and Hub controls (9 December 2026)
 - Restored two separate owner controls in the app: `onlineVisible` (Publish to Hub) and `isFeatured` (Featured on Hub). Both are available in the product editor and as compact checkboxes on regular in-stock product cards.
