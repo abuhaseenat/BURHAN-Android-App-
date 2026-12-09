@@ -529,7 +529,10 @@
             continue;
           }
           const remoteDeleteConflict=pending&&change.operation==='DELETE'&&currentOps.some(op=>op.operation!=='DELETE');
-          if(remoteDeleteConflict||(pending&&!same)||(!pending&&local&&!same)){
+          // With no queued local edit, this device is simply behind the cloud.
+          // Apply the newer cloud record instead of creating a manual conflict.
+          // A genuine competing edit is represented by a pending journal operation.
+          if(remoteDeleteConflict||(pending&&!same)){
             if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
               conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
                 reason:remoteDeleteConflict?'remote_deleted_local_edit':pending?'local_pending_remote_change':'concurrent_cloud_change',
