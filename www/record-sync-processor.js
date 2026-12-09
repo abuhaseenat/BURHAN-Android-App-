@@ -704,19 +704,23 @@
         record:row,children:payments
       })};
     }
-    let row={id:String(r.id),business_id:businessId,legacy_data:r};
-    if(table==='expenses')row={...row,date:r.date||null,type:r.type||null,description:r.description||r.name||null,amount:Number(r.amount)||0,
-      product_id:r.productId||r.linkedProductId||null,note:r.note||r.description||null,category:r.category||null,name:r.name||null,source:r.source||null,updated_at:r.updatedAt||null};
-    else if(table==='pos_records')row={...row,date:r.date||null,opening:Number(r.opening)||0,closing:r.closing==null?null:Number(r.closing),
-      added:Number(r.added)||0,withdrawn:Number(r.withdrawn)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
-    else if(table==='charging_records')row={...row,date:r.date||null,income:Number(r.income)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
-    else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
-      type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
-    else throw new Error('Unsupported sync table: '+table);
+    const makeGenericRow=source=>{
+      let row={id:String(source.id),business_id:businessId,legacy_data:safeRecord(source)};
+      if(table==='expenses')row={...row,date:source.date||null,type:source.type||null,description:source.description||source.name||null,amount:Number(source.amount)||0,
+        product_id:source.productId||source.linkedProductId||null,note:source.note||source.description||null,category:source.category||null,name:source.name||null,source:source.source||null,updated_at:source.updatedAt||null};
+      else if(table==='pos_records')row={...row,date:source.date||null,opening:Number(source.opening)||0,closing:source.closing==null?null:Number(source.closing),
+        added:Number(source.added)||0,withdrawn:Number(source.withdrawn)||0,notes:source.notes||null,saved_at:source.savedAt||null,updated_at:source.updatedAt||null};
+      else if(table==='charging_records')row={...row,date:source.date||null,income:Number(source.income)||0,notes:source.notes||null,saved_at:source.savedAt||null,updated_at:source.updatedAt||null};
+      else if(table==='activity_history')row={...row,product_id:source.productId||null,product:source.product||null,category:source.category||null,
+        type:source.type||null,qty:source.qty==null?null:Number(source.qty),note:source.note||null,date:source.date||null,cost:source.cost==null?null:Number(source.cost)};
+      else throw new Error('Unsupported sync table: '+table);
+      return row;
+    };
+    const row=makeGenericRow(r),baseRow=op.base_record_data?makeGenericRow(op.base_record_data):null;
     return {command:makeBatchCommand(a,op,'record_write',{
       table_name:table,record_id:String(r.id),operation:op.operation,
       after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
-      record:row,children:[]
+      record:row,base_record:baseRow,children:[]
     })};
   }
   async function preview() {
