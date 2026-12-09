@@ -784,6 +784,16 @@
       }
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
+      // A sale conflict holds every linked product stock delta until the sale
+      // decision is reconciled; never let stock move independently of its sale.
+      for(const conflict of conflicts.filter(x=>x.table_name==='sales')){
+        const sale=conflict.local_record||conflict.cloud_record||
+          (d.sales||[]).find(x=>idText(x.id)===idText(conflict.record_id));
+        (Array.isArray(sale?.items)?sale.items:[]).forEach(item=>{
+          const productId=item?.productId??item?.product_id;
+          if(productId!=null)blockedStockProducts.add(idText(productId));
+        });
+      }
       const batchCommands=[];
       // Keep every journal event as its own command. Stable operation IDs make
       // retries safe even when new local edits arrive before an old acknowledgement.
