@@ -3530,7 +3530,58 @@ function renderSales(){let el=document.getElementById('recentSales');if(!el)retu
 function renderDebtBook(){let debts=db.debts||[],total=debts.reduce((a,d)=>a+Number(d.total||0),0),paid=debts.reduce((a,d)=>a+Number(d.paid||0),0),bal=debts.reduce((a,d)=>a+Number(d.balance||0),0);document.getElementById('debtTotal').textContent=money(total);document.getElementById('debtPaid').textContent=money(paid);document.getElementById('debtOutstanding').textContent=money(bal);let q=(document.getElementById('debtSearch')?.value||'').toLowerCase();document.getElementById('debtList').innerHTML=debts.filter(d=>Number(d.balance||0)>0&&(d.customer+' '+d.phone).toLowerCase().includes(q)).map(d=>`<div class="debtrow"><b>${esc(d.customer)}</b> · ${esc(d.phone)}<br>Sale ${esc(d.saleId)} · Total ${money(d.total)} · Paid ${money(d.paid)} · <b>Balance ${money(d.balance)}</b>${d.dueDate?`<br>Due: ${esc(d.dueDate)}`:''}<div class="row"><label>Payment amount<input id="pay-${d.id}" class="number-format" inputmode="decimal" placeholder="Amount"></label><label>Method<select id="method-${d.id}"><option>Cash</option><option>Transfer / OPay</option><option>POS</option></select></label></div><button class="btn small" onclick="debtPayment('${d.id}')">Record repayment</button><button class="btn secondary small" onclick="shareDebt('${d.id}')">Share statement</button></div>`).join('')||'<div class="empty">No outstanding debts match.</div>';}
 function debtPayment(id){let d=db.debts.find(x=>x.id===id),amt=num('pay-'+id),method=document.getElementById('method-'+id).value;if(!d||amt<=0||amt>d.balance)return toast('Enter a payment amount up to the outstanding balance');d.paid+=amt;d.balance-=amt;d.payments=d.payments||[];let paymentDate=new Date().toISOString();d.payments.push({id:uid(),amount:amt,method,date:paymentDate,...(burhanCurrentActor()||{})});let s=db.sales.find(x=>x.id===d.saleId);if(s){s.paid+=amt;s.balance-=amt;}if(typeof window.BURHAN_addProductMoneyMovement==='function')window.BURHAN_addProductMoneyMovement(amt,'credit_repayment',`Customer credit repayment · ${id}`,`${id}-${paymentDate}`);if(!save())return;renderDebtBook();renderSales();toast('Repayment recorded');}
 function shareDebt(id){let d=db.debts.find(x=>x.id===id);if(!d)return;let text=`BURHAN BUSINESS STORE — CUSTOMER STATEMENT\nCustomer: ${d.customer} (${d.phone})\nSale: ${d.saleId}\nTotal: ${money(d.total)}\nPaid: ${money(d.paid)}\nOutstanding: ${money(d.balance)}\nDue date: ${d.dueDate||'Not set'}\n\nRepayments:\n${(d.payments||[]).map(x=>`${new Date(x.date).toLocaleString()} · ${money(x.amount)} · ${x.method}`).join('\n')}`;try{if(navigator.share)navigator.share({title:'BURHAN Business statement',text});else navigator.clipboard.writeText(text).then(()=>toast('Statement copied for WhatsApp'))}catch(e){burhanNotice({title:'Business statement',message:text})}}
-async function cancelSale(id){let s=db.sales.find(x=>x.id===id);if(!s||s.cancelled)return;if(s.paid>0||s.balance>0)return toast('A sale with payments or debt cannot be cancelled here. Reconcile it first.');if(!await burhanConfirm({title:'Cancel sale?',message:'Cancel this sale and restore the sold stock?',confirmText:'Cancel sale',danger:true}))return;s.cancelled=true;let restored=0;s.items.forEach(x=>{let p=db.products.find(z=>z.id===x.productId);if(p&&p.productType!=='supplier'){if(x.variantId&&hasVariants(p)){let v=p.variants.find(z=>z.id===x.variantId);if(v)v.qty+=x.qty;}p.qty+=x.qty;log(p,'Sale cancelled',x.qty,`Restored from ${s.id}`);restored++;}});db.debts=db.debts.filter(d=>d.saleId!==id);if(!save())return;renderSales();refreshSaleProducts();toast(restored?'Sale cancelled; stock restored':'Sale cancelled; no stock adjustment was needed');}
+async function cancelSale(id){
+ const s=(db.sales||[]).find(x=>String(x.id)===String(id));
+ if(!s||s.cancelled)return;
+ if(Number(s.paid||0)>0||Number(s.balance||0)>0)
+  return toast('A sale with payments or debt cannot be cancelled here. Reconcile it first.');
+ if(!await burhanConfirm({title:'Cancel sale?',message:'Cancel this sale and restore the sold stock?',confirmText:'Cancel sale',danger:true}))return;
+ // Roll back the in-memory changes if local persistence fails.
+ const saleBefore=JSON.parse(JSON.stringify(s));
+ const productSnapshots=new Map();
+ const historyBefore=Array.isArray(db.history)?db.history.slice():[];
+ const debtsBefore=db.debts;
+ let restored=0;
+ try{
+  s.cancelled=true;
+  (Array.isArray(s.items)?s.items:[]).forEach(item=>{
+   const p=(db.products||[]).find(product=>String(product.id)===String(item.productId));
+   if(!p||p.productType==='supplier')return;
+   if(!productSnapshots.has(String(p.id)))productSnapshots.set(String(p.id),JSON.parse(JSON.stringify(p)));
+   if(item.variantId&&hasVariants(p)){
+    const variant=(p.variants||[]).find(v=>String(v.id)===String(item.variantId));
+    if(variant)variant.qty=(Number(variant.qty)||0)+(Number(item.qty)||0);
+   }
+   p.qty=(Number(p.qty)||0)+(Number(item.qty)||0);
+   log(p,'Sale cancelled',item.qty,`Restored from ${s.id}`);
+   restored++;
+  });
+  db.debts=(db.debts||[]).filter(debt=>String(debt.saleId)!==String(id));
+  if(!save()){
+   Object.assign(s,saleBefore);
+   productSnapshots.forEach((snapshot,productId)=>{
+    const product=(db.products||[]).find(row=>String(row.id)===productId);
+    if(product)Object.assign(product,snapshot);
+   });
+   db.history=historyBefore;
+   db.debts=debtsBefore;
+   return toast('Cancellation could not be saved. The sale and stock changes were rolled back on this device.');
+  }
+ }catch(error){
+  Object.assign(s,saleBefore);
+  productSnapshots.forEach((snapshot,productId)=>{
+   const product=(db.products||[]).find(row=>String(row.id)===productId);
+   if(product)Object.assign(product,snapshot);
+  });
+  db.history=historyBefore;
+  db.debts=debtsBefore;
+  console.error('BURHAN sale cancellation was rolled back:',error);
+  return toast('Cancellation failed. The sale and stock changes were rolled back on this device.');
+ }
+ renderSales();
+ refreshSaleProducts();
+ toast(restored?'Sale cancelled; stock restoration queued for sync':'Sale cancelled; no stock adjustment was needed');
+}
 function showStockAlerts(){let alerts=db.products.filter(p=>stockState(p)!=='ok');if(!alerts.length)return toast('No stock alerts right now');let root=document.getElementById('stockPopupRoot');root.innerHTML=`<div class="stock-popup"><h3>Stock attention needed</h3><p>${alerts.length} product(s) are low or out of stock.</p>${alerts.slice(0,5).map(p=>`<div class="receipt-line"><span>${esc(p.name)} · ${p.qty} left</span><b>${stockState(p)==='out'?'OUT':'LOW'}</b></div>`).join('')}${alerts.length>5?`<p>And ${alerts.length-5} more…</p>`:''}<div class="row"><button class="btn small" onclick="showTab('stock');document.getElementById('filterState').value='low';renderStock();closeStockPopup()">Review stock</button><button class="btn secondary small" onclick="closeStockPopup()">Dismiss</button></div></div>`;}function closeStockPopup(){document.getElementById('stockPopupRoot').innerHTML=''}
 function num(id){let e=document.getElementById(id);return Number(String(e?.value||0).replace(/,/g,''))||0;}
 function setupNumberFormatting(){let convert=root=>root.querySelectorAll('input[type="number"]').forEach(el=>{el.type='text';el.inputMode=el.step==='1'?'numeric':'decimal';el.classList.add('number-format');});convert(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('input[type="number"]')){n.type='text';n.inputMode=n.step==='1'?'numeric':'decimal';n.classList.add('number-format')}convert(n)}}))).observe(document.body,{childList:true,subtree:true});document.addEventListener('focusin',e=>{let el=e.target;if(!el.matches('.number-format'))return;let raw=el.value.replace(/,/g,'').trim();if(/^[-+]?0+(?:\.0+)?$/.test(raw)){requestAnimationFrame(()=>{try{el.setSelectionRange(0,el.value.length)}catch(err){}})}},true);document.addEventListener('input',e=>{let el=e.target;if(!el.matches('.number-format'))return;let raw=el.value.replace(/,/g,'');if(raw===''||raw==='-'||/^\d*\.?\d*$/.test(raw)){let pos=el.selectionStart,old=el.value,formatted=raw.replace(/\B(?=(\d{3})+(?!\d))/g,',');el.value=formatted;try{el.setSelectionRange(pos+(formatted.length-old.length),pos+(formatted.length-old.length))}catch(err){}}});}
