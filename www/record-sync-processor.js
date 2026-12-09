@@ -803,8 +803,10 @@
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null;
+    const staleBootstrapConflict=(state.conflicts||[]).some(item=>
+      ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(item.reason)&&!hasPending(state,item.table_name,item.record_id));
     if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
-      state.permissionFingerprint!==permissionFingerprint(a)){
+      state.permissionFingerprint!==permissionFingerprint(a)||staleBootstrapConflict){
       bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
     }
     const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
