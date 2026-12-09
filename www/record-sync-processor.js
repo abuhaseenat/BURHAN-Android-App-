@@ -1006,19 +1006,41 @@
     });
   }
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
-  let autoSyncTimer=null;
+  let autoSyncTimer=null,autoSyncPollTimer=null,realtimeChannel=null,realtimeBusinessId=null;
+  function installRealtimeWakeup(){
+    const a=access(),c=client();
+    if(!a?.userId||!a?.businessId||typeof c?.channel!=='function'){
+      if(realtimeChannel&&c?.removeChannel){try{c.removeChannel(realtimeChannel);}catch(_){}}
+      realtimeChannel=null;realtimeBusinessId=null;return;
+    }
+    const businessId=String(a.businessId);
+    if(realtimeChannel&&realtimeBusinessId===businessId)return;
+    if(realtimeChannel&&c.removeChannel){try{c.removeChannel(realtimeChannel);}catch(_){}}
+    realtimeBusinessId=businessId;
+    realtimeChannel=c.channel('burhan-sync-wakeup-'+businessId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'business_sync_changes',filter:'business_id=eq.'+businessId},()=>{
+        scheduleAutomaticSync();
+      }).subscribe();
+  }
   function scheduleAutomaticSync(){
+    if(!access()?.userId)return;
     if(autoSyncTimer)clearTimeout(autoSyncTimer);
     autoSyncTimer=setTimeout(async()=>{
       autoSyncTimer=null;
-      if(!navigator.onLine)return;
-      try{await run({allowUpload:true});renderConflictPanel();}
+      if(!navigator.onLine||document.visibilityState==='hidden')return;
+      try{installRealtimeWakeup();await run({allowUpload:true});renderConflictPanel();}
       catch(error){console.warn('BURHAN automatic record sync is waiting safely:',error?.message||error);}
     },1200);
   }
   window.addEventListener('burhan:local-record-change',scheduleAutomaticSync);
   window.addEventListener('online',scheduleAutomaticSync);
-  try { client()?.auth?.onAuthStateChange?.(()=>scheduleAutomaticSync()); } catch (_) {}
+  window.addEventListener('focus',scheduleAutomaticSync);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync();});
+  try { client()?.auth?.onAuthStateChange?.(()=>{installRealtimeWakeup();scheduleAutomaticSync();}); } catch (_) {}
+  if(!autoSyncPollTimer)autoSyncPollTimer=setInterval(()=>{
+    if(access()?.userId&&navigator.onLine&&document.visibilityState==='visible')scheduleAutomaticSync();
+  },30000);
+  installRealtimeWakeup();
   scheduleAutomaticSync();
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
