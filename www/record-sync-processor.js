@@ -851,7 +851,11 @@
       }
       // One local save can change a sale and several products. Keep all events
       // from that save in one database transaction, but cap each request.
-      const byVersion=new Map();
+      const byVersion=new Map(),acceptedRecordCursors=new Map();
+      const recordKey=command=>{
+        const table=command.local_table_name==='products'?'products':command.local_table_name;
+        return table+':'+String(command.local_record_id);
+      };
       for(const command of readyCommands){
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
@@ -864,6 +868,10 @@
           break;
         }
         try{
+          for(const command of versionCommands){
+            const accepted=acceptedRecordCursors.get(recordKey(command));
+            if(accepted!=null)command.payload.after_change_id=Math.max(Number(command.payload.after_change_id)||0,accepted);
+          }
           const wireCommands=versionCommands.map(({operation_id,command_type,payload})=>({operation_id,command_type,payload}));
           const {data,error}=await c.rpc('burhan_sync_execute_batch',{p_business_id:a.businessId,p_commands:wireCommands});
           if(error)throw error;
@@ -874,7 +882,9 @@
             if(String(result?.operation_id)!==String(command.operation_id))throw new Error('The server acknowledgement order did not match the submitted operations. Changes remain queued safely.');
           }
           for(let i=0;i<versionCommands.length;i++){
-            const command=versionCommands[i];
+            const command=versionCommands[i],result=results[i];
+            const accepted=Number(result?.accepted_change_id);
+            if(Number.isFinite(accepted)&&accepted>0)acceptedRecordCursors.set(recordKey(command),accepted);
             q.acknowledge(command.local_operation_ids||[]);
             uploaded++;
           }
