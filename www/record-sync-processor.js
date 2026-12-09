@@ -1056,8 +1056,6 @@
     let session;
     try{session=requireSession();}catch(_){return;}
     const {a,q}=session, state=q.getState();
-    const needsBootstrap=state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
-      state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a);
     const elapsed=Date.now()-autoSyncLastAt;
     if(elapsed<AUTO_SYNC_MIN_GAP){scheduleAutomaticSync(AUTO_SYNC_MIN_GAP-elapsed);return;}
     autoSyncBusy=true;autoSyncLastAt=Date.now();
