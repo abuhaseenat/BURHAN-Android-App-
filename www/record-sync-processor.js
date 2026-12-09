@@ -686,6 +686,7 @@
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
       return {command:makeBatchCommand(a,op,'sale_commit',{
         sale,items,payments,
+        base_sale:op.base_record_data?safeRecord(op.base_record_data):null,
         after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
         operation:op.operation
       })};
