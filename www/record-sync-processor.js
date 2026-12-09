@@ -237,7 +237,8 @@
       {id:row.id,productId:row.product_id,name:row.name,qty:row.qty,unitPrice:row.unit_price,unitCost:row.unit_cost,variantId:row.variant_id,variantLabel:row.variant_label};
     let index=sale[key].findIndex(x=>idText(x.id)===idText(row.id));
     if(index<0)index=sale[key].findIndex(x=>!x.id&&(payment?
-      Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''):
+      Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
+        (sale.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')):
       String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||'')));
     if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
     if(index>=0)sale[key][index]={...sale[key][index],...legacy};else sale[key].push(legacy);
@@ -249,7 +250,8 @@
     const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
       {id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
     let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
-    if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''));
+    if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
+      (debt.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')));
     if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
     if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
     return true;
@@ -274,7 +276,9 @@
       ?localSale.paymentBreakdown:(Array.isArray(localSale.payments)&&localSale.payments.length?localSale.payments:null);
     if(localPayments){
       const cloudPayments=(data.sale_payments||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id));
-      const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      const sortPayments=rows=>rows.map(payment=>localSale.source==='Website Order'?
+        [Number(payment.amount)||0,String(payment.method||'')]:paymentKey(payment))
+        .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
       if(norm(sortPayments(localPayments))!==norm(sortPayments(cloudPayments)))return false;
     }
     return true;
@@ -282,7 +286,9 @@
   const debtPaymentsEquivalent = (localDebt, debtRow, data) => {
     const localPayments=Array.isArray(localDebt.payments)?localDebt.payments:[];
     const cloudPayments=(data.debt_payments||[]).filter(x=>idText(x.debt_id)===idText(debtRow.id));
-    const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const sortPayments=rows=>rows.map(payment=>localDebt.source==='Website Order'?
+      [Number(payment.amount)||0,String(payment.method||'')]:paymentKey(payment))
+      .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
     return norm(sortPayments(localPayments))===norm(sortPayments(cloudPayments));
   };
   const compareFields = (local, cloud, fields) => fields.every(key=>{
@@ -307,6 +313,16 @@
       return true;
     }
     if(cloud&&Object.keys(cloud).length){
+      if(table==='sales'&&local.source==='Website Order'&&cloud.source==='Website Order'){
+        const fallback=cloudLocalRecord(row,'sales');
+        return compareFields(local,fallback,['id','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled'])&&
+          String(local.orderId||'')===String(cloud.online_order_id||'');
+      }
+      if(table==='debts'&&local.source==='Website Order'&&cloud.source==='Website Order'){
+        const fallback=cloudLocalRecord(row,'debts');
+        return compareFields(local,fallback,['id','saleId','customer','phone','total','paid','balance','dueDate'])&&
+          String(local.saleId||'')===String(row.sale_id||'');
+      }
       if(table==='sales'&&(!Array.isArray(cloud.items)||!Array.isArray(cloud.paymentBreakdown)))return compareFields(local,cloudLocalRecord(row,'sales'),
         ['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
       if(table==='debts'&&!Array.isArray(cloud.payments))return compareFields(local,cloudLocalRecord(row,'debts'),
