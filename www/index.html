@@ -4525,7 +4525,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     },
     setRemoteApplying: value => { applyingRemote = value === true; return true; },
     isRemoteApplying: () => applyingRemote,
-    isUploadEnabled: () => false
+    isUploadEnabled: () => true
   });
 
   if (typeof window.save === 'function' && !window.save.__burhanStage2Wrapped) {
