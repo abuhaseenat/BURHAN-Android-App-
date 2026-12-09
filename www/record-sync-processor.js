@@ -1,6 +1,6 @@
 /* BURHAN record-level sync processor.
  * Uses permission-scoped bootstrap/change-feed RPCs and the durable local journal.
- * Uploads are never automatic: the owner/staff member must explicitly start Sync.
+ * Permitted queued changes upload automatically when online; conflict choices trigger a retry.
  */
 (() => {
   'use strict';
@@ -761,7 +761,10 @@
     const remaining=conflicts.filter(x=>x.conflict_id!==conflictId);
     q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'});
     renderConflictPanel();
-    toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued for the next sync.');
+    toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued; syncing automatically.');
+    // Resolving a conflict as local creates no new local-save event, so explicitly
+    // restart the automatic processor. Otherwise the user must press Sync again.
+    if(choice==='local')scheduleAutomaticSync();
     return true;
   }
   function renderConflictPanel(){
