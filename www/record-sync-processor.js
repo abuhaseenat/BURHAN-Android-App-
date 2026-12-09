@@ -241,7 +241,10 @@
         (sale.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')):
       String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||'')));
     if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
-    if(index>=0)sale[key][index]={...sale[key][index],...legacy};else sale[key].push(legacy);
+    if(index>=0){
+      const old=sale[key][index];
+      sale[key][index]=sale.source==='Website Order'?{...legacy,...old,id:legacy.id}:{...old,...legacy};
+    }else sale[key].push(legacy);
     return true;
   };
   const mergeDebtPayment = (d, row, operation='UPSERT') => {
@@ -253,7 +256,10 @@
     if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
       (debt.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')));
     if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
-    if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
+    if(index>=0){
+      const old=debt.payments[index];
+      debt.payments[index]=debt.source==='Website Order'?{...legacy,...old,id:legacy.id}:{...old,...legacy};
+    }else debt.payments.push(legacy);
     return true;
   };
   const dateKey = value => {
@@ -271,7 +277,12 @@
     const localItems=Array.isArray(localSale.items)?localSale.items:[];
     const cloudItems=(data.sale_items||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id))
       .sort((a,b)=>(Number(a.line_number)||0)-(Number(b.line_number)||0));
-    if(norm(localItems.map(saleItemKey))!==norm(cloudItems.map(saleItemKey)))return false;
+    const comparableItems=rows=>rows.map(item=>{
+      const key=saleItemKey(item);
+      if(localSale.source==='Website Order')key.splice(4,1); // website RPC stores catalogue cost; retain app's recorded supplier cost
+      return key;
+    });
+    if(norm(comparableItems(localItems))!==norm(comparableItems(cloudItems)))return false;
     const localPayments=Array.isArray(localSale.paymentBreakdown)&&localSale.paymentBreakdown.length
       ?localSale.paymentBreakdown:(Array.isArray(localSale.payments)&&localSale.payments.length?localSale.payments:null);
     if(localPayments){
