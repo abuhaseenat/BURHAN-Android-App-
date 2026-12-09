@@ -4436,21 +4436,23 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   const captureRecordChanges = (beforeRaw, afterRaw, version) => {
     const before = safeJson(beforeRaw, null), after = safeJson(afterRaw, null);
     if (!before || !after) return 0;
-    const saleStockDeltas = new Map();
+    const saleStockDeltas = new Map(), websiteOrderStockDeltas = new Map();
     const oldSales = recordMap(before.sales, 'sales'), newSales = recordMap(after.sales, 'sales');
     const saleIds = new Set([...oldSales.keys(), ...newSales.keys()]);
-    const addSaleDelta = (sale, sign) => {
+    const addSaleDelta = (sale, sign, target=saleStockDeltas) => {
       (Array.isArray(sale?.items) ? sale.items : []).forEach(item => {
         const productId = item?.productId ?? item?.product_id;
         const quantity = Number(item?.qty ?? item?.quantity) || 0;
-        if (productId != null && quantity > 0) saleStockDeltas.set(String(productId),
-          (saleStockDeltas.get(String(productId)) || 0) + sign * quantity);
+        if (productId != null && quantity > 0) target.set(String(productId),
+          (target.get(String(productId)) || 0) + sign * quantity);
       });
     };
     for (const saleId of saleIds) {
       const oldSale = oldSales.get(saleId), newSale = newSales.get(saleId);
-      if (!oldSale && newSale && !newSale.cancelled) addSaleDelta(newSale, -1);
-      else if (oldSale && newSale && !oldSale.cancelled && newSale.cancelled) addSaleDelta(oldSale, 1);
+      if (!oldSale && newSale && !newSale.cancelled) {
+        if (String(newSale.source||'').toLowerCase()==='website order') addSaleDelta(newSale,-1,websiteOrderStockDeltas);
+        else addSaleDelta(newSale,-1);
+      } else if (oldSale && newSale && !oldSale.cancelled && newSale.cancelled) addSaleDelta(oldSale,1);
     }
     const changes = [];
     for (const [localKey, tableName] of TRACKED) {
@@ -4459,6 +4461,11 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
       for (const id of ids) {
         const oldRow = oldRows.get(id), newRow = newRows.get(id);
         if (normalizeRecord(oldRow) === normalizeRecord(newRow)) continue;
+        // Website-order completion already writes the sale, debt and stock in
+        // one owner-authorised cloud transaction. Do not enqueue those same
+        // records for a second sync write.
+        if (tableName==='sales' && !oldRow && newRow && String(newRow.source||'').toLowerCase()==='website order') continue;
+        if (tableName==='debts' && !oldRow && newRow && String(newRow.source||'').toLowerCase()==='website order') continue;
         const change = {
           operation_id: makeId(),
           table_name: tableName,
@@ -4473,9 +4480,24 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
         };
         if (tableName === 'products' && oldRow && newRow) {
           const qtyDelta = (Number(newRow.qty) || 0) - (Number(oldRow.qty) || 0);
-          const saleDelta = saleStockDeltas.get(String(id)) || 0;
-          if (saleDelta < 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale';
-          else if (saleDelta > 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale_reversal';
+          const websiteDelta = websiteOrderStockDeltas.get(String(id)) || 0;
+          if (websiteDelta < 0 && Math.abs(qtyDelta - websiteDelta) < 0.000001) {
+            // The website-order completion RPC already deducted this stock in
+            // cloud. Advance the base quantity/variants to that committed
+            // value so this local save cannot deduct it a second time.
+            const adjustedBase = JSON.parse(JSON.stringify(oldRow));
+            adjustedBase.qty = newRow.qty;
+            if (Array.isArray(newRow.variants)) adjustedBase.variants = JSON.parse(JSON.stringify(newRow.variants));
+            change.base_record_data = adjustedBase;
+            const comparableBefore = JSON.parse(JSON.stringify(oldRow));
+            comparableBefore.qty = newRow.qty;
+            if (Array.isArray(newRow.variants)) comparableBefore.variants = JSON.parse(JSON.stringify(newRow.variants));
+            if (normalizeRecord(comparableBefore) === normalizeRecord(newRow)) continue;
+          } else {
+            const saleDelta = saleStockDeltas.get(String(id)) || 0;
+            if (saleDelta < 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale';
+            else if (saleDelta > 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale_reversal';
+          }
         }
         changes.push(change);
       }
