@@ -590,7 +590,7 @@
           const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
           const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
           if(error)throw error;paths.push(path);
-        }else if(!/^https?:\\/\\//i.test(src))paths.push(src);
+        }else if(!/^https?:\/\//i.test(src))paths.push(src);
       }
       const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
       const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
