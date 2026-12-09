@@ -886,7 +886,7 @@
             try{remote=JSON.parse(detail);}catch(_){}
           }else if(detail&&typeof detail==='object')remote=detail;
           if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
-            const recordId=remote.record_id||remote.id||'';
+            const recordId=remote.record_id||remote.id||remote.record_data?.id||remote.record_data?.record_id||'';
             const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
             const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
             const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
