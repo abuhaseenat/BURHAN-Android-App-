@@ -596,7 +596,15 @@
   async function uploadProductOperation(a,c,d,op,categoryMap,cursor){
     const businessId=a.businessId, base=op.base_record_data||null;
     const currentLocal=(d.products||[]).find(x=>idText(x.id)===idText(op.record_id));
-    const p=op.operation==='DELETE'?(base||op.record_data):(currentLocal||op.record_data);
+    const snapshot=op.operation==='DELETE'?(base||op.record_data):(op.record_data||currentLocal);
+    // Journal snapshots carry the exact stock/metadata transition. Photo bytes
+    // remain in IndexedDB, so attach the current local gallery only when this
+    // specific journal operation changed its photo revision.
+    const photoChanged=!!snapshot&&(!base||String(snapshot.photoRevision||'')!==String(base.photoRevision||''));
+    const p=op.operation==='DELETE'?snapshot:(snapshot&&currentLocal?{
+      ...snapshot,
+      ...(photoChanged?{photo:currentLocal.photo,photos:currentLocal.photos,photoKeys:currentLocal.photoKeys}: {})
+    }:snapshot);
     if(!p)throw new Error('The product record needed for synchronisation is missing.');
     let prior={data:null,error:null};
     if(op.operation!=='INSERT'&&hasPermission(a,'products.read')){
@@ -777,22 +785,28 @@
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
       const batchCommands=[];
-      const grouped=new Map();
+      const grouped=new Map(),standaloneProducts=[];
       for(const op of state.operations||[]){
         if(op.state==='conflict')continue;
+        // Keep each product stock transition separate. This gives every delta
+        // its own stable idempotency receipt, even if a previous upload reached
+        // the server but its local acknowledgement was interrupted.
+        if(op.table_name==='products'){
+          standaloneProducts.push({...op,operation_ids:[op.operation_id]});
+          continue;
+        }
         const key=op.table_name+'|'+idText(op.record_id), group=grouped.get(key)||{ops:[]};
         group.ops.push(op);grouped.set(key,group);
       }
-      const operations=[...grouped.values()].map(group=>{
+      const groupedOperations=[...grouped.values()].map(group=>{
         group.ops.sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
         const first=group.ops[0], latest=group.ops[group.ops.length-1];
-        const sameStockKind=group.ops.length>0&&group.ops.every(x=>x.stock_change_kind===group.ops[0].stock_change_kind);
-        const merged={...latest,operation:first.operation==='INSERT'&&latest.operation!=='DELETE'?'INSERT':latest.operation,
+        return {...latest,operation:first.operation==='INSERT'&&latest.operation!=='DELETE'?'INSERT':latest.operation,
           base_record_data:first.base_record_data||null,
-          stock_change_kind:sameStockKind?group.ops[0].stock_change_kind:null,
           operation_ids:group.ops.map(x=>x.operation_id)};
-        return merged;
-      }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
+      });
+      const operations=[...standaloneProducts,...groupedOperations]
+        .sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
         let saleProducts=[];
         if(op.table_name==='sales'){
