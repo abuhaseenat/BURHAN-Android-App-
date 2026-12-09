@@ -32,7 +32,8 @@ begin
     end if;
     if v_record_id is null or v_record_id='' then raise exception 'Sync operation is missing its record identifier'; end if;
 
-    v_hash:=md5(v_payload::text);
+    -- The cursor is transport metadata, not part of the operation's identity.
+    v_hash:=md5((v_payload-'after_change_id')::text);
     select * into v_receipt from public.business_sync_command_receipts r where r.business_id=p_business_id and r.command_id=v_command_id for update;
     if found then
       if v_receipt.command_type<>v_command_type or v_receipt.payload_hash<>v_hash then raise exception 'A sync operation identifier was reused with a different payload'; end if;
