@@ -605,23 +605,28 @@
       row=toCloudRow(p,prior.data?.photos||[],prior.data?.photo_path||null);
       baseRow=row;
     }else{
-      const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
-      if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
-        throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
-      const paths=[];
-      for(let i=0;i<(pics||[]).length;i++){
-        const src=pics[i];if(typeof src!=='string'||!src)continue;
-        if(src.startsWith('data:image/')){
-          const blob=await (await fetch(src)).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-          const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
-          const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
-          const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
-          if(error)throw error;paths.push(path);
-        }else if(!/^https?:\/\//i.test(src))paths.push(src);
+      const photoChanged=!base||String(p.photoRevision||'')!==String(base.photoRevision||'');
+      let photoPaths=prior.data?.photos||[],photoPath=prior.data?.photo_path||null;
+      if(photoChanged){
+        const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
+        if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
+          throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
+        const paths=[];
+        for(let i=0;i<(pics||[]).length;i++){
+          const src=pics[i];if(typeof src!=='string'||!src)continue;
+          if(src.startsWith('data:image/')){
+            const blob=await (await fetch(src)).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
+            const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
+            const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
+            const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
+            if(error)throw error;paths.push(path);
+          }else if(!/^https?:\/\//i.test(src))paths.push(src);
+        }
+        const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
+        photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
+        photoPath=photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null;
       }
-      const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
-      const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
-      row=toCloudRow(p,photoPaths,photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null);
+      row=toCloudRow(p,photoPaths,photoPath);
       if(base){
         // Photo storage paths are cloud-owned; the local base snapshot carries
         // photoRevision, which the SQL merge uses to detect a real photo edit.
