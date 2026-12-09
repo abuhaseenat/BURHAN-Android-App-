@@ -415,6 +415,8 @@
           const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
           if(table==='sale_items'||table==='sale_payments'){
             const parentId=idText(row.sale_id);
+            const parentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId));
+            if(parentOps.length&&parentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
             if(hasPending(QUEUE().getState(),'sales',parentId)||conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
@@ -429,6 +431,8 @@
           }
           if(table==='debt_payments'){
             const parentId=idText(row.debt_id);
+            const parentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId));
+            if(parentOps.length&&parentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
             if(hasPending(QUEUE().getState(),'debts',parentId)||conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
@@ -444,6 +448,7 @@
           if(!localKeys[table])continue;
           const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
           const currentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid));
+          if(currentOps.length&&currentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
           const pending=currentOps.length>0;
           const local=localFind(d,table,localRid);
           const same=!!local&&equivalentLocalCloud(local,row,table);
@@ -517,9 +522,10 @@
   };
   async function findConflict(c,a,op,cursor) {
     if(op.table_name==='categories')return null;
+    const effectiveCursor=Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0);
     const {data,error}=await c.from('business_sync_changes').select('change_id,changed_by,operation,record_data')
       .eq('business_id',a.businessId).eq('table_name',op.table_name).eq('record_id',idText(op.record_id))
-      .gt('change_id',cursor).order('change_id',{ascending:true}).limit(20);
+      .gt('change_id',effectiveCursor).order('change_id',{ascending:true}).limit(20);
     if(error)throw error;
     for(const event of data||[]){
       const deleteMismatch=(event.operation==='DELETE'&&op.operation!=='DELETE')||(op.operation==='DELETE'&&event.operation!=='DELETE');
@@ -535,7 +541,7 @@
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
       const {data,error}=await c.rpc('burhan_sync_write_record',{
         p_business_id:businessId,p_table_name:table,p_record_id:String(op.record_id),
-        p_operation:'DELETE',p_after_change_id:cursor,p_record:safeRecord(r),p_children:[]
+        p_operation:'DELETE',p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:safeRecord(r),p_children:[]
       });
       if(error)throw error;
       return data?.conflict?{conflict:data}:null;
@@ -551,7 +557,7 @@
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
       const {data,error}=await c.rpc('burhan_sync_commit_sale_guard',{
         p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments,
-        p_after_change_id:cursor,p_operation:op.operation
+        p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_operation:op.operation
       });
       if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
@@ -590,7 +596,7 @@
         online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
       const {data,error}=await c.rpc('burhan_sync_write_record',{
         p_business_id:businessId,p_table_name:'products',p_record_id:String(p.id),
-        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
+        p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:[]
       });
       if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
@@ -605,7 +611,7 @@
       });
       const {data,error}=await c.rpc('burhan_sync_write_record',{
         p_business_id:businessId,p_table_name:'debts',p_record_id:String(r.id),
-        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:payments
+        p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:payments
       });
       if(error)throw error;
       return data?.conflict?{conflict:{...data,source_table_name:'debts'}}:null;
@@ -621,7 +627,7 @@
     else throw new Error('Unsupported sync table: '+table);
     const {data,error}=await c.rpc('burhan_sync_write_record',{
       p_business_id:businessId,p_table_name:table,p_record_id:String(r.id),
-      p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
+      p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:[]
     });
     if(error)throw error;
     return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
@@ -636,7 +642,8 @@
     return {business:a.businessName||a.businessId,role:a.role,queued:(state.operations||[]).length,
       cloud:counts,localOnly,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
   }
-  async function run(options={}) {
+  let activeRun=null;
+  async function performRun(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const allowUpload=options.allowUpload===true;
@@ -706,6 +713,11 @@
     }
     return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
   }
+  function run(options={}) {
+    if(activeRun)return activeRun;
+    activeRun=performRun(options).finally(()=>{activeRun=null;});
+    return activeRun;
+  }
   async function resolveConflict(conflictId,choice) {
     const {a,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const state=q.getState(), conflicts=[...(state.conflicts||[])];
@@ -736,7 +748,7 @@
       q.acknowledge(matching.map(op=>op.operation_id));
     }else if(choice==='local'){
       if(matching.length){
-        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null}));
+        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null,acceptedRemoteChangeId:Math.max(Number(op.acceptedRemoteChangeId)||0,Number(conflict.change_id)||0),...(conflict.remote_operation==='DELETE'?{operation:'INSERT'}:{})}));
       }else{
         if(!conflict.local_record)throw new Error('There is no local record to keep.');
         const table=conflict.table_name;
@@ -774,6 +786,18 @@
     });
   }
   window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
+  let autoSyncTimer=null;
+  function scheduleAutomaticSync(){
+    if(autoSyncTimer)clearTimeout(autoSyncTimer);
+    autoSyncTimer=setTimeout(async()=>{
+      autoSyncTimer=null;
+      if(!navigator.onLine)return;
+      try{await run({allowUpload:true});renderConflictPanel();}
+      catch(error){console.warn('BURHAN automatic record sync is waiting safely:',error?.message||error);}
+    },1200);
+  }
+  window.addEventListener('burhan:local-record-change',scheduleAutomaticSync);
+  window.addEventListener('online',scheduleAutomaticSync);
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
