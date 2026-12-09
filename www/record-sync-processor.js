@@ -578,6 +578,12 @@
     }
     return null;
   }
+  function makeBatchCommand(a,op,commandType,payload){
+    const ids=Array.isArray(op.operation_ids)&&op.operation_ids.length?op.operation_ids:[op.operation_id];
+    const operationId=uuidFrom(a.businessId+':sync-v2-batch:'+ids.map(String).join('|'));
+    return {operation_id:operationId,command_type:commandType,payload,
+      local_operation_ids:ids,local_table_name:op.table_name,local_record_id:String(op.record_id)};
+  }
   async function uploadProductOperation(a,c,d,op,categoryMap,cursor){
     const businessId=a.businessId, base=op.base_record_data||null;
     const currentLocal=(d.products||[]).find(x=>idText(x.id)===idText(op.record_id));
@@ -633,15 +639,12 @@
         baseRow=toCloudRow(base,prior.data?.photos||[],prior.data?.photo_path||null);
       }
     }
-    const {data,error}=await c.rpc('burhan_sync_write_product',{
-      p_business_id:businessId,p_record_id:String(op.record_id),p_operation:op.operation,
-      p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
-      p_base_record:baseRow,p_record:row,
-      p_operation_ids:op.operation_ids||[op.operation_id],p_device_id:op.device_id||null,
-      p_change_kind:op.stock_change_kind||null
-    });
-    if(error)throw error;
-    return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
+    return {command:makeBatchCommand(a,op,'product_write',{
+      record_id:String(op.record_id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      base_record:baseRow,record:row,device_id:op.device_id||null,
+      change_kind:op.stock_change_kind||null
+    })};
   }
   async function uploadOperation(a,c,d,op,categoryMap,cursor) {
     if(op.table_name==='products')return uploadProductOperation(a,c,d,op,categoryMap,cursor);
@@ -649,12 +652,11 @@
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:table,p_record_id:String(op.record_id),
-        p_operation:'DELETE',p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:safeRecord(r),p_children:[]
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:data}:null;
+      return {command:makeBatchCommand(a,op,'record_write',{
+        table_name:table,record_id:String(op.record_id),operation:'DELETE',
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:safeRecord(r),children:[]
+      })};
     }
     if(table==='categories'){
       const name=String(r.name||'').trim(); if(!name)throw new Error('Category name is missing.');
@@ -665,12 +667,11 @@
     }
     if(table==='sales'){
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
-      const {data,error}=await c.rpc('burhan_sync_commit_sale_guard',{
-        p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments,
-        p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_operation:op.operation
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
+      return {command:makeBatchCommand(a,op,'sale_commit',{
+        sale,items,payments,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        operation:op.operation
+      })};
     }
     if(table==='debts'){
       const row={id:String(r.id),business_id:businessId,sale_id:r.saleId||null,customer:r.customer||null,phone:r.phone||null,
@@ -680,12 +681,11 @@
         return {id:pid,amount:Number(p.amount)||0,method:p.method||null,
           paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}};
       });
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:'debts',p_record_id:String(r.id),
-        p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:payments
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'debts'}}:null;
+      return {command:makeBatchCommand(a,op,'record_write',{
+        table_name:'debts',record_id:String(r.id),operation:op.operation,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:row,children:payments
+      })};
     }
     let row={id:String(r.id),business_id:businessId,legacy_data:r};
     if(table==='expenses')row={...row,date:r.date||null,type:r.type||null,description:r.description||r.name||null,amount:Number(r.amount)||0,
@@ -696,12 +696,11 @@
     else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
       type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
     else throw new Error('Unsupported sync table: '+table);
-    const {data,error}=await c.rpc('burhan_sync_write_record',{
-      p_business_id:businessId,p_table_name:table,p_record_id:String(r.id),
-      p_operation:op.operation,p_after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),p_record:row,p_children:[]
-    });
-    if(error)throw error;
-    return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
+    return {command:makeBatchCommand(a,op,'record_write',{
+      table_name:table,record_id:String(r.id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      record:row,children:[]
+    })};
   }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
@@ -768,6 +767,7 @@
       }
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
+      const batchCommands=[];
       const grouped=new Map();
       for(const op of state.operations||[]){
         if(op.state==='conflict')continue;
@@ -809,6 +809,7 @@
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(item);
             if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
+            if(op.table_name==='sales')saleProducts.forEach(id=>blockedStockProducts.add(id));
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
           const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
@@ -823,11 +824,64 @@
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
             failed++;continue;
           }
-          q.acknowledge(op.operation_ids);uploaded++;
+          if(outcome?.command)batchCommands.push(outcome.command);
+          else {q.acknowledge(op.operation_ids);uploaded++;}
         }catch(error){
           if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           failed++;
+        }
+      }
+      // A sale conflict must hold its linked product stock command too.
+      const readyCommands=[];
+      for(const command of batchCommands){
+        if(command.local_table_name==='products'&&blockedStockProducts.has(String(command.local_record_id))){
+          (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'blocked_stock',last_error:'Waiting for the related sale to synchronise safely.'}));
+          blocked++;
+        }else readyCommands.push(command);
+      }
+      if(readyCommands.length){
+        try{
+          if(readyCommands.length>100)throw new Error('The pending sync batch is larger than the safe server limit. It will be split into smaller linked batches in the next worker stage.');
+          const wireCommands=readyCommands.map(({operation_id,command_type,payload})=>({operation_id,command_type,payload}));
+          const {data,error}=await c.rpc('burhan_sync_execute_batch',{p_business_id:a.businessId,p_commands:wireCommands});
+          if(error)throw error;
+          const results=Array.isArray(data?.results)?data.results:[];
+          if(results.length!==readyCommands.length)throw new Error('The server returned an incomplete sync acknowledgement. Changes remain queued safely.');
+          for(let i=0;i<readyCommands.length;i++){
+            const command=readyCommands[i],result=results[i];
+            if(String(result?.operation_id)!==String(command.operation_id))throw new Error('The server acknowledgement order did not match the submitted operations. Changes remain queued safely.');
+          }
+          for(let i=0;i<readyCommands.length;i++){
+            const command=readyCommands[i];
+            q.acknowledge(command.local_operation_ids||[]);
+            uploaded++;
+          }
+        }catch(error){
+          const detail=error?.details||error?.detail||'';
+          let remote=null;
+          if(typeof detail==='string'&&detail.trim()){
+            try{remote=JSON.parse(detail);}catch(_){}
+          }else if(detail&&typeof detail==='object')remote=detail;
+          if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
+            const table=remote.source_table_name||remote.table_name||'products';
+            const recordId=remote.record_id||remote.id||'';
+            const match=readyCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
+            const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
+              table_name:table,record_id:recordId,reason:'cloud_record_changed_during_atomic_batch',
+              local_record:match?.payload?.record||match?.payload?.sale||null,cloud_record:remote.record_data||remote.cloud_record||null,
+              source_table_name:table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
+              detected_at:new Date().toISOString(),state:'needs_review'};
+            conflicts.push(conflict);
+            for(const command of readyCommands){
+              const isConflict=command===match;
+              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:isConflict?'conflict':'pending',last_error:isConflict?'The server detected a concurrent change.':'Waiting for the related batch to be resolved.'}));
+            }
+            failed++;
+          }else{
+            for(const command of readyCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
+            failed+=readyCommands.length;
+          }
         }
       }
       q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
