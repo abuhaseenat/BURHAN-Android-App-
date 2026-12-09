@@ -4510,9 +4510,9 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
           record_id: id,
           operation: newRow ? (oldRow ? 'UPDATE' : 'INSERT') : 'DELETE',
           record_data: newRow || oldRow,
-          base_record_data: tableName==='products'&&oldRow?{
+          base_record_data: oldRow ? (tableName==='products' ? {
             ...oldRow,photo:'',photos:[],photosOriginal:[],photoKeys:[],photoOriginalKeys:[]
-          }:null,
+          } : JSON.parse(JSON.stringify(oldRow))) : null,
           local_version: version,
           device_id: outbox.deviceId,
           captured_at: new Date().toISOString(),
