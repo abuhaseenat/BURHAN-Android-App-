@@ -88,9 +88,11 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 
 ## Current status
 - Completed the first client/server audit and documented the concrete failure points above.
-- Added migration `20261209170000_sync_command_gateway.sql` to the redesign branch.
-- Applied the additive `sync_command_gateway` migration to the ACTIVE `BURHAN testing` project only. It creates a private RLS-protected command receipt ledger and a single authenticated command RPC that wraps the existing atomic product, sale and record-write transactions.
-- Verified the gateway exists, RLS is enabled, authenticated users can execute the RPC, anonymous users cannot, and the new receipt ledger is empty. A transaction-scoped test executed a permitted POS record command twice with the same command ID; the second call was recognized as a replay, and the enclosing transaction was rolled back. Follow-up verification confirmed zero test rows and zero receipts persisted. Added explicit null/unknown command-type validation. No existing business rows or storage objects were changed.
+- Added an RLS-protected command receipt ledger and an authenticated ordered batch RPC through additive migrations on the ACTIVE `BURHAN testing` project only. The batch gateway routes product, sale and generic record commands through the existing transactional write functions.
+- The batch gateway uses one stable receipt per local operation ID, replays already-committed operations, preserves a per-record accepted cursor across partial retries, and makes the whole submitted batch roll back if any command returns a business conflict. This prevents a product stock update from committing when its paired sale command in the same batch is rejected.
+- Transaction-scoped SQL tests passed for sequential updates to the same record, replaying a committed operation followed by a new operation, and all-or-nothing rollback when a later command conflicts. Every test transaction was rolled back; follow-up queries confirmed zero test records and zero test receipts persisted.
+- Verified RLS is enabled on the receipt ledger, authenticated users can execute the batch RPC, anonymous users cannot, and the receipt ledger is private. The superseded single-command RPC was removed; only the batch boundary remains.
+- The existing app client is deliberately still on the legacy processor. No user-facing sync behaviour has changed yet. No existing business rows or storage objects were changed.
 - The existing app still uses the legacy processor; the new gateway is not wired into the app yet. No user-facing sync behaviour has changed at this stage.
 
 Next: validate the gateway's transaction/replay contract, then build the versioned client outbox and worker against it. Legacy RPCs remain in place until the replacement is proven.
