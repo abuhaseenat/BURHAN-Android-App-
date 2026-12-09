@@ -811,16 +811,7 @@
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;
         }
         try{
-          const conflict=await findConflict(c,a,op,cursor);
-          if(conflict){
-            const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
-              reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
-              source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
-            conflicts.push(item);
-            if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
-            if(op.table_name==='sales')saleProducts.forEach(id=>blockedStockProducts.add(id));
-            op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
-          }
+          // The server performs the final conflict check inside the same transaction as the write.
           const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
           if(outcome?.conflict){
             const remote=outcome.conflict;
