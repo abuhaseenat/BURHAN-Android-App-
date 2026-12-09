@@ -787,8 +787,9 @@
       // A sale conflict holds every linked product stock delta until the sale
       // decision is reconciled; never let stock move independently of its sale.
       for(const conflict of conflicts.filter(x=>x.table_name==='sales')){
-        const sale=conflict.local_record||conflict.cloud_record||
-          (d.sales||[]).find(x=>idText(x.id)===idText(conflict.record_id));
+        const sale=[conflict.local_record,conflict.cloud_record,
+          (d.sales||[]).find(x=>idText(x.id)===idText(conflict.record_id))]
+          .find(candidate=>Array.isArray(candidate?.items));
         (Array.isArray(sale?.items)?sale.items:[]).forEach(item=>{
           const productId=item?.productId??item?.product_id;
           if(productId!=null)blockedStockProducts.add(idText(productId));
