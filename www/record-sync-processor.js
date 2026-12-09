@@ -591,7 +591,7 @@
     const ids=Array.isArray(op.operation_ids)&&op.operation_ids.length?op.operation_ids:[op.operation_id];
     const operationId=uuidFrom(a.businessId+':sync-v2-batch:'+ids.map(String).join('|'));
     return {operation_id:operationId,command_type:commandType,payload,
-      local_operation_ids:ids,local_table_name:op.table_name,local_record_id:String(op.record_id)};
+      local_operation_ids:ids,local_table_name:op.table_name,local_record_id:String(op.record_id),local_version:Number(op.local_version)||0};
   }
   async function uploadProductOperation(a,c,d,op,categoryMap,cursor){
     const businessId=a.businessId, base=op.base_record_data||null;
@@ -785,28 +785,13 @@
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
       const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
       const batchCommands=[];
-      const grouped=new Map(),standaloneProducts=[];
-      for(const op of state.operations||[]){
-        if(op.state==='conflict')continue;
-        // Keep each product stock transition separate. This gives every delta
-        // its own stable idempotency receipt, even if a previous upload reached
-        // the server but its local acknowledgement was interrupted.
-        if(op.table_name==='products'){
-          standaloneProducts.push({...op,operation_ids:[op.operation_id]});
-          continue;
-        }
-        const key=op.table_name+'|'+idText(op.record_id), group=grouped.get(key)||{ops:[]};
-        group.ops.push(op);grouped.set(key,group);
-      }
-      const groupedOperations=[...grouped.values()].map(group=>{
-        group.ops.sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
-        const first=group.ops[0], latest=group.ops[group.ops.length-1];
-        return {...latest,operation:first.operation==='INSERT'&&latest.operation!=='DELETE'?'INSERT':latest.operation,
-          base_record_data:first.base_record_data||null,
-          operation_ids:group.ops.map(x=>x.operation_id)};
-      });
-      const operations=[...standaloneProducts,...groupedOperations]
-        .sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
+      // Keep every journal event as its own command. Stable operation IDs make
+      // retries safe even when new local edits arrive before an old acknowledgement.
+      const operations=(state.operations||[]).filter(op=>op.state!=='conflict')
+        .map(op=>({...op,operation_ids:[op.operation_id]}))
+        .sort((x,y)=>(Number(x.local_version)||0)-(Number(y.local_version)||0)||
+          (priority[x.table_name]??99)-(priority[y.table_name]??99)||
+          String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
         let saleProducts=[];
         if(op.table_name==='sales'){
@@ -864,20 +849,32 @@
           blocked++;
         }else readyCommands.push(command);
       }
-      if(readyCommands.length){
+      // One local save can change a sale and several products. Keep all events
+      // from that save in one database transaction, but cap each request.
+      const byVersion=new Map();
+      for(const command of readyCommands){
+        const version=String(command.local_version||0),list=byVersion.get(version)||[];
+        list.push(command);byVersion.set(version,list);
+      }
+      for(const [version,versionCommands] of byVersion){
+        if(versionCommands.length>100){
+          const message='A single local save produced more than 100 sync operations. The complete save remains queued safely.';
+          versionCommands.forEach(command=>(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:message})));
+          failed+=versionCommands.length;
+          break;
+        }
         try{
-          if(readyCommands.length>100)throw new Error('The pending sync batch is larger than the safe server limit. It will be split into smaller linked batches in the next worker stage.');
-          const wireCommands=readyCommands.map(({operation_id,command_type,payload})=>({operation_id,command_type,payload}));
+          const wireCommands=versionCommands.map(({operation_id,command_type,payload})=>({operation_id,command_type,payload}));
           const {data,error}=await c.rpc('burhan_sync_execute_batch',{p_business_id:a.businessId,p_commands:wireCommands});
           if(error)throw error;
           const results=Array.isArray(data?.results)?data.results:[];
-          if(results.length!==readyCommands.length)throw new Error('The server returned an incomplete sync acknowledgement. Changes remain queued safely.');
-          for(let i=0;i<readyCommands.length;i++){
-            const command=readyCommands[i],result=results[i];
+          if(results.length!==versionCommands.length)throw new Error('The server returned an incomplete sync acknowledgement. Changes remain queued safely.');
+          for(let i=0;i<versionCommands.length;i++){
+            const command=versionCommands[i],result=results[i];
             if(String(result?.operation_id)!==String(command.operation_id))throw new Error('The server acknowledgement order did not match the submitted operations. Changes remain queued safely.');
           }
-          for(let i=0;i<readyCommands.length;i++){
-            const command=readyCommands[i];
+          for(let i=0;i<versionCommands.length;i++){
+            const command=versionCommands[i];
             q.acknowledge(command.local_operation_ids||[]);
             uploaded++;
           }
@@ -889,24 +886,25 @@
           }else if(detail&&typeof detail==='object')remote=detail;
           if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
             const recordId=remote.record_id||remote.id||'';
-            const inferred=readyCommands.find(x=>String(x.local_record_id)===String(recordId));
+            const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
             const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
-            const match=readyCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
+            const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
             const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
               table_name:table,record_id:recordId,reason:'cloud_record_changed_during_atomic_batch',
               local_record:match?.payload?.record||match?.payload?.sale||null,cloud_record:remote.record_data||remote.cloud_record||null,
               source_table_name:table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
               detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(conflict);
-            for(const command of readyCommands){
+            for(const command of versionCommands){
               const isConflict=command===match;
-              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:isConflict?'conflict':'pending',last_error:isConflict?'The server detected a concurrent change.':'Waiting for the related batch to be resolved.'}));
+              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:isConflict?'conflict':'pending',last_error:isConflict?'The server detected a concurrent change.':'Waiting for the related save to be resolved.'}));
             }
-            failed++;
           }else{
-            for(const command of readyCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
-            failed+=readyCommands.length;
+            for(const command of versionCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           }
+          failed+=versionCommands.length;
+          // Later local versions must wait until this save can be retried.
+          break;
         }
       }
       q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
