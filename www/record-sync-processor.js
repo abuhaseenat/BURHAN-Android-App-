@@ -762,6 +762,7 @@
         categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
       }
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
+      const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
       const grouped=new Map();
       for(const op of state.operations||[]){
         if(op.state==='conflict')continue;
@@ -779,17 +780,31 @@
         return merged;
       }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
+        if(op.table_name==='sales'){
+          const saleProducts=(Array.isArray(op.record_data?.items)?op.record_data.items:[])
+            .map(item=>idText(item.productId??item.product_id)).filter(Boolean);
+          if(saleProducts.some(id=>blockedStockProducts.has(id))){
+            op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_stock',last_error:'Waiting for the related product stock update to synchronise safely.'}));
+            blocked++;continue;
+          }
+        }
         if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id))){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record already has an unresolved sync conflict.'}));failed++;continue;
         }
-        if(!permitted(a,op)){op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;}
+        if(!permitted(a,op)){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
+          op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;
+        }
         try{
           const conflict=await findConflict(c,a,op,cursor);
           if(conflict){
             const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
               reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
               source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
-            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
+            conflicts.push(item);
+            if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
+            op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;continue;
           }
           const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
           if(outcome?.conflict){
@@ -799,11 +814,13 @@
               local_record:safeRecord(op.record_data),cloud_record:safeRecord(remote.record_data),
               source_table_name:remote.source_table_name||op.table_name,remote_operation:remote.remote_operation||'UPDATE',
               change_id:remote.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
             failed++;continue;
           }
           q.acknowledge(op.operation_ids);uploaded++;
         }catch(error){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           failed++;
         }
