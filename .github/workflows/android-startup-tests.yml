@@ -7,12 +7,14 @@ on:
       - staff-sync-phase
       - burhan-business-hub-phase
       - restore-empty-device-fix
+      - sync-auto-reconcile-test
       - owner-finance-whatsapp
   pull_request:
     branches:
       - android-experience-complete
       - staff-sync-phase
       - owner-finance-whatsapp
+      - restore-empty-device-fix
   workflow_dispatch:
 
 permissions:
