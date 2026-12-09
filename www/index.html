@@ -4521,7 +4521,7 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
   const captureRecordChanges = (beforeRaw, afterRaw, version) => {
     const before = safeJson(beforeRaw, null), after = safeJson(afterRaw, null);
     if (!before || !after) return 0;
-    const saleStockDeltas = new Map(), websiteOrderStockDeltas = new Map(), absoluteStockProducts = new Set();
+    const saleStockDeltas = new Map(), saleStockSources = new Map(), websiteOrderStockDeltas = new Map(), absoluteStockProducts = new Set();
     const oldHistory = recordMap(before.history, 'history'), newHistory = recordMap(after.history, 'history');
     for (const [historyId, historyRow] of newHistory) {
       if (!oldHistory.has(historyId) && String(historyRow?.type||'').toLowerCase()==='quantity edited' && historyRow?.productId!=null)
@@ -4529,20 +4529,27 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
     }
     const oldSales = recordMap(before.sales, 'sales'), newSales = recordMap(after.sales, 'sales');
     const saleIds = new Set([...oldSales.keys(), ...newSales.keys()]);
-    const addSaleDelta = (sale, sign, target=saleStockDeltas) => {
+    const addSaleDelta = (sale, sign, target=saleStockDeltas, sourceSaleId=null) => {
       (Array.isArray(sale?.items) ? sale.items : []).forEach(item => {
         const productId = item?.productId ?? item?.product_id;
         const quantity = Number(item?.qty ?? item?.quantity) || 0;
-        if (productId != null && quantity > 0) target.set(String(productId),
-          (target.get(String(productId)) || 0) + sign * quantity);
+        if (productId != null && quantity > 0) {
+          const key=String(productId);
+          target.set(key,(target.get(key)||0)+sign*quantity);
+          if(target===saleStockDeltas){
+            const sources=saleStockSources.get(key)||new Set();
+            sources.add(String(sourceSaleId??sale?.id??''));
+            saleStockSources.set(key,sources);
+          }
+        }
       });
     };
     for (const saleId of saleIds) {
       const oldSale = oldSales.get(saleId), newSale = newSales.get(saleId);
       if (!oldSale && newSale && !newSale.cancelled) {
         if (String(newSale.source||'').toLowerCase()==='website order') addSaleDelta(newSale,-1,websiteOrderStockDeltas);
-        else addSaleDelta(newSale,-1);
-      } else if (oldSale && newSale && !oldSale.cancelled && newSale.cancelled) addSaleDelta(oldSale,1);
+        else addSaleDelta(newSale,-1,saleStockDeltas,saleId);
+      } else if (oldSale && newSale && !oldSale.cancelled && newSale.cancelled) addSaleDelta(oldSale,1,saleStockDeltas,saleId);
     }
     const changes = [];
     for (const [localKey, tableName] of TRACKED) {
@@ -4591,6 +4598,15 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
             const saleDelta = saleStockDeltas.get(String(id)) || 0;
             if (saleDelta < 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale';
             else if (saleDelta > 0 && Math.abs(qtyDelta - saleDelta) < 0.000001) change.stock_change_kind = 'sale_reversal';
+            if(change.stock_change_kind==='sale'||change.stock_change_kind==='sale_reversal'){
+              const sources=[...(saleStockSources.get(String(id))||[])];
+              if(sources.length===1)change.stock_change_sale_id=sources[0];
+              else if(sources.length>1){
+                // Several independent sales changed this product in one local save.
+                // Use the guarded absolute path rather than an unkeyed aggregate delta.
+                change.stock_change_kind='absolute';
+              }
+            }
           }
         }
         changes.push(change);
