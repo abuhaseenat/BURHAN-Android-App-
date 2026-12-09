@@ -798,6 +798,8 @@
   }
   window.addEventListener('burhan:local-record-change',scheduleAutomaticSync);
   window.addEventListener('online',scheduleAutomaticSync);
+  try { client()?.auth?.onAuthStateChange?.(()=>scheduleAutomaticSync()); } catch (_) {}
+  scheduleAutomaticSync();
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
