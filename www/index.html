@@ -3451,8 +3451,59 @@ async function makeReceiptImage(s){
 function burhanWhatsAppNumber(value){let digits=String(value||'').replace(/\D/g,'');if(digits.startsWith('0'))digits='234'+digits.slice(1);if(digits.length<10||digits.length>15)return '';return digits;}
 function shareReceipt(id){const sale=db.sales.find(x=>x.id===id);if(!sale)return;const phone=burhanWhatsAppNumber(sale.phone);if(!phone){toast('Add a valid customer phone number to this sale before using WhatsApp.');return;}if(typeof window.BURHAN_ANDROID_SHARE_RECEIPT==='function'){shareReceiptImage(id);return;}const url='https://wa.me/'+phone+'?text='+encodeURIComponent(receiptText(sale));window.location.href=url;}
 async function shareReceiptImage(id,directWhatsApp=true){const sale=db.sales.find(x=>x.id===id);if(!sale)return;try{const blob=await makeReceiptImage(sale);if(!blob)throw new Error('Image creation failed');if(typeof window.BURHAN_ANDROID_SHARE_RECEIPT==='function'){const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not prepare receipt image'));reader.readAsDataURL(blob);});await window.BURHAN_ANDROID_SHARE_RECEIPT({dataUrl,filename:'BURHAN-Receipt-'+sale.id+'.png',phone:burhanWhatsAppNumber(sale.phone),direct:directWhatsApp,text:'Thank you for shopping with BURHAN Business Store.'});return;}const file=new File([blob],'BURHAN-Receipt-'+sale.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'BURHAN Business Store receipt image',text:'Sales receipt image from BURHAN Business Store',files:[file]});return;}const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=objectUrl;a.download='BURHAN-Receipt-'+sale.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);toast('Receipt image saved. Share it from your gallery or downloads.');}catch(e){toast('Receipt image sharing is unavailable on this device.');}}
+async function burhanVerifyOnlineCheckoutStock(){
+ if(!navigator.onLine){toast('Internet connection is required to complete a sale. Connect to the internet and try again.');return false;}
+ const access=window.BURHAN_ACCESS,cloud=window.BURHAN_SUPABASE;
+ if(!access?.businessId||!cloud?.auth||!cloud?.from){toast('The secure business connection is unavailable. Sign in again and retry.');return false;}
+ try{
+  const sessionResult=await cloud.auth.getSession();
+  if(sessionResult.error||!sessionResult.data?.session){toast('Your business session is not active. Sign in again before completing a sale.');return false;}
+  const tracked=(cart||[]).filter(x=>!x.isSupplierSourced);
+  const ids=[...new Set(tracked.map(x=>String(x.productId)))];
+  let rows=[];
+  if(ids.length){
+   const result=await cloud.from('products').select('id,qty,variants').eq('business_id',access.businessId).in('id',ids);
+   if(result.error)throw result.error;
+   rows=result.data||[];
+  }else{
+   const ping=await cloud.from('products').select('id').eq('business_id',access.businessId).limit(1);
+   if(ping.error)throw ping.error;
+  }
+  const byId=new Map(rows.map(row=>[String(row.id),row]));
+  const parentTotals=new Map(),variantTotals=new Map();
+  for(const item of tracked){
+   const id=String(item.productId),row=byId.get(id);
+   if(!row){toast('Cloud inventory is not up to date for '+(item.name||'one item')+'. Sync inventory before completing this sale.');return false;}
+   parentTotals.set(id,(parentTotals.get(id)||0)+Number(item.qty||0));
+   if(item.variantId){
+    const variants=Array.isArray(row.variants)?row.variants:[];
+    const variant=variants.find(v=>String(v.id)===String(item.variantId));
+    if(!variant){toast('The selected variation for '+(item.name||'this product')+' is missing in cloud inventory. Refresh inventory before checkout.');return false;}
+    const key=id+'::'+String(item.variantId);
+    variantTotals.set(key,{name:item.variantLabel||item.name||'Selected variation',requested:(variantTotals.get(key)?.requested||0)+Number(item.qty||0),available:Number(variant.qty)||0});
+   }
+  }
+  for(const [id,requested] of parentTotals){
+   const row=byId.get(id),available=Number(row?.qty);
+   if(!Number.isFinite(available)||available<requested){
+    const item=tracked.find(x=>String(x.productId)===id);
+    toast((item?.name||'A product')+' has only '+(Number.isFinite(available)?available:0)+' available in cloud inventory. Update the cart before checkout.');
+    return false;
+   }
+  }
+  for(const entry of variantTotals.values()){
+   if(entry.available<entry.requested){toast(entry.name+' has only '+entry.available+' available in cloud inventory. Update the cart before checkout.');return false;}
+  }
+  return true;
+ }catch(error){
+  console.warn('BURHAN live checkout stock check failed:',error?.message||error);
+  toast('Could not verify live cloud stock. No sale was recorded. Check your connection and try again.');
+  return false;
+ }
+}
+window.BURHAN_VERIFY_ONLINE_CHECKOUT_STOCK=burhanVerifyOnlineCheckoutStock;
 let saleCommitInProgress=false;
-function completeSale(confirmed=false){
+async function completeSale(confirmed=false){
  if(window.BURHAN_ACTIVE_WEBSITE_ORDER&&window.BURHAN_ONLINE_STORE?.completeFromSaleCart)return window.BURHAN_ONLINE_STORE.completeFromSaleCart(confirmed);
  if(saleCommitInProgress)return toast('Sale is already being saved. Please wait.');
  if(!cart.length)return toast('Add products to the cart first');
@@ -3486,6 +3537,10 @@ function completeSale(confirmed=false){
   if(p.productType!=='supplier'&&(v?v.qty:p.qty)<x.qty)return toast('Stock changed; please review cart');
   if(p.productType==='supplier'&&(x.unitCost===null||x.unitCost===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0))return toast('Enter the supplier purchase cost for '+x.name);
  }
+ if(saleCommitInProgress)return;
+ saleCommitInProgress=true;
+ const stockVerified=await burhanVerifyOnlineCheckoutStock();
+ if(!stockVerified){saleCommitInProgress=false;return;}
  let method=payment;
  if(payment==='Credit')method='Credit'+(paid?` (deposit: ${document.getElementById('creditDepositMethod').value})`:'');
  if(payment==='Split payment')method=`Split: Cash ${money(splitValues[0])}; Transfer ${money(splitValues[1])}; POS ${money(splitValues[2])}`;
@@ -3494,7 +3549,6 @@ function completeSale(confirmed=false){
  let beforeDb,beforeStored,beforeSyncMeta;
  try{beforeDb=JSON.stringify(db);beforeStored=localStorage.getItem(KEY);beforeSyncMeta=localStorage.getItem(KEY+'_syncMeta');}
  catch(snapshotError){console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
- saleCommitInProgress=true;
  try{
   cart.forEach(x=>{
    const p=db.products.find(z=>z.id===x.productId);
