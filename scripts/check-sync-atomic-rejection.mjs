@@ -14,7 +14,8 @@ assert.match(source, /const version=String\(command\.local_version\|\|0\)/,
 
 const underflowStart = source.indexOf("const isStockUnderflow=remote.conflict_reason==='insufficient_stock_after_concurrent_sales'");
 assert.notEqual(underflowStart, -1, 'The specific insufficient-stock server rejection must be recognised.');
-const underflowEnd = source.indexOf('\n            conflicts.push(conflict);', underflowStart);
+const firstConflictPush = source.indexOf('\n              conflicts.push(conflict);', underflowStart);
+const underflowEnd = source.indexOf('\n            conflicts.push(conflict);', firstConflictPush + 1);
 assert.notEqual(underflowEnd, -1, 'The stock-underflow branch must finish before the generic conflict path.');
 const underflow = source.slice(underflowStart, underflowEnd);
 
