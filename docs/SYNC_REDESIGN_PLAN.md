@@ -153,4 +153,4 @@ Next: finish the compatibility path for the existing durable outbox; design the 
 - The processor file passed a JavaScript syntax check before commit. The GitHub Actions run has not yet been observed, and no real-device or end-to-end test has been performed.
 - This is a safety containment step, not the complete recovery workflow for a rejected local sale. The user-facing resolution for a genuinely insufficient-stock sale still needs a deliberate design and test; do not describe the sync redesign as complete.
 
-- Follow-up: the atomic rejection regression test's source-range boundary was corrected in commit `5389216`; its post-correction GitHub Actions run is the verification still required.
+- Follow-up: the atomic rejection regression test's source-range boundary was corrected, and GitHub Actions run `437` completed successfully on the updated processor and test script.
