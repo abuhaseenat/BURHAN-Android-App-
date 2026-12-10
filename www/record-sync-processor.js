@@ -938,9 +938,10 @@
             const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
             const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
             const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
-              table_name:table,record_id:recordId,reason:'cloud_record_changed_during_atomic_batch',
+              table_name:table,record_id:recordId,reason:remote.conflict_reason||'cloud_record_changed_during_atomic_batch',
+              conflict_code:remote.conflict_reason||null,
               local_record:match?.payload?.record||match?.payload?.sale||null,cloud_record:remote.record_data||remote.cloud_record||null,
-              source_table_name:table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
+              source_table_name:remote.source_table_name||table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
               detected_at:new Date().toISOString(),state:'needs_review'};
             conflicts.push(conflict);
             for(const command of versionCommands){
@@ -1016,6 +1017,11 @@
     if(choice==='local')scheduleAutomaticSync();
     return true;
   }
+  const conflictDescription = item => {
+    if(item?.reason==='insufficient_stock_after_concurrent_sales')
+      return 'Cloud stock is no longer sufficient for this change. The server rejected the stock update, and the related sale was not committed. Cloud stock was left unchanged.';
+    return String(item?.reason||'Different versions found').replace(/_/g,' ');
+  };
   function renderConflictPanel(){
     const button=document.getElementById('burhanRecordSyncButton');if(!button)return;
     let panel=document.getElementById('burhanSyncConflictPanel');
@@ -1028,7 +1034,12 @@
     conflicts.forEach(item=>{
       const card=document.createElement('div');card.style.cssText='border-top:1px solid #ead9b1;margin-top:10px;padding-top:9px';
       const title=document.createElement('b');title.textContent=(item.table_name||'record')+' · '+String(item.record_id||'').slice(0,32);
-      const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=String(item.reason||'Different versions found').replace(/_/g,' ');
+      const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=conflictDescription(item);
+      if(item?.reason==='insufficient_stock_after_concurrent_sales'){
+        const note=document.createElement('p');note.style.cssText='margin:0;color:#8a5a12;font-size:12px';
+        note.textContent='Automatic retry is paused to prevent a repeated rejection or an incorrect stock change. Review the product and any related sale in the app before taking further action.';
+        card.append(title,reason,note);list.appendChild(card);return;
+      }
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
       const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
       const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
