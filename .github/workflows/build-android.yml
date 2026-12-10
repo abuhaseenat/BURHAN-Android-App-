@@ -3,6 +3,7 @@ name: Build BURHAN Android APK
 # Rebuild requested after the December 2 Product save and Android Back fixes.
 # Trigger final signed APK build from merged, fully updated source.
 # Verify updated product photo regression assertions.
+# Package the latest Hub branch head after live-stock and image-stability improvements.
 
 on:
   push:
