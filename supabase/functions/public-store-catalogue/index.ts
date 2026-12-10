@@ -16,17 +16,31 @@ async function fingerprint(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const signingInFlight = new Map<string, Promise<string | null>>();
 async function signed(admin: any, path: string | null) {
   if (!path) return null;
-  if (/^https?:\/\//i.test(path)) return path;
-  if (/^data:image\//i.test(path)) return null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, 21600);
-    if (!error && data?.signedUrl) return data.signedUrl;
-    console.warn("Could not sign product photo", { path, attempt: attempt + 1, error: error?.message || "No signed URL returned" });
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 300 : 900));
-  }
-  return null;
+  if (/^https?:\\/\\//i.test(path)) return path;
+  if (/^data:image\\//i.test(path)) return null;
+  const cached = signedUrlCache.get(path);
+  if (cached && cached.expiresAt > Date.now() + 60000) return cached.url;
+  const pending = signingInFlight.get(path);
+  if (pending) return pending;
+  const task = (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, 21600);
+      if (!error && data?.signedUrl) {
+        signedUrlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 5.5 * 60 * 60 * 1000 });
+        return data.signedUrl;
+      }
+      console.warn("Could not sign product photo", { path, attempt: attempt + 1, error: error?.message || "No signed URL returned" });
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 300 : 900));
+    }
+    return null;
+  })();
+  signingInFlight.set(path, task);
+  try { return await task; }
+  finally { signingInFlight.delete(path); }
 }
 async function mapWithLimit<T, R>(items: T[], limit: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
@@ -96,7 +110,7 @@ Deno.serve(async (req: Request) => {
         supplier_available: supplierAvailable,
         is_featured: legacy.isFeatured === true,
         created_at: p.created_at || legacy.createdAt || null,
-        image_version: uniquePaths.slice().sort().join("|"),
+        image_version: await fingerprint(uniquePaths.slice().sort().join("|")),
         variants, images,
       };
     });
