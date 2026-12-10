@@ -23,6 +23,13 @@ assert.match(source, /base_record_data:baseline/,
   'The current cloud row must become the new base before retrying the queued local metadata edit.');
 assert.match(source, /if\(autoRebased\)scheduleAutomaticSync\(\)/,
   'A safely rebased edit must retry automatically without asking the user to resolve it.');
+assert.match(source, /if\(hasPending\(state,table,rid\)\)continue;/,
+  'Bootstrap must preserve pending local intent without manufacturing a manual conflict.');
+assert.match(source, /mergeCloudRow\(d,table,row\);\s*continue;/,
+  'Bootstrap must refresh a differing record from cloud when there is no pending local journal entry.');
+assert.match(source, /if\(remoteDeleteConflict\|\|\(pending&&!same\)\)\{/,
+  'A normal cloud refresh with no pending local edit must be applied, not recorded as a conflict.');
+
 assert.match(source, /const blockedAtomicRecords=new Map\(\)/,
   'The processor must remember records touched by an earlier rejected atomic save.');
 assert.match(source, /const versionCommands=allVersionCommands\.filter\(command=>\{/,
