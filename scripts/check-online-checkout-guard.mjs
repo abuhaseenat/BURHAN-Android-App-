@@ -3,56 +3,43 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html=fs.readFileSync('www/index.html','utf8');
-const start=html.indexOf('async function burhanVerifyOnlineCheckoutStock(){');
-const endMarker='window.BURHAN_VERIFY_ONLINE_CHECKOUT_STOCK=burhanVerifyOnlineCheckoutStock;';
-const end=html.indexOf(endMarker,start);
-assert.notEqual(start,-1,'The online checkout stock guard must exist.');
-assert.notEqual(end,-1,'The online checkout stock guard must be exported for checkout use.');
-const guard=html.slice(start,end+endMarker.length);
-new vm.Script(guard,{filename:'BURHAN online checkout stock guard'});
+const start=html.indexOf('async function completeSale(confirmed=false){');
+const end=html.indexOf('function resetCheckoutForm()',start);
+assert.notEqual(start,-1,'The normal checkout function must exist.');
+assert.notEqual(end,-1,'The normal checkout function must end before resetCheckoutForm.');
+const checkout=html.slice(start,end);
+new vm.Script(checkout,{filename:'BURHAN online-first checkout'});
 
-async function runCase({online=true,items=[],rows=[],queryError=null}={}){
- const messages=[];
- let queried=false;
- const cloud={
-  auth:{getSession:async()=>({data:{session:{user:{id:'test-user'}}},error:null})},
-  from:()=>({
-   select:()=>({
-    eq:()=>({
-     in:async()=>{queried=true;return {data:rows,error:queryError};},
-     limit:async()=>{queried=true;return {data:[],error:queryError};}
-    })
-   })
-  })
- };
- const context={
-  cart:items,
-  navigator:{onLine:online},
-  window:{BURHAN_ACCESS:{businessId:'test-business'},BURHAN_SUPABASE:cloud},
-  toast:message=>messages.push(message),
-  console:{warn(){}}
- };
- vm.createContext(context);
- await vm.runInContext(guard+'; burhanVerifyOnlineCheckoutStock()',context);
- return {messages,queried};
-}
+assert.match(checkout,/Internet connection is required\. No offline sales are allowed\./,
+  'Checkout must fail closed when the device is offline.');
+assert.match(checkout,/await syncApi\.run\(\{allowUpload:true\}\)/,
+  'Checkout must reconcile cloud state before accepting a sale.');
+assert.match(checkout,/queueState\.bootstrappedBusinessId!==access\.businessId/,
+  'Checkout must require a completed initial business sync.');
+assert.match(checkout,/variant\?variant\.qty:product\.qty/,
+  'The latest local product or selected-variant quantity must be checked after sync.');
+assert.doesNotMatch(checkout,/burhanVerifyOnlineCheckoutStock\(\)/,
+  'Checkout must not add a separate non-atomic stock-read round trip.');
+assert.match(checkout,/await window\.BURHAN_RECORD_SYNC\.run\(\{allowUpload:true,checkoutSaleId:sale\.id\}\)/,
+  'Checkout must await the atomic sale-plus-stock sync batch before success.');
+assert.match(checkout,/checkoutSyncResult\?\.checkoutRejected/,
+  'A server stock rejection must be treated as a failed checkout, not a completed sale.');
+assert.match(checkout,/discardOperations\?\.\(checkoutOperationIds\)/,
+  'A rejected checkout must remove only its own queued operations after local rollback.');
+assert.match(checkout,/window\.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID=sale\.id/,
+  'An unconfirmed network result must prevent duplicate checkout attempts.');
+assert.match(checkout,/saleCommitInProgress=false;saleDraftId='';cart=\[\];resetCheckoutForm\(\)/,
+  'The cart must only clear after the cloud commit is confirmed.');
+assert.match(html,/discardOperations: operationIds =>/,
+  'The durable queue must expose targeted rollback for rejected checkout operations.');
 
-const offline=await runCase({online:false,items:[{productId:'p1',qty:1,name:'Shoe'}]});
-assert.equal(offline.queried,false,'Offline checkout must stop before contacting the database.');
-assert.match(offline.messages[0]||'',/Internet connection is required/i);
+const processor=fs.readFileSync('www/record-sync-processor.js','utf8');
+new vm.Script(processor,{filename:'www/record-sync-processor.js'});
+assert.match(processor,/const checkoutSaleId=idText\(options\.checkoutSaleId\|\|''\)/,
+  'The sync processor must recognise checkout-only commits.');
+assert.match(processor,/state:'checkout_rejected'/,
+  'Stock rejection during checkout must not create a persistent manual conflict.');
+assert.match(processor,/checkoutRejected,checkoutFailed/,
+  'The checkout caller must receive an explicit commit result.');
 
-const finished=await runCase({items:[{productId:'p1',qty:1,name:'Shoe'}],rows:[{id:'p1',qty:0,variants:[]}]});
-assert.match(finished.messages[0]||'',/only 0 available/i,'A finished product must be blocked.');
-
-const variantFinished=await runCase({items:[{productId:'p1',variantId:'v1',variantLabel:'Black / 42',qty:1,name:'Shoe'}],rows:[{id:'p1',qty:5,variants:[{id:'v1',qty:0}]}]});
-assert.match(variantFinished.messages[0]||'',/Black \/ 42 has only 0 available/i,'A finished variant must be blocked.');
-
-const available=await runCase({items:[{productId:'p1',qty:2,name:'Shoe'}],rows:[{id:'p1',qty:3,variants:[]}]});
-assert.equal(available.messages.length,0,'Checkout should pass when cloud stock is sufficient.');
-
-const unavailableCloud=await runCase({items:[{productId:'p1',qty:1,name:'Shoe'}],queryError:{message:'network unavailable'}});
-assert.match(unavailableCloud.messages[0]||'',/Could not verify live cloud stock/i,'Cloud verification errors must fail closed.');
-
-assert.match(html,/async function completeSale\(confirmed=false\)/,'The normal checkout must await the online guard.');
-assert.match(html,/const stockVerified=await burhanVerifyOnlineCheckoutStock\(\)/,'The normal checkout must call the live stock guard.');
-console.log('Online checkout guard regression checks passed.');
+console.log('Online-first atomic checkout regression checks passed.');
