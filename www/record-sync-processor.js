@@ -420,21 +420,19 @@
           const rid=recordId(table,table==='categories'?row:row);
           const local=localFind(d,table,rid);
           if(local){
-            // A pending product edit carries its own base snapshot. Keep that
-            // local intent until the atomic product RPC merges it with the
-            // latest cloud row; bootstrap must not turn it into a false conflict.
-            if(table==='products'&&hasPending(state,'products',rid))continue;
+            // A pending local edit must remain queued for the server-side
+            // three-way merge. A local/cloud difference alone is not proof of
+            // a competing device edit, so bootstrap must not create a conflict.
+            if(hasPending(state,table,rid))continue;
             let same=equivalentLocalCloud(local,row,table);
             const legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
             if(same&&table==='sales'&&!Array.isArray(legacy.items))same=saleChildrenEquivalent(local,row,data);
             if(same&&table==='debts'&&!Array.isArray(legacy.payments))same=debtPaymentsEquivalent(local,row,data);
             if(!same){
-              if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
-                conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
-                  reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
-                  local_record:safeRecord(local),cloud_record:safeRecord(row),detected_at:new Date().toISOString(),state:'needs_review'});
-              const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
-              queued.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Initial cloud comparison found a different version of this record.'}));
+              // For a record with no pending journal entry, the cloud snapshot
+              // is authoritative. Preserve local-only records below; do not
+              // manufacture a conflict merely because an old local copy differs.
+              mergeCloudRow(d,table,row);
               continue;
             }
             const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
@@ -528,7 +526,7 @@
             continue;
           }
           const remoteDeleteConflict=pending&&change.operation==='DELETE'&&currentOps.some(op=>op.operation!=='DELETE');
-          if(remoteDeleteConflict||(pending&&!same)||(!pending&&local&&!same)){
+          if(remoteDeleteConflict||(pending&&!same)){
             if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
               conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
                 reason:remoteDeleteConflict?'remote_deleted_local_edit':pending?'local_pending_remote_change':'concurrent_cloud_change',
