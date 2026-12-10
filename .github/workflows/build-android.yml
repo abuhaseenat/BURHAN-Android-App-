@@ -40,6 +40,7 @@ jobs:
           node scripts/check-android-startup.mjs
           node scripts/check-sync-atomic-rejection.mjs
           node scripts/check-online-checkout-guard.mjs
+          node scripts/check-sale-price-regression.mjs
       - name: Install dependencies
         run: npm install
       - name: Generate Android project
