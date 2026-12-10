@@ -30,6 +30,8 @@ assert.match(checkout,/checkoutSyncResult\?\.checkoutRejected/,
   'A server stock rejection must be treated as a failed checkout, not a completed sale.');
 assert.match(checkout,/discardOperations\?\.\(checkoutOperationIds\)/,
   'A rejected checkout must remove only its own queued operations after local rollback.');
+assert.doesNotMatch(checkout,/acknowledge\?\.\(checkoutOperationIds\)/,
+  'An uncertain commit must not discard unacknowledged debt, expense or history operations.');
 assert.match(checkout,/window\.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID=sale\.id/,
   'An unconfirmed network result must prevent duplicate checkout attempts.');
 assert.match(checkout,/saleCommitInProgress=false;releaseCheckoutButton\(\);saleDraftId='';cart=\[\];resetCheckoutForm\(\)/,
@@ -47,6 +49,10 @@ assert.match(processor,/const expectedProductIds=new Set/,
   'Every tracked product in a checkout sale must have a matching stock command.');
 assert.match(processor,/missingProductIds\.length/,
   'The processor must refuse to commit a sale if any tracked stock command is missing.');
+assert.match(processor,/const unresolved=checkoutOperations\.filter/,
+  'Every queued side effect from the checkout save must be included or the sale must be aborted.');
+assert.match(processor,/linked sale, stock, payment and history change could not be prepared/,
+  'A sale must not commit while its linked payment/debt/history writes are blocked.');
 assert.match(processor,/Number\(op\.local_version\|\|0\)===checkoutVersion/,
   'Checkout must commit only its own local-save batch, not unrelated queued work.');
 assert.match(processor,/checkoutRejected\?'checkout_rejected':'failed'/,
