@@ -3639,8 +3639,9 @@ async function completeSale(confirmed=false){
    const check=await cloud.from('sales').select('id').eq('business_id',access.businessId).eq('id',sale.id).maybeSingle();
    if(check.error)throw check.error;
    if(check.data?.id){
+    // The sale row proves the atomic sale/stock transaction committed. Leave any
+    // unacknowledged command IDs queued so idempotent retry can finish their receipt.
     committed=true;
-    window.BURHAN_SYNC_QUEUE?.acknowledge?.(checkoutOperationIds);
    }
   }catch(error){cloudCheckError=error;}
  }
