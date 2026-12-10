@@ -12,8 +12,10 @@ new vm.Script(checkout,{filename:'BURHAN online-first checkout'});
 
 assert.match(checkout,/Internet connection is required\. No offline sales are allowed\./,
   'Checkout must fail closed when the device is offline.');
-assert.match(checkout,/await syncApi\.run\(\{allowUpload:true\}\)/,
-  'Checkout must reconcile cloud state before accepting a sale.');
+assert.match(checkout,/if\(needsPreparation\)await syncApi\.run\(\{allowUpload:true\}\)/,
+  'Checkout should sync first only when initial setup or relevant pending stock changes require it.');
+assert.match(checkout,/cloud\.auth\.getSession\(\)/,
+  'A ready device must confirm its online authenticated session without a separate stock-read request.');
 assert.match(checkout,/queueState\.bootstrappedBusinessId!==access\.businessId/,
   'Checkout must require a completed initial business sync.');
 assert.match(checkout,/variant\?variant\.qty:product\.qty/,
@@ -37,6 +39,10 @@ const processor=fs.readFileSync('www/record-sync-processor.js','utf8');
 new vm.Script(processor,{filename:'www/record-sync-processor.js'});
 assert.match(processor,/const checkoutSaleId=idText\(options\.checkoutSaleId\|\|''\)/,
   'The sync processor must recognise checkout-only commits.');
+assert.match(processor,/checkoutVersion=Number\(saleOperation\.local_version\)\|\|0/,
+  'Checkout must isolate the local save version containing its sale and stock effects.');
+assert.match(processor,/Number\(op\.local_version\|\|0\)===checkoutVersion/,
+  'Checkout must commit only its own local-save batch, not unrelated queued work.');
 assert.match(processor,/checkoutRejected\?'checkout_rejected':'failed'/,
   'Stock rejection during checkout must not create a persistent manual conflict.');
 assert.match(processor,/checkoutRejected,checkoutFailed/,
