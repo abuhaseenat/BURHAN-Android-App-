@@ -3096,7 +3096,7 @@ function restoreSaleDraft(){
  }
 }
 
-function activePrice(p){let today=new Date().toISOString().slice(0,10);return p.promo!=null&&(!p.promoExpiry||p.promoExpiry>=today)?Number(p.promo):Number(p.price)}
+function activePrice(p){let today=new Date().toISOString().slice(0,10),promo=Number(p?.promo),hasPromo=p?.promo!==''&&p?.promo!=null&&Number.isFinite(promo)&&promo>0;return hasPromo&&(!p.promoExpiry||p.promoExpiry>=today)?promo:(Number(p?.price)||0)}
 function updateExpectedProfit(){
  let c=num('cost'),s=num('price');
  let promo=document.getElementById('promo').value,expiry=document.getElementById('promoExpiry').value,today=new Date().toISOString().slice(0,10);
