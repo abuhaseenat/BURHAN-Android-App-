@@ -612,6 +612,15 @@
     }
     return null;
   }
+  function sameProductStockState(left,right){
+    if(!left||!right||Number(left.qty||0)!==Number(right.qty||0))return false;
+    const variants=value=>new Map((Array.isArray(value.variants)?value.variants:[])
+      .map(item=>[String(item?.id||''),Number(item?.qty)||0]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const a=variants(left),b=variants(right);
+    if(a.size!==b.size)return false;
+    for(const [id,qty] of a)if(!b.has(id)||b.get(id)!==qty)return false;
+    return true;
+  }
   function makeBatchCommand(a,op,commandType,payload){
     const ids=Array.isArray(op.operation_ids)&&op.operation_ids.length?op.operation_ids:[op.operation_id];
     const operationId=uuidFrom(a.businessId+':sync-v2-batch:'+ids.map(String).join('|'));
@@ -870,7 +879,7 @@
       pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
       var priceRepairs=await repairMissingProductPrices(a,c,q,d); state=q.getState();
     }
-    let uploaded=0,blocked=0,failed=0,checkoutRejected=false,checkoutFailed=false;
+    let uploaded=0,blocked=0,failed=0,autoRebased=0,checkoutRejected=false,checkoutFailed=false;
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
@@ -1064,6 +1073,21 @@
             const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
             const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
             const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
+            // Older queued product edits may lack their original base snapshot.
+            // If stock is unchanged on both copies, safely rebase the metadata
+            // edit on the current cloud row and retry automatically. Never use
+            // this shortcut for stock/variant quantity changes or sale batches.
+            if(remote.conflict_reason==='product_base_snapshot_missing'&&
+              match?.local_table_name==='products'&&match.payload?.record&&remote.record_data&&
+              sameProductStockState(match.payload.record,remote.record_data)){
+              const baseline=productLocal(remote.record_data);
+              (match.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                state:'pending',last_error:null,base_record_data:baseline,
+                acceptedRemoteChangeId:Math.max(Number(remote.change_id)||0,Number(cursor)||0)
+              }));
+              autoRebased++;
+              continue;
+            }
             const isStockUnderflow=remote.conflict_reason==='insufficient_stock_after_concurrent_sales';
             const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
               table_name:table,record_id:recordId,reason:remote.conflict_reason||'cloud_record_changed_during_atomic_batch',
@@ -1111,7 +1135,8 @@
       }
       // Pull own upload events too, advancing the cursor and reconciling server canonical rows.
       const finalPull=await pullChanges(a,c,d,q.getState());
-      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,priceRepairs:Number(priceRepairs)||0,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
+      if(autoRebased)scheduleAutomaticSync();
+      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,autoRebased,priceRepairs:Number(priceRepairs)||0,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
     }
     return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,priceRepairs:Number(priceRepairs)||0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
   }
