@@ -114,10 +114,12 @@
   const productLocal = row => {
     const base=cloudLocalRecord(row,'products');
     delete base.photo;delete base.photos;delete base.photoKeys;delete base.photoOriginalKeys;delete base.photosOriginal;
+    const rawPromo=row.promo??base.promo;
+    const promoNumber=rawPromo===''||rawPromo==null?null:Number(rawPromo);
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
       cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
-      promo:row.promo??base.promo??'',promoExpiry:row.promo_expiry??base.promoExpiry??'',
+      promo:Number.isFinite(promoNumber)&&promoNumber>0?promoNumber:null,promoExpiry:row.promo_expiry??base.promoExpiry??'',
       onlineVisible:row.online_visible??base.onlineVisible??false,onlinePrice:row.online_price??base.onlinePrice??'',
       onlineDescription:row.online_description??base.onlineDescription??'',
       createdAt:row.created_at??base.createdAt??'',
