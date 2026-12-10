@@ -1074,7 +1074,7 @@ async function load(options={}){
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
   setContactLinks(store.whatsapp_phone,store.contact_phone);
   const signature=catalogueSignature();
-  if(signature!==lastRenderedCatalogueSignature){categories();renderProducts();lastRenderedCatalogueSignature=signature;}
+  if(signature!==lastRenderedCatalogueSignature){buildHomepagePicks();categories();renderProducts();lastRenderedCatalogueSignature=signature;}
   refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();
   say(products.length?`Catalogue updated · ${store.name||'BURHAN Style Hub'}`:'The store is preparing its collection. Please check again soon.');
   return true;
@@ -1189,11 +1189,11 @@ $('confirmSendOrderBtn').onclick=sendConfirmedOrder;
 let hubAutoRefreshBusy=true;
 load().finally(()=>{hubAutoRefreshBusy=false;});
 async function refreshCatalogueAutomatically(){
- if(hubAutoRefreshBusy||!navigator.onLine||document.visibilityState==='hidden'||Date.now()-lastCatalogueFetchAt<45000)return;
+ if(hubAutoRefreshBusy||!navigator.onLine||document.visibilityState==='hidden'||Date.now()-lastCatalogueFetchAt<7500)return;
  hubAutoRefreshBusy=true;
  try{await load({silent:true});}finally{hubAutoRefreshBusy=false;}
 }
-setInterval(refreshCatalogueAutomatically,60000);
+setInterval(refreshCatalogueAutomatically,8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogueAutomatically();});
 window.addEventListener('focus',refreshCatalogueAutomatically);
 window.addEventListener('online',refreshCatalogueAutomatically);
