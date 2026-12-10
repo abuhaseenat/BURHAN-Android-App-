@@ -42,7 +42,7 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 - Owner creates/edits/restocks/deletes a product; another device and Hub reflect it automatically.
 - Sale on device A reduces stock on all devices and Hub exactly once.
 - Concurrent sales on two devices never oversell and never double-deduct on retry.
-- Offline sale/restock/edit queues locally and converges after reconnect.
+- Offline checkout is blocked before a stock-tracked sale is recorded; checkout requires a live cloud stock check, followed by the atomic server-side stock guard. Offline non-sale work may still be queued where the feature permits it.
 - Retry after timeout does not duplicate sales, payments, debts or stock movements.
 - Staff permissions remain scoped; owner-only finance never appears on staff devices.
 - Photo add/replace/remove and multi-photo gallery survive reload, reinstall/restore and cross-device sync.
@@ -154,3 +154,11 @@ Next: finish the compatibility path for the existing durable outbox; design the 
 - This is a safety containment step, not the complete recovery workflow for a rejected local sale. The user-facing resolution for a genuinely insufficient-stock sale still needs a deliberate design and test; do not describe the sync redesign as complete.
 
 - Follow-up: the atomic rejection regression test's source-range boundary was corrected, and GitHub Actions run `443` completed successfully on the updated processor and regression script, including the sale-reference check.
+
+
+## Online checkout stock gate (10 December 2026)
+- Normal sales now require a reachable authenticated Supabase session and a live query of the active business's product rows before the app writes the local sale.
+- The preflight aggregates quantities by product and by stable variant ID, and blocks checkout if the cloud row or selected variant is missing or has insufficient stock. Cloud/network errors fail closed; the app does not save the sale.
+- Supplier-sourced lines do not use tracked inventory quantities, but the checkout still requires a live business connection.
+- The existing atomic server-side stock guard remains the final authority. A second device can still sell stock in the small interval after preflight and before the queued sale reaches the server; that race is handled by the existing atomic rejection safeguard, not claimed to be eliminated by the preflight.
+- Regression checks cover offline blocking, zero-stock product blocking, zero-stock variant blocking, sufficient-stock acceptance, and cloud-query failure. Real-device and two-device tests are still required before release.
