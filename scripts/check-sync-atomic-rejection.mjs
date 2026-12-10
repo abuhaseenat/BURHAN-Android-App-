@@ -32,7 +32,7 @@ assert.match(underflow, /continue;/,
 assert.doesNotMatch(underflow, /break;/,
   'The stock-underflow path must not terminate the whole upload loop.');
 
-assert.match(source, /Held sale reference\\(s\\):/,
+assert.ok(source.includes('Held sale reference(s):'),
   'The conflict panel must identify affected sale references.');
 assert.match(source, /The sale and every change from that same save are held together/,
   'The UI must explain that sale and stock operations stay paired.');
