@@ -32,7 +32,7 @@ assert.match(checkout,/discardOperations\?\.\(checkoutOperationIds\)/,
   'A rejected checkout must remove only its own queued operations after local rollback.');
 assert.match(checkout,/window\.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID=sale\.id/,
   'An unconfirmed network result must prevent duplicate checkout attempts.');
-assert.match(checkout,/saleCommitInProgress=false;saleDraftId='';cart=\[\];resetCheckoutForm\(\)/,
+assert.match(checkout,/saleCommitInProgress=false;releaseCheckoutButton\(\);saleDraftId='';cart=\[\];resetCheckoutForm\(\)/,
   'The cart must only clear after the cloud commit is confirmed.');
 assert.match(html,/discardOperations: operationIds =>/,
   'The durable queue must expose targeted rollback for rejected checkout operations.');
