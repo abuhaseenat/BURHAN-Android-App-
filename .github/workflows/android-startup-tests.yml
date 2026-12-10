@@ -33,3 +33,5 @@ jobs:
         run: node --check www/record-sync-processor.js
       - name: Run startup and packaged-app regression checks
         run: node scripts/check-android-startup.mjs
+      - name: Check atomic stock-rejection handling
+        run: node scripts/check-sync-atomic-rejection.mjs
