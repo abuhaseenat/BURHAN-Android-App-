@@ -898,10 +898,12 @@
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
       }
-      const blockedAtomicRecords=new Set();
+      const blockedAtomicRecords=new Map();
       for(const [version,allVersionCommands] of byVersion){
         const versionCommands=allVersionCommands.filter(command=>{
-          if(!blockedAtomicRecords.has(recordKey(command)))return true;
+          const blocker=blockedAtomicRecords.get(recordKey(command));
+          if(!blocker)return true;
+          blocker.atomic_batch_operation_ids=[...new Set([...(blocker.atomic_batch_operation_ids||[]),...(command.local_operation_ids||[])])];
           (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Waiting for an earlier rejected atomic save affecting this record.'}));
           blocked++;
           return false;
@@ -959,7 +961,7 @@
               conflict.atomic_batch_version=version;
               conflicts.push(conflict);
               for(const command of versionCommands){
-                blockedAtomicRecords.add(recordKey(command));
+                blockedAtomicRecords.set(recordKey(command),conflict);
                 if(command.local_table_name==='products')blockedStockProducts.add(String(command.local_record_id));
                 (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
                   state:'conflict',
@@ -1056,7 +1058,10 @@
     const conflicts=QUEUE()?.getState?.().conflicts||[];
     if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<div style="padding:12px;border:1px solid #f0c36d;border-radius:12px;background:#fff9e9;color:#694b16;font-size:12px"><b>'+conflicts.length+' sync conflict(s) need a decision.</b><div data-conflict-list></div></div>';
+    const decisionCount=conflicts.filter(item=>item?.reason!=='insufficient_stock_after_concurrent_sales').length;
+    const stockHoldCount=conflicts.length-decisionCount;
+    const heading=decisionCount&&stockHoldCount?decisionCount+' sync conflict(s) need a decision · '+stockHoldCount+' stock issue(s) need review.':decisionCount?decisionCount+' sync conflict(s) need a decision.':stockHoldCount+' stock issue(s) need review.';
+    panel.innerHTML='<div style="padding:12px;border:1px solid #f0c36d;border-radius:12px;background:#fff9e9;color:#694b16;font-size:12px"><b>'+heading+'</b><div data-conflict-list></div></div>';
     const list=panel.querySelector('[data-conflict-list]');
     conflicts.forEach(item=>{
       const card=document.createElement('div');card.style.cssText='border-top:1px solid #ead9b1;margin-top:10px;padding-top:9px';
