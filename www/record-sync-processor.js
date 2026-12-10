@@ -1019,7 +1019,7 @@
   }
   const conflictDescription = item => {
     if(item?.reason==='insufficient_stock_after_concurrent_sales')
-      return 'Cloud stock is no longer sufficient for this change. The server rejected the stock update, and the related sale was not committed. Cloud stock was left unchanged.';
+      return 'Cloud stock is no longer sufficient for this change. The server rejected the stock update and rolled back this sync batch. Cloud stock was left unchanged.';
     return String(item?.reason||'Different versions found').replace(/_/g,' ');
   };
   function renderConflictPanel(){
