@@ -3,7 +3,7 @@ name: Build BURHAN Android APK
 # Rebuild requested after the December 2 Product save and Android Back fixes.
 # Trigger final signed APK build from merged, fully updated source.
 # Verify updated product photo regression assertions.
-# Package the latest Hub branch head after live-stock and image-stability improvements.
+# Package the latest Hub branch head after 8-second live-stock refresh and homepage-pick fixes.
 
 on:
   push:
@@ -502,12 +502,14 @@ jobs:
           Path("/tmp/burhan-style-hub-check.js").write_text(match.group(1))
           checks = {
               "no 15-second full reload": "setInterval(refreshCatalogueAutomatically,15000)" not in source,
-              "60-second background check": "setInterval(refreshCatalogueAutomatically,60000)" in source,
+              "8-second background refresh": "setInterval(refreshCatalogueAutomatically,8000)" in source,
+              "homepage picks refresh when catalogue changes": "if(signature!==lastRenderedCatalogueSignature){buildHomepagePicks();" in source,
               "owner-controlled featured products": "p.is_featured===true" in source,
               "registration-date arrivals": "Date.parse(b.created_at)-Date.parse(a.created_at)" in source,
               "out-of-stock cart": "outOfStockCart.push(...removed)" in source,
               "pre-order stock verification": "const verified=await load({silent:true})" in source,
               "stable image versioning": "p.image_version" in source,
+              "preserve unchanged image elements": "newImage.replaceWith(oldImage)" in source,
               "keyed product rendering": "patchProductGrid" in source,
           }
           for name, passed in checks.items():
