@@ -14,6 +14,8 @@ assert.match(checkout,/Internet connection is required\. No offline sales are al
   'Checkout must fail closed when the device is offline.');
 assert.match(checkout,/if\(needsPreparation\)await syncApi\.run\(\{allowUpload:true\}\)/,
   'Checkout should sync first only when initial setup or relevant pending stock changes require it.');
+assert.match(checkout,/initialQueue\.permissionFingerprint!==expectedPermissionFingerprint/,
+  'Checkout preparation must refresh the permission snapshot when owner/staff access changes.');
 assert.match(checkout,/cloud\.auth\.getSession\(\)/,
   'A ready device must confirm its online authenticated session without a separate stock-read request.');
 assert.match(checkout,/queueState\.bootstrappedBusinessId!==access\.businessId/,
