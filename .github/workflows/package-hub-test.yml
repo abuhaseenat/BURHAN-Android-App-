@@ -1,0 +1,61 @@
+name: Package BURHAN Style Hub test HTML
+
+on:
+  push:
+    branches:
+      - burhan-business-hub-phase
+    paths:
+      - www/style-hub.html
+      - .github/workflows/package-hub-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Hub source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate standalone Hub HTML and application script
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("www/style-hub.html").read_text()
+          matches = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", source, re.I)
+          scripts = [part for part in matches if len(part.strip()) > 1000]
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one main Hub script, found {len(scripts)}")
+          Path("/tmp/burhan-style-hub-check.js").write_text(scripts[0])
+          checks = {
+              "8-second background refresh": "setInterval(refreshCatalogueAutomatically,8000)" in source,
+              "homepage picks refresh on catalogue changes": "if(signature!==lastRenderedCatalogueSignature){buildHomepagePicks();" in source,
+              "owner-controlled featured products": "p.is_featured===true" in source,
+              "date-sorted new arrivals": "Date.parse(b.created_at)-Date.parse(a.created_at)" in source,
+              "out-of-stock cart": "outOfStockCart.push(...removed)" in source,
+              "stock verification before order": "const verified=await load({silent:true})" in source,
+              "preserve unchanged image elements": "newImage.replaceWith(oldImage)" in source,
+              "keyed product-card updates": "patchProductGrid" in source,
+          }
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if not all(checks.values()):
+              raise SystemExit("Hub validation failed.")
+          PY
+          node --check /tmp/burhan-style-hub-check.js
+          test -s www/style-hub.html
+      - name: Package standalone Hub HTML
+        run: |
+          mkdir -p release-test
+          cp www/style-hub.html release-test/BURHAN_Style_Hub_Test_Updated.html
+      - name: Upload standalone Hub HTML test file
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-style-hub-html-test
+          path: release-test/BURHAN_Style_Hub_Test_Updated.html
+          if-no-files-found: error
