@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
       const paths: string[] = [];
       const addPhotoRef = (photo: any) => {
         const path = typeof photo === "string" ? photo : (photo?.path || photo?.object_path || photo?.url);
-        if (typeof path === "string" && path && !/^data:image\\//i.test(path)) paths.push(path);
+        if (typeof path === "string" && path && !/^data:image\//i.test(path)) paths.push(path);
       };
       addPhotoRef(p.photo_path);
       if (Array.isArray(p.photos)) p.photos.forEach(addPhotoRef);
@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
     const allPhotoPaths = [...new Set(productPhotoPaths.flat())];
     const signedPairs = await mapWithLimit(allPhotoPaths, 4, async (path) => [path, await signed(admin, path)] as const);
     const signedByPath = new Map<string, string | null>(signedPairs);
-    const safeProducts = (products || []).map((p: any, index: number) => {
+    const safeProducts = await Promise.all((products || []).map(async (p: any, index: number) => {
       const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
       const uniquePaths = productPhotoPaths[index];
       const images = uniquePaths.map(path => signedByPath.get(path)).filter((value): value is string => !!value);
@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
         image_version: await fingerprint(uniquePaths.slice().sort().join("|")),
         variants, images,
       };
-    });
+    }));
     const logoUrl = settings ? await signed(admin, settings.logo_path) : null;
     return reply(200, {
       store: {
