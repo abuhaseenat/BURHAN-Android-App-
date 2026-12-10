@@ -958,6 +958,7 @@
               // The database transaction rolled back every command in this local-save batch.
               // Hold every operation in the batch together; never let its sale retry without stock.
               conflict.atomic_batch_operation_ids=versionCommands.flatMap(command=>command.local_operation_ids||[]);
+              conflict.atomic_batch_records=versionCommands.map(command=>({table_name:command.local_table_name,record_id:String(command.local_record_id),local_record:command.payload?.sale||command.payload?.record||null}));
               conflict.atomic_batch_version=version;
               conflicts.push(conflict);
               for(const command of versionCommands){
@@ -1070,6 +1071,8 @@
       if(item?.reason==='insufficient_stock_after_concurrent_sales'){
         const note=document.createElement('p');note.style.cssText='margin:0;color:#8a5a12;font-size:12px';
         note.textContent='The sale and every change from that same save are held together, so the app cannot upload the sale without its stock update. Automatic retry is paused. Review the local sale and current stock before taking further action.';
+        const saleIds=(item.atomic_batch_records||[]).filter(record=>record.table_name==='sales').map(record=>record.record_id);
+        if(saleIds.length){const refs=document.createElement('p');refs.style.cssText='margin:6px 0 0;font-size:11px';refs.textContent='Held sale reference(s): '+saleIds.join(', ');card.append(title,reason,note,refs);list.appendChild(card);return;}
         card.append(title,reason,note);list.appendChild(card);return;
       }
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
