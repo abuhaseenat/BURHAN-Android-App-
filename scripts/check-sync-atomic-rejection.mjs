@@ -19,7 +19,9 @@ const underflowEnd = source.indexOf('\n            conflicts.push(conflict);', f
 assert.notEqual(underflowEnd, -1, 'The stock-underflow branch must finish before the generic conflict path.');
 const underflow = source.slice(underflowStart, underflowEnd);
 
-assert.match(underflow, /conflict\.atomic_batch_records=versionCommands\.map/,\n  'The held conflict must retain the sale references included in the rejected save.');\nassert.match(underflow, /conflict\.atomic_batch_operation_ids=versionCommands\.flatMap/,
+assert.match(underflow, /conflict\.atomic_batch_records=versionCommands\.map/,
+  'The held conflict must retain the sale references included in the rejected save.');
+assert.match(underflow, /conflict\.atomic_batch_operation_ids=versionCommands\.flatMap/,
   'The conflict must retain the operation IDs for the complete rolled-back batch.');
 assert.match(underflow, /blockedAtomicRecords\.set\(recordKey\(command\),conflict\)/,
   'Later changes to records from the rejected save must remain held.');
