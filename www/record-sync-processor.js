@@ -908,6 +908,21 @@
         const priority=command=>command.command_type==='sale_commit'?0:command.command_type==='product_write'?1:2;
         return priority(left)-priority(right);
       });
+      if(checkoutSaleId){
+        const saleCommand=readyCommands.find(command=>command.command_type==='sale_commit'&&
+          String(command.payload?.sale?.id||'')===checkoutSaleId);
+        if(!saleCommand)throw new Error('The sale command could not be prepared for atomic cloud commit.');
+        const expectedProductIds=new Set((saleCommand.payload.sale.items||[]).filter(item=>{
+          const product=(d.products||[]).find(row=>idText(row.id)===idText(item.productId??item.product_id));
+          return product&&product.productType!=='supplier';
+        }).map(item=>idText(item.productId??item.product_id)));
+        const linkedProductIds=new Set(readyCommands.filter(command=>
+          command.command_type==='product_write'&&command.payload?.change_kind==='sale'&&
+          String(command.payload?.source_sale_id||'')===checkoutSaleId).map(command=>String(command.local_record_id)));
+        const missingProductIds=[...expectedProductIds].filter(id=>!linkedProductIds.has(id));
+        if(missingProductIds.length)
+          throw new Error('Checkout stopped because the stock update for product(s) '+missingProductIds.join(', ')+' could not join the sale transaction.');
+      }
       for(const command of readyCommands){
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
