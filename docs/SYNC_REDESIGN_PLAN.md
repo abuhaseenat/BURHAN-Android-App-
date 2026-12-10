@@ -141,3 +141,14 @@ A hands-off, resilient sync experience: users work locally; permitted changes up
 
 
 Next: finish the compatibility path for the existing durable outbox; design the complete recovery path for genuine stock-rule rejections (including keeping a rejected sale and its stock effect inseparable); remove routine manual conflict decisions in favour of automatic reconciliation; then run owner/staff and two-device product/sale tests. Verify app-to-cloud-to-Hub quantity reflection and photo lifecycle before any live deployment. Debt-payment concurrency remains on its guarded owner-only path and is deliberately deprioritised. Keep legacy RPCs until the replacement is proven.
+
+
+## Atomic stock rejection safeguard (10 December 2026)
+
+- A targeted review found that an insufficient-stock response rolls back the full `burhan_sync_execute_batch` transaction, but the client previously marked only the matching product operation as conflicted. Related sale operations from that same local save could remain pending, creating a risk that a sale command might be retried without its paired product stock command.
+- The processor now recognises `insufficient_stock_after_concurrent_sales` as an atomic-batch rejection. It marks every operation in that rolled-back local-save batch as held/conflicted and stores the full operation-ID set on the conflict record.
+- Later local versions touching records from the rejected batch remain held. Later batches that do not touch those records are allowed to continue.
+- The conflict panel explains that the sale and stock changes are held together and does not offer the generic Keep-this-device / Use-cloud actions for this business-rule rejection.
+- Added `scripts/check-sync-atomic-rejection.mjs` and wired it into the sync/startup GitHub Actions workflow. The script checks processor syntax and guards the critical source invariants.
+- The processor file passed a JavaScript syntax check before commit. The GitHub Actions run has not yet been observed, and no real-device or end-to-end test has been performed.
+- This is a safety containment step, not the complete recovery workflow for a rejected local sale. The user-facing resolution for a genuinely insufficient-stock sale still needs a deliberate design and test; do not describe the sync redesign as complete.
