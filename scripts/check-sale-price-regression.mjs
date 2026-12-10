@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const html=fs.readFileSync('www/index.html','utf8');
 const processor=fs.readFileSync('www/record-sync-processor.js','utf8');
-const match=html.match(/function activePrice\\(p\\)\\{[^}]+\\}/);
+const match=html.match(/function activePrice\(p\)\{[^}]+\}/);
 assert.ok(match,'activePrice must exist in the app source');
 const activePrice=new Function('return ('+match[0]+')')();
 
