@@ -3538,15 +3538,48 @@ async function completeSale(confirmed=false){
   if(p.productType==='supplier'&&(x.unitCost===null||x.unitCost===''||!Number.isFinite(Number(x.unitCost))||Number(x.unitCost)<0))return toast('Enter the supplier purchase cost for '+x.name);
  }
  if(saleCommitInProgress)return;
+ if(window.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID)return toast('A previous sale is awaiting cloud confirmation. Do not submit another sale until that transaction is checked.');
  saleCommitInProgress=true;
- const stockVerified=await burhanVerifyOnlineCheckoutStock();
- if(!stockVerified){saleCommitInProgress=false;return;}
+ try{
+  if(!navigator.onLine)throw new Error('Internet connection is required. No offline sales are allowed.');
+  const syncApi=window.BURHAN_RECORD_SYNC;
+  if(!syncApi?.run)throw new Error('Secure cloud sync is not ready. Sign in again before completing a sale.');
+  await syncApi.run({allowUpload:true});
+  const access=window.BURHAN_ACCESS||{},queueState=window.BURHAN_SYNC_QUEUE?.getState?.()||{};
+  if(!access.businessId||queueState.bootstrappedBusinessId!==access.businessId||queueState.bootstrapIncomplete||queueState.needsRebase)
+   throw new Error('This device must finish its initial cloud sync before recording a sale.');
+  const productIds=new Set(cart.filter(x=>!x.isSupplierSourced).map(x=>String(x.productId)));
+  const linkedSaleProducts=conflict=>{
+   const sale=conflict?.local_record||conflict?.cloud_record||{};
+   return (Array.isArray(sale.items)?sale.items:[]).some(item=>productIds.has(String(item.productId??item.product_id)));
+  };
+  const relevantConflict=(queueState.conflicts||[]).some(conflict=>
+   (conflict.table_name==='products'&&productIds.has(String(conflict.record_id)))||
+   (conflict.table_name==='sales'&&linkedSaleProducts(conflict)));
+  const relevantPending=(queueState.operations||[]).some(op=>
+   (op.table_name==='products'&&productIds.has(String(op.record_id)))||
+   (op.table_name==='sales'&&linkedSaleProducts({local_record:op.record_data})));
+  if(relevantConflict||relevantPending)throw new Error('A stock change for an item in this cart is still syncing or needs review. Refresh the inventory before completing this sale.');
+  for(const item of cart){
+   const product=db.products.find(p=>String(p.id)===String(item.productId));
+   if(!product)throw new Error('An item in this cart is missing from the latest inventory.');
+   const variant=item.variantId?(product.variants||[]).find(v=>String(v.id)===String(item.variantId)):null;
+   if(item.variantId&&!variant)throw new Error('A selected variation is no longer available.');
+   if(product.productType!=='supplier'&&Number(variant?variant.qty:product.qty)<Number(item.qty))
+    throw new Error((item.variantLabel||product.name||'This item')+' no longer has enough stock.');
+  }
+ }catch(syncError){
+  saleCommitInProgress=false;
+  return toast(syncError?.message||'Cloud sync could not be confirmed. No sale was recorded.');
+ }
  let method=payment;
  if(payment==='Credit')method='Credit'+(paid?` (deposit: ${document.getElementById('creditDepositMethod').value})`:'');
  if(payment==='Split payment')method=`Split: Cash ${money(splitValues[0])}; Transfer ${money(splitValues[1])}; POS ${money(splitValues[2])}`;
  const subtotal=cart.reduce((a,x)=>a+x.qty*x.unitPrice,0),discount=cart.reduce((a,x)=>a+x.qty*x.discount,0)+num('cartDiscount');
- const sale={id:'BB-'+Date.now().toString().slice(-8),date:new Date().toISOString(),items:cart.map(x=>{const item={...x};delete item.surplus;return item;}),subtotal,discount,total,paid,balance:total-paid,method,customer,phone,dueDate:payment==='Credit'?document.getElementById('creditDue').value:'',grossProfit:cartEstimatedProfit(),sourceDraftId:saleDraftId||undefined,cancelled:false,...(burhanCurrentActor()||{})};
+ const sale={id:'BB-'+Date.now().toString()+'-'+Math.random().toString(36).slice(2,7).toUpperCase(),date:new Date().toISOString(),items:cart.map(x=>{const item={...x};delete item.surplus;return item;}),subtotal,discount,total,paid,balance:total-paid,method,customer,phone,dueDate:payment==='Credit'?document.getElementById('creditDue').value:'',grossProfit:cartEstimatedProfit(),sourceDraftId:saleDraftId||undefined,cancelled:false,...(burhanCurrentActor()||{})};
  let beforeDb,beforeStored,beforeSyncMeta;
+ const queueBefore=window.BURHAN_SYNC_QUEUE?.getState?.()||{operations:[]};
+ const queueBeforeIds=new Set((queueBefore.operations||[]).map(op=>op.operation_id));
  try{beforeDb=JSON.stringify(db);beforeStored=localStorage.getItem(KEY);beforeSyncMeta=localStorage.getItem(KEY+'_syncMeta');}
  catch(snapshotError){saleCommitInProgress=false;console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
  try{
@@ -3570,6 +3603,47 @@ async function completeSale(confirmed=false){
   catch(rollbackError){console.error('BURHAN sale rollback needs recovery:',rollbackError);}
   console.error('BURHAN sale was not committed:',saveError);saleCommitInProgress=false;
   return toast('Sale was not saved. Your cart and stock have been restored; please try again.');
+ }
+ const queueAfterSave=window.BURHAN_SYNC_QUEUE?.getState?.()||{operations:[]};
+ const checkoutOperationIds=(queueAfterSave.operations||[]).filter(op=>!queueBeforeIds.has(op.operation_id)).map(op=>op.operation_id);
+ let checkoutSyncResult=null,checkoutSyncError=null;
+ try{
+  checkoutSyncResult=await window.BURHAN_RECORD_SYNC.run({allowUpload:true,checkoutSaleId:sale.id});
+ }catch(error){checkoutSyncError=error;}
+ let queueAfterCommit=window.BURHAN_SYNC_QUEUE?.getState?.()||{operations:[]};
+ let committed=checkoutOperationIds.length>0&&checkoutOperationIds.every(id=>
+  !(queueAfterCommit.operations||[]).some(op=>op.operation_id===id));
+ let cloudCheckError=null;
+ if(!committed&&!checkoutSyncResult?.checkoutRejected){
+  try{
+   const cloud=window.BURHAN_SUPABASE,access=window.BURHAN_ACCESS||{};
+   const check=await cloud.from('sales').select('id').eq('business_id',access.businessId).eq('id',sale.id).maybeSingle();
+   if(check.error)throw check.error;
+   if(check.data?.id){
+    committed=true;
+    window.BURHAN_SYNC_QUEUE?.acknowledge?.(checkoutOperationIds);
+   }
+  }catch(error){cloudCheckError=error;}
+ }
+ if(!committed){
+  if(cloudCheckError){
+   window.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID=sale.id;
+   saleCommitInProgress=false;
+   console.error('BURHAN could not confirm the checkout transaction status:',checkoutSyncError||cloudCheckError);
+   return toast('The server response could not be confirmed. Do not submit this cart again. Reconnect and use Sync to verify sale '+sale.id+'.');
+  }
+  try{
+   db=JSON.parse(beforeDb);
+   if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);
+   if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);
+   window.BURHAN_SYNC_QUEUE?.discardOperations?.(checkoutOperationIds);
+   renderAll();
+  }catch(rollbackError){console.error('BURHAN could not fully roll back a rejected online checkout:',rollbackError);}
+  saleCommitInProgress=false;
+  const reason=checkoutSyncResult?.checkoutRejected
+   ?'Stock changed before the server could commit this sale. No sale was recorded; review the cart and try again.'
+   :'The cloud could not commit this sale. No sale was recorded; your cart and stock have been restored.';
+  return toast(reason);
  }
  try{localStorage.removeItem(saleDraftStorageKey);}catch(draftClearError){console.warn('Completed sale draft cleanup will be reconciled on next startup.',draftClearError);}
  saleCommitInProgress=false;saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);
@@ -4732,6 +4806,13 @@ window.addEventListener('burhan-staff-access-ready',()=>{document.documentElemen
         ...acknowledged.map(item => Number(item.local_version)||0)
       );
       if (!outbox.operations.length) outbox.status = 'idle';
+      return persist();
+    },
+    discardOperations: operationIds => {
+      const ids = new Set(Array.isArray(operationIds) ? operationIds : []);
+      if (!ids.size) return true;
+      outbox.operations = outbox.operations.filter(item => !ids.has(item.operation_id));
+      outbox.status = outbox.operations.length ? 'pending' : 'idle';
       return persist();
     },
     setRemoteApplying: value => { applyingRemote = value === true; return true; },
