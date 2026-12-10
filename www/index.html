@@ -3562,8 +3562,11 @@ async function completeSale(confirmed=false){
   const hasRelevantPending=(initialQueue.operations||[]).some(op=>
    (op.table_name==='products'&&productIds.has(String(op.record_id)))||
    (op.table_name==='sales'&&linkedSaleProducts({local_record:op.record_data})));
+  const expectedPermissionFingerprint=JSON.stringify({role:access.role||'',
+   permissions:Object.keys(access.permissions||{}).sort().map(key=>[key,access.permissions[key]===true])});
   const needsPreparation=initialQueue.bootstrappedBusinessId!==access.businessId||
-   initialQueue.bootstrapIncomplete||initialQueue.needsRebase||hasRelevantPending;
+   initialQueue.bootstrapIncomplete||initialQueue.needsRebase||
+   initialQueue.permissionFingerprint!==expectedPermissionFingerprint||hasRelevantPending;
   if(needsPreparation)await syncApi.run({allowUpload:true});
   else{
    const session=await cloud.auth.getSession();
