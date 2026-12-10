@@ -795,15 +795,22 @@
   async function performRun(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
-    await rebaseLegacyProductConflicts(a,c,q);
+    const checkoutSaleId=idText(options.checkoutSaleId||'');
+    if(!checkoutSaleId)await rebaseLegacyProductConflicts(a,c,q);
     const allowUpload=options.allowUpload===true;
-    let state=q.getState(), bootstrapResult=null;
-    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
-      state.permissionFingerprint!==permissionFingerprint(a)){
-      bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
+    let state=q.getState(), bootstrapResult=null, pull=null;
+    if(checkoutSaleId){
+      if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
+        state.permissionFingerprint!==permissionFingerprint(a))
+        throw new Error('Complete the device cloud sync before recording a sale.');
+    }else{
+      if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
+        state.permissionFingerprint!==permissionFingerprint(a)){
+        bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
+      }
+      pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
     }
-    const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
-    let uploaded=0,blocked=0,failed=0;
+    let uploaded=0,blocked=0,failed=0,checkoutRejected=false,checkoutFailed=false;
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
@@ -942,6 +949,25 @@
           if(typeof detail==='string'&&detail.trim()){
             try{remote=JSON.parse(detail);}catch(_){}
           }else if(detail&&typeof detail==='object')remote=detail;
+          const isCheckoutBatch=!!checkoutSaleId&&versionCommands.some(command=>
+            command.local_table_name==='sales'&&String(command.local_record_id)===checkoutSaleId);
+          if(isCheckoutBatch){
+            checkoutRejected=remote?.conflict_reason==='insufficient_stock_after_concurrent_sales';
+            checkoutFailed=!checkoutRejected;
+            const message=checkoutRejected
+              ?'Cloud stock changed before checkout. The sale and its stock update were rejected together.'
+              :'The cloud could not confirm this checkout batch. The sale has not been marked complete.';
+            for(const command of versionCommands){
+              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                state:checkoutRejected?'checkout_rejected':'failed',
+                last_error:message,last_attempt_at:new Date().toISOString()
+              }));
+            }
+            failed+=versionCommands.length;
+            // The checkout caller will verify the sale ID, then either discard
+            // this local batch or retain it for safe idempotent recovery.
+            break;
+          }
           if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
             const recordId=remote.record_id||remote.id||remote.record_data?.id||remote.record_data?.record_id||'';
             const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
@@ -987,6 +1013,11 @@
         }
       }
       q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
+      if(checkoutSaleId){
+        return {bootstrap:bootstrapResult,pull,finalPull:null,uploaded,blocked,failed,
+          remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length,
+          checkoutSaleId,checkoutRejected,checkoutFailed};
+      }
       // Pull own upload events too, advancing the cursor and reconciling server canonical rows.
       const finalPull=await pullChanges(a,c,d,q.getState());
       return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
