@@ -771,23 +771,41 @@
     const state=q.getState(),conflicts=[...(state.conflicts||[])];
     let changed=false;
     for(const conflict of conflicts){
-      if(conflict.table_name!=='products'||!Number(conflict.change_id)||
-         !['cloud_record_changed_after_last_sync','local_pending_remote_change','concurrent_cloud_change'].includes(conflict.reason)||
+      if(conflict.table_name!=='products'||
+         !['product_base_snapshot_missing','cloud_record_changed_after_last_sync','local_pending_remote_change','concurrent_cloud_change'].includes(conflict.reason)||
          String(conflict.remote_operation||'UPDATE')==='DELETE')continue;
       const operations=(state.operations||[]).filter(op=>opMatches(op,'products',conflict.record_id))
         .sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
-      if(!operations.length||operations.some(op=>op.operation==='DELETE'))continue;
-      if(operations.some(op=>op.base_record_data))continue;
+      if(!operations.length||operations.some(op=>op.operation==='DELETE'||op.base_record_data))continue;
       const first=operations[0];
       if(first.operation!=='UPDATE')continue;
       try{
-        const {data,error}=await c.from('business_sync_changes').select('record_data,operation')
-          .eq('business_id',a.businessId).eq('table_name','products').eq('record_id',idText(conflict.record_id))
-          .lt('change_id',Number(conflict.change_id)).order('change_id',{ascending:false}).limit(1).maybeSingle();
-        if(error)throw error;
-        if(!data||data.operation==='DELETE'||!data.record_data)continue;
-        const base=productLocal(data.record_data);
-        q.markOperation(first.operation_id,{base_record_data:safeRecord(base),state:'pending',last_error:null});
+        let baseRow=null,acceptedChangeId=Number(conflict.change_id)||0;
+        if(conflict.reason==='product_base_snapshot_missing'){
+          // A legacy queue item has no original baseline and the server reports
+          // change_id=0. Rebase only metadata-only edits: the local desired stock
+          // must exactly match current cloud stock for both product and variants.
+          const current=await c.from('products').select('*').eq('business_id',a.businessId)
+            .eq('id',idText(conflict.record_id)).maybeSingle();
+          if(current.error)throw current.error;
+          if(!current.data||!sameProductStockState(first.record_data,current.data))continue;
+          baseRow=current.data;
+          const latest=await c.from('business_sync_changes').select('change_id')
+            .eq('business_id',a.businessId).eq('table_name','products').eq('record_id',idText(conflict.record_id))
+            .order('change_id',{ascending:false}).limit(1).maybeSingle();
+          if(latest.error)throw latest.error;
+          acceptedChangeId=Number(latest.data?.change_id)||Number(state.remoteCursor)||0;
+        }else{
+          if(!Number(conflict.change_id))continue;
+          const previous=await c.from('business_sync_changes').select('record_data,operation')
+            .eq('business_id',a.businessId).eq('table_name','products').eq('record_id',idText(conflict.record_id))
+            .lt('change_id',Number(conflict.change_id)).order('change_id',{ascending:false}).limit(1).maybeSingle();
+          if(previous.error)throw previous.error;
+          if(!previous.data||previous.data.operation==='DELETE'||!previous.data.record_data)continue;
+          baseRow=previous.data.record_data;
+        }
+        const base=productLocal(baseRow);
+        q.markOperation(first.operation_id,{base_record_data:safeRecord(base),acceptedRemoteChangeId:acceptedChangeId,state:'pending',last_error:null});
         operations.slice(1).forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null}));
         const index=conflicts.findIndex(item=>item.conflict_id===conflict.conflict_id);
         if(index>=0)conflicts.splice(index,1);
