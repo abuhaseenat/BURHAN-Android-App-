@@ -8020,7 +8020,7 @@ window.BURHAN_V3_NAV={history:function(){
       }catch(photoError){failedPhotos++;console.warn('Product photo upload failed',p.id,j,photoError);}
      }else if(!/^https?:\/\//i.test(src)){paths.push(src);}
     }
-    const safeLegacy={...p};delete safeLegacy.photo;delete safeLegacy.photos;delete safeLegacy.onlineVisible;delete safeLegacy.onlinePrice;delete safeLegacy.onlineDescription;
+    const safeLegacy={...p};delete safeLegacy.photo;delete safeLegacy.photos;delete safeLegacy.onlineVisible;delete safeLegacy.onlinePrice;delete safeLegacy.onlineDescription;delete safeLegacy.promo;delete safeLegacy.promoExpiry;
     const photoPaths=paths.length?paths:(prior?.photos||[]);
     rows.push({
      id:String(p.id),business_id:businessId,category_id:categoryMap.get(String(p.category||'Uncategorised').toLowerCase())||null,category_name:String(p.category||'Uncategorised'),name:String(p.name),
