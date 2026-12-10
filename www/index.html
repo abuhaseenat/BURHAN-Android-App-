@@ -3548,7 +3548,7 @@ async function completeSale(confirmed=false){
  const sale={id:'BB-'+Date.now().toString().slice(-8),date:new Date().toISOString(),items:cart.map(x=>{const item={...x};delete item.surplus;return item;}),subtotal,discount,total,paid,balance:total-paid,method,customer,phone,dueDate:payment==='Credit'?document.getElementById('creditDue').value:'',grossProfit:cartEstimatedProfit(),sourceDraftId:saleDraftId||undefined,cancelled:false,...(burhanCurrentActor()||{})};
  let beforeDb,beforeStored,beforeSyncMeta;
  try{beforeDb=JSON.stringify(db);beforeStored=localStorage.getItem(KEY);beforeSyncMeta=localStorage.getItem(KEY+'_syncMeta');}
- catch(snapshotError){console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
+ catch(snapshotError){saleCommitInProgress=false;console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
  try{
   cart.forEach(x=>{
    const p=db.products.find(z=>z.id===x.productId);
