@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html=fs.readFileSync('www/BURHAN_Business_Store_V4_13_81_Confirmed_Order_Checkout_Fix.html','utf8');
+const html=fs.readFileSync('www/index.html','utf8');
 const processor=fs.readFileSync('www/record-sync-processor.js','utf8');
 const match=html.match(/function activePrice\(p\)\{[^}]+\}/);
 assert.ok(match,'activePrice must exist in the app source');
