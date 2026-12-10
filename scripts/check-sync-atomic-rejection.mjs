@@ -19,7 +19,7 @@ const underflowEnd = source.indexOf('\n            conflicts.push(conflict);', f
 assert.notEqual(underflowEnd, -1, 'The stock-underflow branch must finish before the generic conflict path.');
 const underflow = source.slice(underflowStart, underflowEnd);
 
-assert.match(underflow, /conflict\.atomic_batch_operation_ids=versionCommands\.flatMap/,
+assert.match(underflow, /conflict\.atomic_batch_records=versionCommands\.map/,\n  'The held conflict must retain the sale references included in the rejected save.');\nassert.match(underflow, /conflict\.atomic_batch_operation_ids=versionCommands\.flatMap/,
   'The conflict must retain the operation IDs for the complete rolled-back batch.');
 assert.match(underflow, /blockedAtomicRecords\.set\(recordKey\(command\),conflict\)/,
   'Later changes to records from the rejected save must remain held.');
@@ -30,7 +30,7 @@ assert.match(underflow, /continue;/,
 assert.doesNotMatch(underflow, /break;/,
   'The stock-underflow path must not terminate the whole upload loop.');
 
-assert.match(source, /The sale and every change from that same save are held together/,
+assert.match(source, /Held sale reference\\(s\\):/,\n  'The conflict panel must identify affected sale references.');\nassert.match(source, /The sale and every change from that same save are held together/,
   'The UI must explain that sale and stock operations stay paired.');
 assert.match(source, /The entire local save was rejected atomically because cloud stock was insufficient/,
   'The durable queue error must explain why the full batch is paused.');
