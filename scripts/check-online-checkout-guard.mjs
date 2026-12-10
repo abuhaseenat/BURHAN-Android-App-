@@ -37,7 +37,7 @@ const processor=fs.readFileSync('www/record-sync-processor.js','utf8');
 new vm.Script(processor,{filename:'www/record-sync-processor.js'});
 assert.match(processor,/const checkoutSaleId=idText\(options\.checkoutSaleId\|\|''\)/,
   'The sync processor must recognise checkout-only commits.');
-assert.match(processor,/state:'checkout_rejected'/,
+assert.match(processor,/checkoutRejected\?'checkout_rejected':'failed'/,
   'Stock rejection during checkout must not create a persistent manual conflict.');
 assert.match(processor,/checkoutRejected,checkoutFailed/,
   'The checkout caller must receive an explicit commit result.');
