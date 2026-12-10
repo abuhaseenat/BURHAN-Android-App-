@@ -950,7 +950,8 @@
             try{remote=JSON.parse(detail);}catch(_){}
           }else if(detail&&typeof detail==='object')remote=detail;
           const isCheckoutBatch=!!checkoutSaleId&&versionCommands.some(command=>
-            command.local_table_name==='sales'&&String(command.local_record_id)===checkoutSaleId);
+            (command.local_table_name==='sales'&&String(command.local_record_id)===checkoutSaleId)||
+            (command.command_type==='product_write'&&String(command.payload?.source_sale_id||'')===checkoutSaleId));
           if(isCheckoutBatch){
             checkoutRejected=remote?.conflict_reason==='insufficient_stock_after_concurrent_sales';
             checkoutFailed=!checkoutRejected;
