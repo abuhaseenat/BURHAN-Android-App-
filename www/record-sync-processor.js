@@ -898,7 +898,15 @@
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
       }
-      for(const [version,versionCommands] of byVersion){
+      const blockedAtomicRecords=new Set();
+      for(const [version,allVersionCommands] of byVersion){
+        const versionCommands=allVersionCommands.filter(command=>{
+          if(!blockedAtomicRecords.has(recordKey(command)))return true;
+          (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Waiting for an earlier rejected atomic save affecting this record.'}));
+          blocked++;
+          return false;
+        });
+        if(!versionCommands.length)continue;
         if(versionCommands.length>100){
           const message='A single local save produced more than 100 sync operations. The complete save remains queued safely.';
           versionCommands.forEach(command=>(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:message})));
@@ -937,12 +945,31 @@
             const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
             const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
             const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
+            const isStockUnderflow=remote.conflict_reason==='insufficient_stock_after_concurrent_sales';
             const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
               table_name:table,record_id:recordId,reason:remote.conflict_reason||'cloud_record_changed_during_atomic_batch',
               conflict_code:remote.conflict_reason||null,
               local_record:match?.payload?.record||match?.payload?.sale||null,cloud_record:remote.record_data||remote.cloud_record||null,
               source_table_name:remote.source_table_name||table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
               detected_at:new Date().toISOString(),state:'needs_review'};
+            if(isStockUnderflow){
+              // The database transaction rolled back every command in this local-save batch.
+              // Hold every operation in the batch together; never let its sale retry without stock.
+              conflict.atomic_batch_operation_ids=versionCommands.flatMap(command=>command.local_operation_ids||[]);
+              conflict.atomic_batch_version=version;
+              conflicts.push(conflict);
+              for(const command of versionCommands){
+                blockedAtomicRecords.add(recordKey(command));
+                if(command.local_table_name==='products')blockedStockProducts.add(String(command.local_record_id));
+                (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                  state:'conflict',
+                  last_error:'The entire local save was rejected atomically because cloud stock was insufficient. Sale and stock changes remain held together.'
+                }));
+              }
+              failed+=versionCommands.length;
+              // Continue with later batches that do not touch records held by this rejected save.
+              continue;
+            }
             conflicts.push(conflict);
             for(const command of versionCommands){
               const isConflict=command===match;
@@ -952,7 +979,7 @@
             for(const command of versionCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           }
           failed+=versionCommands.length;
-          // Later local versions must wait until this save can be retried.
+          // Non-stock failures keep the existing conservative stop behaviour.
           break;
         }
       }
@@ -1019,7 +1046,7 @@
   }
   const conflictDescription = item => {
     if(item?.reason==='insufficient_stock_after_concurrent_sales')
-      return 'Cloud stock is no longer sufficient for this change. The server rejected the stock update and rolled back this sync batch. Cloud stock was left unchanged.';
+      return 'Cloud stock is no longer sufficient for this sale. The server rejected the entire local-save batch; the sale and its stock changes were not uploaded.';
     return String(item?.reason||'Different versions found').replace(/_/g,' ');
   };
   function renderConflictPanel(){
@@ -1037,7 +1064,7 @@
       const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=conflictDescription(item);
       if(item?.reason==='insufficient_stock_after_concurrent_sales'){
         const note=document.createElement('p');note.style.cssText='margin:0;color:#8a5a12;font-size:12px';
-        note.textContent='Automatic retry is paused to prevent a repeated rejection or an incorrect stock change. Review the product and any related sale in the app before taking further action.';
+        note.textContent='The sale and every change from that same save are held together, so the app cannot upload the sale without its stock update. Automatic retry is paused. Review the local sale and current stock before taking further action.';
         card.append(title,reason,note);list.appendChild(card);return;
       }
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
