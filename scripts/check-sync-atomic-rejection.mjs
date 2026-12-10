@@ -5,6 +5,14 @@ import vm from 'node:vm';
 const source = fs.readFileSync('www/record-sync-processor.js', 'utf8');
 new vm.Script(source, { filename: 'www/record-sync-processor.js' });
 
+assert.match(source, /async function rebaseLegacyProductConflicts\(a,c,q\)/,
+  'Previously queued product conflicts must be repaired before the upload processor runs.');
+assert.match(source, /if\(conflict\.reason==='product_base_snapshot_missing'\)/,
+  'Existing missing-baseline conflicts must be handled, not only newly detected ones.');
+assert.match(source, /sameProductStockState\(first\.record_data,current\.data\)/,
+  'Legacy missing-baseline recovery must refuse to rewrite stock or variant quantities.');
+assert.match(source, /acceptedRemoteChangeId:acceptedChangeId/,
+  'A recovered operation must advance its accepted cloud cursor to prevent the same conflict returning.');
 assert.match(source, /function sameProductStockState\(left,right\)/,
   'Metadata-only automatic recovery must verify that total and variant stock are unchanged.');
 assert.match(source, /remote\.conflict_reason==='product_base_snapshot_missing'/,
