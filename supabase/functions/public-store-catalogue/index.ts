@@ -12,6 +12,10 @@ const headers = {
 };
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers });
+async function fingerprint(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
 async function signed(admin: any, path: string | null) {
   if (!path || /^https?:\/\//i.test(path)) return null;
   const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 1800);
@@ -27,7 +31,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const [{ data: business, error: businessError }, { data: products, error: productError }, { data: settings, error: settingsError }] = await Promise.all([
       admin.from("businesses").select("id,name").eq("id", BUSINESS_ID).maybeSingle(),
-      admin.from("products").select("id,name,category_name,price,online_price,online_description,qty,variants,photos,photo_path,legacy_data")
+      admin.from("products").select("id,name,category_name,price,online_price,online_description,qty,variants,photos,photo_path,legacy_data,created_at")
         .eq("business_id", BUSINESS_ID).eq("online_visible", true).order("name", { ascending: true }).limit(100),
       admin.from("online_store_settings").select("store_name,tagline,description,whatsapp_phone,contact_phone,delivery_information,logo_path")
         .eq("business_id", BUSINESS_ID).maybeSingle(),
@@ -57,6 +61,7 @@ Deno.serve(async (req: Request) => {
         supplier_available: supplierAvailable,
         is_featured: legacy.isFeatured === true,
         created_at: p.created_at || legacy.createdAt || null,
+        image_version: await fingerprint([...new Set(paths)].sort().join("|")),
         variants, images: images.filter(Boolean),
       };
     }));
