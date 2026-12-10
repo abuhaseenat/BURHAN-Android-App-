@@ -43,6 +43,10 @@ assert.match(processor,/const checkoutSaleId=idText\(options\.checkoutSaleId\|\|
   'The sync processor must recognise checkout-only commits.');
 assert.match(processor,/checkoutVersion=Number\(saleOperation\.local_version\)\|\|0/,
   'Checkout must isolate the local save version containing its sale and stock effects.');
+assert.match(processor,/const expectedProductIds=new Set/,
+  'Every tracked product in a checkout sale must have a matching stock command.');
+assert.match(processor,/missingProductIds\.length/,
+  'The processor must refuse to commit a sale if any tracked stock command is missing.');
 assert.match(processor,/Number\(op\.local_version\|\|0\)===checkoutVersion/,
   'Checkout must commit only its own local-save batch, not unrelated queued work.');
 assert.match(processor,/checkoutRejected\?'checkout_rejected':'failed'/,
