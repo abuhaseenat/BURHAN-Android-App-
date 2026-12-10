@@ -11,6 +11,7 @@ on:
       - fix/product-persistence-navigation-dec2
       - staff-sync-phase
       - owner-finance-whatsapp
+      - sync-redesign-safe-work
   workflow_dispatch:
 
 permissions:
@@ -35,6 +36,8 @@ jobs:
         run: |
           node --input-type=module --check < www/android-shell.js
           node scripts/check-android-startup.mjs
+          node scripts/check-sync-atomic-rejection.mjs
+          node scripts/check-online-checkout-guard.mjs
       - name: Install dependencies
         run: npm install
       - name: Generate Android project
@@ -479,4 +482,18 @@ jobs:
         with:
           name: burhan-business-store-signed-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Prepare standalone Hub HTML test file
+        run: |
+          mkdir -p release-test
+          cp android/app/build/outputs/apk/release/app-release.apk release-test/BURHAN_Business_Store_Update.apk
+          git fetch --no-tags --depth=1 origin refs/heads/burhan-business-hub-phase
+          git show FETCH_HEAD:www/style-hub.html > release-test/BURHAN_Style_Hub_Test_Updated.html
+          test -s release-test/BURHAN_Style_Hub_Test_Updated.html
+          echo "Prepared APK from sync-redesign-safe-work and standalone Hub HTML from burhan-business-hub-phase."
+      - name: Upload APK and standalone Hub HTML test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-business-test-files
+          path: release-test/*
           if-no-files-found: error
