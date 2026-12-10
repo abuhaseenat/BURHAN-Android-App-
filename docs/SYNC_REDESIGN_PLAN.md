@@ -152,3 +152,5 @@ Next: finish the compatibility path for the existing durable outbox; design the 
 - Added `scripts/check-sync-atomic-rejection.mjs` and wired it into the sync/startup GitHub Actions workflow. The script checks processor syntax and guards the critical source invariants.
 - The processor file passed a JavaScript syntax check before commit. The GitHub Actions run has not yet been observed, and no real-device or end-to-end test has been performed.
 - This is a safety containment step, not the complete recovery workflow for a rejected local sale. The user-facing resolution for a genuinely insufficient-stock sale still needs a deliberate design and test; do not describe the sync redesign as complete.
+
+- Follow-up: the atomic rejection regression test's source-range boundary was corrected in commit `5389216`; its post-correction GitHub Actions run is the verification still required.
