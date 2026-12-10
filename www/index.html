@@ -3542,17 +3542,32 @@ async function completeSale(confirmed=false){
  saleCommitInProgress=true;
  try{
   if(!navigator.onLine)throw new Error('Internet connection is required. No offline sales are allowed.');
-  const syncApi=window.BURHAN_RECORD_SYNC;
-  if(!syncApi?.run)throw new Error('Secure cloud sync is not ready. Sign in again before completing a sale.');
-  await syncApi.run({allowUpload:true});
-  const access=window.BURHAN_ACCESS||{},queueState=window.BURHAN_SYNC_QUEUE?.getState?.()||{};
-  if(!access.businessId||queueState.bootstrappedBusinessId!==access.businessId||queueState.bootstrapIncomplete||queueState.needsRebase)
-   throw new Error('This device must finish its initial cloud sync before recording a sale.');
+  const syncApi=window.BURHAN_RECORD_SYNC,access=window.BURHAN_ACCESS||{},cloud=window.BURHAN_SUPABASE;
+  if(!syncApi?.run||!cloud?.auth)throw new Error('Secure cloud sync is not ready. Sign in again before completing a sale.');
+  if(!access.businessId)throw new Error('Sign in to the active business before completing a sale.');
   const productIds=new Set(cart.filter(x=>!x.isSupplierSourced).map(x=>String(x.productId)));
   const linkedSaleProducts=conflict=>{
    const sale=conflict?.local_record||conflict?.cloud_record||{};
    return (Array.isArray(sale.items)?sale.items:[]).some(item=>productIds.has(String(item.productId??item.product_id)));
   };
+  const initialQueue=window.BURHAN_SYNC_QUEUE?.getState?.()||{};
+  const hasRelevantConflict=(initialQueue.conflicts||[]).some(conflict=>
+   (conflict.table_name==='products'&&productIds.has(String(conflict.record_id)))||
+   (conflict.table_name==='sales'&&linkedSaleProducts(conflict)));
+  if(hasRelevantConflict)throw new Error('A stock change for an item in this cart needs review. Refresh the inventory before completing this sale.');
+  const hasRelevantPending=(initialQueue.operations||[]).some(op=>
+   (op.table_name==='products'&&productIds.has(String(op.record_id)))||
+   (op.table_name==='sales'&&linkedSaleProducts({local_record:op.record_data})));
+  const needsPreparation=initialQueue.bootstrappedBusinessId!==access.businessId||
+   initialQueue.bootstrapIncomplete||initialQueue.needsRebase||hasRelevantPending;
+  if(needsPreparation)await syncApi.run({allowUpload:true});
+  else{
+   const session=await cloud.auth.getSession();
+   if(session.error||!session.data?.session)throw new Error('Your business session is not active. Sign in again before completing a sale.');
+  }
+  const queueState=window.BURHAN_SYNC_QUEUE?.getState?.()||{};
+  if(queueState.bootstrappedBusinessId!==access.businessId||queueState.bootstrapIncomplete||queueState.needsRebase)
+   throw new Error('This device must finish its initial cloud sync before recording a sale.');
   const relevantConflict=(queueState.conflicts||[]).some(conflict=>
    (conflict.table_name==='products'&&productIds.has(String(conflict.record_id)))||
    (conflict.table_name==='sales'&&linkedSaleProducts(conflict)));
