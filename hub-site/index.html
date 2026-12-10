@@ -1099,8 +1099,9 @@ function renderCachedCatalogue(){
  }catch(e){console.warn('Catalogue cache unavailable',e);return false;}
 }
 async function load(options={}){
+ const background=options.background===true;
  const hadFreshCache=options.useCache!==false&&renderCachedCatalogue();
- if(!hadFreshCache){
+ if(!background&&!hadFreshCache){
   say('Connecting to store catalogue…');
   $('count').textContent='Loading products…';
   $('products').innerHTML='<div class="empty" style="grid-column:1/-1">Loading the collection…</div>';
@@ -1109,7 +1110,10 @@ async function load(options={}){
   let r;for(let attempt=0;attempt<2;attempt++){try{r=await fetch(CATALOGUE,{headers:{'apikey':KEY},cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.ok||attempt===1)break;}catch(err){if(attempt===1)throw err;}await new Promise(resolve=>setTimeout(resolve,650));}
   const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('The catalogue returned an unreadable response.');}
   if(!r.ok)throw new Error(data.error||data.message||('Catalogue unavailable ('+r.status+').'));
-  store=data.store||{};products=Array.isArray(data.products)?data.products:[];homepagePicksReady=false;reconcileCartWithCatalogue();try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));}catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
+  const incomingStore=data.store||{};const incomingProducts=Array.isArray(data.products)?data.products:[];
+  const catalogueUnchanged=JSON.stringify({store,products})===JSON.stringify({store:incomingStore,products:incomingProducts});
+  if(catalogueUnchanged){try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store:incomingStore,products:incomingProducts}}));}catch(cacheError){console.warn('Could not update catalogue cache time',cacheError);}return;}
+  store=incomingStore;products=incomingProducts;homepagePicksReady=false;reconcileCartWithCatalogue();try{localStorage.setItem(CATALOGUE_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data:{store,products}}));}catch(cacheError){console.warn('Could not save catalogue cache',cacheError);}if(!['All',...MAIN_CATEGORIES].includes(category))category='All';
   $('storeDescription').textContent=store.description||'Discover styles and everyday essentials from BURHAN Style Hub.';
   if(store.delivery_information){$('deliveryNotice').hidden=false;$('deliveryNotice').textContent=store.delivery_information;}
   setContactLinks(store.whatsapp_phone,store.contact_phone);categories();renderProducts();refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();
@@ -1117,7 +1121,7 @@ async function load(options={}){
  }catch(e){
   console.error('BURHAN catalogue load:',e);
   const reason=String(e&&e.message||'Unknown connection error').slice(0,180);
-  if(hadFreshCache){say('Showing recently loaded products · refresh failed: '+reason,true);return;}
+  if(background||hadFreshCache){if(!background)say('Showing recently loaded products · refresh failed: '+reason,true);return;}
   say('Catalogue connection failed: '+reason,true);
   $('count').textContent='Catalogue unavailable';
   $('products').innerHTML='<div class="notice error" style="grid-column:1/-1">The catalogue could not be loaded. '+esc(reason)+'. Check your connection and tap Refresh to try again.</div>';
@@ -1236,9 +1240,9 @@ $('confirmSendOrderBtn').onclick=sendConfirmedOrder;
 let hubAutoRefreshBusy=true;
 load().finally(()=>{hubAutoRefreshBusy=false;});
 async function refreshCatalogueAutomatically(){
- if(hubAutoRefreshBusy||!navigator.onLine)return;
+ if(hubAutoRefreshBusy||!navigator.onLine||document.visibilityState!=='visible')return;
  hubAutoRefreshBusy=true;
- try{await load({useCache:false});}finally{hubAutoRefreshBusy=false;}
+ try{await load({useCache:false,background:true});}finally{hubAutoRefreshBusy=false;}
 }
 setInterval(refreshCatalogueAutomatically,8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogueAutomatically();});
