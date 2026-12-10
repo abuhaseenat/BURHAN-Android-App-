@@ -12,6 +12,7 @@ on:
       - staff-sync-phase
       - owner-finance-whatsapp
       - sync-redesign-safe-work
+      - burhan-business-hub-phase
   workflow_dispatch:
 
 permissions:
@@ -490,7 +491,31 @@ jobs:
           git fetch --no-tags --depth=1 origin refs/heads/burhan-business-hub-phase
           git show FETCH_HEAD:www/style-hub.html > release-test/BURHAN_Style_Hub_Test_Updated.html
           test -s release-test/BURHAN_Style_Hub_Test_Updated.html
-          echo "Prepared APK from sync-redesign-safe-work and standalone Hub HTML from burhan-business-hub-phase."
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("release-test/BURHAN_Style_Hub_Test_Updated.html").read_text()
+          match = re.search(r"<script>([\\s\\S]*?)</script>", source)
+          if not match:
+              raise SystemExit("Hub application script was not found.")
+          Path("/tmp/burhan-style-hub-check.js").write_text(match.group(1))
+          checks = {
+              "no 15-second full reload": "setInterval(refreshCatalogueAutomatically,15000)" not in source,
+              "60-second background check": "setInterval(refreshCatalogueAutomatically,60000)" in source,
+              "owner-controlled featured products": "p.is_featured===true" in source,
+              "registration-date arrivals": "Date.parse(b.created_at)-Date.parse(a.created_at)" in source,
+              "out-of-stock cart": "outOfStockCart.push(...removed)" in source,
+              "pre-order stock verification": "const verified=await load({silent:true})" in source,
+              "stable image versioning": "p.image_version" in source,
+              "keyed product rendering": "patchProductGrid" in source,
+          }
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if not all(checks.values()):
+              raise SystemExit("One or more Style Hub regression checks failed.")
+          PY
+          node --check /tmp/burhan-style-hub-check.js
+          echo "Prepared and checked APK from sync-redesign-safe-work plus standalone Hub HTML from burhan-business-hub-phase."
       - name: Upload APK and standalone Hub HTML test package
         uses: actions/upload-artifact@v4
         with:
