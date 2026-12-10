@@ -114,12 +114,10 @@
   const productLocal = row => {
     const base=cloudLocalRecord(row,'products');
     delete base.photo;delete base.photos;delete base.photoKeys;delete base.photoOriginalKeys;delete base.photosOriginal;
-    const rawPromo=row.promo??base.promo;
-    const promoNumber=rawPromo===''||rawPromo==null?null:Number(rawPromo);
+    delete base.promo;delete base.promoExpiry;
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
       cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
-      promo:Number.isFinite(promoNumber)&&promoNumber>0?promoNumber:null,promoExpiry:row.promo_expiry??base.promoExpiry??'',
       onlineVisible:row.online_visible??base.onlineVisible??false,onlinePrice:row.online_price??base.onlinePrice??'',
       onlineDescription:row.online_description??base.onlineDescription??'',
       createdAt:row.created_at??base.createdAt??'',
@@ -642,10 +640,9 @@
       const name=categoryName(product),categoryId=categoryMap.get(name.toLowerCase())||null;
       const legacy={...product};
       delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;delete legacy.photoCloudSignature;
-      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
+      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;delete legacy.promo;delete legacy.promoExpiry;
       return {id:String(product.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(product.name||''),
         cost:Number(product.cost)||0,price:Number(product.price)||0,qty:Number(product.qty)||0,threshold:Number(product.threshold)||0,
-        promo:product.promo===''||product.promo==null?null:(Number(product.promo)||0),promo_expiry:product.promoExpiry||null,
         photo_path:photoPath||null,photos:Array.isArray(photoPaths)?photoPaths:[],created_at:product.createdAt||new Date().toISOString(),
         legacy_data:legacy,online_visible:!!product.onlineVisible,online_price:product.onlinePrice===''||product.onlinePrice==null?null:(Number(product.onlinePrice)||null),
         online_description:String(product.onlineDescription||''),variants:Array.isArray(product.variants)?product.variants:[]};
