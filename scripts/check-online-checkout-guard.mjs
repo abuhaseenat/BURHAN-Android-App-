@@ -24,6 +24,8 @@ assert.doesNotMatch(checkout,/burhanVerifyOnlineCheckoutStock\(\)/,
   'Checkout must not add a separate non-atomic stock-read round trip.');
 assert.match(checkout,/await window\.BURHAN_RECORD_SYNC\.run\(\{allowUpload:true,checkoutSaleId:sale\.id\}\)/,
   'Checkout must await the atomic sale-plus-stock sync batch before success.');
+assert.match(checkout,/Confirming online sale…/,
+  'The checkout button must show a small processing state while the server commits the sale.');
 assert.match(checkout,/checkoutSyncResult\?\.checkoutRejected/,
   'A server stock rejection must be treated as a failed checkout, not a completed sale.');
 assert.match(checkout,/discardOperations\?\.\(checkoutOperationIds\)/,
