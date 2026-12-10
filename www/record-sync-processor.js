@@ -799,10 +799,14 @@
     if(!checkoutSaleId)await rebaseLegacyProductConflicts(a,c,q);
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null, pull=null;
+    let checkoutVersion=null;
     if(checkoutSaleId){
       if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
         state.permissionFingerprint!==permissionFingerprint(a))
         throw new Error('Complete the device cloud sync before recording a sale.');
+      const saleOperation=(state.operations||[]).find(op=>op.table_name==='sales'&&idText(op.record_id)===checkoutSaleId);
+      if(!saleOperation)throw new Error('The sale was not captured by the local sync journal. No sale was confirmed.');
+      checkoutVersion=Number(saleOperation.local_version)||0;
     }else{
       if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
         state.permissionFingerprint!==permissionFingerprint(a)){
@@ -835,7 +839,8 @@
       const batchCommands=[];
       // Keep every journal event as its own command. Stable operation IDs make
       // retries safe even when new local edits arrive before an old acknowledgement.
-      const operations=(state.operations||[]).filter(op=>op.state!=='conflict')
+      const operations=(state.operations||[]).filter(op=>op.state!=='conflict'&&
+        (!checkoutSaleId||Number(op.local_version||0)===checkoutVersion))
         .map(op=>({...op,operation_ids:[op.operation_id]}))
         .sort((x,y)=>(Number(x.local_version)||0)-(Number(y.local_version)||0)||
           (priority[x.table_name]??99)-(priority[y.table_name]??99)||
@@ -1026,7 +1031,10 @@
     return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
   }
   function run(options={}) {
-    if(activeRun)return activeRun;
+    if(activeRun){
+      if(options.checkoutSaleId)return activeRun.then(()=>run(options));
+      return activeRun;
+    }
     activeRun=performRun(options).finally(()=>{activeRun=null;});
     return activeRun;
   }
