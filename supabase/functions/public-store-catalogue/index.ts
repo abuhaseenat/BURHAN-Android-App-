@@ -20,13 +20,26 @@ async function signed(admin: any, path: string | null) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
   if (/^data:image\//i.test(path)) return null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, 1800);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, 21600);
     if (!error && data?.signedUrl) return data.signedUrl;
     console.warn("Could not sign product photo", { path, attempt: attempt + 1, error: error?.message || "No signed URL returned" });
-    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 150));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 300 : 900));
   }
   return null;
+}
+async function mapWithLimit<T, R>(items: T[], limit: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
@@ -45,20 +58,30 @@ Deno.serve(async (req: Request) => {
     ]);
     if (businessError || productError || settingsError) throw new Error("Could not load the public catalogue.");
     if (!business) return reply(404, { error: "Store not found." });
-    const safeProducts = await Promise.all((products || []).map(async (p: any) => {
+    // Collect all photo paths first, then sign them through one small worker pool.
+    // Signing every photo in a large Promise.all burst exhausts Storage's database
+    // connections and causes intermittent missing images on the public Hub.
+    const productPhotoPaths = (products || []).map((p: any) => {
       const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
       const paths: string[] = [];
       const addPhotoRef = (photo: any) => {
         const path = typeof photo === "string" ? photo : (photo?.path || photo?.object_path || photo?.url);
-        if (typeof path === "string" && path && !/^data:image\//i.test(path)) paths.push(path);
+        if (typeof path === "string" && path && !/^data:image\\//i.test(path)) paths.push(path);
       };
       addPhotoRef(p.photo_path);
       if (Array.isArray(p.photos)) p.photos.forEach(addPhotoRef);
       addPhotoRef(legacy.photo_path);
       addPhotoRef(legacy.photo);
       if (Array.isArray(legacy.photos)) legacy.photos.forEach(addPhotoRef);
-      const uniquePaths = [...new Set(paths)];
-      const images = await Promise.all(uniquePaths.slice(0, 4).map(path => signed(admin, path)));
+      return [...new Set(paths)].slice(0, 4);
+    });
+    const allPhotoPaths = [...new Set(productPhotoPaths.flat())];
+    const signedPairs = await mapWithLimit(allPhotoPaths, 4, async (path) => [path, await signed(admin, path)] as const);
+    const signedByPath = new Map<string, string | null>(signedPairs);
+    const safeProducts = (products || []).map((p: any, index: number) => {
+      const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
+      const uniquePaths = productPhotoPaths[index];
+      const images = uniquePaths.map(path => signedByPath.get(path)).filter((value): value is string => !!value);
       const variants = Array.isArray(p.variants) ? p.variants.map((v: any) => ({
         id: String(v?.id || ""), color: String(v?.color || ""), size: String(v?.size || ""),
         available: Math.max(0, Number(v?.qty) || 0),
@@ -73,10 +96,10 @@ Deno.serve(async (req: Request) => {
         supplier_available: supplierAvailable,
         is_featured: legacy.isFeatured === true,
         created_at: p.created_at || legacy.createdAt || null,
-        image_version: await fingerprint(uniquePaths.sort().join("|")),
-        variants, images: images.filter(Boolean),
+        image_version: uniquePaths.slice().sort().join("|"),
+        variants, images,
       };
-    }));
+    });
     const logoUrl = settings ? await signed(admin, settings.logo_path) : null;
     return reply(200, {
       store: {
