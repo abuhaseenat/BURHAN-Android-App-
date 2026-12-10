@@ -869,6 +869,10 @@
           // The server performs the final conflict check inside the same transaction as the write.
           const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor,!!checkoutSaleId);
           if(outcome?.conflict){
+            if(checkoutSaleId){
+              op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:'A checkout record could not be prepared for the atomic sale transaction.'}));
+              failed++;checkoutFailed=true;continue;
+            }
             const remote=outcome.conflict;
             conflicts.push({conflict_id:uuidFrom(a.businessId+':atomic:'+op.operation_ids.join(',')),
               table_name:op.table_name,record_id:op.record_id,reason:'cloud_record_changed_during_atomic_write',
@@ -908,6 +912,14 @@
         const priority=command=>command.command_type==='sale_commit'?0:command.command_type==='product_write'?1:2;
         return priority(left)-priority(right);
       });
+      if(checkoutSaleId){
+        const checkoutOperations=(state.operations||[]).filter(op=>Number(op.local_version||0)===checkoutVersion);
+        const readyOperationIds=new Set(readyCommands.flatMap(command=>command.local_operation_ids||[]));
+        const currentOperationIds=new Set((q.getState().operations||[]).map(op=>op.operation_id));
+        const unresolved=checkoutOperations.filter(op=>currentOperationIds.has(op.operation_id)&&!readyOperationIds.has(op.operation_id));
+        if(unresolved.length)
+          throw new Error('Checkout stopped because every linked sale, stock, payment and history change could not be prepared for one atomic commit.');
+      }
       if(checkoutSaleId){
         const saleCommand=readyCommands.find(command=>command.command_type==='sale_commit'&&
           String(command.payload?.sale?.id||'')===checkoutSaleId);
