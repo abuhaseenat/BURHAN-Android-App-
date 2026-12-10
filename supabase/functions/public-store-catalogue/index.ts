@@ -17,9 +17,16 @@ async function fingerprint(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 async function signed(admin: any, path: string | null) {
-  if (!path || /^https?:\/\//i.test(path)) return null;
-  const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 1800);
-  return data?.signedUrl || null;
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  if (/^data:image\//i.test(path)) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(path, 1800);
+    if (!error && data?.signedUrl) return data.signedUrl;
+    console.warn("Could not sign product photo", { path, attempt: attempt + 1, error: error?.message || "No signed URL returned" });
+    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  return null;
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
@@ -39,18 +46,23 @@ Deno.serve(async (req: Request) => {
     if (businessError || productError || settingsError) throw new Error("Could not load the public catalogue.");
     if (!business) return reply(404, { error: "Store not found." });
     const safeProducts = await Promise.all((products || []).map(async (p: any) => {
+      const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
       const paths: string[] = [];
-      if (typeof p.photo_path === "string" && p.photo_path) paths.push(p.photo_path);
-      if (Array.isArray(p.photos)) for (const photo of p.photos) {
-        const path = typeof photo === "string" ? photo : (photo?.path || photo?.object_path);
-        if (typeof path === "string" && path && !/^https?:\/\//i.test(path)) paths.push(path);
-      }
-      const images = await Promise.all([...new Set(paths)].slice(0, 4).map(path => signed(admin, path)));
+      const addPhotoRef = (photo: any) => {
+        const path = typeof photo === "string" ? photo : (photo?.path || photo?.object_path || photo?.url);
+        if (typeof path === "string" && path && !/^data:image\//i.test(path)) paths.push(path);
+      };
+      addPhotoRef(p.photo_path);
+      if (Array.isArray(p.photos)) p.photos.forEach(addPhotoRef);
+      addPhotoRef(legacy.photo_path);
+      addPhotoRef(legacy.photo);
+      if (Array.isArray(legacy.photos)) legacy.photos.forEach(addPhotoRef);
+      const uniquePaths = [...new Set(paths)];
+      const images = await Promise.all(uniquePaths.slice(0, 4).map(path => signed(admin, path)));
       const variants = Array.isArray(p.variants) ? p.variants.map((v: any) => ({
         id: String(v?.id || ""), color: String(v?.color || ""), size: String(v?.size || ""),
         available: Math.max(0, Number(v?.qty) || 0),
       })).filter((v: any) => v.id) : [];
-      const legacy = p.legacy_data && typeof p.legacy_data === "object" ? p.legacy_data : {};
       const supplierAvailable = legacy.productType === "supplier" &&
         String(legacy.supplierAvailability || "").toLowerCase() === "available";
       return {
@@ -61,7 +73,7 @@ Deno.serve(async (req: Request) => {
         supplier_available: supplierAvailable,
         is_featured: legacy.isFeatured === true,
         created_at: p.created_at || legacy.createdAt || null,
-        image_version: await fingerprint([...new Set(paths)].sort().join("|")),
+        image_version: await fingerprint(uniquePaths.sort().join("|")),
         variants, images: images.filter(Boolean),
       };
     }));
