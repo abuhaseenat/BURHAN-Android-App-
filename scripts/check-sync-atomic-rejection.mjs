@@ -5,6 +5,16 @@ import vm from 'node:vm';
 const source = fs.readFileSync('www/record-sync-processor.js', 'utf8');
 new vm.Script(source, { filename: 'www/record-sync-processor.js' });
 
+assert.match(source, /function sameProductStockState\(left,right\)/,
+  'Metadata-only automatic recovery must verify that total and variant stock are unchanged.');
+assert.match(source, /remote\.conflict_reason==='product_base_snapshot_missing'/,
+  'Missing product baselines must be recognised for safe automatic recovery.');
+assert.match(source, /sameProductStockState\(match\.payload\.record,remote\.record_data\)/,
+  'Automatic recovery must be limited to product edits that do not change stock or variants.');
+assert.match(source, /base_record_data:baseline/,
+  'The current cloud row must become the new base before retrying the queued local metadata edit.');
+assert.match(source, /if\(autoRebased\)scheduleAutomaticSync\(\)/,
+  'A safely rebased edit must retry automatically without asking the user to resolve it.');
 assert.match(source, /const blockedAtomicRecords=new Map\(\)/,
   'The processor must remember records touched by an earlier rejected atomic save.');
 assert.match(source, /const versionCommands=allVersionCommands\.filter\(command=>\{/,
