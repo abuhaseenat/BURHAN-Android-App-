@@ -859,9 +859,7 @@ function buildHomepagePicks(){
  const featuredIds=new Set(homepageFeatured.map(p=>String(p.id)));
  const arrivals=available.filter(p=>!featuredIds.has(String(p.id))&&p.created_at&&Number.isFinite(Date.parse(p.created_at)))
   .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
- const keptArrivals=homepageArrivals.map(old=>arrivals.find(p=>String(p.id)===String(old.id))).filter(Boolean);
- const keptIds=new Set(keptArrivals.map(p=>String(p.id)));
- homepageArrivals=[...keptArrivals,...arrivals.filter(p=>!keptIds.has(String(p.id)))].slice(0,4);
+ homepageArrivals=arrivals.slice(0,4);
  homepagePicksReady=true;
 }
 function renderProducts(){
