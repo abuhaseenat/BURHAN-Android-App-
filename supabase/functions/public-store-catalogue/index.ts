@@ -20,8 +20,8 @@ const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 const signingInFlight = new Map<string, Promise<string | null>>();
 async function signed(admin: any, path: string | null) {
   if (!path) return null;
-  if (/^https?:\\/\\//i.test(path)) return path;
-  if (/^data:image\\//i.test(path)) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  if (/^data:image\//i.test(path)) return null;
   const cached = signedUrlCache.get(path);
   if (cached && cached.expiresAt > Date.now() + 60000) return cached.url;
   const pending = signingInFlight.get(path);
