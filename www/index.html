@@ -3540,6 +3540,10 @@ async function completeSale(confirmed=false){
  if(saleCommitInProgress)return;
  if(window.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID)return toast('A previous sale is awaiting cloud confirmation. Do not submit another sale until that transaction is checked.');
  saleCommitInProgress=true;
+ const checkoutButton=document.querySelector('#sellingPanel button[onclick="completeSale()"]');
+ const checkoutButtonLabel=checkoutButton?.textContent||'Complete Sale';
+ if(checkoutButton){checkoutButton.disabled=true;checkoutButton.textContent='Confirming online sale…';}
+ const releaseCheckoutButton=()=>{if(checkoutButton){checkoutButton.disabled=false;checkoutButton.textContent=checkoutButtonLabel;}};
  try{
   if(!navigator.onLine)throw new Error('Internet connection is required. No offline sales are allowed.');
   const syncApi=window.BURHAN_RECORD_SYNC,access=window.BURHAN_ACCESS||{},cloud=window.BURHAN_SUPABASE;
@@ -3584,7 +3588,7 @@ async function completeSale(confirmed=false){
     throw new Error((item.variantLabel||product.name||'This item')+' no longer has enough stock.');
   }
  }catch(syncError){
-  saleCommitInProgress=false;
+  saleCommitInProgress=false;releaseCheckoutButton();
   return toast(syncError?.message||'Cloud sync could not be confirmed. No sale was recorded.');
  }
  let method=payment;
@@ -3596,7 +3600,7 @@ async function completeSale(confirmed=false){
  const queueBefore=window.BURHAN_SYNC_QUEUE?.getState?.()||{operations:[]};
  const queueBeforeIds=new Set((queueBefore.operations||[]).map(op=>op.operation_id));
  try{beforeDb=JSON.stringify(db);beforeStored=localStorage.getItem(KEY);beforeSyncMeta=localStorage.getItem(KEY+'_syncMeta');}
- catch(snapshotError){saleCommitInProgress=false;console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
+ catch(snapshotError){saleCommitInProgress=false;releaseCheckoutButton();console.error('Could not prepare a safe sale transaction:',snapshotError);return toast('Unable to safely save this sale. Your cart has been kept unchanged.');}
  try{
   cart.forEach(x=>{
    const p=db.products.find(z=>z.id===x.productId);
@@ -3616,7 +3620,7 @@ async function completeSale(confirmed=false){
  }catch(saveError){
   try{db=JSON.parse(beforeDb);if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);renderAll();}
   catch(rollbackError){console.error('BURHAN sale rollback needs recovery:',rollbackError);}
-  console.error('BURHAN sale was not committed:',saveError);saleCommitInProgress=false;
+  console.error('BURHAN sale was not committed:',saveError);saleCommitInProgress=false;releaseCheckoutButton();
   return toast('Sale was not saved. Your cart and stock have been restored; please try again.');
  }
  const queueAfterSave=window.BURHAN_SYNC_QUEUE?.getState?.()||{operations:[]};
@@ -3643,7 +3647,7 @@ async function completeSale(confirmed=false){
  if(!committed){
   if(cloudCheckError){
    window.BURHAN_CHECKOUT_UNCERTAIN_SALE_ID=sale.id;
-   saleCommitInProgress=false;
+   saleCommitInProgress=false;releaseCheckoutButton();
    console.error('BURHAN could not confirm the checkout transaction status:',checkoutSyncError||cloudCheckError);
    return toast('The server response could not be confirmed. Do not submit this cart again. Reconnect and use Sync to verify sale '+sale.id+'.');
   }
@@ -3654,14 +3658,14 @@ async function completeSale(confirmed=false){
    window.BURHAN_SYNC_QUEUE?.discardOperations?.(checkoutOperationIds);
    renderAll();
   }catch(rollbackError){console.error('BURHAN could not fully roll back a rejected online checkout:',rollbackError);}
-  saleCommitInProgress=false;
+  saleCommitInProgress=false;releaseCheckoutButton();
   const reason=checkoutSyncResult?.checkoutRejected
    ?'Stock changed before the server could commit this sale. No sale was recorded; review the cart and try again.'
    :'The cloud could not commit this sale. No sale was recorded; your cart and stock have been restored.';
   return toast(reason);
  }
  try{localStorage.removeItem(saleDraftStorageKey);}catch(draftClearError){console.warn('Completed sale draft cleanup will be reconciled on next startup.',draftClearError);}
- saleCommitInProgress=false;saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);
+ saleCommitInProgress=false;releaseCheckoutButton();saleDraftId='';cart=[];resetCheckoutForm();renderSales();renderDebtBook();refreshSaleProducts();backToSaleCategories();renderCart();renderDashboard();showSaleSuccess(sale.id);
 }
 function resetCheckoutForm(){['saleCustomer','salePhone','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','cartDiscount'].forEach(id=>{let el=document.getElementById(id);if(el)el.value=id==='cartDiscount'||id==='salePaid'||id==='splitCash'||id==='splitTransfer'||id==='splitPos'||id==='creditDeposit'?'0':''});document.getElementById('salePayment').value='Cash';document.getElementById('creditDepositMethod').value='Cash';document.getElementById('splitFields').classList.add('hidden');document.getElementById('creditFields').classList.add('hidden');document.getElementById('paidLabel').classList.remove('hidden');}
 const saleDraftFields=['saleCustomer','salePhone','salePayment','salePaid','splitCash','splitTransfer','splitPos','creditDeposit','creditDue','creditLimit','creditDepositMethod','cartDiscount'];
