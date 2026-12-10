@@ -790,6 +790,62 @@
     if(changed)q.updateState({conflicts,status:conflicts.length?'conflicts':'pending'});
   }
 
+
+  async function repairMissingProductPrices(a,c,q,d) {
+    if(!hasPermission(a,'products.read'))return 0;
+    const {data,error}=await c.from('products').select('id,price,legacy_data').eq('business_id',a.businessId);
+    if(error)throw error;
+    const state=q.getState(), conflicts=[...(state.conflicts||[])];
+    const rows=new Map((data||[]).map(row=>[idText(row.id),row]));
+    let repaired=0;
+    // A price-only mismatch is safe to reconcile from the cloud. Do not
+    // overwrite any other local product edits or stock changes.
+    for(const conflict of conflicts.filter(item=>item.table_name==='products')){
+      const id=idText(conflict.record_id),local=(d.products||[]).find(item=>idText(item.id)===id);
+      const cloudRow=conflict.cloud_record||rows.get(id);
+      if(!local||!cloudRow||Number(local.price)>0)continue;
+      const cloudProduct=productLocal(cloudRow);
+      const cloudPrice=Number(cloudProduct.price);
+      if(!Number.isFinite(cloudPrice)||cloudPrice<=0)continue;
+      const candidate={...local,price:cloudPrice};
+      delete candidate.promo;delete candidate.promoExpiry;
+      if(!equivalentLocalCloud(candidate,cloudRow,'products'))continue;
+      local.price=cloudPrice;delete local.promo;delete local.promoExpiry;
+      const matching=(state.operations||[]).filter(op=>opMatches(op,'products',id));
+      q.acknowledge(matching.map(op=>op.operation_id));
+      const index=conflicts.findIndex(item=>item.conflict_id===conflict.conflict_id);
+      if(index>=0)conflicts.splice(index,1);
+      repaired++;
+    }
+    const refreshed=q.getState();
+    const blocked=new Set((refreshed.conflicts||[]).filter(item=>item.table_name==='products').map(item=>idText(item.record_id)));
+    const operations=refreshed.operations||[];
+    for(const [id,row] of rows){
+      if(blocked.has(id))continue;
+      const local=(d.products||[]).find(item=>idText(item.id)===id);
+      if(!local||Number(local.price)>0)continue;
+      const queued=operations.filter(op=>opMatches(op,'products',id)&&op.operation!=='DELETE'&&op.state!=='conflict')
+        .sort((x,y)=>(Number(x.local_version)||0)-(Number(y.local_version)||0)||String(x.captured_at||'').localeCompare(String(y.captured_at||'')));
+      const queuedPrice=[...queued].reverse().map(op=>Number(op.record_data?.price)).find(value=>Number.isFinite(value)&&value>0);
+      const cloudPrice=[row.price,row.legacy_data?.price].map(Number).find(value=>Number.isFinite(value)&&value>0);
+      const targetPrice=queuedPrice||cloudPrice;
+      if(!Number.isFinite(targetPrice)||targetPrice<=0)continue;
+      local.price=targetPrice;delete local.promo;delete local.promoExpiry;
+      for(const op of queued){
+        const patch={};
+        if(op.record_data&&!(Number(op.record_data.price)>0))patch.record_data={...op.record_data,price:targetPrice};
+        if(op.base_record_data&&!(Number(op.base_record_data.price)>0))patch.base_record_data={...op.base_record_data,price:cloudPrice||targetPrice};
+        if(Object.keys(patch).length)q.markOperation(op.operation_id,patch);
+      }
+      repaired++;
+    }
+    if(repaired&&typeof window.save==='function'&&window.save()===false)
+      throw new Error('Product prices were recovered from cloud, but this device could not save the repaired records.');
+    if(conflicts.length!==(state.conflicts||[]).length)
+      q.updateState({conflicts,status:conflicts.length?'conflicts':'pending'});
+    return repaired;
+  }
+
   let activeRun=null;
   async function performRun(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
@@ -812,6 +868,7 @@
         bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
       }
       pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
+      var priceRepairs=await repairMissingProductPrices(a,c,q,d); state=q.getState();
     }
     let uploaded=0,blocked=0,failed=0,checkoutRejected=false,checkoutFailed=false;
     if(allowUpload){
@@ -1054,9 +1111,9 @@
       }
       // Pull own upload events too, advancing the cursor and reconciling server canonical rows.
       const finalPull=await pullChanges(a,c,d,q.getState());
-      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
+      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,priceRepairs:Number(priceRepairs)||0,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
     }
-    return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
+    return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,priceRepairs:Number(priceRepairs)||0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
   }
   function run(options={}) {
     if(activeRun){
