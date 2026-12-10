@@ -32,7 +32,9 @@ assert.match(underflow, /continue;/,
 assert.doesNotMatch(underflow, /break;/,
   'The stock-underflow path must not terminate the whole upload loop.');
 
-assert.match(source, /Held sale reference\\(s\\):/,\n  'The conflict panel must identify affected sale references.');\nassert.match(source, /The sale and every change from that same save are held together/,
+assert.match(source, /Held sale reference\\(s\\):/,
+  'The conflict panel must identify affected sale references.');
+assert.match(source, /The sale and every change from that same save are held together/,
   'The UI must explain that sale and stock operations stay paired.');
 assert.match(source, /The entire local save was rejected atomically because cloud stock was insufficient/,
   'The durable queue error must explain why the full batch is paused.');
