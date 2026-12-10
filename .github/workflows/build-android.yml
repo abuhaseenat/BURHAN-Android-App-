@@ -495,7 +495,7 @@ jobs:
           from pathlib import Path
           import re
           source = Path("release-test/BURHAN_Style_Hub_Test_Updated.html").read_text()
-          match = re.search(r"<script>([\\s\\S]*?)</script>", source)
+          match = re.search(r"<script>([\s\\S]*?)</script>", source)
           if not match:
               raise SystemExit("Hub application script was not found.")
           Path("/tmp/burhan-style-hub-check.js").write_text(match.group(1))
