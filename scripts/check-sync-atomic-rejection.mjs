@@ -32,6 +32,15 @@ assert.match(underflow, /continue;/,
 assert.doesNotMatch(underflow, /break;/,
   'The stock-underflow path must not terminate the whole upload loop.');
 
+assert.match(source, /const checkoutSaleId=idText\(options\.checkoutSaleId\|\|''\)/,
+  'Checkout uploads must bypass background pull phases after preflight.');
+assert.match(source, /const isCheckoutBatch=!!checkoutSaleId&&versionCommands\.some/,
+  'The checkout batch must include the sale or its sale-linked stock effects.');
+assert.match(source, /checkoutRejected=remote\?\.conflict_reason==='insufficient_stock_after_concurrent_sales'/,
+  'A final stock rejection must be returned to checkout without a manual conflict.');
+assert.match(source, /if\(checkoutSaleId\)\{\s*return \{bootstrap:bootstrapResult,pull,finalPull:null/,
+  'Checkout commit mode must not pull and mutate local records before its caller can roll back.');
+
 assert.ok(source.includes('Held sale reference(s):'),
   'The conflict panel must identify affected sale references.');
 assert.match(source, /The sale and every change from that same save are held together/,
