@@ -35,3 +35,5 @@ jobs:
         run: node scripts/check-android-startup.mjs
       - name: Check atomic stock-rejection handling
         run: node scripts/check-sync-atomic-rejection.mjs
+      - name: Check online checkout stock guard
+        run: node scripts/check-online-checkout-guard.mjs
