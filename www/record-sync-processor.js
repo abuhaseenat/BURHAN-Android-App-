@@ -618,7 +618,7 @@
     return {operation_id:operationId,command_type:commandType,payload,
       local_operation_ids:ids,local_table_name:op.table_name,local_record_id:String(op.record_id),local_version:Number(op.local_version)||0};
   }
-  async function uploadProductOperation(a,c,d,op,categoryMap,cursor){
+  async function uploadProductOperation(a,c,d,op,categoryMap,cursor,checkoutMode=false){
     const businessId=a.businessId, base=op.base_record_data||null;
     const currentLocal=(d.products||[]).find(x=>idText(x.id)===idText(op.record_id));
     const snapshot=op.operation==='DELETE'?(base||op.record_data):(op.record_data||currentLocal);
@@ -631,8 +631,8 @@
       ...(photoChanged?{photo:currentLocal.photo,photos:currentLocal.photos,photoKeys:currentLocal.photoKeys}: {})
     }:snapshot);
     if(!p)throw new Error('The product record needed for synchronisation is missing.');
-    let prior={data:null,error:null};
-    if(op.operation!=='INSERT'&&hasPermission(a,'products.read')){
+    let prior={data:{photo_path:null,photos:[]},error:null};
+    if(!checkoutMode&&op.operation!=='INSERT'&&hasPermission(a,'products.read')){
       prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
       if(prior.error)throw prior.error;
     }
@@ -688,8 +688,8 @@
       change_kind:op.stock_change_kind||null,source_sale_id:op.stock_change_sale_id||null
     })};
   }
-  async function uploadOperation(a,c,d,op,categoryMap,cursor) {
-    if(op.table_name==='products')return uploadProductOperation(a,c,d,op,categoryMap,cursor);
+  async function uploadOperation(a,c,d,op,categoryMap,cursor,checkoutMode=false) {
+    if(op.table_name==='products')return uploadProductOperation(a,c,d,op,categoryMap,cursor,checkoutMode);
     const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
@@ -818,7 +818,9 @@
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
-      if(hasPermission(a,'categories.read')){
+      const checkoutHasProductWrites=checkoutSaleId&&(state.operations||[]).some(op=>
+        op.table_name==='products'&&Number(op.local_version||0)===checkoutVersion);
+      if(hasPermission(a,'categories.read')&&(!checkoutSaleId||checkoutHasProductWrites)){
         const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
         if(categoryRows.error)throw categoryRows.error;
         categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
@@ -865,7 +867,7 @@
         }
         try{
           // The server performs the final conflict check inside the same transaction as the write.
-          const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor);
+          const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor,!!checkoutSaleId);
           if(outcome?.conflict){
             const remote=outcome.conflict;
             conflicts.push({conflict_id:uuidFrom(a.businessId+':atomic:'+op.operation_ids.join(',')),
