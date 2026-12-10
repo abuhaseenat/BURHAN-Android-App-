@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source = fs.readFileSync('www/record-sync-processor.js', 'utf8');
 new vm.Script(source, { filename: 'www/record-sync-processor.js' });
 
-assert.match(source, /const blockedAtomicRecords=new Set\(\)/,
+assert.match(source, /const blockedAtomicRecords=new Map\(\)/,
   'The processor must remember records touched by an earlier rejected atomic save.');
 assert.match(source, /const versionCommands=allVersionCommands\.filter\(command=>\{/,
   'Later versions must be filtered against records held by an earlier rejected save.');
@@ -21,7 +21,7 @@ const underflow = source.slice(underflowStart, underflowEnd);
 
 assert.match(underflow, /conflict\.atomic_batch_operation_ids=versionCommands\.flatMap/,
   'The conflict must retain the operation IDs for the complete rolled-back batch.');
-assert.match(underflow, /blockedAtomicRecords\.add\(recordKey\(command\)\)/,
+assert.match(underflow, /blockedAtomicRecords\.set\(recordKey\(command\),conflict\)/,
   'Later changes to records from the rejected save must remain held.');
 assert.match(underflow, /state:'conflict'/,
   'Every operation in the rolled-back batch must be held, not just the product operation.');
