@@ -826,7 +826,7 @@ function visible(){
  const q=$('search').value.trim().toLowerCase();
  return storefrontProducts().filter(p=>(category==='All'||mainCategoryOf(p)===category)&&(subcategory==='All'||productSubcategory(p)===subcategory)&&(!q||[p.name,p.category,p.main_category,p.mainCategory,p.subcategory,p.sub_category,p.description].join(' ').toLowerCase().includes(q)));
 }
-function cardState(p){return JSON.stringify([p.name,p.category,p.price,p.available,p.supplier_available,p.is_featured,p.created_at,(p.variants||[]).map(v=>[v.id,v.color,v.size,v.available])]);}
+function cardState(p){return JSON.stringify([p.name,p.category,p.price,p.available,p.supplier_available,p.is_featured,p.created_at,p.image_version,(p.variants||[]).map(v=>[v.id,v.color,v.size,v.available])]);}
 function productCard(p){const img=p.images?.[0]||p.photos?.[0]||p.image;const available=p.variants?.length?p.variants.reduce((n,v)=>n+Math.max(0,Number(v.available)||0),0):Math.max(0,Number(p.available)||0);const supplierReady=!!p.supplier_available;const hasVariants=Array.isArray(p.variants)&&p.variants.length>0;const canOrder=hasVariants?available>0:(available>0||supplierReady);const stockLabel=supplierReady&&!hasVariants?'Available from supplier':available>0?`${available} in stock`:'Out of stock';return `<article class="card" data-product-card="${esc(p.id)}" data-card-state="${esc(cardState(p))}" tabindex="0" role="button" aria-label="View ${esc(p.name)} details"><div class="photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(p.name)}">`:'<span>Photo coming soon</span>'}</div><div class="card-body"><span class="category">${esc(p.category||'BURHAN COLLECTION')}</span><h3>${esc(p.name)}</h3><div class="price-row"><span class="price">${money(p.price)}</span><span class="stock">${stockLabel}</span></div><button class="add" data-add="${esc(p.id)}" ${!canOrder?'disabled':''}>${canOrder?'Add to cart':'Unavailable'}</button></div></article>`;}
 function patchProductGrid(host,list,emptyText){
  if(!host)return;
@@ -860,7 +860,7 @@ function buildHomepagePicks(){
 function renderProducts(){
  const list=visible();$('count').textContent=list.length+' product'+(list.length===1?'':'s');
  patchProductGrid($('products'),list,'No products found. Try another search or category.');
- homepagePicksReady=false;buildHomepagePicks();
+ if(!homepagePicksReady)buildHomepagePicks();
  patchProductGrid($('featuredProducts'),homepageFeatured,'No owner-featured products are available right now.');
  $('arrivalSection').hidden=!homepageArrivals.length;
  patchProductGrid($('newArrivals'),homepageArrivals,'New arrivals will appear here soon.');
@@ -1032,11 +1032,11 @@ function setContactLinks(whatsappRaw,phoneRaw){
  }
 }
 function catalogueSignature(){
- return JSON.stringify({store:[store.name,store.description,store.delivery_information,store.whatsapp_phone,store.contact_phone],products:products.map(p=>[p.id,p.name,p.category,p.description,p.price,p.available,p.supplier_available,p.is_featured,p.created_at,(p.variants||[]).map(v=>[v.id,v.color,v.size,v.available])])});
+ return JSON.stringify({store:[store.name,store.description,store.delivery_information,store.whatsapp_phone,store.contact_phone],products:products.map(p=>[p.id,p.name,p.category,p.description,p.price,p.available,p.supplier_available,p.is_featured,p.created_at,p.image_version,(p.variants||[]).map(v=>[v.id,v.color,v.size,v.available])])});
 }
 function preserveExistingImageUrls(incoming){
  const oldById=new Map(products.map(p=>[String(p.id),p]));
- return incoming.map(p=>{const old=oldById.get(String(p.id));if(old&&Array.isArray(old.images)&&Array.isArray(p.images)&&old.images.length===p.images.length)return {...p,images:old.images};return p;});
+ return incoming.map(p=>{const old=oldById.get(String(p.id));if(old&&old.image_version===p.image_version&&Array.isArray(old.images)&&Array.isArray(p.images)&&old.images.length===p.images.length)return {...p,images:old.images};return p;});
 }
 function renderCachedCatalogue(){
  try{
