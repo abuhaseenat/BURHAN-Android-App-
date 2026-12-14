@@ -6,6 +6,7 @@ on:
       - burhan-business-hub-phase
     paths:
       - www/style-hub.html
+      - hub-site/index.html
       - .github/workflows/package-hub-test.yml
 
 permissions:
@@ -28,10 +29,13 @@ jobs:
           import re
           source = Path("www/style-hub.html").read_text()
           matches = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", source, re.I)
-          scripts = [part for part in matches if len(part.strip()) > 1000]
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected one main Hub script, found {len(scripts)}")
-          Path("/tmp/burhan-style-hub-check.js").write_text(scripts[0])
+          scripts = [part for part in matches if part.strip()]
+          if not scripts:
+              raise SystemExit("No Hub scripts found")
+          for i, part in enumerate(scripts):
+              Path(f"/tmp/burhan-style-hub-check-{i}.js").write_text(part)
+          if Path("hub-site/index.html").read_text() != source:
+              raise SystemExit("hub-site/index.html must be identical to www/style-hub.html")
           checks = {
               "8-second background refresh": "setInterval(refreshCatalogueAutomatically,8000)" in source,
               "homepage picks refresh on catalogue changes": "if(signature!==lastRenderedCatalogueSignature){buildHomepagePicks();" in source,
@@ -47,7 +51,7 @@ jobs:
           if not all(checks.values()):
               raise SystemExit("Hub validation failed.")
           PY
-          node --check /tmp/burhan-style-hub-check.js
+          for f in /tmp/burhan-style-hub-check-*.js; do node --check "$f"; done
           test -s www/style-hub.html
       - name: Package standalone Hub HTML
         run: |
