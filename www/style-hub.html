@@ -2909,7 +2909,7 @@ $('backHome').onclick=()=>{
   category='All';subcategory='All';catalogueFilter='all';categories();renderProducts();window.scrollTo(0,0);return;
  }
  showHome();
-};$('searchDone').onclick=()=>{category='All';subcategory='All';categories();renderProducts();showCollection();};
+};$('searchDone').onclick=()=>{const q=$('search').value.trim();if(typeof window.__burhanNavigate==='function'){window.__burhanNavigate('catalogue',{burhanCategory:'All',burhanSubcategory:'All',burhanCatalogueFilter:'all',burhanScrollY:0,burhanActiveTab:'categories',burhanSearch:q||undefined});if(q)return;}category='All';subcategory='All';categories();renderProducts();showCollection();};
 document.querySelectorAll('[data-category-shortcut]').forEach(b=>b.addEventListener('click',()=>{
  const key=String(b.dataset.categoryShortcut||'').toLowerCase();
  const route=key.includes('shoe')?'Shoes':key.includes('bag')?'Bags':key.includes('accessor')?'Accessories':'Other Products';
@@ -3218,7 +3218,7 @@ window.__burhanShowCart=()=>{
  const stateKey=s=>{
   const v=getView(s);
   if(v==='product')return `product:${String(s?.burhanProductId||'')}`;
-  if(v==='catalogue')return `catalogue:${s?.burhanCategory||'All'}:${s?.burhanSubcategory||'All'}:${s?.burhanCatalogueFilter||'all'}`;
+  if(v==='catalogue')return `catalogue:${s?.burhanCategory||'All'}:${s?.burhanSubcategory||'All'}:${s?.burhanCatalogueFilter||'all'}:${s?.burhanSearch||''}`;
   if(v==='favourites')return 'favourites';
   if(v==='home'&&s?.burhanSearchFocus)return 'home:search';
   return v;
@@ -3251,7 +3251,8 @@ window.__burhanShowCart=()=>{
   if(s.burhanHubView==='catalogue'){
    s.burhanCategory=getCategory();
    s.burhanSubcategory=getSubcategory();
-  }
+   const q=($('search')?.value||'').trim();if(q)s.burhanSearch=q;else delete s.burhanSearch;
+  }else delete s.burhanSearch;
   history.replaceState(s,'',location.href);
   return s;
  }
@@ -3260,6 +3261,7 @@ window.__burhanShowCart=()=>{
   const next={...withoutRootMarkers(prior),...meta,burhanHubNav:true,burhanHubView:view};
   if(stateKey(prior)===stateKey(next))return false;
   if(view!=='home')delete next.burhanSearchFocus;
+  if(!('burhanSearch' in meta))delete next.burhanSearch;
   const url=view==='product'&&next.burhanProductId
    ?location.pathname+location.search+'#product-'+encodeURIComponent(String(next.burhanProductId))
    :location.pathname+location.search+(location.hash.startsWith('#product-')?'':location.hash);
@@ -3275,6 +3277,7 @@ window.__burhanShowCart=()=>{
    window.__burhanLeaveProductDetails?.(true);
   }
   closeOverlays();
+  if(view!=='product'){const field=$('search');const q=view==='catalogue'?String(state?.burhanSearch||''):'';if(field&&field.value!==q){field.value=q;field.dispatchEvent(new Event('input'));}}
   if(view==='home'){
    window.__burhanShowHome?.();
    requestAnimationFrame(()=>{
@@ -4438,6 +4441,13 @@ window.addEventListener('storage',sync);sync();
 </style>
 <style id="burhan-v65-audit-fixes">
 /* Track-my-order link belongs to the home page only. */
+.home-search{position:relative}
+.hub-search-clear{flex:none;width:32px;height:32px;margin-right:4px;border:0;border-radius:50%;background:#eef1f2;color:#4d5b63;font-size:20px;line-height:1;display:grid;place-items:center}
+.hub-search-clear[hidden]{display:none!important}
+.hub-search-results{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 14px 12px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #eadfce;font-size:13px;font-weight:700;color:#10283e}
+.hub-search-results[hidden]{display:none!important}
+.hub-search-results span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-search-results button{flex:none;border:0;background:#fff3e6;color:#c9560a;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800}
 body:has(#collectionView:not([hidden])) .hub-track,body.product-route-active .hub-track{display:none!important}
 </style>
 <script id="burhan-v65-audit-fixes-script">
@@ -4445,6 +4455,26 @@ body:has(#collectionView:not([hidden])) .hub-track,body.product-route-active .hu
  /* Pressing Search/Enter on the phone keyboard shows results, like the orange search button. */
  const input=document.getElementById('search'),done=document.getElementById('searchDone');
  if(input&&done)input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();done.click();}});
+ if(!input)return;
+ const collection=document.getElementById('collectionView'),grid=document.getElementById('products');
+ const rerender=()=>input.dispatchEvent(new Event('input'));
+ /* Clear (x) button inside the search box. */
+ const wrap=input.closest('.home-search');
+ const clearBtn=document.createElement('button');clearBtn.type='button';clearBtn.className='hub-search-clear';clearBtn.setAttribute('aria-label','Clear search');clearBtn.textContent='×';clearBtn.hidden=true;
+ if(wrap)input.insertAdjacentElement('afterend',clearBtn);
+ /* "Results for ..." bar above the catalogue grid while a search is applied. */
+ const bar=document.createElement('div');bar.className='hub-search-results';bar.hidden=true;
+ bar.innerHTML='<span></span><button type="button">Clear search ×</button>';
+ if(grid)grid.insertAdjacentElement('beforebegin',bar);
+ const sync=()=>{const q=input.value.trim();clearBtn.hidden=!input.value;bar.hidden=!q;if(q)bar.querySelector('span').textContent='Results for “'+q+'”';};
+ const clear=(render=true)=>{if(!input.value)return;input.value='';sync();if(render)rerender();};
+ input.addEventListener('input',sync);
+ clearBtn.addEventListener('click',()=>{clear();input.focus();});
+ bar.querySelector('button').addEventListener('click',()=>clear());
+ /* Search words belong to the search results page only: the central navigation
+    restores each page's own search word, so Back, Home, Categories and category
+    shortcuts never keep an old search applied. */
+ sync();
 })();
 </script>
 <style id="burhan-v66-order-status">
