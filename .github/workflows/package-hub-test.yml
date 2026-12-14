@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import re
           source = Path("www/style-hub.html").read_text()
-          matches = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", source, re.I)
+          matches = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", source, re.I)
           scripts = [part for part in matches if part.strip()]
           if not scripts:
               raise SystemExit("No Hub scripts found")
