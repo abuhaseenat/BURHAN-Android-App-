@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -486,21 +486,24 @@ jobs:
           name: burhan-business-store-signed-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 14
+        # Artifact storage can fill up; the GitHub release below always carries the APK.
+        continue-on-error: true
       - name: Prepare standalone Hub HTML test file
         run: |
           mkdir -p release-test
           cp android/app/build/outputs/apk/release/app-release.apk release-test/BURHAN_Business_Store_Update.apk
-          git fetch --no-tags --depth=1 origin refs/heads/burhan-business-hub-phase
-          git show FETCH_HEAD:www/style-hub.html > release-test/BURHAN_Style_Hub_Test_Updated.html
+          cp www/style-hub.html release-test/BURHAN_Style_Hub_Test_Updated.html
           test -s release-test/BURHAN_Style_Hub_Test_Updated.html
           python - <<'PY'
           from pathlib import Path
           import re
           source = Path("release-test/BURHAN_Style_Hub_Test_Updated.html").read_text()
-          match = re.search(r"<script>([\s\S]*?)</script>", source)
-          if not match:
+          scripts = [m for m in re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", source, re.I) if m.strip()]
+          if not scripts:
               raise SystemExit("Hub application script was not found.")
-          Path("/tmp/burhan-style-hub-check.js").write_text(match.group(1))
+          for i, part in enumerate(scripts):
+              Path(f"/tmp/burhan-style-hub-check-{i}.js").write_text(part)
           checks = {
               "no 15-second full reload": "setInterval(refreshCatalogueAutomatically,15000)" not in source,
               "8-second background refresh": "setInterval(refreshCatalogueAutomatically,8000)" in source,
@@ -518,11 +521,27 @@ jobs:
           if not all(checks.values()):
               raise SystemExit("One or more Style Hub regression checks failed.")
           PY
-          node --check /tmp/burhan-style-hub-check.js
-          echo "Prepared and checked APK from sync-redesign-safe-work plus standalone Hub HTML from burhan-business-hub-phase."
+          for f in /tmp/burhan-style-hub-check-*.js; do node --check "$f"; done
+          echo "Prepared and checked the APK and standalone Hub HTML from this commit."
       - name: Upload APK and standalone Hub HTML test package
         uses: actions/upload-artifact@v4
         with:
           name: burhan-business-test-files
           path: release-test/*
           if-no-files-found: error
+          retention-days: 14
+        continue-on-error: true
+      - name: Publish APK and Hub HTML as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          TAG="apk-build-${{ github.run_number }}"
+          gh release create "$TAG" release-test/BURHAN_Business_Store_Update.apk release-test/BURHAN_Style_Hub_Test_Updated.html \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "BURHAN APK build ${{ github.run_number }} ($BRANCH)" \
+            --notes "Signed APK (version 1.0.${{ github.run_number }}) and Style Hub HTML built from $BRANCH at ${{ github.sha }}. Test on a real device before sharing."
+          # Keep only the 5 newest APK build releases.
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("apk-build-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" --repo "${{ github.repository }}" --yes --cleanup-tag; done

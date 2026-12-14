@@ -63,3 +63,4 @@ jobs:
           name: burhan-style-hub-html-test
           path: release-test/BURHAN_Style_Hub_Test_Updated.html
           if-no-files-found: error
+          retention-days: 14

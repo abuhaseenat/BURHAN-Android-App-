@@ -2423,9 +2423,10 @@ function reconcileCartAvailability(){
 function putInCart(p,variant=null){const key=p.id+'::'+(variant?.id||'');const existing=cart.find(x=>x.key===key);const stock=variant?variant.available:(p.supplier_available?999999:Number(p.available||0));if(existing){if(existing.quantity>=stock){showHubMessage('You have reached the available quantity for this item.','Quantity limit reached');return false;}existing.quantity++;}else cart.push({key,image:p.images?.[0]||p.photos?.[0]||p.image||'',product_id:p.id,variant_id:variant?.id||null,name:p.name,variant_label:variant?[variant.color,variant.size].filter(Boolean).join(' / '):'',price:p.price,quantity:1,stock});refreshCart();if($('cartOverlay').classList.contains('show'))cartHtml();window.__hubAdded&&window.__hubAdded(p.id);return true;}
 let variantOptions=[],variantPage=0,variantSelected='';
 function renderVariantChoices(){const host=$('variantChoiceList'),start=variantPage*5,items=variantOptions.slice(start,start+5);host.innerHTML=items.map(v=>{const label=[v.color,v.size].filter(Boolean).join(' / ')||'Available option';return `<button type="button" class="variant-choice-card ${String(v.id)===variantSelected?'selected':''}" data-variant-id="${esc(v.id)}" aria-pressed="${String(v.id)===variantSelected}"><span class="variant-radio">${String(v.id)===variantSelected?'✓':''}</span><span class="variant-choice-copy"><b>${esc(label)}</b><small>${Number(v.available)||0} available</small></span><span class="variant-choice-arrow">›</span></button>`;}).join('');$('variantPageInfo').textContent=`${start+1}–${Math.min(start+5,variantOptions.length)} of ${variantOptions.length}`;$('variantPrev').disabled=variantPage===0;$('variantNext').disabled=(variantPage+1)*5>=variantOptions.length;}
-function add(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(p.variants?.length){const available=p.variants.filter(v=>v.available>0);if(!available.length){showHubMessage('This product is currently unavailable.','Product unavailable');return;}if(available.length===1){putInCart(p,available[0]);return;}pendingProduct=p;variantPage=0;variantOptions=available;variantSelected=String(available[0].id);$('variantTitle').textContent=p.name;renderVariantChoices();$('variantOverlay').classList.add('show');return;}putInCart(p);}
+function add(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(p.variants?.length){const available=p.variants.filter(v=>v.available>0);if(!available.length){showHubMessage('This product is currently unavailable.','Product unavailable');return;}if(available.length===1){putInCart(p,available[0]);return;}if(typeof window.__hubQuick==='function'){window.__hubQuick(p.id);return;}pendingProduct=p;variantPage=0;variantOptions=available;variantSelected=String(available[0].id);$('variantTitle').textContent=p.name;renderVariantChoices();$('variantOverlay').classList.add('show');return;}putInCart(p);}
 
 window.__hubApi={products:()=>products,putInCart,add,details:id=>openProductDetails(id),reload:()=>load()};
+window.__hubApi.orderStatus=async(phone,references)=>{const r=await fetch(URL+'/functions/v1/public-order-status',{method:'POST',headers:headers(),body:JSON.stringify({business_id:BUSINESS,customer_phone:phone,references}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('status '+r.status);const d=await r.json();return Array.isArray(d.orders)?d.orders:[];};
 let activeDetailImages=[],activeDetailIndex=0,detailGalleryProductId=null;
 function getHubProductPhotos(p){
  const list=Array.isArray(p.images)&&p.images.length?p.images:(Array.isArray(p.photos)?p.photos:[]);
@@ -4143,15 +4144,24 @@ const quick=id=>{const p=(A().products?.()||[]).find(x=>String(x.id)===String(id
  body.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel=vs[+b.dataset.v];body.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('sel',x===b))});
  $('qvAdd').onclick=()=>{const r=has?A().putInCart(p,sel):A().putInCart(p);if(r!==false){$('qvAdd').textContent='✓ Added to cart';$('qvAdd').classList.add('ok');setTimeout(close,800)}};
  $('qvMore').onclick=()=>close(()=>A().details(p.id));};
+window.__hubQuick=quick;
 document.addEventListener('click',e=>{const q=e.target.closest('[data-qv]');if(q){e.preventDefault();e.stopPropagation();quick(q.dataset.qv)}},true);
 /* My orders */
 const OK='burhan_orders_v1',waBase=()=>{const s=$('whatsappIconLink')?.getAttribute('href')||'';return /^https:\/\/wa\.me\//.test(s)?s.split('?')[0]:''};
-const orders=()=>{const l=get(OK,[]),w=waBase();open('<h3>My orders</h3><p class="hs-sub">Orders sent from this phone. Tap to ask the store for an update.</p>'+(l.length?l.map(o=>'<div class="ord"><div><b>'+esc(o.ref)+'</b><small>'+esc(o.date)+' · '+esc(o.total)+'</small></div>'+(w?'<a class="btn" target="_blank" rel="noopener" href="'+w+'?text='+encodeURIComponent('Hello BURHAN Style Hub, please update me on order '+o.ref+'.')+'">Ask store</a>':'')+'</div>').join(''):'<div class="ord-empty">No orders yet.</div>'))};
+const ST={pending:['Waiting for store','st-wait','The store has received your order and will confirm it soon.'],confirmed:['Accepted','st-ok','The store accepted your order and is preparing it.'],completed:['Completed','st-done','Your order has been completed. Thank you!'],rejected:['Rejected','st-no','The store could not accept this order. Tap Ask store for help.'],cancelled:['Cancelled','st-no','This order was cancelled.']};
+const ordRow=(o,w)=>{const s=ST[o.status]||null;return '<div class="ord" data-ord="'+esc(o.ref)+'"><div><b>'+esc(o.ref)+'</b><small>'+esc(o.date)+' · '+esc(o.total)+'</small>'+(s?'<span class="ord-st '+s[1]+'">'+s[0]+'</span><small class="ord-st-note">'+s[2]+(o.updated?' · Updated '+esc(o.updated):'')+'</small>':'<span class="ord-st st-load">'+(o.checking?'Checking status…':'Status unavailable')+'</span>')+'</div>'+(w?'<a class="btn" target="_blank" rel="noopener" href="'+w+'?text='+encodeURIComponent('Hello BURHAN Style Hub, please update me on order '+o.ref+'.')+'">Ask store</a>':'')+'</div>'};
+const ordersHtml=(l,w)=>'<h3>My orders</h3><p class="hs-sub">Orders sent from this phone and their latest status from the store.</p>'+(l.length?l.map(o=>ordRow(o,w)).join(''):'<div class="ord-empty">No orders yet.</div>');
+const orders=async()=>{const l=get(OK,[]),w=waBase();l.forEach(o=>o.checking=true);open(ordersHtml(l,w));if(!l.length)return;
+ const fallback=(get(DK,null)||{}).phone||'',groups={};l.forEach(o=>{const ph=o.phone||fallback;if(ph)(groups[ph]=groups[ph]||[]).push(o.ref)});
+ const found={};try{for(const [ph,refs] of Object.entries(groups)){(await A().orderStatus(ph,refs)).forEach(x=>found[x.reference]=x)}}catch(_){}
+ l.forEach(o=>{o.checking=false;const f=found[o.ref];if(f){o.status=f.status;o.updated=f.updated_at?new Date(f.updated_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';}});
+ const saved=get(OK,[]);saved.forEach(o=>{const f=found[o.ref];if(f)o.status=f.status});set(OK,saved);
+ if(sh.classList.contains('on')&&body.querySelector('[data-ord]'))body.innerHTML=ordersHtml(l,w);};
 document.addEventListener('click',e=>{if(e.target.closest('[data-track]')){e.preventDefault();orders()}});
 document.querySelector('.home-search-wrap')?.insertAdjacentHTML('afterend','<button type="button" class="hub-track" data-track>📦 Track my order</button>');
 document.querySelector('.footer-links')?.insertAdjacentHTML('beforeend','<a href="#" data-track>My orders</a>');
 const so=$('orderSuccessOverlay');
-if(so)new MutationObserver(()=>{if(!so.classList.contains('show'))return;const ref=$('successOrderReference').textContent.trim(),l=get(OK,[]);if(ref&&ref!=='—'&&!l.some(o=>o.ref===ref)){l.unshift({ref,date:new Date().toLocaleDateString('en-GB'),total:$('successOrderDetails')?.querySelector('b')?.textContent||''});set(OK,l.slice(0,10))}}).observe(so,{attributes:true,attributeFilter:['class']});
+if(so)new MutationObserver(()=>{if(!so.classList.contains('show'))return;const ref=$('successOrderReference').textContent.trim(),l=get(OK,[]);if(ref&&ref!=='—'&&!l.some(o=>o.ref===ref)){l.unshift({ref,date:new Date().toLocaleDateString('en-GB'),total:$('successOrderDetails')?.querySelector('b')?.textContent||'',phone:[...($('successOrderDetails')?.querySelectorAll('div')||[])].find(d=>/contact/i.test(d.querySelector('span')?.textContent||''))?.querySelector('b')?.textContent.trim()||''});set(OK,l.slice(0,10))}}).observe(so,{attributes:true,attributeFilter:['class']});
 /* Saved details */
 const f=$('orderForm'),DK='burhan_details_v1',note=()=>document.querySelector('.hub-remember');
 const fill=()=>{if(!f)return;const d=get(DK,null);if(!d)return;['name','phone','address'].forEach(k=>{const el=f.elements[k];if(el&&!el.value&&d[k])el.value=d[k]});if(note())note().hidden=false};
@@ -4437,5 +4447,10 @@ body:has(#collectionView:not([hidden])) .hub-track,body.product-route-active .hu
  if(input&&done)input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();done.click();}});
 })();
 </script>
+<style id="burhan-v66-order-status">
+.ord-st{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em}
+.ord-st.st-wait{background:#fff3e2;color:#b35d0d}.ord-st.st-ok{background:#e4f5ec;color:#11764a}.ord-st.st-done{background:#e6eef5;color:#0b3a57}.ord-st.st-no{background:#fdeaea;color:#b42525}.ord-st.st-load{background:#f1f1ef;color:#7a858b}
+.ord small.ord-st-note{margin-top:4px;line-height:1.35}
+</style>
 </body>
 </html>
