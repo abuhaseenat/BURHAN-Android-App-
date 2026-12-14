@@ -1,0 +1,1 @@
+drop function if exists public.burhan_sync_execute_command(uuid,uuid,text,jsonb);

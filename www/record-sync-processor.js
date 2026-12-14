@@ -1,6 +1,6 @@
 /* BURHAN record-level sync processor.
  * Uses permission-scoped bootstrap/change-feed RPCs and the durable local journal.
- * Automatic uploads start after the initial comparison; conflicting records remain protected.
+ * Permitted queued changes upload automatically when online; conflict choices trigger a retry.
  */
 (() => {
   'use strict';
@@ -114,67 +114,36 @@
   const productLocal = row => {
     const base=cloudLocalRecord(row,'products');
     delete base.photo;delete base.photos;delete base.photoKeys;delete base.photoOriginalKeys;delete base.photosOriginal;
+    delete base.promo;delete base.promoExpiry;
     return {...base,id:row.id,name:row.name,category:row.category_name||base.category||'Uncategorised',
       cost:Number(row.cost??base.cost)||0,price:Number(row.price??base.price)||0,
       qty:Number(row.qty??base.qty)||0,threshold:Number(row.threshold??base.threshold)||0,
-      promo:row.promo??base.promo??'',promoExpiry:row.promo_expiry??base.promoExpiry??'',
       onlineVisible:row.online_visible??base.onlineVisible??false,onlinePrice:row.online_price??base.onlinePrice??'',
       onlineDescription:row.online_description??base.onlineDescription??'',
       createdAt:row.created_at??base.createdAt??'',
       variants:Array.isArray(row.variants)?row.variants:(Array.isArray(base.variants)?base.variants:[])};
   };
-  // When an initial snapshot finds an older product-detail difference, allow a
-  // later stock-only change to reach the cloud without replacing the cloud's
-  // other product fields. Any name/price/photo/variant-definition edit stays
-  // protected for manual conflict review.
-  const withoutProductStock = value => {
-    const copy=safeRecord(value);
-    if(!copy||typeof copy!=='object')return copy;
-    delete copy.qty;
-    if(Array.isArray(copy.variants))copy.variants=copy.variants.map(variant=>{
-      const item={...variant};delete item.qty;return item;
-    });
-    return copy;
-  };
-  const productStockOnlyDelta = (baseline,current,cloudBase) => {
-    if(!baseline||!current||!cloudBase||idText(baseline.id)!==idText(current.id)||idText(cloudBase.id)!==idText(current.id))return false;
-    if(norm(withoutProductStock(baseline))!==norm(withoutProductStock(current)))return false;
-    const variantsWithoutQty=value=>(Array.isArray(value?.variants)?value.variants:[]).map(v=>{
-      const item=safeRecord(v);delete item.qty;return item;
-    });
-    // Stock can only be rebased when the same variant definitions exist in
-    // both copies. A colour/size/variant-list difference stays manual.
-    if(norm(variantsWithoutQty(baseline))!==norm(variantsWithoutQty(cloudBase)))return false;
-    const baseVariants=Array.isArray(baseline.variants)?baseline.variants:[];
-    const currentVariants=Array.isArray(current.variants)?current.variants:[];
-    if(baseVariants.length!==currentVariants.length)return false;
-    const byId=new Map(currentVariants.map(v=>[idText(v.id),v]));
-    if(baseVariants.some(v=>!byId.has(idText(v.id))))return false;
-    const changed=Number(baseline.qty||0)!==Number(current.qty||0)||
-      baseVariants.some(v=>Number(v.qty||0)!==Number(byId.get(idText(v.id)).qty||0));
-    return changed;
-  };
-  const mergeProductStock = (cloudProduct,currentLocal) => {
-    const merged=clone(cloudProduct), currentVariants=new Map((currentLocal.variants||[]).map(v=>[idText(v.id),v]));
-    merged.qty=Number(currentLocal.qty)||0;
-    if(Array.isArray(merged.variants))merged.variants=merged.variants.map(v=>({
-      ...v,qty:Number(currentVariants.get(idText(v.id))?.qty)||0
-    }));
-    return merged;
-  };
   async function hydrateProductPhotos(c,d,row,force=false){
     const product=(d.products||[]).find(x=>idText(x.id)===idText(row.id));
     if(!product||typeof window.burhanPersistProductPhotos!=='function')return 0;
+    // Never replace locally edited photos while their product operation is pending.
+    if(!force&&hasPending(QUEUE().getState(),'products',row.id))return 0;
     const current=typeof window.getPhotos==='function'?window.getPhotos(product):[];
-    if(!force&&current.some(x=>typeof x==='string'&&x.startsWith('data:image/')))return 0;
     const paths=Array.isArray(row.photos)&&row.photos.length?row.photos:(row.photo_path?[row.photo_path]:[]);
     if(!paths.length){
+      // Missing cloud references are not proof that local photos should be erased.
       if(force){
         await window.burhanPersistProductPhotos(product,[],[]);
         product.photoRevision=row.legacy_data?.photoRevision||'cloud:empty';
+        product.photoCloudSignature='';
       }
       return 0;
     }
+    const cloudSignature=paths.join('|');
+    const cloudRevision=String(row.legacy_data?.photoRevision||('cloud:'+cloudSignature));
+    const hasCompleteLocalGallery=current.length===paths.length&&current.every(x=>typeof x==='string'&&x.startsWith('data:image/'));
+    if(!force&&hasCompleteLocalGallery&&
+       (product.photoCloudSignature===cloudSignature||String(product.photoRevision||'')===cloudRevision))return 0;
     const photos=[];
     for(const pathValue of paths.slice(0,4)){
       try{
@@ -200,7 +169,8 @@
     }
     if(photos.length){
       await window.burhanPersistProductPhotos(product,photos,[]);
-      product.photoRevision=row.legacy_data?.photoRevision||('cloud:'+paths.join('|'));
+      product.photoRevision=cloudRevision;
+      product.photoCloudSignature=cloudSignature;
       return photos.length;
     }
     return 0;
@@ -249,13 +219,30 @@
         {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.paymentBreakdown)?base.paymentBreakdown:[]);
       return {...row,legacy_data:base};
     }
-    if(table==='debts'&&!Array.isArray(stored.payments)){
+    if(table==='debts'){
+      // Child payment rows are authoritative; parent legacy_data may be an old
+      // snapshot and must never hide payments added by another device.
       const result=await c.from('debt_payments').select('*').eq('business_id',a.businessId).eq('debt_id',row.id);
       if(result.error)throw result.error;
       const base=cloudLocalRecord(row,'debts');
-      base.payments=(result.data||[]).length?(result.data||[]).map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?{...x.legacy_data,id:x.id}:
-        {id:x.id,amount:Number(x.amount)||0,method:x.method||'',date:x.paid_at||''}):(Array.isArray(base.payments)?base.payments:[]);
-      return {...row,legacy_data:base};
+      const legacyPayments=Array.isArray(base.payments)?base.payments:[];
+      const byId=new Map();
+      legacyPayments.forEach((payment,index)=>{
+        const id=payment.id||uuidFrom(a.businessId+':debt-payment:'+row.id+':legacy:'+index+':'+norm(payment));
+        byId.set(String(id),{...payment,id});
+      });
+      (result.data||[]).forEach(payment=>{
+        const value=payment.legacy_data&&Object.keys(payment.legacy_data).length
+          ?{...payment.legacy_data,id:payment.id}
+          :{id:payment.id,amount:Number(payment.amount)||0,method:payment.method||'',date:payment.paid_at||''};
+        byId.set(String(payment.id),value);
+      });
+      base.payments=[...byId.values()];
+      if((result.data||[]).length){
+        base.paid=base.payments.reduce((sum,payment)=>sum+(Number(payment.amount)||0),0);
+        base.balance=Math.max(0,(Number(base.total)||0)-base.paid);
+      }
+      return {...row,legacy_data:base,paid:base.paid,balance:base.balance};
     }
     return row;
   }
@@ -276,17 +263,13 @@
       {id:row.id,productId:row.product_id,name:row.name,qty:row.qty,unitPrice:row.unit_price,unitCost:row.unit_cost,variantId:row.variant_id,variantLabel:row.variant_label};
     let index=sale[key].findIndex(x=>idText(x.id)===idText(row.id));
     if(index<0)index=sale[key].findIndex(x=>!x.id&&(payment?
-      Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''):
+      Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
+        (sale.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')):
       String(x.productId||'')===String(legacy.productId||'')&&String(x.name||'')===String(legacy.name||'')&&Number(x.qty)===Number(legacy.qty)&&Number(x.unitPrice)===Number(legacy.unitPrice)&&String(x.variantId||'')===String(legacy.variantId||'')));
     if(operation==='DELETE'){if(index>=0)sale[key].splice(index,1);return true;}
     if(index>=0){
-      const current=sale[key][index];
-      // Website-order item rows carry a compact cloud snapshot. Keep the richer
-      // local checkout fields (actual supplier cost, line discount and supplier
-      // metadata) while attaching the canonical cloud child ID.
-      sale[key][index]=table==='sale_items'&&String(legacy.source||'')==='Website Order'
-        ?{...legacy,...current,id:row.id}
-        :{...current,...legacy};
+      const old=sale[key][index];
+      sale[key][index]=sale.source==='Website Order'?{...legacy,...old,id:legacy.id}:{...old,...legacy};
     }else sale[key].push(legacy);
     return true;
   };
@@ -296,9 +279,21 @@
     const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
       {id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
     let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
-    if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||''));
-    if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);return true;}
-    if(index>=0)debt.payments[index]={...debt.payments[index],...legacy};else debt.payments.push(legacy);
+    if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
+      (debt.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')));
+    if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);}
+    else if(index>=0){
+      const old=debt.payments[index];
+      debt.payments[index]=debt.source==='Website Order'?{...legacy,...old,id:legacy.id}:{...old,...legacy};
+    }else debt.payments.push(legacy);
+    // Debt payment rows are the canonical ledger. Recompute totals after every
+    // child event so two devices never overwrite each other's paid/balance totals.
+    if(debt.payments.length){
+      const paid=debt.payments.reduce((sum,payment)=>sum+(Number(payment.amount)||0),0);
+      debt.paid=paid;debt.balance=Math.max(0,(Number(debt.total)||0)-paid);
+      const sale=(d.sales||[]).find(x=>idText(x.id)===idText(debt.saleId));
+      if(sale){sale.paid=paid;sale.balance=debt.balance;}
+    }
     return true;
   };
   const dateKey = value => {
@@ -316,12 +311,19 @@
     const localItems=Array.isArray(localSale.items)?localSale.items:[];
     const cloudItems=(data.sale_items||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id))
       .sort((a,b)=>(Number(a.line_number)||0)-(Number(b.line_number)||0));
-    if(norm(localItems.map(saleItemKey))!==norm(cloudItems.map(saleItemKey)))return false;
+    const comparableItems=rows=>rows.map(item=>{
+      const key=saleItemKey(item);
+      if(localSale.source==='Website Order')key.splice(4,1); // website RPC stores catalogue cost; retain app's recorded supplier cost
+      return key;
+    });
+    if(norm(comparableItems(localItems))!==norm(comparableItems(cloudItems)))return false;
     const localPayments=Array.isArray(localSale.paymentBreakdown)&&localSale.paymentBreakdown.length
       ?localSale.paymentBreakdown:(Array.isArray(localSale.payments)&&localSale.payments.length?localSale.payments:null);
     if(localPayments){
       const cloudPayments=(data.sale_payments||[]).filter(x=>idText(x.sale_id)===idText(saleRow.id));
-      const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      const sortPayments=rows=>rows.map(payment=>localSale.source==='Website Order'?
+        [Number(payment.amount)||0,String(payment.method||'')]:paymentKey(payment))
+        .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
       if(norm(sortPayments(localPayments))!==norm(sortPayments(cloudPayments)))return false;
     }
     return true;
@@ -329,7 +331,9 @@
   const debtPaymentsEquivalent = (localDebt, debtRow, data) => {
     const localPayments=Array.isArray(localDebt.payments)?localDebt.payments:[];
     const cloudPayments=(data.debt_payments||[]).filter(x=>idText(x.debt_id)===idText(debtRow.id));
-    const sortPayments=rows=>rows.map(paymentKey).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const sortPayments=rows=>rows.map(payment=>localDebt.source==='Website Order'?
+      [Number(payment.amount)||0,String(payment.method||'')]:paymentKey(payment))
+      .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
     return norm(sortPayments(localPayments))===norm(sortPayments(cloudPayments));
   };
   const compareFields = (local, cloud, fields) => fields.every(key=>{
@@ -354,6 +358,16 @@
       return true;
     }
     if(cloud&&Object.keys(cloud).length){
+      if(table==='sales'&&local.source==='Website Order'&&cloud.source==='Website Order'){
+        const fallback=cloudLocalRecord(row,'sales');
+        return compareFields(local,fallback,['id','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled'])&&
+          String(local.orderId||'')===String(cloud.online_order_id||'');
+      }
+      if(table==='debts'&&local.source==='Website Order'&&cloud.source==='Website Order'){
+        const fallback=cloudLocalRecord(row,'debts');
+        return compareFields(local,fallback,['id','saleId','customer','phone','total','paid','balance','dueDate'])&&
+          String(local.saleId||'')===String(row.sale_id||'');
+      }
       if(table==='sales'&&(!Array.isArray(cloud.items)||!Array.isArray(cloud.paymentBreakdown)))return compareFields(local,cloudLocalRecord(row,'sales'),
         ['id','date','subtotal','discount','surplus','total','paid','balance','method','customer','phone','dueDate','cancelled']);
       if(table==='debts'&&!Array.isArray(cloud.payments))return compareFields(local,cloudLocalRecord(row,'debts'),
@@ -406,17 +420,19 @@
           const rid=recordId(table,table==='categories'?row:row);
           const local=localFind(d,table,rid);
           if(local){
+            // A pending local edit must remain queued for the server-side
+            // three-way merge. A local/cloud difference alone is not proof of
+            // a competing device edit, so bootstrap must not create a conflict.
+            if(hasPending(state,table,rid))continue;
             let same=equivalentLocalCloud(local,row,table);
             const legacy=row.legacy_data&&typeof row.legacy_data==='object'?row.legacy_data:{};
             if(same&&table==='sales'&&!Array.isArray(legacy.items))same=saleChildrenEquivalent(local,row,data);
             if(same&&table==='debts'&&!Array.isArray(legacy.payments))same=debtPaymentsEquivalent(local,row,data);
             if(!same){
-              if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===rid))
-                conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+rid),table_name:table,record_id:rid,
-                  reason:hasPending(state,table,rid)?'local_pending_during_initial_snapshot':'local_and_cloud_differ',
-                  local_record:safeRecord(local),cloud_record:safeRecord(row),detected_at:new Date().toISOString(),state:'needs_review'});
-              const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
-              queued.forEach(op=>QUEUE().markOperation(op.operation_id,{state:'conflict',last_error:'Initial cloud comparison found a different version of this record.'}));
+              // For a record with no pending journal entry, the cloud snapshot
+              // is authoritative. Preserve local-only records below; do not
+              // manufacture a conflict merely because an old local copy differs.
+              mergeCloudRow(d,table,row);
               continue;
             }
             const queued=(state.operations||[]).filter(op=>opMatches(op,table,rid));
@@ -462,6 +478,8 @@
           const table=change.table_name, row=change.record_data||{}, rid=idText(change.record_id);
           if(table==='sale_items'||table==='sale_payments'){
             const parentId=idText(row.sale_id);
+            const parentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,'sales',parentId));
+            if(parentOps.length&&parentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
             if(hasPending(QUEUE().getState(),'sales',parentId)||conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='sales'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':sales:'+parentId+':child:'+change.change_id),table_name:'sales',record_id:parentId,
@@ -476,6 +494,8 @@
           }
           if(table==='debt_payments'){
             const parentId=idText(row.debt_id);
+            const parentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,'debts',parentId));
+            if(parentOps.length&&parentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
             if(hasPending(QUEUE().getState(),'debts',parentId)||conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId)){
               if(!conflicts.some(x=>x.table_name==='debts'&&idText(x.record_id)===parentId))
                 conflicts.push({conflict_id:uuidFrom(a.businessId+':debts:'+parentId+':payment:'+change.change_id),table_name:'debts',record_id:parentId,
@@ -491,15 +511,22 @@
           if(!localKeys[table])continue;
           const localRid=table==='categories'?String(row.name||'').toLowerCase():rid;
           const currentOps=(QUEUE().getState().operations||[]).filter(op=>opMatches(op,table,localRid));
+          if(currentOps.length&&currentOps.every(op=>Number(op.acceptedRemoteChangeId||0)>=Number(change.change_id||0)))continue;
           const pending=currentOps.length>0;
           const local=localFind(d,table,localRid);
           const same=!!local&&equivalentLocalCloud(local,row,table);
+          if(table==='products'&&pending){
+            // Do not replace a product with a stale cloud snapshot while this
+            // device has local edits. The upload RPC performs a three-way merge
+            // and adds stock deltas to the latest cloud quantity.
+            continue;
+          }
           if(pending&&change.operation==='DELETE'&&!local&&currentOps.every(op=>op.operation==='DELETE')){
             QUEUE().acknowledge(currentOps.map(op=>op.operation_id));
             continue;
           }
           const remoteDeleteConflict=pending&&change.operation==='DELETE'&&currentOps.some(op=>op.operation!=='DELETE');
-          if(remoteDeleteConflict||(pending&&!same)||(!pending&&local&&!same)){
+          if(remoteDeleteConflict||(pending&&!same)){
             if(!conflicts.some(x=>x.table_name===table&&idText(x.record_id)===localRid))
               conflicts.push({conflict_id:uuidFrom(a.businessId+':'+table+':'+localRid+':'+change.change_id),table_name:table,record_id:localRid,
                 reason:remoteDeleteConflict?'remote_deleted_local_edit':pending?'local_pending_remote_change':'concurrent_cloud_change',
@@ -550,6 +577,10 @@
   }
   const permitted = (a,op) => {
     if(a.role==='owner')return true;
+    if(op.table_name==='products'&&op.stock_change_kind==='sale'&&
+       a.permissions?.['sales.create']===true&&hasPermission(a,'products.read'))return true;
+    if(op.table_name==='products'&&op.stock_change_kind==='sale_reversal'&&
+       a.permissions?.['sales.update']===true&&hasPermission(a,'products.read'))return true;
     if(op.operation==='DELETE')return false; // current database delete policies are owner-only
     if(op.table_name==='activity_history'&&op.operation!=='INSERT')return false; // activity history is append-only for staff
     const key=op.table_name==='sales'?(op.operation==='INSERT'?'sales.create':'sales.update'):writePermission[op.table_name];
@@ -563,10 +594,14 @@
     return true;
   };
   async function findConflict(c,a,op,cursor) {
-    if(op.table_name==='categories')return null;
+    // Product writes are checked by the atomic field-aware RPC. A device's
+    // ordinary stock delta must not be rejected merely because another
+    // authorised device changed the same product after this device's cursor.
+    if(op.table_name==='categories'||op.table_name==='products')return null;
+    const effectiveCursor=Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0);
     const {data,error}=await c.from('business_sync_changes').select('change_id,changed_by,operation,record_data')
       .eq('business_id',a.businessId).eq('table_name',op.table_name).eq('record_id',idText(op.record_id))
-      .gt('change_id',cursor).order('change_id',{ascending:true}).limit(20);
+      .gt('change_id',effectiveCursor).order('change_id',{ascending:true}).limit(20);
     if(error)throw error;
     for(const event of data||[]){
       const deleteMismatch=(event.operation==='DELETE'&&op.operation!=='DELETE')||(op.operation==='DELETE'&&event.operation!=='DELETE');
@@ -575,17 +610,101 @@
     }
     return null;
   }
-  async function uploadOperation(a,c,d,op,categoryMap,cursor) {
+  function sameProductStockState(left,right){
+    if(!left||!right||Number(left.qty||0)!==Number(right.qty||0))return false;
+    const variants=value=>new Map((Array.isArray(value.variants)?value.variants:[])
+      .map(item=>[String(item?.id||''),Number(item?.qty)||0]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const a=variants(left),b=variants(right);
+    if(a.size!==b.size)return false;
+    for(const [id,qty] of a)if(!b.has(id)||b.get(id)!==qty)return false;
+    return true;
+  }
+  function makeBatchCommand(a,op,commandType,payload){
+    const ids=Array.isArray(op.operation_ids)&&op.operation_ids.length?op.operation_ids:[op.operation_id];
+    const operationId=uuidFrom(a.businessId+':sync-v2-batch:'+ids.map(String).join('|'));
+    return {operation_id:operationId,command_type:commandType,payload,
+      local_operation_ids:ids,local_table_name:op.table_name,local_record_id:String(op.record_id),local_version:Number(op.local_version)||0};
+  }
+  async function uploadProductOperation(a,c,d,op,categoryMap,cursor,checkoutMode=false){
+    const businessId=a.businessId, base=op.base_record_data||null;
+    const currentLocal=(d.products||[]).find(x=>idText(x.id)===idText(op.record_id));
+    const snapshot=op.operation==='DELETE'?(base||op.record_data):(op.record_data||currentLocal);
+    // Journal snapshots carry the exact stock/metadata transition. Photo bytes
+    // remain in IndexedDB, so attach the current local gallery only when this
+    // specific journal operation changed its photo revision.
+    const photoChanged=!!snapshot&&(!base||String(snapshot.photoRevision||'')!==String(base.photoRevision||''));
+    const p=op.operation==='DELETE'?snapshot:(snapshot&&currentLocal?{
+      ...snapshot,
+      ...(photoChanged?{photo:currentLocal.photo,photos:currentLocal.photos,photoKeys:currentLocal.photoKeys}: {})
+    }:snapshot);
+    if(!p)throw new Error('The product record needed for synchronisation is missing.');
+    let prior={data:{photo_path:null,photos:[]},error:null};
+    if(!checkoutMode&&op.operation!=='INSERT'&&hasPermission(a,'products.read')){
+      prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
+      if(prior.error)throw prior.error;
+    }
+    const toCloudRow=(product,photoPaths,photoPath)=>{
+      const name=categoryName(product),categoryId=categoryMap.get(name.toLowerCase())||null;
+      const legacy={...product};
+      delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;delete legacy.photoCloudSignature;
+      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;delete legacy.promo;delete legacy.promoExpiry;
+      return {id:String(product.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(product.name||''),
+        cost:Number(product.cost)||0,price:Number(product.price)||0,qty:Number(product.qty)||0,threshold:Number(product.threshold)||0,
+        photo_path:photoPath||null,photos:Array.isArray(photoPaths)?photoPaths:[],created_at:product.createdAt||new Date().toISOString(),
+        legacy_data:legacy,online_visible:!!product.onlineVisible,online_price:product.onlinePrice===''||product.onlinePrice==null?null:(Number(product.onlinePrice)||null),
+        online_description:String(product.onlineDescription||''),variants:Array.isArray(product.variants)?product.variants:[]};
+    };
+    let row,baseRow=null;
+    if(op.operation==='DELETE'){
+      row=toCloudRow(p,prior.data?.photos||[],prior.data?.photo_path||null);
+      baseRow=row;
+    }else{
+      const photoChanged=!base||String(p.photoRevision||'')!==String(base.photoRevision||'');
+      let photoPaths=prior.data?.photos||[],photoPath=prior.data?.photo_path||null;
+      if(photoChanged){
+        const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
+        if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
+          throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
+        const paths=[];
+        for(let i=0;i<(pics||[]).length;i++){
+          const src=pics[i];if(typeof src!=='string'||!src)continue;
+          if(src.startsWith('data:image/')){
+            const blob=await (await fetch(src)).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
+            const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
+            const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
+            const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
+            if(error)throw error;paths.push(path);
+          }else if(!/^https?:\/\//i.test(src))paths.push(src);
+        }
+        const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
+        photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
+        photoPath=photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null;
+      }
+      row=toCloudRow(p,photoPaths,photoPath);
+      if(base){
+        // Photo storage paths are cloud-owned; the local base snapshot carries
+        // photoRevision, which the SQL merge uses to detect a real photo edit.
+        baseRow=toCloudRow(base,prior.data?.photos||[],prior.data?.photo_path||null);
+      }
+    }
+    return {command:makeBatchCommand(a,op,'product_write',{
+      record_id:String(op.record_id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      base_record:baseRow,record:row,device_id:op.device_id||null,
+      change_kind:op.stock_change_kind||null,source_sale_id:op.stock_change_sale_id||null
+    })};
+  }
+  async function uploadOperation(a,c,d,op,categoryMap,cursor,checkoutMode=false) {
+    if(op.table_name==='products')return uploadProductOperation(a,c,d,op,categoryMap,cursor,checkoutMode);
     const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
       if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:table,p_record_id:String(op.record_id),
-        p_operation:'DELETE',p_after_change_id:cursor,p_record:safeRecord(r),p_children:[]
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:data}:null;
+      return {command:makeBatchCommand(a,op,'record_write',{
+        table_name:table,record_id:String(op.record_id),operation:'DELETE',
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:safeRecord(r),children:[]
+      })};
     }
     if(table==='categories'){
       const name=String(r.name||'').trim(); if(!name)throw new Error('Category name is missing.');
@@ -596,51 +715,12 @@
     }
     if(table==='sales'){
       const sale=clone(r), items=Array.isArray(sale.items)?sale.items:[], payments=Array.isArray(sale.paymentBreakdown)?sale.paymentBreakdown:(Array.isArray(sale.payments)?sale.payments:[]);
-      const {data,error}=await c.rpc('burhan_sync_commit_sale_guard',{
-        p_business_id:businessId,p_sale:sale,p_items:items,p_payments:payments,
-        p_after_change_id:cursor,p_operation:op.operation
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'sales'}}:null;
-    }
-    if(table==='products'){
-      const p=op.useRecordSnapshot?r:((d.products||[]).find(x=>idText(x.id)===idText(r.id))||r);
-      const name=categoryName(p), categoryId=categoryMap.get(name.toLowerCase())||null;
-      let prior={data:null,error:null};
-      if(hasPermission(a,'products.read')){
-        prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(p.id)).maybeSingle();
-        if(prior.error)throw prior.error;
-      }
-      const pics=typeof window.getPhotos==='function'?window.getPhotos(p):Array.isArray(p.photos)?p.photos:(p.photo?[p.photo]:[]);
-      if(Array.isArray(p.photoKeys)&&p.photoKeys.length>0&&pics.length<p.photoKeys.length)
-        throw new Error('Product photos are still loading on this device. Retry sync after the photo gallery finishes loading.');
-      const paths=[];
-      for(let i=0;i<(pics||[]).length;i++){
-        const src=pics[i]; if(typeof src!=='string'||!src)continue;
-        if(src.startsWith('data:image/')){
-          const blob=await (await fetch(src)).blob(), ext=(blob.type||'image/jpeg').includes('png')?'png':(blob.type||'').includes('webp')?'webp':'jpg';
-          const revision=String((op.operation_ids||[op.operation_id]).join('_')||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'');
-          const path=businessId+'/products/'+String(p.id)+'/'+revision+'-'+(i+1)+'.'+ext;
-          const {error}=await c.storage.from('burhan-business-testing').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true,cacheControl:'3600'});
-          if(error)throw error; paths.push(path);
-        } else if(!/^https?:\/\//i.test(src))paths.push(src);
-      }
-      const photosExplicitlyCleared=Array.isArray(p.photoKeys)&&p.photoKeys.length===0&&!p.photo;
-      const photoPaths=paths.length?paths:(photosExplicitlyCleared?[]:(prior.data?.photos||[]));
-      const legacy={...p};delete legacy.photo;delete legacy.photos;delete legacy.photoKeys;delete legacy.photoOriginalKeys;delete legacy.photosOriginal;
-      delete legacy.onlineVisible;delete legacy.onlinePrice;delete legacy.onlineDescription;
-      const row={id:String(p.id),business_id:businessId,category_id:categoryId,category_name:name,name:String(p.name||''),
-        cost:Number(p.cost)||0,price:Number(p.price)||0,qty:Number(p.qty)||0,threshold:Number(p.threshold)||0,
-        promo:p.promo===''||p.promo==null?null:(Number(p.promo)||0),promo_expiry:p.promoExpiry||null,
-        photo_path:photoPaths[0]||(photosExplicitlyCleared?null:prior.data?.photo_path)||null,photos:photoPaths,created_at:p.createdAt||new Date().toISOString(),
-        legacy_data:legacy,online_visible:!!p.onlineVisible,online_price:p.onlinePrice===''||p.onlinePrice==null?null:(Number(p.onlinePrice)||null),
-        online_description:String(p.onlineDescription||''),variants:Array.isArray(p.variants)?p.variants:[]};
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:'products',p_record_id:String(p.id),
-        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'products'}}:null;
+      return {command:makeBatchCommand(a,op,'sale_commit',{
+        sale,items,payments,
+        base_sale:op.base_record_data?safeRecord(op.base_record_data):null,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        operation:op.operation
+      })};
     }
     if(table==='debts'){
       const row={id:String(r.id),business_id:businessId,sale_id:r.saleId||null,customer:r.customer||null,phone:r.phone||null,
@@ -650,28 +730,30 @@
         return {id:pid,amount:Number(p.amount)||0,method:p.method||null,
           paid_at:p.date||p.paidAt||null,legacy_data:{...p,id:pid}};
       });
-      const {data,error}=await c.rpc('burhan_sync_write_record',{
-        p_business_id:businessId,p_table_name:'debts',p_record_id:String(r.id),
-        p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:payments
-      });
-      if(error)throw error;
-      return data?.conflict?{conflict:{...data,source_table_name:'debts'}}:null;
+      return {command:makeBatchCommand(a,op,'record_write',{
+        table_name:'debts',record_id:String(r.id),operation:op.operation,
+        after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+        record:row,children:payments
+      })};
     }
-    let row={id:String(r.id),business_id:businessId,legacy_data:r};
-    if(table==='expenses')row={...row,date:r.date||null,type:r.type||null,description:r.description||r.name||null,amount:Number(r.amount)||0,
-      product_id:r.productId||r.linkedProductId||null,note:r.note||r.description||null,category:r.category||null,name:r.name||null,source:r.source||null,updated_at:r.updatedAt||null};
-    else if(table==='pos_records')row={...row,date:r.date||null,opening:Number(r.opening)||0,closing:r.closing==null?null:Number(r.closing),
-      added:Number(r.added)||0,withdrawn:Number(r.withdrawn)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
-    else if(table==='charging_records')row={...row,date:r.date||null,income:Number(r.income)||0,notes:r.notes||null,saved_at:r.savedAt||null,updated_at:r.updatedAt||null};
-    else if(table==='activity_history')row={...row,product_id:r.productId||null,product:r.product||null,category:r.category||null,
-      type:r.type||null,qty:r.qty==null?null:Number(r.qty),note:r.note||null,date:r.date||null,cost:r.cost==null?null:Number(r.cost)};
-    else throw new Error('Unsupported sync table: '+table);
-    const {data,error}=await c.rpc('burhan_sync_write_record',{
-      p_business_id:businessId,p_table_name:table,p_record_id:String(r.id),
-      p_operation:op.operation,p_after_change_id:cursor,p_record:row,p_children:[]
-    });
-    if(error)throw error;
-    return data?.conflict?{conflict:{...data,source_table_name:table}}:null;
+    const makeGenericRow=source=>{
+      let row={id:String(source.id),business_id:businessId,legacy_data:safeRecord(source)};
+      if(table==='expenses')row={...row,date:source.date||null,type:source.type||null,description:source.description||source.name||null,amount:Number(source.amount)||0,
+        product_id:source.productId||source.linkedProductId||null,note:source.note||source.description||null,category:source.category||null,name:source.name||null,source:source.source||null,updated_at:source.updatedAt||null};
+      else if(table==='pos_records')row={...row,date:source.date||null,opening:Number(source.opening)||0,closing:source.closing==null?null:Number(source.closing),
+        added:Number(source.added)||0,withdrawn:Number(source.withdrawn)||0,notes:source.notes||null,saved_at:source.savedAt||null,updated_at:source.updatedAt||null};
+      else if(table==='charging_records')row={...row,date:source.date||null,income:Number(source.income)||0,notes:source.notes||null,saved_at:source.savedAt||null,updated_at:source.updatedAt||null};
+      else if(table==='activity_history')row={...row,product_id:source.productId||null,product:source.product||null,category:source.category||null,
+        type:source.type||null,qty:source.qty==null?null:Number(source.qty),note:source.note||null,date:source.date||null,cost:source.cost==null?null:Number(source.cost)};
+      else throw new Error('Unsupported sync table: '+table);
+      return row;
+    };
+    const row=makeGenericRow(r),baseRow=op.base_record_data?makeGenericRow(op.base_record_data):null;
+    return {command:makeBatchCommand(a,op,'record_write',{
+      table_name:table,record_id:String(r.id),operation:op.operation,
+      after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
+      record:row,base_record:baseRow,children:[]
+    })};
   }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
@@ -683,101 +765,404 @@
     return {business:a.businessName||a.businessId,role:a.role,queued:(state.operations||[]).length,
       cloud:counts,localOnly,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
   }
-  async function run(options={}) {
+  async function rebaseLegacyProductConflicts(a,c,q){
+    const state=q.getState(),conflicts=[...(state.conflicts||[])];
+    let changed=false;
+    for(const conflict of conflicts){
+      if(conflict.table_name!=='products'||
+         !['product_base_snapshot_missing','cloud_record_changed_after_last_sync','local_pending_remote_change','concurrent_cloud_change'].includes(conflict.reason)||
+         String(conflict.remote_operation||'UPDATE')==='DELETE')continue;
+      const operations=(state.operations||[]).filter(op=>opMatches(op,'products',conflict.record_id))
+        .sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
+      if(!operations.length||operations.some(op=>op.operation==='DELETE'||op.base_record_data))continue;
+      const first=operations[0];
+      if(first.operation!=='UPDATE')continue;
+      try{
+        let baseRow=null,acceptedChangeId=Number(conflict.change_id)||0;
+        if(conflict.reason==='product_base_snapshot_missing'){
+          // A legacy queue item has no original baseline and the server reports
+          // change_id=0. Rebase only metadata-only edits: the local desired stock
+          // must exactly match current cloud stock for both product and variants.
+          const current=await c.from('products').select('*').eq('business_id',a.businessId)
+            .eq('id',idText(conflict.record_id)).maybeSingle();
+          if(current.error)throw current.error;
+          if(!current.data||!sameProductStockState(first.record_data,current.data))continue;
+          baseRow=current.data;
+          const latest=await c.from('business_sync_changes').select('change_id')
+            .eq('business_id',a.businessId).eq('table_name','products').eq('record_id',idText(conflict.record_id))
+            .order('change_id',{ascending:false}).limit(1).maybeSingle();
+          if(latest.error)throw latest.error;
+          acceptedChangeId=Number(latest.data?.change_id)||Number(state.remoteCursor)||0;
+        }else{
+          if(!Number(conflict.change_id))continue;
+          const previous=await c.from('business_sync_changes').select('record_data,operation')
+            .eq('business_id',a.businessId).eq('table_name','products').eq('record_id',idText(conflict.record_id))
+            .lt('change_id',Number(conflict.change_id)).order('change_id',{ascending:false}).limit(1).maybeSingle();
+          if(previous.error)throw previous.error;
+          if(!previous.data||previous.data.operation==='DELETE'||!previous.data.record_data)continue;
+          baseRow=previous.data.record_data;
+        }
+        const base=productLocal(baseRow);
+        q.markOperation(first.operation_id,{base_record_data:safeRecord(base),acceptedRemoteChangeId:acceptedChangeId,state:'pending',last_error:null});
+        operations.slice(1).forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null}));
+        const index=conflicts.findIndex(item=>item.conflict_id===conflict.conflict_id);
+        if(index>=0)conflicts.splice(index,1);
+        changed=true;
+      }catch(error){
+        console.warn('BURHAN could not safely reconstruct the previous product version; the conflict was left untouched.',conflict.record_id,error);
+      }
+    }
+    if(changed)q.updateState({conflicts,status:conflicts.length?'conflicts':'pending'});
+  }
+
+
+  async function repairMissingProductPrices(a,c,q,d) {
+    if(!hasPermission(a,'products.read'))return 0;
+    const {data,error}=await c.from('products').select('id,price,legacy_data').eq('business_id',a.businessId);
+    if(error)throw error;
+    const state=q.getState(), conflicts=[...(state.conflicts||[])];
+    const rows=new Map((data||[]).map(row=>[idText(row.id),row]));
+    let repaired=0;
+    // A price-only mismatch is safe to reconcile from the cloud. Do not
+    // overwrite any other local product edits or stock changes.
+    for(const conflict of conflicts.filter(item=>item.table_name==='products')){
+      const id=idText(conflict.record_id),local=(d.products||[]).find(item=>idText(item.id)===id);
+      const cloudRow=conflict.cloud_record||rows.get(id);
+      if(!local||!cloudRow||Number(local.price)>0)continue;
+      const cloudProduct=productLocal(cloudRow);
+      const cloudPrice=Number(cloudProduct.price);
+      if(!Number.isFinite(cloudPrice)||cloudPrice<=0)continue;
+      const candidate={...local,price:cloudPrice};
+      delete candidate.promo;delete candidate.promoExpiry;
+      if(!equivalentLocalCloud(candidate,cloudRow,'products'))continue;
+      local.price=cloudPrice;delete local.promo;delete local.promoExpiry;
+      const matching=(state.operations||[]).filter(op=>opMatches(op,'products',id));
+      q.acknowledge(matching.map(op=>op.operation_id));
+      const index=conflicts.findIndex(item=>item.conflict_id===conflict.conflict_id);
+      if(index>=0)conflicts.splice(index,1);
+      repaired++;
+    }
+    const refreshed=q.getState();
+    const blocked=new Set((refreshed.conflicts||[]).filter(item=>item.table_name==='products').map(item=>idText(item.record_id)));
+    const operations=refreshed.operations||[];
+    for(const [id,row] of rows){
+      if(blocked.has(id))continue;
+      const local=(d.products||[]).find(item=>idText(item.id)===id);
+      if(!local||Number(local.price)>0)continue;
+      const queued=operations.filter(op=>opMatches(op,'products',id)&&op.operation!=='DELETE'&&op.state!=='conflict')
+        .sort((x,y)=>(Number(x.local_version)||0)-(Number(y.local_version)||0)||String(x.captured_at||'').localeCompare(String(y.captured_at||'')));
+      const queuedPrice=[...queued].reverse().map(op=>Number(op.record_data?.price)).find(value=>Number.isFinite(value)&&value>0);
+      const cloudPrice=[row.price,row.legacy_data?.price].map(Number).find(value=>Number.isFinite(value)&&value>0);
+      const targetPrice=queuedPrice||cloudPrice;
+      if(!Number.isFinite(targetPrice)||targetPrice<=0)continue;
+      local.price=targetPrice;delete local.promo;delete local.promoExpiry;
+      for(const op of queued){
+        const patch={};
+        if(op.record_data&&!(Number(op.record_data.price)>0))patch.record_data={...op.record_data,price:targetPrice};
+        if(op.base_record_data&&!(Number(op.base_record_data.price)>0))patch.base_record_data={...op.base_record_data,price:cloudPrice||targetPrice};
+        if(Object.keys(patch).length)q.markOperation(op.operation_id,patch);
+      }
+      repaired++;
+    }
+    if(repaired&&typeof window.save==='function'&&window.save()===false)
+      throw new Error('Product prices were recovered from cloud, but this device could not save the repaired records.');
+    if(conflicts.length!==(state.conflicts||[]).length)
+      q.updateState({conflicts,status:conflicts.length?'conflicts':'pending'});
+    return repaired;
+  }
+
+  let activeRun=null;
+  async function performRun(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
+    const checkoutSaleId=idText(options.checkoutSaleId||'');
+    if(!checkoutSaleId)await rebaseLegacyProductConflicts(a,c,q);
     const allowUpload=options.allowUpload===true;
-    let state=q.getState(), bootstrapResult=null;
-    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
-      state.permissionFingerprint!==permissionFingerprint(a)){
-      bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
+    let state=q.getState(), bootstrapResult=null, pull=null;
+    let checkoutVersion=null;
+    if(checkoutSaleId){
+      if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
+        state.permissionFingerprint!==permissionFingerprint(a))
+        throw new Error('Complete the device cloud sync before recording a sale.');
+      const saleOperation=(state.operations||[]).find(op=>op.table_name==='sales'&&idText(op.record_id)===checkoutSaleId);
+      if(!saleOperation)throw new Error('The sale was not captured by the local sync journal. No sale was confirmed.');
+      checkoutVersion=Number(saleOperation.local_version)||0;
+    }else{
+      if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||state.needsRebase===true||
+        state.permissionFingerprint!==permissionFingerprint(a)){
+        bootstrapResult=await bootstrap(a,c,d,state); state=q.getState();
+      }
+      pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
+      var priceRepairs=await repairMissingProductPrices(a,c,q,d); state=q.getState();
     }
-    const pull=await pullChanges(a,c,d,q.getState()); state=q.getState();
-    let uploaded=0,blocked=0,failed=0;
-    // Keep conflicted records protected. Product stock-only rebases are the
-    // narrow exception below: they preserve cloud product details and upload
-    // only the changed stock quantities when the initial conflict is understood.
-    const allowSafeProductUploadsWithConflicts=options.allowSafeProductUploadsWithConflicts===true;
-    if(allowUpload&&(state.conflicts||[]).length&&!allowSafeProductUploadsWithConflicts){
-      return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,
-        remaining:(state.operations||[]).length,conflicts:state.conflicts.length,
-        uploadsDisabled:true,reason:'Resolve sync conflicts before uploading non-product records.'};
-    }
+    let uploaded=0,blocked=0,failed=0,autoRebased=0,checkoutRejected=false,checkoutFailed=false;
     if(allowUpload){
       const cursor=Number(state.remoteCursor)||0, conflicts=[...(state.conflicts||[])];
       let categoryMap=new Map();
-      if(hasPermission(a,'categories.read')){
+      const checkoutHasProductWrites=checkoutSaleId&&(state.operations||[]).some(op=>
+        op.table_name==='products'&&Number(op.local_version||0)===checkoutVersion);
+      if(hasPermission(a,'categories.read')&&(!checkoutSaleId||checkoutHasProductWrites)){
         const categoryRows=await c.from('categories').select('id,name').eq('business_id',a.businessId);
         if(categoryRows.error)throw categoryRows.error;
         categoryMap=new Map((categoryRows.data||[]).map(x=>[String(x.name).toLowerCase(),x.id]));
       }
       const priority={categories:0,products:1,sales:2,debts:3,expenses:4,pos_records:5,charging_records:6,activity_history:7};
-      const grouped=new Map();
-      for(const op of state.operations||[]){
-        const hasInitialProductConflict=op.table_name==='products'&&conflicts.some(item=>
-          item.table_name==='products'&&idText(item.record_id)===idText(op.record_id)&&
-          ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(item.reason));
-        if(op.state==='conflict'&&!hasInitialProductConflict)continue;
-        const key=op.table_name+'|'+idText(op.record_id), group=grouped.get(key)||{ops:[]};
-        group.ops.push(op);grouped.set(key,group);
+      const blockedStockProducts=new Set(conflicts.filter(x=>x.table_name==='products').map(x=>idText(x.record_id)));
+      // A sale conflict holds every linked product stock delta until the sale
+      // decision is reconciled; never let stock move independently of its sale.
+      for(const conflict of conflicts.filter(x=>x.table_name==='sales')){
+        const sale=[conflict.local_record,conflict.cloud_record,
+          (d.sales||[]).find(x=>idText(x.id)===idText(conflict.record_id))]
+          .find(candidate=>Array.isArray(candidate?.items));
+        (Array.isArray(sale?.items)?sale.items:[]).forEach(item=>{
+          const productId=item?.productId??item?.product_id;
+          if(productId!=null)blockedStockProducts.add(idText(productId));
+        });
       }
-      const operations=[...grouped.values()].map(group=>{
-        group.ops.sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
-        const first=group.ops[0], latest=group.ops[group.ops.length-1];
-        const merged={...latest,operation:first.operation==='INSERT'&&latest.operation!=='DELETE'?'INSERT':latest.operation,
-          operation_ids:group.ops.map(x=>x.operation_id)};
-        return merged;
-      }).sort((x,y)=>(priority[x.table_name]??99)-(priority[y.table_name]??99)||String(x.captured_at).localeCompare(String(y.captured_at)));
+      const batchCommands=[];
+      // Keep every journal event as its own command. Stable operation IDs make
+      // retries safe even when new local edits arrive before an old acknowledgement.
+      const operations=(state.operations||[]).filter(op=>op.state!=='conflict'&&
+        (!checkoutSaleId||Number(op.local_version||0)===checkoutVersion))
+        .map(op=>({...op,operation_ids:[op.operation_id]}))
+        .sort((x,y)=>(Number(x.local_version)||0)-(Number(y.local_version)||0)||
+          (priority[x.table_name]??99)-(priority[y.table_name]??99)||
+          String(x.captured_at).localeCompare(String(y.captured_at)));
       for(const op of operations){
-        // While any conflict is open, keep the broader business journal protected,
-        // but allow unrelated product/category changes through so storefront stock
-        // does not remain stale because (for example) a debt record needs review.
-        if(allowSafeProductUploadsWithConflicts&&conflicts.length&&!['products','categories'].includes(op.table_name))continue;
-        const recordConflict=conflicts.find(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id));
-        let uploadOp=op;
-        if(recordConflict){
-          const canRebaseStock=op.table_name==='products'&&
-            ['local_and_cloud_differ','local_pending_during_initial_snapshot'].includes(recordConflict.reason);
-          const currentLocal=canRebaseStock?localFind(d,'products',op.record_id):null;
-          const cloudBase=canRebaseStock&&recordConflict.cloud_record?productLocal(recordConflict.cloud_record):null;
-          if(canRebaseStock&&currentLocal&&cloudBase&&productStockOnlyDelta(recordConflict.local_record,currentLocal,cloudBase)){
-            uploadOp={...op,record_data:mergeProductStock(cloudBase,currentLocal),useRecordSnapshot:true};
-          }else{
-            op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record has an unresolved difference outside a safe stock-only change.'}));failed++;continue;
+        let saleProducts=[];
+        if(op.table_name==='sales'){
+          saleProducts=(Array.isArray(op.record_data?.items)?op.record_data.items:[])
+            .map(item=>idText(item.productId??item.product_id)).filter(Boolean);
+          if(saleProducts.some(id=>blockedStockProducts.has(id))){
+            op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_stock',last_error:'Waiting for the related product stock update to synchronise safely.'}));
+            blocked++;continue;
           }
         }
-        if(!permitted(a,uploadOp)){op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;}
+        if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id))){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
+          op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'This record already has an unresolved sync conflict.'}));failed++;continue;
+        }
+        if(!permitted(a,op)){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
+          op.operation_ids.forEach(id=>q.markOperation(id,{state:'blocked_permission',last_error:'Current staff permissions do not allow this change, or read access is required to check conflicts.'}));blocked++;continue;
+        }
         try{
-          const conflict=await findConflict(c,a,uploadOp,cursor);
-          if(conflict){
-            const item={conflict_id:uuidFrom(a.businessId+':'+op.operation_ids.join(',')),table_name:op.table_name,record_id:op.record_id,
-              reason:'cloud_record_changed_after_last_sync',local_record:safeRecord(op.record_data),cloud_record:safeRecord(conflict.record_data),
-              source_table_name:op.table_name,remote_operation:conflict.operation,change_id:conflict.change_id,detected_at:new Date().toISOString(),state:'needs_review'};
-            conflicts.push(item);op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Cloud record changed after this device last synchronised.'}));failed++;break;
-          }
-          const outcome=await uploadOperation(a,c,d,uploadOp,categoryMap,cursor);
+          // The server performs the final conflict check inside the same transaction as the write.
+          const outcome=await uploadOperation(a,c,d,op,categoryMap,cursor,!!checkoutSaleId);
           if(outcome?.conflict){
+            if(checkoutSaleId){
+              op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:'A checkout record could not be prepared for the atomic sale transaction.'}));
+              failed++;checkoutFailed=true;continue;
+            }
             const remote=outcome.conflict;
             conflicts.push({conflict_id:uuidFrom(a.businessId+':atomic:'+op.operation_ids.join(',')),
               table_name:op.table_name,record_id:op.record_id,reason:'cloud_record_changed_during_atomic_write',
               local_record:safeRecord(op.record_data),cloud_record:safeRecord(remote.record_data),
               source_table_name:remote.source_table_name||op.table_name,remote_operation:remote.remote_operation||'UPDATE',
               change_id:remote.change_id,detected_at:new Date().toISOString(),state:'needs_review'});
+            if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
             op.operation_ids.forEach(id=>q.markOperation(id,{state:'conflict',last_error:'The cloud record changed during the final atomic write check.'}));
-            failed++;break;
+            failed++;continue;
           }
-          q.acknowledge(op.operation_ids);uploaded++;
+          if(outcome?.command)batchCommands.push(outcome.command);
+          else {q.acknowledge(op.operation_ids);uploaded++;}
         }catch(error){
+          if(op.table_name==='products')blockedStockProducts.add(idText(op.record_id));
           op.operation_ids.forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           failed++;
         }
       }
+      // A sale conflict must hold its linked product stock command too.
+      const readyCommands=[];
+      for(const command of batchCommands){
+        if(command.local_table_name==='products'&&blockedStockProducts.has(String(command.local_record_id))){
+          (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'blocked_stock',last_error:'Waiting for the related sale to synchronise safely.'}));
+          blocked++;
+        }else readyCommands.push(command);
+      }
+      // One local save can change a sale and several products. Keep all events
+      // from that save in one database transaction, but cap each request.
+      const byVersion=new Map(),acceptedRecordCursors=new Map();
+      const recordKey=command=>{
+        const table=command.local_table_name==='products'?'products':command.local_table_name;
+        return table+':'+String(command.local_record_id);
+      };
+      // Commit the sale transition before its linked stock effects. The server
+      // verifies each sale-linked stock effect against this committed sale row.
+      readyCommands.sort((left,right)=>{
+        const priority=command=>command.command_type==='sale_commit'?0:command.command_type==='product_write'?1:2;
+        return priority(left)-priority(right);
+      });
+      if(checkoutSaleId){
+        const checkoutOperations=(state.operations||[]).filter(op=>Number(op.local_version||0)===checkoutVersion);
+        const readyOperationIds=new Set(readyCommands.flatMap(command=>command.local_operation_ids||[]));
+        const currentOperationIds=new Set((q.getState().operations||[]).map(op=>op.operation_id));
+        const unresolved=checkoutOperations.filter(op=>currentOperationIds.has(op.operation_id)&&!readyOperationIds.has(op.operation_id));
+        if(unresolved.length)
+          throw new Error('Checkout stopped because every linked sale, stock, payment and history change could not be prepared for one atomic commit.');
+      }
+      if(checkoutSaleId){
+        const saleCommand=readyCommands.find(command=>command.command_type==='sale_commit'&&
+          String(command.payload?.sale?.id||'')===checkoutSaleId);
+        if(!saleCommand)throw new Error('The sale command could not be prepared for atomic cloud commit.');
+        const expectedProductIds=new Set((saleCommand.payload.sale.items||[]).filter(item=>{
+          const product=(d.products||[]).find(row=>idText(row.id)===idText(item.productId??item.product_id));
+          return product&&product.productType!=='supplier';
+        }).map(item=>idText(item.productId??item.product_id)));
+        const linkedProductIds=new Set(readyCommands.filter(command=>
+          command.command_type==='product_write'&&command.payload?.change_kind==='sale'&&
+          String(command.payload?.source_sale_id||'')===checkoutSaleId).map(command=>String(command.local_record_id)));
+        const missingProductIds=[...expectedProductIds].filter(id=>!linkedProductIds.has(id));
+        if(missingProductIds.length)
+          throw new Error('Checkout stopped because the stock update for product(s) '+missingProductIds.join(', ')+' could not join the sale transaction.');
+      }
+      for(const command of readyCommands){
+        const version=String(command.local_version||0),list=byVersion.get(version)||[];
+        list.push(command);byVersion.set(version,list);
+      }
+      const blockedAtomicRecords=new Map();
+      for(const [version,allVersionCommands] of byVersion){
+        const versionCommands=allVersionCommands.filter(command=>{
+          const blocker=blockedAtomicRecords.get(recordKey(command));
+          if(!blocker)return true;
+          blocker.atomic_batch_operation_ids=[...new Set([...(blocker.atomic_batch_operation_ids||[]),...(command.local_operation_ids||[])])];
+          (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'conflict',last_error:'Waiting for an earlier rejected atomic save affecting this record.'}));
+          blocked++;
+          return false;
+        });
+        if(!versionCommands.length)continue;
+        if(versionCommands.length>100){
+          const message='A single local save produced more than 100 sync operations. The complete save remains queued safely.';
+          versionCommands.forEach(command=>(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:message})));
+          failed+=versionCommands.length;
+          break;
+        }
+        try{
+          for(const command of versionCommands){
+            const accepted=acceptedRecordCursors.get(recordKey(command));
+            if(accepted!=null)command.payload.after_change_id=Math.max(Number(command.payload.after_change_id)||0,accepted);
+          }
+          const wireCommands=versionCommands.map(({operation_id,command_type,payload})=>({operation_id,command_type,payload}));
+          const {data,error}=await c.rpc('burhan_sync_execute_batch',{p_business_id:a.businessId,p_commands:wireCommands});
+          if(error)throw error;
+          const results=Array.isArray(data?.results)?data.results:[];
+          if(results.length!==versionCommands.length)throw new Error('The server returned an incomplete sync acknowledgement. Changes remain queued safely.');
+          for(let i=0;i<versionCommands.length;i++){
+            const command=versionCommands[i],result=results[i];
+            if(String(result?.operation_id)!==String(command.operation_id))throw new Error('The server acknowledgement order did not match the submitted operations. Changes remain queued safely.');
+          }
+          for(let i=0;i<versionCommands.length;i++){
+            const command=versionCommands[i],result=results[i];
+            const accepted=Number(result?.accepted_change_id);
+            if(Number.isFinite(accepted)&&accepted>0)acceptedRecordCursors.set(recordKey(command),accepted);
+            q.acknowledge(command.local_operation_ids||[]);
+            uploaded++;
+          }
+        }catch(error){
+          const detail=error?.details||error?.detail||'';
+          let remote=null;
+          if(typeof detail==='string'&&detail.trim()){
+            try{remote=JSON.parse(detail);}catch(_){}
+          }else if(detail&&typeof detail==='object')remote=detail;
+          const isCheckoutBatch=!!checkoutSaleId&&versionCommands.some(command=>
+            (command.local_table_name==='sales'&&String(command.local_record_id)===checkoutSaleId)||
+            (command.command_type==='product_write'&&String(command.payload?.source_sale_id||'')===checkoutSaleId));
+          if(isCheckoutBatch){
+            checkoutRejected=remote?.conflict_reason==='insufficient_stock_after_concurrent_sales';
+            checkoutFailed=!checkoutRejected;
+            const message=checkoutRejected
+              ?'Cloud stock changed before checkout. The sale and its stock update were rejected together.'
+              :'The cloud could not confirm this checkout batch. The sale has not been marked complete.';
+            for(const command of versionCommands){
+              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                state:checkoutRejected?'checkout_rejected':'failed',
+                last_error:message,last_attempt_at:new Date().toISOString()
+              }));
+            }
+            failed+=versionCommands.length;
+            // The checkout caller will verify the sale ID, then either discard
+            // this local batch or retain it for safe idempotent recovery.
+            break;
+          }
+          if(String(error?.message||'').includes('BURHAN_SYNC_CONFLICT')&&remote){
+            const recordId=remote.record_id||remote.id||remote.record_data?.id||remote.record_data?.record_id||'';
+            const inferred=versionCommands.find(x=>String(x.local_record_id)===String(recordId));
+            const table=remote.source_table_name||remote.table_name||inferred?.local_table_name||'products';
+            const match=versionCommands.find(x=>x.local_table_name===table&&String(x.local_record_id)===String(recordId));
+            // Older queued product edits may lack their original base snapshot.
+            // If stock is unchanged on both copies, safely rebase the metadata
+            // edit on the current cloud row and retry automatically. Never use
+            // this shortcut for stock/variant quantity changes or sale batches.
+            if(remote.conflict_reason==='product_base_snapshot_missing'&&
+              match?.local_table_name==='products'&&match.payload?.record&&remote.record_data&&
+              sameProductStockState(match.payload.record,remote.record_data)){
+              const baseline=productLocal(remote.record_data);
+              (match.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                state:'pending',last_error:null,base_record_data:baseline,
+                acceptedRemoteChangeId:Math.max(Number(remote.change_id)||0,Number(cursor)||0)
+              }));
+              autoRebased++;
+              continue;
+            }
+            const isStockUnderflow=remote.conflict_reason==='insufficient_stock_after_concurrent_sales';
+            const conflict={conflict_id:uuidFrom(a.businessId+':batch-conflict:'+table+':'+recordId+':'+String(remote.change_id||'')),
+              table_name:table,record_id:recordId,reason:remote.conflict_reason||'cloud_record_changed_during_atomic_batch',
+              conflict_code:remote.conflict_reason||null,
+              local_record:match?.payload?.record||match?.payload?.sale||null,cloud_record:remote.record_data||remote.cloud_record||null,
+              source_table_name:remote.source_table_name||table,remote_operation:remote.remote_operation||'UPDATE',change_id:remote.change_id,
+              detected_at:new Date().toISOString(),state:'needs_review'};
+            if(isStockUnderflow){
+              // The database transaction rolled back every command in this local-save batch.
+              // Hold every operation in the batch together; never let its sale retry without stock.
+              conflict.atomic_batch_operation_ids=versionCommands.flatMap(command=>command.local_operation_ids||[]);
+              conflict.atomic_batch_records=versionCommands.map(command=>({table_name:command.local_table_name,record_id:String(command.local_record_id),local_record:command.payload?.sale||command.payload?.record||null}));
+              conflict.atomic_batch_version=version;
+              conflicts.push(conflict);
+              for(const command of versionCommands){
+                blockedAtomicRecords.set(recordKey(command),conflict);
+                if(command.local_table_name==='products')blockedStockProducts.add(String(command.local_record_id));
+                (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{
+                  state:'conflict',
+                  last_error:'The entire local save was rejected atomically because cloud stock was insufficient. Sale and stock changes remain held together.'
+                }));
+              }
+              failed+=versionCommands.length;
+              // Continue with later batches that do not touch records held by this rejected save.
+              continue;
+            }
+            conflicts.push(conflict);
+            for(const command of versionCommands){
+              const isConflict=command===match;
+              (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:isConflict?'conflict':'pending',last_error:isConflict?'The server detected a concurrent change.':'Waiting for the related save to be resolved.'}));
+            }
+          }else{
+            for(const command of versionCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
+          }
+          failed+=versionCommands.length;
+          // Non-stock failures keep the existing conservative stop behaviour.
+          break;
+        }
+      }
       q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
+      if(checkoutSaleId){
+        return {bootstrap:bootstrapResult,pull,finalPull:null,uploaded,blocked,failed,
+          remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length,
+          checkoutSaleId,checkoutRejected,checkoutFailed};
+      }
       // Pull own upload events too, advancing the cursor and reconciling server canonical rows.
       const finalPull=await pullChanges(a,c,d,q.getState());
-      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
+      if(autoRebased)scheduleAutomaticSync();
+      return {bootstrap:bootstrapResult,pull,finalPull,uploaded,blocked,failed,autoRebased,priceRepairs:Number(priceRepairs)||0,remaining:q.getState().operations.length,conflicts:q.getState().conflicts.length};
     }
-    return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
+    return {bootstrap:bootstrapResult,pull,uploaded:0,blocked:0,failed:0,priceRepairs:Number(priceRepairs)||0,remaining:state.operations.length,conflicts:state.conflicts.length,uploadsDisabled:true};
+  }
+  function run(options={}) {
+    if(activeRun){
+      if(options.checkoutSaleId)return activeRun.then(()=>run(options));
+      return activeRun;
+    }
+    activeRun=performRun(options).finally(()=>{activeRun=null;});
+    return activeRun;
   }
   async function resolveConflict(conflictId,choice) {
     const {a,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
@@ -808,37 +1193,31 @@
       }finally{q.setRemoteApplying(false);}
       q.acknowledge(matching.map(op=>op.operation_id));
     }else if(choice==='local'){
-      if(!conflict.local_record)throw new Error('There is no current local record to keep.');
       if(matching.length){
-        const ordered=[...matching].sort((x,y)=>String(x.captured_at).localeCompare(String(y.captured_at)));
-        const first=ordered[0];
-        const latestOperation=ordered[ordered.length-1];
-        const remoteDeleted=source===conflict.table_name&&(conflict.remote_operation||'UPDATE')==='DELETE';
-        // Keep one journal entry for this record and refresh its payload from
-        // the current local database snapshot shown in the conflict review.
-        // This prevents an old queued payload from overwriting newer local data.
-        if(!q.markOperation(first.operation_id,{
-          state:'pending',last_error:null,record_data:safeRecord(conflict.local_record),
-          operation:remoteDeleted?'INSERT':(first.operation==='INSERT'?'INSERT':latestOperation.operation==='INSERT'?'INSERT':'UPDATE')
-        }))throw new Error('The updated local record could not be saved to the sync queue. The conflict remains open.');
-        if(ordered.length>1&&!q.acknowledge(ordered.slice(1).map(op=>op.operation_id)))
-          throw new Error('The older queued entries could not be cleared safely. The conflict remains open.');
+        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null,acceptedRemoteChangeId:Math.max(Number(op.acceptedRemoteChangeId)||0,Number(conflict.change_id)||0),...(conflict.remote_operation==='DELETE'?{operation:'INSERT'}:{})}));
       }else{
+        if(!conflict.local_record)throw new Error('There is no local record to keep.');
         const table=conflict.table_name;
         const rid=table==='categories'?String(conflict.local_record.name||'').toLowerCase():recordId;
         const operation=source===table&&(conflict.remote_operation||'UPDATE')==='DELETE'?'INSERT':'UPDATE';
-        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:safeRecord(conflict.local_record)}))
+        if(!q.enqueueOperation({table_name:table,record_id:rid,operation,record_data:conflict.local_record}))
           throw new Error('The local sync journal is full. No conflict was cleared.');
       }
     }else throw new Error('Choose either the cloud version or this device version.');
     const remaining=conflicts.filter(x=>x.conflict_id!==conflictId);
-    if(!q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'}))
-      throw new Error('The conflict decision could not be saved. It remains unresolved.');
+    q.updateState({conflicts:remaining,status:remaining.length?'conflicts':'pending'});
     renderConflictPanel();
-    scheduleAutomaticSync(400);
-    toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued for the next sync.');
+    toast(choice==='cloud'?'Cloud version kept on this device.':'This device version is queued; syncing automatically.');
+    // Resolving a conflict as local creates no new local-save event, so explicitly
+    // restart the automatic processor. Otherwise the user must press Sync again.
+    if(choice==='local')scheduleAutomaticSync();
     return true;
   }
+  const conflictDescription = item => {
+    if(item?.reason==='insufficient_stock_after_concurrent_sales')
+      return 'Cloud stock is no longer sufficient for this sale. The server rejected the entire local-save batch; the sale and its stock changes were not uploaded.';
+    return String(item?.reason||'Different versions found').replace(/_/g,' ');
+  };
   function renderConflictPanel(){
     const button=document.getElementById('burhanRecordSyncButton');if(!button)return;
     let panel=document.getElementById('burhanSyncConflictPanel');
@@ -846,179 +1225,67 @@
     const conflicts=QUEUE()?.getState?.().conflicts||[];
     if(!conflicts.length){panel.innerHTML='';panel.hidden=true;return;}
     panel.hidden=false;
-    panel.innerHTML='<div style="padding:13px;border:1px solid rgba(240,195,109,.55);border-radius:15px;background:linear-gradient(155deg,#12364a,#071d2c);color:#eaf4f6;font-size:13px"><b style="color:#ffd18a;font-size:15px">'+conflicts.length+' records need your review</b><p style="margin:6px 0 12px;color:#c3d5da">A copy on this phone is different from the online copy. Nothing is being replaced right now. Review the differences before choosing which copy to keep.</p><div data-conflict-groups role="region" aria-label="Records needing review" tabindex="0" style="max-height:min(62vh,620px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y;padding-right:3px"></div></div>';
-    const groups=panel.querySelector('[data-conflict-groups]');
-    const labels={categories:'Categories',products:'Products',sales:'Sales',debts:'Debts',expenses:'Expenses',pos_records:'POS records',charging_records:'Charging records',activity_history:'Activity history'};
-    const friendly={
-      name:'Name',category:'Category',category_name:'Category',cost:'Buying price',price:'Selling price',qty:'Quantity in stock',
-      threshold:'Low-stock alert level',promo:'Promotion',promoExpiry:'Promotion expiry',onlineVisible:'Visible in online shop',
-      onlinePrice:'Online price',onlineDescription:'Online description',variants:'Product options',
-      customer:'Customer',customer_name:'Customer',phone:'Phone number',date:'Date',total:'Total amount',paid:'Amount paid',
-      balance:'Remaining balance',subtotal:'Subtotal',discount:'Discount',surplus:'Change given',method:'Payment method',
-      dueDate:'Due date',due_date:'Due date',payments:'Payment records',items:'Items in this sale',
-      amount:'Amount',type:'Type',source:'Source',description:'Description',opening:'Opening cash',closing:'Closing cash',
-      added:'Cash added',withdrawn:'Cash withdrawn',income:'Income',notes:'Notes',product:'Product',qty:'Quantity',
-      note:'Note',performedBy:'Recorded by',status:'Status',cancelled:'Cancelled'
-    };
-    const hidden=new Set(['id','business_id','user_id','record_id','created_at','updated_at','createdAt','updatedAt','savedAt','photoRevision','photoKeys','photoOriginalKeys','photosOriginal','source_table_name']);
-    const fieldLabel=key=>friendly[key]||String(key).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
-    const displayValue=(key,value)=>{
-      if(value===undefined)return 'Not saved';
-      if(value===null||value==='')return '—';
-      if(typeof value==='boolean')return value?'Yes':'No';
-      if(typeof value==='number'&&/(price|cost|amount|total|paid|balance|income|discount|opening|closing|added|withdrawn|subtotal|surplus)/i.test(key))return '₦'+value.toLocaleString('en-NG');
-      if(Array.isArray(value))return value.length?value.length+' item(s) — details differ':'None';
-      if(value&&typeof value==='object')return 'Details differ';
-      return String(value);
-    };
-    const isSame=(a,b)=>norm(a)===norm(b);
-    const order=['products','sales','debts','expenses','categories','pos_records','charging_records','activity_history'];
-    const buckets=new Map();
-    conflicts.forEach(item=>{const key=item.table_name||'other';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);});
-    [...buckets.keys()].sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))).forEach(table=>{
-      const section=document.createElement('section');section.style.cssText='margin:14px 0 4px';
-      const heading=document.createElement('h3');heading.textContent=(labels[table]||'Other records')+' · '+buckets.get(table).length+' to review';heading.style.cssText='margin:0 0 8px;color:#ffd18a;font-size:14px';
-      section.appendChild(heading);
-      buckets.get(table).forEach(item=>{
-        const card=document.createElement('article');card.style.cssText='border:1px solid rgba(119,172,187,.25);border-radius:12px;background:rgba(4,22,35,.72);padding:11px;margin:8px 0';
-        const local=item.local_record&&typeof item.local_record==='object'?item.local_record:{};
-        const cloud=item.cloud_record&&typeof item.cloud_record==='object'?item.cloud_record:{};
-        const recordName=local.name||cloud.name||local.customer||cloud.customer||local.product||cloud.product||labels[table]||'Record';
-        const title=document.createElement('b');title.textContent=String(recordName);title.style.cssText='display:block;color:#fff;overflow-wrap:anywhere;font-size:14px';
-        const reason=document.createElement('p');reason.style.cssText='margin:4px 0 9px;color:#b5cbd2;font-size:12px';reason.textContent='The saved information is different in these two places:';
-        const keys=[...new Set([...Object.keys(local),...Object.keys(cloud)])].filter(key=>!hidden.has(key)).sort();
-        const changed=keys.filter(key=>!isSame(local[key],cloud[key]));
-        const diffHeading=document.createElement('b');diffHeading.textContent=changed.length+' difference(s)';diffHeading.style.cssText='display:block;color:#ffd18a;margin:7px 0';
-        const diffList=document.createElement('div');diffList.style.cssText='display:grid;gap:7px;margin:0 0 11px';
-        if(!item.local_record||!item.cloud_record){
-          const unavailable=document.createElement('p');unavailable.textContent='We could not compare both copies. Please leave this record unchanged for now.';unavailable.style.cssText='color:#ffd18a;margin:5px 0 10px';diffList.appendChild(unavailable);
-        }else if(!changed.length){
-          const none=document.createElement('p');none.textContent='No visible business details differ. This record still needs a closer check.';none.style.cssText='color:#a9d9c6;margin:5px 0 10px';diffList.appendChild(none);
-        }else{
-          changed.forEach(key=>{
-            const row=document.createElement('div');row.style.cssText='border:1px solid rgba(119,172,187,.2);border-radius:9px;padding:8px;background:rgba(18,55,73,.65);min-width:0';
-            const label=document.createElement('b');label.textContent=fieldLabel(key);label.style.cssText='display:block;color:#eaf4f6;margin-bottom:6px';
-            const values=document.createElement('div');values.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px';
-            const makeSide=(name,value,color)=>{
-              const side=document.createElement('div');side.style.cssText='min-width:0;padding:7px;border-radius:7px;background:rgba(2,15,25,.55)';
-              const caption=document.createElement('span');caption.textContent=name;caption.style.cssText='display:block;color:'+color+';font-size:10px;font-weight:800;margin-bottom:4px';
-              const content=document.createElement('div');content.textContent=displayValue(key,value);content.style.cssText='color:#e1edf0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap';
-              side.append(caption,content);return side;
-            };
-            values.append(makeSide('ON THIS PHONE',local[key],'#ffd18a'),makeSide('ONLINE COPY',cloud[key],'#8fd5d4'));
-            row.append(label,values);diffList.appendChild(row);
-          });
-        }
-        const details=document.createElement('details');details.style.cssText='margin:7px 0 10px';
-        const summary=document.createElement('summary');summary.textContent='Advanced details (technical)';summary.style.cssText='color:#8fd5d4;font-weight:750;cursor:pointer;padding:5px 0';
-        const makeRaw=(name,value)=>{
-          const wrap=document.createElement('div');wrap.style.cssText='margin:7px 0;padding:8px;border-radius:8px;background:rgba(18,55,73,.8)';
-          const h=document.createElement('b');h.textContent=name;h.style.cssText='display:block;color:#ffd18a;margin-bottom:5px';
-          const pre=document.createElement('pre');pre.textContent=value==null?'Unavailable':JSON.stringify(value,null,2);pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:0;color:#e1edf0;font:11px/1.4 ui-monospace,monospace';
-          wrap.append(h,pre);return wrap;
-        };
-        details.append(summary,makeRaw('On this phone',item.local_record),makeRaw('Online copy',item.cloud_record));
-        const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px';
-        const localChoice=document.createElement('div');localChoice.style.cssText='min-width:0';
-        const cloudChoice=document.createElement('div');cloudChoice.style.cssText='min-width:0';
-        const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.style.cssText+='width:100%;white-space:normal;min-height:42px';localBtn.textContent='Keep phone copy';
-        const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.style.cssText+='width:100%;white-space:normal;min-height:42px';cloudBtn.textContent='Keep online copy';
-        const localHelp=document.createElement('small');localHelp.textContent='Use the information saved on this device.';localHelp.style.cssText='display:block;color:#b5cbd2;font-size:10px;line-height:1.3;margin-top:5px';
-        const cloudHelp=document.createElement('small');cloudHelp.textContent='Replace this device’s copy with the online information.';cloudHelp.style.cssText='display:block;color:#b5cbd2;font-size:10px;line-height:1.3;margin-top:5px';
-        const resolve=(choice)=>async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,choice);}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}};
-        localBtn.addEventListener('click',resolve('local'));cloudBtn.addEventListener('click',resolve('cloud'));
-        localChoice.append(localBtn,localHelp);cloudChoice.append(cloudBtn,cloudHelp);
-        card.append(title,reason,diffHeading,diffList,details,actions);actions.append(localChoice,cloudChoice);section.appendChild(card);
-      });
-      groups.appendChild(section);
-    });
-  }
-
-  // Quiet automatic sync: only operate after this device has completed its
-  // permission-scoped bootstrap. Never auto-resolve general conflicts or
-  // bootstrap a device in the background; only safe product stock rebases pass.
-  let autoSyncTimer=null, autoSyncBusy=false, manualSyncBusy=false, autoSyncLastAt=0, autoSyncFailures=0;
-  const AUTO_SYNC_MIN_GAP=1200;
-  function scheduleAutomaticSync(delay=350){
-    if(autoSyncTimer)clearTimeout(autoSyncTimer);
-    autoSyncTimer=setTimeout(runAutomaticSync,delay);
-  }
-  async function runAutomaticSync(){
-    autoSyncTimer=null;
-    if(autoSyncBusy||manualSyncBusy||!navigator.onLine||document.visibilityState==='hidden')return;
-    let session;
-    try{session=requireSession();}catch(_){return;}
-    const {a,q}=session, state=q.getState();
-    if(state.bootstrappedBusinessId!==a.businessId||state.bootstrapIncomplete===true||
-       state.needsRebase===true||state.permissionFingerprint!==permissionFingerprint(a))return;
-    const elapsed=Date.now()-autoSyncLastAt;
-    if(elapsed<AUTO_SYNC_MIN_GAP){scheduleAutomaticSync(AUTO_SYNC_MIN_GAP-elapsed);return;}
-    autoSyncBusy=true;autoSyncLastAt=Date.now();
-    let retryScheduled=false;
-    try{
-      const result=await run({allowUpload:true,allowSafeProductUploadsWithConflicts:true});
-      autoSyncFailures=0;
-      if(result.conflicts){
-        // Continue checking periodically: safe, non-conflicting stock changes
-        // can still upload while the owner reviews a different record.
-        scheduleAutomaticSync(15000);retryScheduled=true;
-      }else if(result.failed){
-        autoSyncFailures=Math.min(autoSyncFailures+1,6);
-        scheduleAutomaticSync(Math.min(300000,15000*Math.pow(2,autoSyncFailures-1)));
-        retryScheduled=true;
+    const decisionCount=conflicts.filter(item=>item?.reason!=='insufficient_stock_after_concurrent_sales').length;
+    const stockHoldCount=conflicts.length-decisionCount;
+    const heading=decisionCount&&stockHoldCount?decisionCount+' sync conflict(s) need a decision · '+stockHoldCount+' stock issue(s) need review.':decisionCount?decisionCount+' sync conflict(s) need a decision.':stockHoldCount+' stock issue(s) need review.';
+    panel.innerHTML='<div style="padding:12px;border:1px solid #f0c36d;border-radius:12px;background:#fff9e9;color:#694b16;font-size:12px"><b>'+heading+'</b><div data-conflict-list></div></div>';
+    const list=panel.querySelector('[data-conflict-list]');
+    conflicts.forEach(item=>{
+      const card=document.createElement('div');card.style.cssText='border-top:1px solid #ead9b1;margin-top:10px;padding-top:9px';
+      const title=document.createElement('b');title.textContent=(item.table_name||'record')+' · '+String(item.record_id||'').slice(0,32);
+      const reason=document.createElement('p');reason.style.cssText='margin:4px 0 8px';reason.textContent=conflictDescription(item);
+      if(item?.reason==='insufficient_stock_after_concurrent_sales'){
+        const note=document.createElement('p');note.style.cssText='margin:0;color:#8a5a12;font-size:12px';
+        note.textContent='The sale and every change from that same save are held together, so the app cannot upload the sale without its stock update. Automatic retry is paused. Review the local sale and current stock before taking further action.';
+        const saleIds=(item.atomic_batch_records||[]).filter(record=>record.table_name==='sales').map(record=>record.record_id);
+        if(saleIds.length){const refs=document.createElement('p');refs.style.cssText='margin:6px 0 0;font-size:11px';refs.textContent='Held sale reference(s): '+saleIds.join(', ');card.append(title,reason,note,refs);list.appendChild(card);return;}
+        card.append(title,reason,note);list.appendChild(card);return;
       }
-      // Permission-blocked records remain queued and are not retried in a loop.
-    }catch(error){
-      autoSyncFailures=Math.min(autoSyncFailures+1,6);
-      const retry=Math.min(300000,15000*Math.pow(2,autoSyncFailures-1));
-      console.warn('BURHAN automatic sync will retry safely:',error?.message||error);
-      scheduleAutomaticSync(retry);retryScheduled=true;
-    }finally{
-      autoSyncBusy=false;
-      // A save that occurs during an in-flight upload is not part of that
-      // upload's snapshot. Queue another pass so it is not left until polling.
-      const latest=QUEUE()?.getState?.();
-      const hasNewPending=(latest?.operations||[]).some(op=>op.state==='pending');
-      if(!retryScheduled&&hasNewPending&&!(latest?.conflicts||[]).length&&
-         navigator.onLine&&document.visibilityState!=='hidden')scheduleAutomaticSync(500);
-    }
-  }
-  window.addEventListener('burhan-local-sync-change',()=>scheduleAutomaticSync());
-  window.addEventListener('online',()=>scheduleAutomaticSync(350));
-  window.addEventListener('focus',()=>scheduleAutomaticSync(350));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(350);});
-  window.addEventListener('burhan-owner-ready',()=>scheduleAutomaticSync(600));
-  window.addEventListener('burhan-staff-access-ready',()=>scheduleAutomaticSync(600));
-  // Polling also catches a missed save event and pulls changes from other devices.
-  setInterval(()=>{if(document.visibilityState==='visible')scheduleAutomaticSync(0);},30000);
-
-  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
-  function showSyncReview(report){
-    return new Promise(resolve=>{
-      const prior=document.getElementById('burhanSyncReviewDialog');if(prior)prior.remove();
-      const overlay=document.createElement('div');overlay.id='burhanSyncReviewDialog';
-      overlay.style.cssText='position:fixed;inset:0;z-index:2147482000;background:rgba(1,10,19,.8);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
-      const panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','burhanSyncReviewTitle');
-      panel.style.cssText='width:min(100%,520px);max-height:88dvh;overflow:auto;background:linear-gradient(155deg,#123b50,#071c2b 78%);border:1px solid rgba(93,204,211,.42);border-radius:22px;padding:20px;color:#e8f4f6;box-shadow:0 24px 70px #000a;font:500 14px/1.5 system-ui,sans-serif';
-      const title=document.createElement('h2');title.id='burhanSyncReviewTitle';title.textContent=report.bootstrapNeeded?'Initial device comparison':'Review record synchronisation';title.style.cssText='margin:0 0 7px;color:#fff;font-size:21px;font-weight:800';
-      const intro=document.createElement('p');intro.textContent='Business: '+report.business+' · Account: '+report.role;intro.style.cssText='margin:0 0 14px;color:#a9c6d0';
-      const note=document.createElement('p');note.textContent=report.bootstrapNeeded?'This first step compares local and cloud records, pulls cloud changes and identifies differences. It does NOT upload local-only records.':'Review the counts below. Records with unresolved differences remain protected and will not upload.';
-      note.style.cssText='padding:12px;border:1px solid rgba(89,198,205,.25);border-radius:13px;background:rgba(6,26,41,.72);margin:0 0 13px;color:#d7e9ed';
-      const makeSection=(heading,rows)=>{
-        const wrap=document.createElement('div');wrap.style.cssText='margin:12px 0';
-        const h=document.createElement('h3');h.textContent=heading;h.style.cssText='font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#ffd18a;margin:0 0 7px';wrap.appendChild(h);
-        Object.entries(rows||{}).forEach(([key,value])=>{const line=document.createElement('div');line.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:4px 2px;border-bottom:1px solid rgba(143,185,198,.12)';const name=document.createElement('span');name.textContent=key.replace(/_/g,' ');const count=document.createElement('strong');count.textContent=String(value);count.style.cssText='font-variant-numeric:tabular-nums;color:#fff';line.append(name,count);wrap.appendChild(line);});
-        return wrap;
-      };
-      const queued=document.createElement('p');queued.textContent='Queued local changes: '+report.queued;queued.style.cssText='margin:12px 0;color:#f5c77e;font-weight:750';
-      panel.append(title,intro,note,makeSection('Cloud records visible',report.cloud),makeSection('Local-only records',report.localOnly),queued);
-      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px';
-      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='padding:11px 17px;border-radius:12px;border:1px solid #37677a;background:#103449;color:#dcecf0;font-weight:750';
-      const go=document.createElement('button');go.type='button';go.textContent=report.bootstrapNeeded?'Compare first':'Continue sync';go.style.cssText='padding:11px 17px;border-radius:12px;border:0;background:linear-gradient(110deg,#ffc45d,#ed762a);color:#172a35;font-weight:850';
-      const finish=value=>{overlay.remove();resolve(value);};cancel.addEventListener('click',()=>finish(false));go.addEventListener('click',()=>finish(true));overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false);});
-      actions.append(cancel,go);panel.appendChild(actions);overlay.appendChild(panel);document.body.appendChild(overlay);go.focus();
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+      const localBtn=document.createElement('button');localBtn.type='button';localBtn.className='btn small';localBtn.textContent='Keep this device';
+      const cloudBtn=document.createElement('button');cloudBtn.type='button';cloudBtn.className='btn secondary small';cloudBtn.textContent='Use cloud version';
+      localBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'local');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
+      cloudBtn.addEventListener('click',async()=>{localBtn.disabled=cloudBtn.disabled=true;try{await resolveConflict(item.conflict_id,'cloud');}catch(e){toast(e.message||'Could not resolve conflict.');localBtn.disabled=cloudBtn.disabled=false;}});
+      actions.append(localBtn,cloudBtn);card.append(title,reason,actions);list.appendChild(card);
     });
   }
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
+  let autoSyncTimer=null,autoSyncPollTimer=null,realtimeChannel=null,realtimeBusinessId=null;
+  function installRealtimeWakeup(){
+    const a=access(),c=client();
+    if(!a?.userId||!a?.businessId||typeof c?.channel!=='function'){
+      if(realtimeChannel&&c?.removeChannel){try{c.removeChannel(realtimeChannel);}catch(_){}}
+      realtimeChannel=null;realtimeBusinessId=null;return;
+    }
+    const businessId=String(a.businessId);
+    if(realtimeChannel&&realtimeBusinessId===businessId)return;
+    if(realtimeChannel&&c.removeChannel){try{c.removeChannel(realtimeChannel);}catch(_){}}
+    realtimeBusinessId=businessId;
+    realtimeChannel=c.channel('burhan-sync-wakeup-'+businessId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'business_sync_changes',filter:'business_id=eq.'+businessId},()=>{
+        scheduleAutomaticSync();
+      }).subscribe();
+  }
+  function scheduleAutomaticSync(){
+    if(!access()?.userId)return;
+    if(autoSyncTimer)clearTimeout(autoSyncTimer);
+    autoSyncTimer=setTimeout(async()=>{
+      autoSyncTimer=null;
+      if(!navigator.onLine||document.visibilityState==='hidden')return;
+      try{installRealtimeWakeup();await run({allowUpload:true});renderConflictPanel();}
+      catch(error){console.warn('BURHAN automatic record sync is waiting safely:',error?.message||error);}
+    },1200);
+  }
+  window.addEventListener('burhan:local-record-change',scheduleAutomaticSync);
+  window.addEventListener('online',scheduleAutomaticSync);
+  window.addEventListener('focus',scheduleAutomaticSync);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleAutomaticSync();});
+  try { client()?.auth?.onAuthStateChange?.(()=>{installRealtimeWakeup();scheduleAutomaticSync();}); } catch (_) {}
+  if(!autoSyncPollTimer)autoSyncPollTimer=setInterval(()=>{
+    if(access()?.userId&&navigator.onLine&&document.visibilityState==='visible')scheduleAutomaticSync();
+  },30000);
+  installRealtimeWakeup();
+  scheduleAutomaticSync();
   function installButton(){
     const anchor=document.getElementById('burhanAuthMessage'); if(!anchor)return;
     const existing=document.getElementById('burhanRecordSyncButton');
@@ -1026,20 +1293,19 @@
     const button=document.createElement('button');button.id='burhanRecordSyncButton';button.type='button';button.className='btn secondary';
     button.style.cssText='width:100%;margin-top:10px';button.textContent='Review & Sync Records';button.hidden=!access()?.userId;
     button.addEventListener('click',async()=>{
-      if(manualSyncBusy||autoSyncBusy)return;
-      manualSyncBusy=true;button.disabled=true;button.textContent='Checking local and cloud records…';
+      button.disabled=true;button.textContent='Checking local and cloud records…';
       try{
         const report=await preview();
-        if(!await showSyncReview(report))return;
-        button.textContent=report.bootstrapNeeded?'Comparing records…':'Synchronising records…';
-        const result=await run({allowUpload:!report.bootstrapNeeded});
-        if(report.bootstrapNeeded){
-          toast('Initial comparison finished · uploaded 0 · conflicts '+result.conflicts+'. Review any conflicts, then run Sync again to upload clear records.');
-        }else toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
+        const summary=Object.entries(report.cloud).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
+        const localOnly=Object.entries(report.localOnly||{}).map(([k,v])=>k.replace(/_/g,' ')+': '+v).join('\n');
+        const message='Business: '+report.business+'\nAccount: '+report.role+'\nQueued local changes: '+report.queued+'\n\nCloud records visible to this account:\n'+summary+'\n\nLocal-only records found:\n'+(localOnly||'None')+'\n\n'+(report.bootstrapNeeded?'Initial device comparison is required.':'Existing sync cursor found.')+'\n\nContinue with permission-checked record sync?';
+        if(!window.confirm(message))return;
+        button.textContent='Synchronising records…';
+        const result=await run({allowUpload:true});
+        toast('Sync finished · uploaded '+result.uploaded+', blocked '+result.blocked+', failed '+result.failed+', conflicts '+result.conflicts+'.');
         renderConflictPanel();
-        scheduleAutomaticSync(result.conflicts?15000:400);
       }catch(error){toast('Sync stopped safely: '+(error.message||'Please try again.'));}
-      finally{manualSyncBusy=false;button.disabled=false;button.textContent='Review & Sync Records';}
+      finally{button.disabled=false;button.textContent='Review & Sync Records';}
     });
     anchor.insertAdjacentElement('afterend',button);
     renderConflictPanel();
