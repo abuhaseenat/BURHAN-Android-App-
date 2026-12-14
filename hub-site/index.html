@@ -2529,16 +2529,18 @@ function detailSelectVariant(){
  updateDetailOptionAvailability();
 }
 function renderDetailOptions(p){
+ /* Every variation is shown as one combined choice (e.g. "Black / 42") so no
+    available combination can be hidden behind a separate size or colour row. */
  const variants=detailVariantOptions(p);
- const sizes=uniqueDetailValues(variants,'size');
- const colors=uniqueDetailValues(variants,'color');
+ if(!variants.length)return '';
  const selected=variants.find(detailVariantInStock)||null;
- const selectedSize=String(selected?.size??'').trim(),selectedColor=String(selected?.color??'').trim();
- const sizeHtml=sizes.length?`<section class="detail-option-group"><div class="detail-option-heading"><b>Size</b><span>Choose your size</span></div><div class="detail-option-row" id="detailSizeOptions">${sizes.map(v=>{const ok=detailOptionAvailable(p,'size',v,'color',selectedColor);return `<button type="button" class="detail-size-chip ${v===selectedSize?'selected':''} ${ok?'':'unavailable'}" data-value="${esc(v)}" aria-disabled="${!ok}" ${ok?'':'disabled'} aria-pressed="${v===selectedSize}">${esc(v)}</button>`;}).join('')}</div></section>`:'';
- const colorHtml=colors.length?`<section class="detail-option-group"><div class="detail-option-heading"><b>Colour</b><span>Choose a colour</span></div><div class="detail-option-row detail-color-row" id="detailColorOptions">${colors.map(v=>{const ok=detailOptionAvailable(p,'color',v,'size',selectedSize);return `<button type="button" class="detail-color-chip ${v===selectedColor?'selected':''} ${ok?'':'unavailable'}" data-value="${esc(v)}" aria-disabled="${!ok}" ${ok?'':'disabled'} aria-pressed="${v===selectedColor}"><i style="--swatch:${esc(v)}"></i><span>${esc(v)}</span></button>`;}).join('')}</div></section>`:'';
- if(sizes.length||colors.length)return sizeHtml+colorHtml;
- if(variants.length>1)return `<section class="detail-option-group"><div class="detail-option-heading"><b>Available options</b><span>Select one</span></div><div class="detail-option-row" id="detailGenericOptions">${variants.map((v,i)=>`<button type="button" class="detail-size-chip ${detailVariantInStock(v)?'':'unavailable'} ${v===selected?'selected':''}" data-variant-id="${esc(v.id)}" aria-disabled="${!detailVariantInStock(v)}" ${detailVariantInStock(v)?'':'disabled'} aria-pressed="${v===selected}">${esc([v.color,v.size].filter(Boolean).join(' / ')||'Option '+(i+1))}</button>`).join('')}</div></section>`;
- return '';
+ const chips=variants.map((v,i)=>{
+  const ok=detailVariantInStock(v),color=String(v.color??'').trim();
+  const label=[v.color,v.size].map(x=>String(x??'').trim()).filter(Boolean).join(' / ')||'Option '+(i+1);
+  const swatch=color?`<i class="detail-combo-swatch" style="--swatch:${esc(color)}"></i>`:'';
+  return `<button type="button" class="detail-combo-chip ${ok?'':'unavailable'} ${v===selected?'selected':''}" data-variant-id="${esc(v.id)}" aria-disabled="${!ok}" ${ok?'':'disabled'} aria-pressed="${v===selected}">${swatch}<span>${esc(label)}</span>${ok?'':'<small>Sold out</small>'}</button>`;
+ }).join('');
+ return `<section class="detail-option-group"><div class="detail-option-heading"><b>Choose an option</b><span>${variants.filter(detailVariantInStock).length} of ${variants.length} available</span></div><div class="detail-option-row detail-combo-row" id="detailGenericOptions">${chips}</div></section>`;
 }
 let detailReturnScrollY=0;
 let detailRouteActive=false;
@@ -4414,5 +4416,14 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-favorite]'))set
 window.addEventListener('storage',sync);sync();
 })();
 </script>
+<style id="burhan-v65-combined-options">
+#productDetailOverlay .detail-combo-row{display:flex;flex-wrap:wrap;gap:10px}
+#productDetailOverlay .detail-option-row .detail-combo-chip{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;padding:9px 16px!important;border:1.5px solid #e4ded5!important;border-radius:999px!important;background:#fff!important;color:#0b2f45!important;font-size:15px;font-weight:700;line-height:1.1;filter:none!important;opacity:1!important;border-style:solid!important}
+#productDetailOverlay .detail-option-row .detail-combo-chip.selected{border:2px solid #0b2f45!important;background:#eef3f6!important;padding:8px 15px!important}
+#productDetailOverlay .detail-combo-swatch{display:block;width:16px;height:16px;border-radius:50%;background:var(--swatch,#999);border:1px solid rgba(0,0,0,.18);flex:none}
+#productDetailOverlay .detail-option-row .detail-combo-chip.unavailable{color:#9aa5ab!important;background:#f6f4f1!important;border-style:dashed!important}
+#productDetailOverlay .detail-option-row .detail-combo-chip.unavailable span{text-decoration:line-through}
+#productDetailOverlay .detail-combo-chip small{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#b4562a}
+</style>
 </body>
 </html>
