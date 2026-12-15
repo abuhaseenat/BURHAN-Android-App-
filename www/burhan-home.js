@@ -19,10 +19,11 @@
  const can=(read,write)=>!isStaff()||perms()[read]===true||(write&&perms()[write]===true);
  const ic=(k,cls)=>{const r=window.BURHAN_ICONS?.raw(k)||'';return `<svg class="bzi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${r}</svg>`;};
  /* Solid, shiny filled icons (Stage 2). Each has its own colour fade and a light highlight. */
- const GL={cart:['#B8F5E8','#2EC4A6','#16826E'],pos:['#BDF0FF','#4AB3E0','#1E6F9A'],charging:['#FFF0A8','#FFC13D','#E08A12'],products:['#FFE1B0','#F0A345','#B9661C'],expenses:['#FFC2C2','#F26D6D','#B83A3A'],lending:['#B8F5D8','#3BCB8B','#1C8A5A'],credit:['#E4D4FF','#B48CF2','#7A4FCF'],reports:['#BDF0FF','#4AB3E0','#1E6F9A'],plus:['#FFE1B0','#F0A345','#B9661C'],dashboard:['#FFE1B0','#F0A345','#B9661C']};
+ const GL={moon:['#E3DBFF','#9C88F2','#5B47C2'],cart:['#B8F5E8','#2EC4A6','#16826E'],pos:['#BDF0FF','#4AB3E0','#1E6F9A'],charging:['#FFF0A8','#FFC13D','#E08A12'],products:['#FFE1B0','#F0A345','#B9661C'],expenses:['#FFC2C2','#F26D6D','#B83A3A'],lending:['#B8F5D8','#3BCB8B','#1C8A5A'],credit:['#E4D4FF','#B48CF2','#7A4FCF'],reports:['#BDF0FF','#4AB3E0','#1E6F9A'],plus:['#FFE1B0','#F0A345','#B9661C'],dashboard:['#FFE1B0','#F0A345','#B9661C']};
  const GART={
   pos:'<rect x="5" y="2" width="14" height="20" rx="3.2" fill="url(#G)"/><rect x="7.4" y="4.6" width="9.2" height="4.4" rx="1.1" fill="#0B2536" opacity=".85"/><rect x="8.2" y="5.4" width="4.5" height="1.2" rx=".6" fill="#7FE3FF"/><g fill="#0B2536" opacity=".8"><rect x="7.6" y="11" width="2.4" height="2" rx=".6"/><rect x="10.8" y="11" width="2.4" height="2" rx=".6"/><rect x="14" y="11" width="2.4" height="2" rx=".6"/><rect x="7.6" y="14.2" width="2.4" height="2" rx=".6"/><rect x="10.8" y="14.2" width="2.4" height="2" rx=".6"/><rect x="14" y="14.2" width="2.4" height="2" rx=".6"/><rect x="7.6" y="17.6" width="8.8" height="1.8" rx=".9"/></g>',
   charging:'<path d="M13.9 1.6 4.8 13.3h6.1l-1 9.1 9.3-12.3h-6.2z" fill="url(#G)" stroke="#FFF3C4" stroke-width=".7" stroke-linejoin="round"/>',
+  moon:'<path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="url(#G)"/><circle cx="17.6" cy="5.2" r="1.1" fill="url(#G)"/><circle cx="20.4" cy="9" r=".8" fill="url(#G)"/>',
   cart:'<path d="M2.5 4.2h2.6l2.3 10.9c.1.6.7 1.1 1.4 1.1h9.4c.6 0 1.2-.4 1.3-1l1.8-7.1H6.3" fill="url(#G)" stroke="url(#G)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9.4" cy="20" r="1.8" fill="url(#G)"/><circle cx="17.6" cy="20" r="1.8" fill="url(#G)"/>',
   products:'<g transform="translate(12 12) scale(1.13) translate(-12 -13.3)"><path d="M2.5 16V9.6c0-.6.5-1 1.1-.9l3.3.6c.5.1.9.5 1 1l.3 1.1c.1.5.7.7 1.1.4l2-1.3c.4-.2.8-.2 1.1 0l5.2 3.7c.4.3.9.5 1.4.5l1.8.3c.8.1 1.4.8 1.4 1.6v1c0 .6-.4 1-1 1H3.5a1 1 0 0 1-1-1z" fill="url(#G)" stroke="#FFE9C4" stroke-width=".6" stroke-linejoin="round"/><path d="M2.7 16.4h18.6" stroke="#6B3A10" stroke-width="1.1" stroke-linecap="round" opacity=".8"/><path d="M12.4 11.4l.9 1.3M14.6 12.9l.9 1.3M10.3 11.8l.7 1" stroke="#6B3A10" stroke-width="1" stroke-linecap="round" opacity=".85"/></g>',
   expenses:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18v3.5" fill="none" stroke="url(#G)" stroke-width="1.8" stroke-linecap="round"/><rect x="2.8" y="7" width="18.4" height="13.5" rx="3" fill="url(#G)"/><rect x="14.2" y="11.4" width="7" height="4.6" rx="2.3" fill="#7A2323" opacity=".75"/><circle cx="16.7" cy="13.7" r="1.1" fill="#FFD7D7"/>',
@@ -101,7 +102,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
@@ -190,6 +191,9 @@
   if(!staff)money.push(`<button type="button" class="bzh-mini acc-lending" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
   if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini acc-credit" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
   if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div><div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
+  // Close the day: a card in the evening while today's records are still open
+  const cd=window.BURHAN_CLOSEDAY?.pending?.();
+  if(cd&&cd.any&&now.getHours()>=16)html+=`<button type="button" class="bzh-closeday" data-bzh="closeDay"><span class="bzh-cdico">${tile('moon')}</span><span class="bzh-otx"><b>Close the day</b><small>${[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ')} still to record · 1 minute</small></span><span class="bzh-ogo">›</span></button>`;
   // Online orders: its own place on Home (owner)
   if(!staff){const od=Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS:[];const ot=od.reduce((a,o)=>a+(Number(o.total)||0),0);
    html+=`<button type="button" class="bzh-orders${od.length?' has':''}" data-bzh="orders"><span class="bzh-oico">${tile('cart')}${od.length?`<em>${od.length}</em>`:''}</span><span class="bzh-otx"><b>Online orders</b><small>${od.length?`${od.length} waiting · ${cash(ot)}`:'No new orders from your online store'}</small></span><span class="bzh-ogo">›</span></button>`;}
@@ -297,6 +301,7 @@
   if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['closeYesterday','loss',"Yesterday's POS closing is missing",'Tap to record it']);
   if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
   if(!yd.chRec&&ydHadWork(m)&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Yesterday's charging income is missing",'Tap to record it']);
+  if(hr>=18&&window.BURHAN_CLOSEDAY?.pending?.().any)out.unshift(['closeDay','wait','Close the day','POS closing and charging income, in one minute']);
   if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Today's charging income not recorded",'Tap to record it']);
   return out;
  }
@@ -329,6 +334,7 @@
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
   if(window.BURHAN_DATE_BACK?.())return true;
+  if(window.BURHAN_CLOSEDAY_BACK?.())return true;
   if(window.BURHAN_STOCKTOOLS_BACK?.())return true;
   if($('bzTarget')){$('bzTarget').remove();return true;}
   if($('mlModal')){window.ML?.closeModal?.();return true;}
