@@ -502,3 +502,15 @@ Each page is a new screen drawn by its own file. Numbers come from the app's own
 
 ### Ideas status (section 6)
 Done: 1, 2, 3, 4, 5, 6, 14, 16, 24, plus best sellers (part of 11). Everything else in section 6 and "Other approved requests" is Stage 4 (new functions) and Stage 5 (receipts), not started. Polish stage still owes: Money Lent pop-up forms, custom date picker.
+
+## 18. Polish and Stage 4 ideas, round 1 (15 Dec 2026, no APK yet; owner asked for no build on small changes)
+
+- Sell polish: slides between steps, swipe photos with dots, pull to close, amount received follows the total, checkout hides the bottom bar, keyboard-aware pay bar, WhatsApp number on the success screen, commas in every money box (`www/burhan-numbers.js`).
+- Home: product icon matches the app's shoe; Online orders card (Orders and Website & cloud removed from the ☰ menu; store settings reached from the Orders page).
+- **Calendar picker** for every date box (`www/burhan-date.js`): real input kept hidden with its id/value/events; button shows "Today · Tue, 15 Dec 2026"; sheet with month swipe, month/year picker, Today/Yesterday, Clear when not required.
+- **Money Lent forms** (`www/burhan-lendforms.js`): bottom sheets, big amount first, quick chips (+5k…, Full/Half for repayment), single source row follows the amount, coloured check line, Call button on a person.
+- **Monthly target** on Home (idea 17): kept on the phone; pace marker; set/remove sheet.
+- **Missed-day reminders** (idea 9) in the bell only, never pop-ups: yesterday's POS closing, yesterday's charging (only if charging was recorded in the past week).
+- **Stock tools** (`www/burhan-stocktools.js`): size × colour grid (idea 10), What to buy with WhatsApp list (idea 12), slow movers 60 days (idea 11).
+- **Close the day** (idea 7, `www/burhan-closeday.js`): POS closing (one total or cash + account), charging income, result and WhatsApp summary. Saves through savePOSRecord / saveChargingRecord. Evening card on Home after 4 pm while open; bell row after 6 pm.
+- Owner rule: reminders must not be annoying — bell only, no pop-ups, no repeats.
