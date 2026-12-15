@@ -249,7 +249,7 @@ Other approved requests:
 |---|---|---|
 | 1 | New style layer: colours, Day/Night/Auto, icons, readable text, date and money formats, visible bug fixes, animation | ✅ Done. APK 375 given to the owner |
 | 2 | New Home and bottom bar, plus the new sale flow (see section 8) | ✅ Done. APK 376, clean-up in 377 |
-| 3 | Rebuild each section one by one: Stock, POS, Charging, Money (Lending, Credit, Expenses), Reports, Settings. Includes the smaller inner icons (⚡, coin badges, etc.) | ✅ Done (see section 15). APK 378 |
+| 3 | Rebuild each section one by one: Stock, POS, Charging, Money (Lending, Credit, Expenses), Reports, Settings. Includes the smaller inner icons (⚡, coin badges, etc.) | ✅ Done (sections 15 and 16). APK 378, full rebuilds in the next APK |
 | 4 | New functions (ideas list, product bank account, Close the day, notifications, staff approval, backup slimming, month lock, stock count, etc.) | To do |
 | 5 | Receipts in Moniepoint/OPay style | To do |
 
@@ -467,4 +467,16 @@ Files: `www/burhan-records.js`, `www/burhan-more.js` and `www/burhan-reports.js`
 - **Number colour rule everywhere:** zero plain; profit, net and income green when up, red when down; costs and spending red; balances and sales totals plain.
 - **More page** (`burhan-more.js`): one list in three groups (Businesses, Stock and reports, Settings). Settings were only in the ☰ menu before: Appearance (Day/Night/Auto), Receipt, Account, Staff, Backup, Storage, Website & cloud. Rows follow staff permissions. The ☰ menu still works.
 - **Reports** (`burhan-reports.js`): Business Net Result summary card at the top (Sales/POS/Charging). The "Performance breakdown" table is hidden because it repeats "Business activity"; its explanation stays as small print.
-- Next: **Stage 4** (new functions), or the agreed **animation pass** across the whole app first. Ask the owner.
+- Owner asked if these were real redesigns. Honest answer: POS, Charging and More were rebuilt; the rest were restyled. Owner: "completely rebuilt but make sure u actually make them better". Done in Stage 3b to 3f below.
+
+## 16. Stage 3b to 3f: the full rebuilds (15 Dec 2026)
+
+Each page is a new screen drawn by its own file. Numbers come from the app's own data and maths; every save, delete and check is the app's own function.
+- **Money Lent** (`burhan-lending.js`): "People owe you" hero with % paid back, three big actions (Lend, Paid back, Keep money), "Who owes you" with days owing and a progress bar, money you are keeping, where lent money came from, recent. People tab with search and Owing/Others groups (keeps the Funds Held source filter). Sources tab as cards. History grouped by month. Forms are still the app's own (`ML.openLoan` etc.).
+- **Credit Given** (`burhan-credit.js`): "Customers owe you" hero, late-payment alert, due-date labels (overdue / due in N days), Customers tab with Owing/Late/Settled/All chips and cards with an inline payment form (Full-amount button, Cash/Transfer/POS chips). The payment still runs the app's own `pay()` through `data-bc-pay` and `bc-amt-<id>` / `bc-method-<id>`. Payments by month. Reports: collection ring, debt age (under 1 month, 1 to 2, over 2), biggest balances, payment methods.
+- **Expenses** (`burhan-expenses.js`): month hero with % vs the same days of last month, "Paid from" and "Where the money went" by category, recent. New Add screen: big amount with live "available in POS/Charging/Product" hint, category picture buttons, source buttons with balances, "Use again" chips; Save fills `#expenseForm` and runs `saveExpense()` (all its checks stay). Edit uses `editExpense`, delete keeps the required reason. History by month with source filter and search.
+- **Reports** (`burhan-reports.js`, replaced): Day/Week/Month with ‹ › arrows, profit hero with change vs previous period, last-6-periods profit chart, Products / POS / Charging breakdown cards, expenses by category, restocking apart, stock value and credit balances, missing-cost-price warning. All from `BURHAN_ACCOUNTING.period()`. `#reportPeriod` / `#reportDate` are kept in step.
+- **Backup, Storage, Website & cloud** (`burhan-settings.js`): the app's own parts are moved, whole and with their ids, into clearer cards. Backup: Cloud backup first, one "Copy on this phone" card (Download, choose file, Restore), numbered steps for moving phones; long text folded. The duplicate "Restore backup" panel is hidden (same job as "Restore from this device"). Storage: clear names and icons, the cloud meter sits with Cloud backups, notes folded. Website: short status card (store + sync), the Online Hub next, setup details folded. A stray "\n" text on Storage removed.
+- Checks: contrast day/night owner and staff 0; views no errors; Funds Held shows; the 4 check scripts pass. Payment, expense add/edit/delete, over-balance refusal and restore wiring tested in the simulator.
+- Not rebuilt: the lending pop-up forms (loan, repayment, keep money, person detail). They work and look tidy; they can be redone in the animation/polish pass.
+- Next: APK, owner feedback, then the animation pass.
