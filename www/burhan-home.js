@@ -97,11 +97,11 @@
  /* ---------- Routing helpers (use the app's own paths) ---------- */
  function go(id){if(typeof window.BURHAN_LUX?.go==='function')window.BURHAN_LUX.go(id);else if(typeof window.showTab==='function')window.showTab(id);}
  function product(tab){if(typeof window.showTab!=='function')return;window.showTab('productOverview');const run=()=>{const w=window.BURHAN_PRODUCT_WORKSPACE_V4;if(w&&typeof w.activate==='function')w.activate(tab);else setTimeout(()=>window.BURHAN_PRODUCT_WORKSPACE_V4?.activate(tab),120);};requestAnimationFrame(run);}
- function record(kind){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>window.BURHAN_STAGE36_RECORDS?.openForm?.(kind),140);}
+ function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
   lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),orders:()=>window.BURHAN_TOP?.reviewOrders?.(),
-  lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
+  lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
  };
@@ -254,7 +254,7 @@
  // Things to do today: shown inside the bell (with the app's own order and stock alerts)
  function todos(){
   const now=new Date(),m=daily(),td=m[ymd(now)]||{},yd=m[ymd(addDays(now,-1))]||{},hr=now.getHours(),out=[];
-  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['recordPos','loss',"Yesterday's POS closing is missing",'Tap to record it']);
+  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['closeYesterday','loss',"Yesterday's POS closing is missing",'Tap to record it']);
   if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
   if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Today's charging income not recorded",'Tap to record it']);
   return out;
@@ -313,6 +313,6 @@
   // workspace tab changes inside Product should update the bottom bar
   document.addEventListener('click',()=>setTimeout(navState,60),true);
  }
- window.BURHAN_HOME={refresh,render,showMoney,openSell,openStock,product,go,_test:{daily,sum,periodRange,dayOf}};
+ window.BURHAN_HOME={refresh,render,showMoney,openSell,openStock,product,go,glossy,_test:{daily,sum,periodRange,dayOf}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

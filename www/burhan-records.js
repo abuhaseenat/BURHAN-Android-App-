@@ -1,0 +1,186 @@
+/* BURHAN Stage 3: new POS Float and Charging overview pages.
+ * Only the Overview tab is redrawn. Records, Reports, the record forms,
+ * balances and Funds Held all stay the app's own: this file only reads
+ * db and calls BURHAN_STAGE36_RECORDS.openForm() / the tab buttons.
+ */
+(function(){
+ 'use strict';
+ if(window.BURHAN_RECORDS_V3)return;
+ const $=id=>document.getElementById(id);
+ const n=v=>{const x=Number(String(v??0).replace(/,/g,''));return Number.isFinite(x)?x:0;};
+ const DB=()=>{try{return typeof db!=='undefined'?db:(window.db||{});}catch(e){return window.db||{};}};
+ const arr=k=>Array.isArray(DB()[k])?DB()[k]:[];
+ const cash=v=>typeof window.money==='function'?window.money(n(v)):'₦'+n(v).toLocaleString('en-NG');
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ic=k=>`<svg class="bzi" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${window.BURHAN_ICONS?.raw(k)||''}</svg>`;
+ const pad=x=>String(x).padStart(2,'0');
+ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const addDays=(d,k)=>{const x=new Date(d);x.setDate(x.getDate()+k);return x;};
+ const dayOf=v=>{const s=String(v||'');if(/^\d{4}-\d{2}-\d{2}/.test(s)&&s.length<=10)return s.slice(0,10);const d=new Date(s);return isNaN(d)?s.slice(0,10):ymd(d);};
+ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const nice=s=>{const d=new Date(String(s).slice(0,10)+'T12:00:00');if(isNaN(d))return esc(s);const t=ymd(new Date()),y=ymd(addDays(new Date(),-1));const k=ymd(d);return k===t?'Today':k===y?'Yesterday':`${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`;};
+ const tone=v=>v>0?'gain':v<0?'loss':'zero';
+ const signed=v=>(v>0?'+':'')+cash(v);
+ const acc=()=>window.BURHAN_ACCESS||{};
+ const staff=()=>acc().role==='staff';
+ const perm=k=>!staff()||acc().permissions?.[k]===true;
+ const glossy=k=>window.BURHAN_HOME?.glossy?`<span class="bzg acc-${k}">${window.BURHAN_HOME.glossy(k)}</span>`:'';
+ const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
+ const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);};
+ const openForm=k=>window.BURHAN_STAGE36_RECORDS?.openForm?.(k);
+ // Open the record for that day if it exists (so the morning opening is kept), else a new one.
+ function openDay(kind,dayKey){
+  dayKey=dayKey||ymd(new Date());
+  const list=arr(kind==='pos'?'posRecords':'chargingRecords');
+  const r=list.find(x=>dayOf(x.date)===dayKey);
+  const edit=kind==='pos'?window.editPOSRecord:window.editChargingRecord;
+  if(r&&typeof edit==='function')return edit(r.id);
+  openForm(kind);
+ }
+
+ function bars(days){
+  // days: [{label,v,cur}] -> small bar chart, green up / red down
+  const max=Math.max(1,...days.map(d=>Math.abs(d.v||0)));
+  return `<div class="bz3-bars" aria-hidden="true">${days.map(d=>{const h=d.v?Math.max(8,Math.round(Math.abs(d.v)/max*100)):4;return `<span class="${d.v===null?'none':tone(d.v)}${d.cur?' cur':''}"><i style="height:${h}%"></i><small>${d.label}</small></span>`;}).join('')}</div>`;
+ }
+ function week(fn){const now=new Date(),out=[];for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);out.push({label:WD[d.getDay()][0],v:fn(k),cur:i===0});}return out;}
+ function held(key){
+  if(staff()||typeof window.BURHAN_fundsHeldBySource!=='function')return '';
+  const a=n(window.BURHAN_fundsHeldBySource(key));if(a<=0)return '';
+  return `<button type="button" id="${key}AvailableFundsHeld" class="burhan-funds-held-indicator bz3-held" data-held="${key}" aria-label="View people whose money is held in ${key}">Funds held for others · ${cash(a)} · View people ›</button>`;
+ }
+ function tabBtn(sec,key){return sec.querySelector(`[data-lux-tab="${key}"]`);}
+
+ // ---------------------------------------------------------------- POS
+ function posHTML(){
+  const recs=arr('posRecords'),T=ymd(new Date()),M=T.slice(0,7);
+  const byDay={};recs.forEach(r=>{const k=dayOf(r.date);(byDay[k]=byDay[k]||[]).push(r);});
+  const dayNet=k=>{const rs=byDay[k];if(!rs)return null;const v=rs.map(posResult).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):0;};
+  const today=(byDay[T]||[])[0]||null,closed=today&&posResult(today)!==null;
+  const month=recs.filter(r=>dayOf(r.date).slice(0,7)===M);
+  const res=month.map(posResult).filter(x=>x!==null);
+  const gains=res.filter(x=>x>0).reduce((a,b)=>a+b,0),losses=res.filter(x=>x<0).reduce((a,b)=>a+b,0),net=gains+losses;
+  const first=month.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
+  const tNet=dayNet(T);
+  const yRec=(byDay[ymd(addDays(new Date(),-1))]||[])[0];
+  const recent=recs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+  const step=(done,label,val)=>`<div class="bz3-step ${done?'done':''}"><i>${done?ic('check'):''}</i><span><b>${label}</b><small>${val}</small></span></div>`;
+  return `<div id="bz3Pos" class="bz3">
+   <section class="bz3-hero">
+    <div class="bz3-hero-top"><span class="bz3-kicker">CURRENT FLOAT</span>${glossy('pos')}</div>
+    <strong class="bz3-big">${cash(balance('pos'))}</strong>
+    <small class="bz3-sub">Started this month with ${cash(first?first.opening:0)}</small>
+    ${held('pos')}
+    <div class="bz3-split"><span><small>Today</small><b class="${tNet===null?'zero':tone(tNet)}">${tNet===null?'No record':signed(tNet)}</b></span><span><small>This month</small><b class="${tone(net)}">${signed(net)}</b></span><span><small>Records</small><b class="zero">${month.length}</b></span></div>
+   </section>
+   ${perm('pos.write')||!staff()?`<section class="bz3-card bz3-today">
+    <div class="bz3-head"><h3>Today</h3><span class="bz3-chip ${closed?'gain':today?'wait':'muted'}">${closed?'Day closed':today?'Waiting for closing':'Not started'}</span></div>
+    <div class="bz3-steps">${step(!!today,'Morning opening',today?cash(today.opening):'Not recorded')}${step(closed,'Evening closing',closed?cash(today.closing):'Not recorded')}</div>
+    ${yRec&&posResult(yRec)===null?`<div class="bz3-warn">${ic('alert')}Yesterday's closing is missing</div>`:''}
+    <button type="button" class="bzx-main" data-bz3="posForm">${ic(closed?'edit':'plus')}${closed?'Edit today’s record':today?'Record closing':'Record opening'}</button>
+   </section>`:''}
+   <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet))}</section>
+   <section class="bz3-pair"><div class="bz3-mini"><small>Gains this month</small><b class="gain">${cash(gains)}</b></div><div class="bz3-mini"><small>Losses this month</small><b class="${losses<0?'loss':'zero'}">${cash(Math.abs(losses))}</b></div></section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Recent records</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
+    ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
+   </section>
+  </div>`;
+ }
+
+ // ---------------------------------------------------------------- Charging
+ function chHTML(){
+  const recs=arr('chargingRecords'),T=ymd(new Date()),M=T.slice(0,7);
+  const ex=arr('expenses').filter(x=>x.source==='Charging');
+  const inc=k=>recs.filter(r=>dayOf(r.date)===k).reduce((a,r)=>a+n(r.income),0);
+  const out=k=>ex.filter(r=>dayOf(r.date)===k).reduce((a,r)=>a+n(r.amount),0);
+  const today=recs.find(r=>dayOf(r.date)===T);
+  const mIn=recs.filter(r=>dayOf(r.date).slice(0,7)===M).reduce((a,r)=>a+n(r.income),0);
+  const mOut=ex.filter(r=>dayOf(r.date).slice(0,7)===M).reduce((a,r)=>a+n(r.amount),0);
+  const net=mIn-mOut;
+  const items=[...recs.map(r=>({d:r.date,t:r.notes||'Charging income',a:n(r.income),k:'in',s:r.savedAt||r.updatedAt||''})),...ex.map(e=>({d:e.date,t:e.note||e.notes||e.category||'Charging expense',a:-n(e.amount),k:'out',s:e.savedAt||e.createdAt||''}))]
+   .sort((a,b)=>String(dayOf(b.d)).localeCompare(String(dayOf(a.d)))||String(b.s).localeCompare(String(a.s))).slice(0,6);
+  const hr=new Date().getHours();
+  return `<div id="bz3Ch" class="bz3">
+   <section class="bz3-hero">
+    <div class="bz3-hero-top"><span class="bz3-kicker">AVAILABLE BALANCE</span>${glossy('charging')}</div>
+    <strong class="bz3-big">${cash(balance('charging'))}</strong>
+    <small class="bz3-sub">Money in the charging business now</small>
+    ${held('charging')}
+    <div class="bz3-split"><span><small>In today</small><b class="${inc(T)>0?'gain':'zero'}">${inc(T)>0?'+':''}${cash(inc(T))}</b></span><span><small>Out today</small><b class="${out(T)>0?'loss':'zero'}">${out(T)>0?'−':''}${cash(out(T))}</b></span><span><small>Month net</small><b class="${tone(net)}">${signed(net)}</b></span></div>
+   </section>
+   ${perm('charging.write')||!staff()?`<section class="bz3-card bz3-today">
+    <div class="bz3-head"><h3>Today</h3><span class="bz3-chip ${today?'gain':hr>=17?'wait':'muted'}">${today?'Recorded':hr>=17?'Not recorded yet':'Record at closing'}</span></div>
+    ${today?`<div class="bz3-steps">${`<div class="bz3-step done"><i>${ic('check')}</i><span><b>Income saved</b><small>${cash(today.income)}</small></span></div>`}</div>`:''}
+    <button type="button" class="bzx-main" data-bz3="chForm">${ic(today?'edit':'plus')}${today?'Edit today’s income':'Record today’s income'}</button>
+   </section>`:''}
+   <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Income each day</small></div>${bars(week(k=>{const v=inc(k);return v||null;}))}</section>
+   <section class="bz3-pair three"><div class="bz3-mini"><small>Income this month</small><b class="${mIn>0?'gain':'zero'}">${cash(mIn)}</b></div><div class="bz3-mini"><small>Spent this month</small><b class="${mOut>0?'loss':'zero'}">${cash(mOut)}</b></div></section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Recent activity</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
+    ${items.length?`<div class="bz3-list">${items.map(x=>`<div class="bz3-row"><span><b>${esc(x.t)}</b><small>${nice(x.d)} · ${x.k==='in'?'Income':'Expense'}</small></span><b class="bz3-amt ${x.k==='in'?'gain':'loss'}">${x.k==='in'?'+':'−'}${cash(Math.abs(x.a))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No charging records yet. Tap Record today's income to start.</p>`}
+   </section>
+  </div>`;
+ }
+
+ // ---------------------------------------------------------------- mount
+ const PAGES={posOverview:{html:posHTML,read:'pos.read'},chargingOverview:{html:chHTML,read:'charging.read'}};
+ const TIDY=['creditOverview'];
+ let drawing=false;
+ function draw(id){
+  const sec=$(id),body=$(id+'Body'),pg=PAGES[id];if(!sec||!body||!pg)return;
+  const active=sec.querySelector('[data-lux-tab].active')?.dataset.luxTab||'overview';
+  if(active!=='overview')return;
+  if(staff()&&!perm(pg.read))return; // staff who may only add entries keep the simple old card
+  drawing=true;
+  try{const y=window.scrollY;body.innerHTML=pg.html();body.classList.add('bz3-body');if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);}
+  catch(e){console.warn('BURHAN page draw failed',e);}
+  finally{drawing=false;}
+ }
+ function onClick(e){
+  const b=e.target.closest('[data-bz3],[data-held]');if(!b)return;
+  const sec=b.closest('#posOverview,#chargingOverview');if(!sec)return;
+  if(b.dataset.held){window.ML?.openHeldForSource?.(b.dataset.held);return;}
+  const a=b.dataset.bz3;
+  if(a==='posForm')return openDay('pos');
+  if(a==='chForm')return openDay('charging');
+  if(a==='records')return tabBtn(sec,'records')?.click();
+ }
+ // Records and Reports tabs keep the app's own content; only colours follow the new rule:
+ // zero is plain, gains green, losses red, balances plain.
+ function tidy(body){
+  body.querySelectorAll('.lux-report-card strong,.lux-kpi b').forEach(el=>{
+   const card=el.closest('.lux-report-card,.lux-kpi');const raw=el.textContent||'';const v=n(raw.replace(/[^0-9.\-−]/g,'').replace('−','-'));
+   const neg=/[−-]\s*₦|₦\s*[−-]/.test(raw)||v<0;const label=(card.querySelector('small')?.textContent||'').toLowerCase();
+   let t='plain';
+   if(!v)t='zero';
+   else if(/net|result|performance/.test(label))t=neg?'loss':'gain';
+   else if(card.classList.contains('gain')||card.classList.contains('green'))t='gain';
+   else if(card.classList.contains('loss')||card.classList.contains('red'))t='loss';
+   if(el.dataset.tone!==t)el.dataset.tone=t;
+  });
+ }
+ function watch(){
+  Object.keys(PAGES).forEach(id=>{
+   const body=$(id+'Body');if(!body||body.__bz3)return;body.__bz3=true;
+   new MutationObserver(()=>{if(drawing)return;if(!body.querySelector('.bz3'))draw(id);tidy(body);}).observe(body,{childList:true,subtree:true});
+   draw(id);
+  });
+  TIDY.forEach(id=>{const body=$(id+'Body');if(!body||body.__bz3)return;body.__bz3=true;new MutationObserver(()=>tidy(body)).observe(body,{childList:true,subtree:true});tidy(body);});
+ }
+ // Close the record window after a successful save (an older fix for this was overwritten).
+ function wrapSave(){
+  [['savePOSRecord','posRecords'],['saveChargingRecord','chargingRecords']].forEach(([fn,key])=>{
+   const f=window[fn];if(typeof f!=='function'||f.__bz3)return;
+   const w=function(){const before=JSON.stringify(arr(key));const out=f.apply(this,arguments);
+    const check=()=>{if(JSON.stringify(arr(key))!==before&&$('luxRecordEntryModal'))window.BURHAN_STAGE36_RECORDS?.closeModal?.();};
+    if(out&&typeof out.then==='function')out.then(()=>setTimeout(check,50));else setTimeout(check,50);return out;};
+   w.__bz3=true;window[fn]=w;});
+ }
+ function start(){
+  document.addEventListener('click',onClick);
+  wrapSave();setTimeout(wrapSave,1500);setTimeout(wrapSave,4000);
+  watch();setTimeout(watch,800);setTimeout(watch,2500);
+  ['burhan-owner-ready','burhan-staff-access-ready','focus'].forEach(ev=>window.addEventListener(ev,()=>{watch();Object.keys(PAGES).forEach(draw);}));
+ }
+ window.BURHAN_RECORDS_V3={draw,openDay,_test:{posHTML,chHTML}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
