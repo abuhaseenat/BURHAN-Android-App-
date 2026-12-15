@@ -83,7 +83,7 @@
   lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),orders:()=>window.BURHAN_TOP?.reviewOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
-  funds:()=>{product('overview');setTimeout(()=>{const b=[...document.querySelectorAll('#productOverview button')].find(x=>/manage product funds/i.test(x.textContent));b?.click();},260);}
+  funds:()=>product('funds')
  };
  function openSell(){if(typeof window.BURHAN_SALE?.open==='function')return window.BURHAN_SALE.open();product('sale');}
  function openStock(){if(typeof window.BURHAN_STOCK?.open==='function')return window.BURHAN_STOCK.open();product('stock');}
