@@ -62,6 +62,7 @@
   if(l<.30){
    if(s>.35&&(warm||green||purple||red)&&l>.12){ // dark tinted accent tiles
     const acc=red?P.loss:orange?P.action:gold?P.gold:green?P.gain:P.purple;
+    if(isText||isBorder){ if(isBorder)return tone(acc,day?.45:.5); return day?(ctx&&ctx.accentBg?null:css(hexToArr(acc))):(ctx&&ctx.accentBg?null:css(hexToArr(acc))); }
     return day?tone(acc,.12):tone(acc,.16);
    }
    if(isText){ if(!day&&(blue||teal)&&s>.15&&!(ctx&&ctx.accentBg))return P.text; return null; } // navy 'light-theme' text becomes light at night; dark text on gold buttons keeps its contrast
@@ -154,7 +155,9 @@
  function iconFor(text){text=(text||'').trim();for(const [re,k] of LABEL_ICON)if(re.test(text))return k;return null;}
  function swapIcons(scope){
   if(!window.BURHAN_ICONS)return;
-  (scope.querySelectorAll?scope:document).querySelectorAll('img[src^="data:image/webp"],img[src^="data:image/png"]').forEach(img=>{
+  const root=scope.querySelectorAll?scope:document;const SEL='img[src^="data:image/webp"],img[src^="data:image/png"]';
+  const imgs=[...root.querySelectorAll(SEL)];if(root.matches&&root.matches(SEL))imgs.push(root);
+  imgs.forEach(img=>{
    if(img.classList.contains('brand-logo')||img.closest('.product-photo,.photo-wrap,.burhan-photo-slot,[class*=photo],[class*=logo],.bos-brand-mark,.receipt,[id*=receipt i]'))return;
    const w=img.naturalWidth||img.width;if(img.dataset.bzIcon)return;
    const host=img.closest('button,a,[role=button],article,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.lux-nav-icon')||img.parentElement;
@@ -164,6 +167,11 @@
    if(!key)return;
    const nav=!!img.closest('#burhanLuxuryNav');
    img.dataset.bzIcon=key;img.src=window.BURHAN_ICONS.uri(key,{tile:!nav});img.removeAttribute('srcset');img.classList.add('bz-icon');
+  });
+  // page header icons (POS, Charging, Product, Credit pages)
+  (scope.querySelectorAll?scope:document).querySelectorAll('.lux-module-icon').forEach(box=>{
+   if(box.dataset.bzIcon)return;const head=box.closest('.lux-module-head')||box.parentElement;const t=(head&&head.querySelector('h1,h2,h3')?.textContent||'').trim();
+   const key=iconFor(t);if(!key)return;box.dataset.bzIcon=key;box.innerHTML=window.BURHAN_ICONS.svg(key,{tile:false});box.classList.add('bz-module-icon');
   });
   // text-symbol icons in the side menu
   (scope.querySelectorAll?scope:document).querySelectorAll('.burhan-menu-entry-icon').forEach(sp=>{

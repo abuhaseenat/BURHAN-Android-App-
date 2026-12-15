@@ -194,3 +194,39 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) #inventoryModalRoot :is(button,a).a
 html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary :is([class*="select"],[class*="select"] *){background-color:rgba(255,255,255,.08)!important;color:#EEF3F7!important;border-color:rgba(255,255,255,.22)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary [class*="select"] *{background-color:transparent!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero .p410-stock-grid > *{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important}
+
+/* ---------- Funds held badge: clean, readable in both modes ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-funds-held-indicator{justify-content:flex-start!important;text-align:left!important;background:var(--bz-action-soft)!important;border:1px solid rgba(217,162,74,.45)!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-funds-held-indicator::before{color:var(--bz-gold)!important}
+
+/* ---------- Motion: alive but light ---------- */
+@keyframes bzIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes bzFade{from{opacity:0}to{opacity:1}}
+@keyframes bzSweep{0%,72%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
+@keyframes bzGlow{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 1px rgba(242,194,91,.18),0 0 18px rgba(242,194,91,.06)}50%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 1px rgba(242,194,91,.34),0 0 26px rgba(242,194,91,.16)}}
+@keyframes bzGlowDay{0%,100%{box-shadow:0 8px 22px rgba(15,42,68,.18)}50%{box-shadow:0 10px 30px rgba(188,103,27,.26)}}
+@keyframes bzPulse{0%{box-shadow:0 0 0 0 rgba(59,203,139,.55)}70%{box-shadow:0 0 0 7px rgba(59,203,139,0)}100%{box-shadow:0 0 0 0 rgba(59,203,139,0)}}
+@keyframes bzPop{0%{transform:scale(1)}35%{transform:scale(1.22) translateY(-2px)}65%{transform:scale(.94)}100%{transform:scale(1)}}
+html.bz-motion section.view.bz-enter{animation:bzFade .25s ease-out both}
+html.bz-motion .bz-in{animation:bzIn .48s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--bz-d,0ms)}
+/* press feedback */
+html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,.product-card,.stat,[role=button]){transition:transform .14s ease,box-shadow .2s ease,background-color .2s ease,filter .2s ease}
+html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,[role=button]):active{transform:scale(.965)!important;filter:brightness(1.06)}
+/* main money cards: soft breathing glow */
+html.bz-motion[data-bz-theme="night"] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero){animation:bzGlow 4.5s ease-in-out infinite}
+html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero){animation:bzGlowDay 4.5s ease-in-out infinite}
+/* light sweep across copper buttons and the main card */
+html.bz-motion body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child,.b2-performance){position:relative;overflow:hidden}
+html.bz-motion body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child)::after{content:""!important;display:block!important;position:absolute!important;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)!important;animation:bzSweep 5.5s ease-in-out infinite;pointer-events:none;border:0!important;box-shadow:none!important;opacity:1!important}
+html.bz-motion body:not(#bz1):not(#bz2) .b2-performance::before{content:""!important;display:block!important;position:absolute!important;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(242,194,91,.10),transparent)!important;animation:bzSweep 7s ease-in-out infinite;pointer-events:none;opacity:1!important;z-index:0}
+/* LIVE dot pulse */
+html.bz-motion body:not(#bz1):not(#bz2) :is(.b2-live i,[class*="live-dot"]){border-radius:50%;animation:bzPulse 2s ease-out infinite!important}
+/* bottom bar */
+html.bz-motion #burhanLuxuryNav button .lux-nav-icon{transition:transform .25s ease}
+html.bz-motion #burhanLuxuryNav button.bz-pop .lux-nav-icon{animation:bzPop .45s ease}
+/* pop-ups rise in */
+html.bz-motion :is(#luxRecordEntryModal,#mlModal,#inventoryModalRoot,#burhanTodayBreakdown) > *{animation:bzIn .32s cubic-bezier(.2,.8,.2,1) both}
+html.bz-reduce-motion *{animation:none!important}
+/* Page header icons use the same line icon set */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-module-icon.bz-module-icon{background:var(--bz-action-soft)!important;border:1px solid rgba(217,162,74,.35)!important;color:var(--bz-action)!important;display:grid!important;place-items:center!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-module-icon.bz-module-icon svg{width:26px!important;height:26px!important}
