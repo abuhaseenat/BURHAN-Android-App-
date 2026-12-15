@@ -559,3 +559,27 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #bzMoney .bzm-mini-bars i:nth-child(3){height:75%}
 @P #bzMoney .bzm-mini-bars i:nth-child(4){height:100%}
 @P #bzMoney .bzm-reports .bzh-go{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);box-shadow:none}
+
+/* =========== v4 calm-down: one card style in both modes, effects only where they matter =========== */
+@P #bzHome .bzh-card::after,@P #bzHome .bzh-mini::after,@P #bzMoney .bzm-row::after,@P #bzStock .bzs-card::after,@P .bzx-prod::after{display:none}
+@P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzMoney .bzm-card{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.17) 0%,#142739 58%);border:1px solid rgba(var(--acc,224,150,58),.26);box-shadow:0 8px 20px rgba(0,0,0,.30)}
+@P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzHome .bzh-qa button{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.12) 0%,#142739 60%);border:1px solid rgba(var(--acc,224,150,58),.22);box-shadow:0 6px 16px rgba(0,0,0,.26)}
+@P #bzHome .bzh-card,@P #bzMoney .bzm-card{padding:12px 11px 11px}
+@P #bzHome .bzh-card .bzh-card-ico,@P #bzMoney .bzm-card .bzh-card-ico{width:40px;height:40px;margin-bottom:6px}
+@P #bzHome .bzh-mini b{background:none;color:var(--bz-gold);-webkit-text-fill-color:currentColor}
+@P[data-bz-theme="night"] #bzHome .bzh-name b{background:none;color:#EEF3F7;-webkit-text-fill-color:currentColor}
+@P #bzStock .bzs-price strong,@P .bzx-prow strong,@P .bzx-sprice strong,@P .bzx-total strong{background:none;color:var(--bz-gold);-webkit-text-fill-color:currentColor}
+@P #bzStock .bzs-card,@P .bzx-prod,@P .bzx-item,@P .bzx-card,@P .bzx-hrow{border-color:var(--bz-line2);box-shadow:0 6px 16px rgba(0,0,0,.24)}
+@P[data-bz-theme="day"] #bzStock .bzs-card,@P[data-bz-theme="day"] .bzx-prod,@P[data-bz-theme="day"] .bzx-item,@P[data-bz-theme="day"] .bzx-card,@P[data-bz-theme="day"] .bzx-hrow{box-shadow:0 6px 16px rgba(14,33,51,.07)}
+@P .bzx-plus,@P #bzStock .bzs-add,@P .bzx-btn:not(.ghost){box-shadow:0 4px 12px rgba(194,122,34,.30)}
+@P #bzHome .bzh-period button.on,@P #bzStock .bzs-chips button.on,@P .bzx-chips button.on,@P .bzx-tabs button.on,@P .bzx-ochips button.on{box-shadow:0 3px 10px rgba(194,122,34,.30)}
+/* smaller header logo */
+@P #burhanTopHeader .brand-logo{width:46px;height:46px;flex:0 0 46px}
+@P #burhanTopHeader .brand{font-size:21px;line-height:1.05}
+@P #burhanTopHeader .sub{font-size:12px}
+@P #burhanTopHeader{padding-top:7px;padding-bottom:9px}
+/* compact greeting */
+@P #bzHome .bzh-name b{font-size:21px}
+@P #bzHome .bzh-hello{font-size:13px}
+@P #bzHome{gap:12px}
+@P #home .b2-activity>h3{display:none}

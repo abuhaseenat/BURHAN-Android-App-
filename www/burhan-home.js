@@ -90,7 +90,7 @@
   if(!access().userId)return {cls:'off',txt:'Not signed in'};
   if(!navigator.onLine)return {cls:'loss',txt:'Offline'};
   let q=0;try{q=(window.BURHAN_SYNC_QUEUE?.getState()?.operations||[]).length;}catch(e){}
-  return q?{cls:'wait',txt:`Saving ${q}…`}:{cls:'ok',txt:'Synced'};
+  return q?{cls:'wait',txt:'Syncing…'}:{cls:'ok',txt:'Synced'};
  }
  function name(){const a=access();if(a.role==='staff')return a.displayName||'Staff';const d=String(a.displayName||'').trim();if(d&&!/^admin$/i.test(d)&&d!==a.businessName)return d;const e=String(a.email||'').split('@')[0];return e?e.charAt(0).toUpperCase()+e.slice(1):'Owner';}
 
@@ -133,6 +133,15 @@
     <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small>${badge}</div>${chart(period,m,now)}</div>
     <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
   }
+  // Needs attention
+  const att=[];
+  const orders=(window.BURHAN_PENDING_ORDERS||[]).length;
+  if(orders&&!staff)att.push(['orders','wait',`${orders} Hub order${orders===1?'':'s'} waiting for you`]);
+  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))att.push(['recordPos','loss',"Yesterday's POS closing is missing"]);
+  if(!td.posRec&&can('pos.read','pos.write'))att.push(['recordPos','muted',"Today's POS opening not recorded"]);
+  if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))att.push(['recordCharging','muted',"Today's charging income not recorded"]);
+  const low=stockAlerts();if(low.length&&can('products.read','products.write')){const out=low.filter(p=>n(p.qty)<=0).length;att.push(['lowstock',out?'loss':'wait',`${low.length} product${low.length===1?'':'s'} low or out of stock${out?` (${out} out)`:''}`]);}
+  html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Needs attention</h3></div><div class="bzh-att">${att.length?att.map(([a,t,txt])=>`<button type="button" class="bzh-att-row" data-bzh="${a}"><i class="${t}"></i><span>${txt}</span>${ic('chev','bzh-chev')}</button>`).join(''):`<div class="bzh-att-row ok"><i class="gain"></i><span>All good. Nothing needs you now.</span></div>`}</div></section>`;
   // 2x2 cards
   const cards=[];
   if(can('pos.read','pos.write')){
@@ -159,15 +168,6 @@
   if(!staff)money.push(`<button type="button" class="bzh-mini acc-lending" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
   if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini acc-credit" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
   if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div><div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
-  // Needs attention
-  const att=[];
-  const orders=(window.BURHAN_PENDING_ORDERS||[]).length;
-  if(orders&&!staff)att.push(['orders','wait',`${orders} Hub order${orders===1?'':'s'} waiting for you`]);
-  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))att.push(['recordPos','loss',"Yesterday's POS closing is missing"]);
-  if(!td.posRec&&can('pos.read','pos.write'))att.push(['recordPos','muted',"Today's POS opening not recorded"]);
-  if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))att.push(['recordCharging','muted',"Today's charging income not recorded"]);
-  const low=stockAlerts();if(low.length&&can('products.read','products.write')){const out=low.filter(p=>n(p.qty)<=0).length;att.push(['lowstock',out?'loss':'wait',`${low.length} product${low.length===1?'':'s'} low or out of stock${out?` (${out} out)`:''}`]);}
-  html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Needs attention</h3></div><div class="bzh-att">${att.length?att.map(([a,t,txt])=>`<button type="button" class="bzh-att-row" data-bzh="${a}"><i class="${t}"></i><span>${txt}</span>${ic('chev','bzh-chev')}</button>`).join(''):`<div class="bzh-att-row ok"><i class="gain"></i><span>All good. Nothing needs you now.</span></div>`}</div></section>`;
   // Quick actions (keeps every old dashboard shortcut reachable)
   const qa=[];
   if(can('products.write'))qa.push(['addProduct','plus','Add product']);

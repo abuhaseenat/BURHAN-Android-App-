@@ -559,3 +559,27 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-mini-bars i
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-mini-bars i:nth-child(3){height:75%!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-mini-bars i:nth-child(4){height:100%!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-reports .bzh-go{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important}
+
+/* =========== v4 calm-down: one card style in both modes, effects only where they matter =========== */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card::after,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini::after,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-row::after,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-card::after,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod::after{display:none!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card,html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-card{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.17) 0%,#142739 58%)!important;border:1px solid rgba(var(--acc,224,150,58),.26)!important;box-shadow:0 8px 20px rgba(0,0,0,.30)!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini,html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-qa button{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.12) 0%,#142739 60%)!important;border:1px solid rgba(var(--acc,224,150,58),.22)!important;box-shadow:0 6px 16px rgba(0,0,0,.26)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-card{padding:12px 11px 11px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card .bzh-card-ico,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-card .bzh-card-ico{width:40px!important;height:40px!important;margin-bottom:6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini b{background:none!important;color:var(--bz-gold)!important;-webkit-text-fill-color:currentColor!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-name b{background:none!important;color:#EEF3F7!important;-webkit-text-fill-color:currentColor!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-price strong,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prow strong,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-sprice strong,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-total strong{background:none!important;color:var(--bz-gold)!important;-webkit-text-fill-color:currentColor!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-card,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-item,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-card,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-hrow{border-color:var(--bz-line2)!important;box-shadow:0 6px 16px rgba(0,0,0,.24)!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-card,html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod,html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-item,html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-card,html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-hrow{box-shadow:0 6px 16px rgba(14,33,51,.07)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-plus,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-add,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-btn:not(.ghost){box-shadow:0 4px 12px rgba(194,122,34,.30)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-period button.on,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-chips button.on,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-chips button.on,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-tabs button.on,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-ochips button.on{box-shadow:0 3px 10px rgba(194,122,34,.30)!important}
+/* smaller header logo */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanTopHeader .brand-logo{width:46px!important;height:46px!important;flex:0 0 46px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanTopHeader .brand{font-size:21px!important;line-height:1.05!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanTopHeader .sub{font-size:12px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanTopHeader{padding-top:7px!important;padding-bottom:9px!important}
+/* compact greeting */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-name b{font-size:21px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hello{font-size:13px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome{gap:12px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home .b2-activity>h3{display:none!important}
