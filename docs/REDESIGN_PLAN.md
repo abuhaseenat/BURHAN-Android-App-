@@ -514,3 +514,13 @@ Done: 1, 2, 3, 4, 5, 6, 14, 16, 24, plus best sellers (part of 11). Everything e
 - **Stock tools** (`www/burhan-stocktools.js`): size × colour grid (idea 10), What to buy with WhatsApp list (idea 12), slow movers 60 days (idea 11).
 - **Close the day** (idea 7, `www/burhan-closeday.js`): POS closing (one total or cash + account), charging income, result and WhatsApp summary. Saves through savePOSRecord / saveChargingRecord. Evening card on Home after 4 pm while open; bell row after 6 pm.
 - Owner rule: reminders must not be annoying — bell only, no pop-ups, no repeats.
+
+## 19. Stage 4 ideas, round 2 (15 Dec 2026, no APK yet)
+
+- **One search** (idea 22, `www/burhan-search.js`): header button; pages, products, customers, sales/receipts, Money Lent people, expenses; recent searches; staff permissions respected.
+- **Customer book** (idea 13): built from sales (grouped by phone, else name); stats, favourite items, Call, WhatsApp "new arrivals", Credit link, purchases. In the ☰ menu and search.
+- **Weekly health check** (idea 20, `www/burhan-health.js`): stock, prices, POS/charging gaps, big POS losses, credit, sales with missing cost, large expenses, old loans. Score ring. Bell note on Mondays only, owner only.
+- **Stock count** (idea 27, `www/burhan-stockcount.js`): count per product or size/colour, progress kept on the phone, review differences (value at cost), apply through the app's own Adjust stock form with reason "Stock count correction" so stock history records each change. Button on the Stock page; in search.
+- **Supplier book** (idea 13, `www/burhan-suppliers.js`, owner only): suppliers from the supplier list and product supplier names; spending on restocks (30 days / all time), stock value, items to reorder with a WhatsApp order, items and recent restocks. Optional phone and note saved on the supplier record (local + backups, as suppliers already are).
+- **Change log / before-after** (idea 26, `www/burhan-changelog.js`, owner only): watches save(); for products, sales, expenses, POS and charging days it records old → new value, who and when, and deletes. Only saves that follow a tap or key press are logged, so cloud sync updates are not counted as edits. Stock quantity and credit payments are not logged here (stock history and Credit already record them). Kept on this phone only (last 600).
+- **Undo (23) and month lock (25)** wait for the owner: both touch records that sync to the cloud, so a safe version needs agreement first.
