@@ -18,7 +18,25 @@
  const perms=()=>access().permissions||{};
  const can=(read,write)=>!isStaff()||perms()[read]===true||(write&&perms()[write]===true);
  const ic=(k,cls)=>{const r=window.BURHAN_ICONS?.raw(k)||'';return `<svg class="bzi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${r}</svg>`;};
- const tile=k=>`<span class="bzg acc-${k}">${ic(k)}</span>`;
+ /* Solid, shiny filled icons (Stage 2). Each has its own colour fade and a light highlight. */
+ const GL={pos:['#BDF0FF','#4AB3E0','#1E6F9A'],charging:['#FFF0A8','#FFC13D','#E08A12'],products:['#FFE1B0','#F0A345','#B9661C'],expenses:['#FFC2C2','#F26D6D','#B83A3A'],lending:['#B8F5D8','#3BCB8B','#1C8A5A'],credit:['#E4D4FF','#B48CF2','#7A4FCF'],reports:['#BDF0FF','#4AB3E0','#1E6F9A'],plus:['#FFE1B0','#F0A345','#B9661C'],dashboard:['#FFE1B0','#F0A345','#B9661C']};
+ const GART={
+  pos:'<rect x="5" y="2" width="14" height="20" rx="3.2" fill="url(#G)"/><rect x="7.4" y="4.6" width="9.2" height="4.4" rx="1.1" fill="#0B2536" opacity=".85"/><rect x="8.2" y="5.4" width="4.5" height="1.2" rx=".6" fill="#7FE3FF"/><g fill="#0B2536" opacity=".8"><rect x="7.6" y="11" width="2.4" height="2" rx=".6"/><rect x="10.8" y="11" width="2.4" height="2" rx=".6"/><rect x="14" y="11" width="2.4" height="2" rx=".6"/><rect x="7.6" y="14.2" width="2.4" height="2" rx=".6"/><rect x="10.8" y="14.2" width="2.4" height="2" rx=".6"/><rect x="14" y="14.2" width="2.4" height="2" rx=".6"/><rect x="7.6" y="17.6" width="8.8" height="1.8" rx=".9"/></g>',
+  charging:'<path d="M13.9 1.6 4.8 13.3h6.1l-1 9.1 9.3-12.3h-6.2z" fill="url(#G)" stroke="#FFF3C4" stroke-width=".7" stroke-linejoin="round"/>',
+  products:'<path d="M2 15.2c3.9-.1 6.2-1.3 8.3-5l1.4-2.6 2.9 3.8c1.4 1.8 3.6 2.7 6.3 2.9 1.2.1 2 1 2 2.1v2.9H2z" fill="url(#G)" stroke="#FFE9C4" stroke-width=".7" stroke-linejoin="round"/><path d="M2.3 19.3h20" stroke="#6B3A10" stroke-width="1.3" stroke-linecap="round"/><path d="M10.8 11.3l3.1 2.8M12.6 9.8l2 1.8" stroke="#6B3A10" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>',
+  expenses:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18v3.5" fill="none" stroke="url(#G)" stroke-width="1.8" stroke-linecap="round"/><rect x="2.8" y="7" width="18.4" height="13.5" rx="3" fill="url(#G)"/><rect x="14.2" y="11.4" width="7" height="4.6" rx="2.3" fill="#7A2323" opacity=".75"/><circle cx="16.7" cy="13.7" r="1.1" fill="#FFD7D7"/>',
+  lending:'<circle cx="9" cy="7.4" r="3.6" fill="url(#G)"/><circle cx="17" cy="8.6" r="2.8" fill="url(#G)" opacity=".85"/><path d="M2 21c.3-4.3 2.8-6.7 7-6.7s6.7 2.4 7 6.7z" fill="url(#G)"/><path d="M14.8 14.9c3.9-.8 6.8 1.3 7.2 5.4h-5.2" fill="url(#G)" opacity=".85"/>',
+  credit:'<rect x="2" y="4.5" width="20" height="15" rx="3" fill="url(#G)"/><rect x="2" y="8" width="20" height="3" fill="#3E2470" opacity=".7"/><rect x="5" y="14.2" width="6" height="1.8" rx=".9" fill="#F3EBFF"/><rect x="15.5" y="13.6" width="3.5" height="2.6" rx=".8" fill="#FFE29A"/>',
+  reports:'<rect x="3.5" y="13" width="4" height="7.5" rx="1.2" fill="url(#G)"/><rect x="10" y="8.5" width="4" height="12" rx="1.2" fill="url(#G)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1.2" fill="url(#G)"/>',
+  plus:'<circle cx="12" cy="12" r="9.5" fill="url(#G)"/><path d="M12 7.5v9M7.5 12h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+  dashboard:'<path d="M3.2 10.6 12 3.2l8.8 7.4V20a1.5 1.5 0 0 1-1.5 1.5h-4.8v-6h-5v6H4.7A1.5 1.5 0 0 1 3.2 20z" fill="url(#G)"/>'
+ };
+ let gseq=0;
+ function glossy(k){
+  const c=GL[k]||GL.products,art=GART[k];if(!art)return ic(k);const id='bzG'+(++gseq);
+  return `<svg class="bzgl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${id}c">${art.replace(/url\(#G\)/g,'#000')}</clipPath></defs>${art.replace(/url\(#G\)/g,`url(#${id})`)}<rect x="0" y="0" width="24" height="12" fill="url(#${id}h)" clip-path="url(#${id}c)"/></svg>`;
+ }
+ const tile=k=>`<span class="bzg acc-${k}">${glossy(k)}</span>`;
 
  /* ---------- Dates (phone's local day) ---------- */
  const pad=x=>String(x).padStart(2,'0');
@@ -50,13 +68,31 @@
   if(kind==='month'){const first=new Date(now.getFullYear(),now.getMonth(),1);const pf=new Date(now.getFullYear(),now.getMonth()-1,1);const pl=new Date(now.getFullYear(),now.getMonth(),0);const same=new Date(pf.getFullYear(),pf.getMonth(),Math.min(now.getDate(),pl.getDate()));return {from:ymd(first),to:t,prevFrom:ymd(pf),prevTo:ymd(same),label:'THIS MONTH',vs:'last month'};}
   const y=ymd(addDays(now,-1));return {from:t,to:t,prevFrom:y,prevTo:y,label:"TODAY'S",vs:'yesterday'};
  }
+ const short=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1e6)return sg+'₦'+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'m';if(a>=1e3)return sg+'₦'+(a/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';return sg+'₦'+Math.round(a);};
  function chart(kind,m,now){
   now=now||new Date();const bars=[];
-  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
-  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],v:sum(m,ymd(f),ymd(l)).net,cur:i===0,title:MON[f.getMonth()]});}}
-  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],v:sum(m,k,k).net,cur:i===0});}}
-  const max=Math.max(1,...bars.map(b=>Math.abs(b.v||0)));
-  return `<div class="bzh-chart" aria-hidden="true">${bars.map(b=>`<span class="bzh-bar${b.cur?' cur':''}${(b.v||0)<0?' neg':''}${b.v===null?' empty':''}"><i style="height:${b.v===null?6:Math.max(8,Math.round(Math.abs(b.v)/max*100))}%"></i><em>${b.label}</em></span>`).join('')}</div>`;
+  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:WD[d.getDay()].slice(0,2),v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
+  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()],v:sum(m,ymd(f),ymd(l)).net,cur:i===0});}}
+  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:i===0?'Today':WD[d.getDay()].slice(0,2),v:sum(m,k,k).net,cur:i===0});}}
+  const W=320,H=100,T=20,B=6,N=bars.length,slot=W/N,bw=Math.min(22,slot*.5);
+  const vals=bars.map(b=>b.v||0),mx=Math.max(0,...vals),mn=Math.min(0,...vals),span=Math.max(1,mx-mn);
+  const zy=T+(mx/span)*(H-T-B),y=v=>T+((mx-v)/span)*(H-T-B),cx=i=>slot*i+slot/2;
+  const pts=bars.map((b,i)=>b.v===null?null:[cx(i),y(b.v)]);
+  const live=pts.filter(Boolean);let path='';
+  live.forEach((p,i)=>{if(!i){path=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;return;}const p0=live[i-2]||live[i-1],p1=live[i-1],p2=p,p3=live[i+1]||p;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];path+=` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)},${c2[0].toFixed(1)} ${c2[1].toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;});
+  const area=live.length>1?`${path} L${live[live.length-1][0].toFixed(1)} ${zy.toFixed(1)} L${live[0][0].toFixed(1)} ${zy.toFixed(1)} Z`:'';
+  const ci=bars.findIndex(b=>b.cur),cp=pts[ci];
+  const rects=bars.map((b,i)=>{if(b.v===null)return `<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${(zy-3).toFixed(1)}" width="${bw.toFixed(1)}" height="3" rx="1.5" class="bzc-empty"/>`;const top=Math.min(y(b.v),zy),h=Math.max(3,Math.abs(zy-y(b.v)));return `<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${(b.v<0?zy:zy-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5,h/2,bw/2).toFixed(1)}" fill="url(#bzcB${b.cur?'c':b.v<0?'n':'p'})" class="bzc-bar${b.v<0?' neg':''}" style="animation-delay:${i*60}ms"/>`;}).join('');
+  const tip=cp?`<g class="bzc-tip"><circle cx="${cp[0].toFixed(1)}" cy="${cp[1].toFixed(1)}" r="9" class="bzc-pulse"/><circle cx="${cp[0].toFixed(1)}" cy="${cp[1].toFixed(1)}" r="4.2" class="bzc-dot"/><text x="${Math.min(W-4,Math.max(4,cp[0])).toFixed(1)}" y="${Math.max(11,cp[1]-11).toFixed(1)}" text-anchor="${cp[0]>W-30?'end':cp[0]<30?'start':'middle'}" class="bzc-val">${short(bars[ci].v)}</text></g>`:'';
+  return `<div class="bzh-chart2" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>
+   <linearGradient id="bzcBp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C25B" stop-opacity=".55"/><stop offset="1" stop-color="#F2C25B" stop-opacity=".12"/></linearGradient>
+   <linearGradient id="bzcBc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A8"/><stop offset=".55" stop-color="#F2C25B"/><stop offset="1" stop-color="#C98322"/></linearGradient>
+   <linearGradient id="bzcBn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F26D6D" stop-opacity=".25"/><stop offset="1" stop-color="#F26D6D" stop-opacity=".75"/></linearGradient>
+   <linearGradient id="bzcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DD3F0" stop-opacity=".32"/><stop offset="1" stop-color="#5DD3F0" stop-opacity="0"/></linearGradient>
+   <linearGradient id="bzcL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5DD3F0"/><stop offset="1" stop-color="#FFE29A"/></linearGradient></defs>
+   <line x1="0" x2="${W}" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}" class="bzc-zero"/>
+   ${rects}${live.length>1?`<path d="${path}" class="bzc-line" pathLength="1"/>`:''}${tip}</svg>
+   <div class="bzc-labels">${bars.map(b=>`<span class="${b.cur?'cur':''}">${b.label}</span>`).join('')}</div></div>`;
  }
  const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
  const productBalance=()=>typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
@@ -109,9 +145,10 @@
    const r=periodRange(period,now),cur=sum(m,r.from,r.to),prev=sum(m,r.prevFrom,r.prevTo);
    let badge='';if(prev.net!==0||cur.net!==0){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
    html+=`<div class="bzh-period" role="tablist">${[['today','Today'],['week','This week'],['month','This month']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===period}" class="${k===period?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>
-   <button type="button" class="bzh-hero" data-bzh="breakdown"><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span>${badge}</div>
-    <div class="bzh-hero-main"><div><strong class="bzh-big bzh-money ${cur.net<0?'neg':''}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small><small class="bzh-tap">Tap for breakdown</small></div>${chart(period,m,now)}</div>
-    <div class="bzh-split"><span><small>Products</small><b class="bzh-money">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${cur.pos<0?'neg':''}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money">${cash(cur.ch)}</b></span></div></button>`;
+   <button type="button" class="bzh-hero" data-bzh="breakdown"><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span><span class="bzh-live"><i></i>LIVE</span></div>
+    <div class="bzh-hero-main"><div><strong class="bzh-big bzh-money ${cur.net<0?'neg':''}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small></div>${badge}</div>
+    ${chart(period,m,now)}
+    <div class="bzh-split"><span><small>Products</small><b class="bzh-money">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${cur.pos<0?'neg':''}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
   }
   // 2x2 cards
   const cards=[];

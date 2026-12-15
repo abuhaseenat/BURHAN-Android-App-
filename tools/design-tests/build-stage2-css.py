@@ -24,7 +24,7 @@ for t in tokens:
     elif t=='}':
         stack.pop(); res.append('}'); cur_sel=''
     else:
-        if stack and not stack[-1].startswith('@') and not any(x.startswith('@keyframes') for x in stack) and 'bzx-tick ' not in stack[-1]:
+        if stack and not stack[-1].startswith('@') and not any(x.startswith('@keyframes') for x in stack) and 'bzx-tick ' not in stack[-1] and not (stack[-1].startswith('html.bz-motion') and 'bzc-' in stack[-1]):
             res.append(imp(t))
         else:
             res.append(t); cur_sel=t.split('\n')[-1] if '}' not in t else t
