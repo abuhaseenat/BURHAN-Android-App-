@@ -1,0 +1,188 @@
+/* BURHAN settings, rebuilt:
+ *  - the ☰ menu becomes a short settings panel (account, appearance, settings)
+ *  - "Business & receipt" is its own page with a live receipt
+ *  - "Online orders" is its own page
+ *  - the Staff window explains itself when the staff list is not loaded
+ * Everything drives the app's own functions: receipt settings are saved by the
+ * app's own receipt-settings save, orders come from BURHAN_ONLINE_STORE,
+ * sign-in and staff use BURHAN_SIGNIN_MODAL / BURHAN_STAFF_MODAL.
+ */
+(function(){
+ 'use strict';
+ if(window.BURHAN_MENU_V3)return;
+ const $=id=>document.getElementById(id);
+ const n=v=>{const x=Number(String(v??0).replace(/,/g,''));return Number.isFinite(x)?x:0;};
+ const cash=v=>typeof window.money==='function'?window.money(n(v)):'₦'+n(v).toLocaleString('en-NG');
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ic=k=>`<svg class="bzi" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${window.BURHAN_ICONS?.raw(k)||''}</svg>`;
+ const acc=()=>window.BURHAN_ACCESS||null;
+ const isStaff=()=>acc()?.role==='staff';
+ const signedIn=()=>!!acc()?.userId;
+ const closeMenu=()=>window.BURHAN_TOP?.toggleMenu?.(false);
+ const go=id=>{if(typeof window.showTab==='function')window.showTab(id);window.scrollTo(0,0);};
+ const orders=()=>Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS:[];
+
+ // ---- ☰ menu ----------------------------------------------------------------
+ function menuHTML(){
+  const a=acc(),st=isStaff();
+  const name=a?.displayName||a?.email||'Not signed in',sub=a?(a.businessName||'BURHAN Business Store'):'Sign in to back up and use staff accounts';
+  const role=!a?'Signed out':st?'Staff':'Owner';
+  const m=window.BURHAN_DESIGN?.mode?.()||'auto';
+  const row=(act,icon,t,s,extra)=>`<button type="button" class="bzu-row" data-mact="${act}"><span class="bzu-ic">${ic(icon)}</span><span class="bzu-tx"><b>${t}</b><small>${s}</small></span>${extra||''}${ic('chev')}</button>`;
+  const oc=orders().length;
+  const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('orders','cart','Online orders',oc?`${oc} waiting for you`:'Orders from your online store',oc?`<em class="bzu-badge">${oc}</em>`:''),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
+  const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos'),row('website','cloud','Website & cloud','Online store and cloud sync')]:[]);
+  return `<div class="bzu-head"><b>Settings</b><button type="button" class="bzu-x" data-mact="close" aria-label="Close menu">${ic('close')}</button></div>
+   <button type="button" class="bzu-acc" data-mact="account"><span class="bzu-av">${esc((String(a?.displayName||a?.email||'B').trim()[0]||'B').toUpperCase())}</span><span class="bzu-tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bzu-role ${!a?'off':''}">${role}</span></button>
+   <div class="bzu-label">Appearance</div>
+   <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
+   <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
+   ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
+   <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
+   ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:''}
+   <p class="bzu-foot">BURHAN Business Store</p>`;
+ }
+ function renderMenu(){
+  const menu=$('burhanTopMenu');if(!menu||menu.hidden)return;
+  let box=$('bzMenu');if(!box){box=document.createElement('div');box.id='bzMenu';menu.prepend(box);menu.classList.add('bzu-on');}
+  box.innerHTML=menuHTML();
+ }
+ const MACT={
+  close:()=>closeMenu(),
+  account:()=>{closeMenu();window.BURHAN_SIGNIN_MODAL?.open?.();},
+  biz:()=>{closeMenu();openBiz();},
+  orders:()=>{closeMenu();openOrders();},
+  staff:()=>{closeMenu();window.BURHAN_STAFF_MODAL?.open?.();},
+  categories:()=>{closeMenu();go('categories');},
+  history:()=>{closeMenu();window.BURHAN_V3_NAV?.history?.();},
+  backup:()=>{closeMenu();go('backup');},
+  storage:()=>{closeMenu();go('storageManager');},
+  website:()=>{closeMenu();go('websiteCloud');},
+  signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();}
+ };
+
+ // ---- page helpers --------------------------------------------------------------
+ function page(id,icon,title,sub){
+  let sec=$(id);if(sec)return sec;
+  sec=document.createElement('section');sec.id=id;sec.className='view hidden bzu-page';
+  sec.innerHTML=`<div class="lux-module-head bz3-pagehead"><div class="lux-module-icon bz-module-icon">${window.BURHAN_ICONS?.svg?window.BURHAN_ICONS.svg(icon,{tile:false}):''}</div><div><h2>${title}</h2><p>${sub}</p></div></div><div class="bzu-body bz3"></div>`;
+  const ref=$('home')?.parentElement||document.querySelector('main')||document.body;ref.appendChild(sec);
+  return sec;
+ }
+
+ // ---- Business & receipt page -------------------------------------------------------
+ let biz=null;
+ function bizVals(){const g=window.BURHAN_RECEIPT_SETTINGS?.get?.()||{};return {heading:g.heading||'Official Sales Receipt',phone:g.phone||'',address:g.address||'',footer:g.footer||'Thank you for shopping with us.',showPhone:g.showPhone!==false,showAddress:g.showAddress!==false};}
+ function receipt(v){
+  const contact=[v.showPhone&&v.phone?esc(v.phone):'',v.showAddress&&v.address?esc(v.address):''].filter(Boolean);
+  let logo='';try{if(typeof BURHAN_LOGO!=='undefined')logo=`<img src="${BURHAN_LOGO}" alt="">`;}catch(e){}
+  const d=new Date();
+  return `<div class="bzu-paper">${logo}<b class="bzu-store">BURHAN BUSINESS STORE</b><span class="bzu-rhead">${esc(v.heading||'Official Sales Receipt')}</span>${contact.length?`<span class="bzu-contact">${contact.join('<br>')}</span>`:'<span class="bzu-contact muted">No phone or address shown</span>'}
+   <div class="bzu-rule"></div><div class="bzu-rl"><span>Receipt R1024</span><span>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</span></div>
+   <div class="bzu-rule"></div><div class="bzu-rl"><span>Leather slides ×2</span><span>₦14,000</span></div><div class="bzu-rl"><span>Chain handbag ×1</span><span>₦5,000</span></div>
+   <div class="bzu-rule"></div><div class="bzu-rl tot"><span>TOTAL</span><span>₦19,000</span></div><div class="bzu-rl"><span>Paid · Cash</span><span>₦19,000</span></div>
+   <div class="bzu-rule"></div><span class="bzu-thanks">${esc(v.footer||'Thank you for shopping with us.')}</span></div>`;
+ }
+ function bizForm(){
+  const v=biz;
+  return `<section class="bz3-card bzu-prev"><div class="bzu-ptitle"><b>Your receipt</b><small>Changes show here as you type</small></div>${receipt(v)}</section>
+   <section class="bz3-card bzu-form">
+    <h3>Shop details</h3>
+    <label class="bzu-f"><span>Phone number</span><input id="bzuPhone" type="tel" inputmode="tel" maxlength="30" value="${esc(v.phone)}" placeholder="e.g. 0906 570 8765"></label>
+    <label class="bzu-sw"><input type="checkbox" id="bzuShowPhone" ${v.showPhone?'checked':''}><i></i><span>Show phone on receipt</span></label>
+    <label class="bzu-f"><span>Shop address</span><textarea id="bzuAddress" maxlength="180" rows="2" placeholder="Enter your shop address">${esc(v.address)}</textarea></label>
+    <label class="bzu-sw"><input type="checkbox" id="bzuShowAddress" ${v.showAddress?'checked':''}><i></i><span>Show address on receipt</span></label>
+   </section>
+   <section class="bz3-card bzu-form">
+    <h3>Receipt words</h3>
+    <label class="bzu-f"><span>Title under the shop name</span><input id="bzuHeading" maxlength="50" value="${esc(v.heading)}" placeholder="Official Sales Receipt"></label>
+    <label class="bzu-f"><span>Thank-you message</span><textarea id="bzuFooter" maxlength="160" rows="2" placeholder="Thank you for shopping with us.">${esc(v.footer)}</textarea></label>
+    <small class="bzu-note">The shop name and logo stay the same on every receipt.</small>
+   </section>
+   <button type="button" class="bze-save bzu-save" data-bact="save">${ic('check')}Save changes</button>`;
+ }
+ function readBiz(){const g=id=>$(id);if(!g('bzuHeading'))return;biz={heading:g('bzuHeading').value,phone:g('bzuPhone').value,address:g('bzuAddress').value,footer:g('bzuFooter').value,showPhone:g('bzuShowPhone').checked,showAddress:g('bzuShowAddress').checked};}
+ function drawBiz(){const sec=page('bzBiz','receipt','Business & receipt','What customers see on their receipt');const body=sec.querySelector('.bzu-body');body.innerHTML=bizForm();
+  body.querySelectorAll('input,textarea').forEach(el=>el.addEventListener(el.type==='checkbox'?'change':'input',()=>{readBiz();const p=body.querySelector('.bzu-paper');if(p)p.outerHTML=receipt(biz);body.querySelector('.bzu-save')?.classList.add('dirty');}));}
+ function openBiz(){biz=bizVals();go('bzBiz');drawBiz();}
+ function saveBiz(){
+  readBiz();const api=window.BURHAN_RECEIPT_SETTINGS;if(!api?.open)return;
+  // save through the app's own receipt window, so its rules and storage are used
+  api.open();const root=$('burhanReceiptSettingsBackdrop');if(!root)return;root.style.display='none';
+  const set=(id,v)=>{const el=root.querySelector('#'+id);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v;};
+  set('rsHeading',biz.heading.trim());set('rsPhone',biz.phone.trim());set('rsAddress',biz.address.trim());set('rsFooter',biz.footer.trim());set('rsShowPhone',biz.showPhone);set('rsShowAddress',biz.showAddress);
+  root.querySelector('#rsSave')?.click();
+  if($('burhanReceiptSettingsBackdrop')){$('burhanReceiptSettingsBackdrop').remove();return;}
+  biz=bizVals();drawBiz();
+ }
+
+ // ---- Online orders page ------------------------------------------------------------
+ let loading=false,loadErr='';
+ function ago(t){const d=new Date(t);if(isNaN(d))return '';const m=Math.round((Date.now()-d)/6e4);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`;}
+ function ordersHTML(){
+  const list=orders(),tot=list.reduce((a,o)=>a+n(o.total),0);
+  const top=`<section class="bz3-hero bzu-ohero"><div class="bz3-hero-top"><span class="bz3-kicker">WAITING FOR YOU</span>${loading?'<span class="bzl-count">Checking…</span>':''}</div><strong class="bz3-big">${list.length} order${list.length===1?'':'s'}</strong><small class="bz3-sub">${list.length?`${cash(tot)} in total`:'New online orders show here'}</small></section>`;
+  if(!signedIn())return top+`<section class="bz3-card bzu-empty">${ic('user')}<b>Sign in to see online orders</b><small>Orders come from your online store, so the owner account must be signed in.</small><button type="button" class="bze-save" data-oact="signin">Sign in</button></section>`;
+  const rows=list.length?`<section class="bz3-card"><div class="bz3-head"><h3>New orders</h3></div><div class="bzl-list">${list.map(o=>`<button type="button" class="bzl-person" data-oact="review"><span class="bzl-av">${esc((String(o.customer_name||'C').trim()[0]||'C').toUpperCase())}</span><span class="bzl-pmain"><b>${esc(o.order_number||'Online order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(ago(o.created_at))}</small></span><span class="bzl-pamt"><b>${cash(o.total)}</b><small>to confirm</small></span></button>`).join('')}</div></section>`
+   :`<section class="bz3-card bzu-empty">${ic('check')}<b>No new orders</b><small>${loadErr?esc(loadErr):'When a customer orders from your online store, it shows here and on the bell.'}</small></section>`;
+  return top+rows+`<button type="button" class="bzu-wide" data-oact="manage">${ic('cloud')}Open the online store to manage all orders</button><button type="button" class="bzu-wide ghost" data-oact="refresh">${ic('history')}Check again</button>`;
+ }
+ function drawOrders(){const sec=page('bzOrders','cart','Online orders','Orders from your online store');sec.querySelector('.bzu-body').innerHTML=ordersHTML();}
+ async function loadOrders(){
+  const api=window.BURHAN_ONLINE_STORE;if(!signedIn()||!api?.getPendingOrderNotifications){drawOrders();return;}
+  loading=true;loadErr='';drawOrders();
+  try{const r=await api.getPendingOrderNotifications();if(Array.isArray(r))window.BURHAN_PENDING_ORDERS=r;}catch(e){loadErr='Could not check orders. Check your internet and try again.';}
+  loading=false;drawOrders();
+ }
+ function openOrders(){go('bzOrders');loadOrders();}
+
+ // ---- Staff window: explain an empty window ---------------------------------------------
+ function staffNote(){
+  const content=$('burhanStaffModalContent');if(!content)return;
+  const visible=[...content.children].some(c=>c.id!=='bzuStaffNote'&&!c.hidden&&!c.classList.contains('hidden')&&c.offsetParent!==null&&(c.textContent||'').trim());
+  let note=$('bzuStaffNote');
+  if(visible){note?.remove();return;}
+  if(!note){note=document.createElement('div');note.id='bzuStaffNote';content.prepend(note);}
+  note.innerHTML=`<span class="bzu-ic">${ic('staff')}</span><b>${signedIn()?'Staff list is not loaded yet':'Sign in to manage staff'}</b><small>${signedIn()?'The staff list needs an internet connection to the BURHAN cloud. Check your internet, then open this again.':'Staff accounts are kept in the BURHAN cloud, so the owner account must be signed in first.'}</small>${signedIn()?'':'<button type="button" class="bze-save" id="bzuStaffSignin">Sign in</button>'}`;
+  $('bzuStaffSignin')?.addEventListener('click',()=>{window.BURHAN_STAFF_MODAL?.close?.();window.BURHAN_SIGNIN_MODAL?.open?.();});
+ }
+
+ // ---- wiring -------------------------------------------------------------------------
+ function onClick(e){
+  const t=e.target;
+  if(t.closest('#bzMenu')){
+   const th=t.closest('[data-theme]');if(th){window.BURHAN_DESIGN?.setMode?.(th.dataset.theme);renderMenu();return;}
+   const a=t.closest('[data-mact]');if(a&&MACT[a.dataset.mact])MACT[a.dataset.mact]();return;
+  }
+  if(t.closest('#bzBiz [data-bact="save"]')){saveBiz();return;}
+  const o=t.closest('#bzOrders [data-oact]');if(o){const k=o.dataset.oact;
+   if(k==='signin')window.BURHAN_SIGNIN_MODAL?.open?.();
+   else if(k==='refresh')loadOrders();
+   else{go('websiteCloud');setTimeout(()=>window.BURHAN_ONLINE_STORE?.openOrders?.(),180);}
+  }
+ }
+ function hook(){
+  const menu=$('burhanTopMenu');
+  if(menu&&!menu.__bzu){menu.__bzu=true;new MutationObserver(()=>{if(!menu.hidden&&!$('bzMenu')?.isConnected)renderMenu();else if(!menu.hidden&&!menu.__drawn){renderMenu();}menu.__drawn=!menu.hidden;}).observe(menu,{attributes:true,attributeFilter:['hidden']});}
+  const top=window.BURHAN_TOP;
+  if(top?.toggleMenu&&!top.toggleMenu.__bzu){const o=top.toggleMenu;const w=function(){const r=o.apply(this,arguments);renderMenu();return r;};w.__bzu=true;top.toggleMenu=w;}
+  const sm=window.BURHAN_STAFF_MODAL;
+  if(sm?.open&&!sm.open.__bzu){const o=sm.open;const w=function(){const r=o.apply(this,arguments);setTimeout(staffNote,0);return r;};w.__bzu=true;sm.open=w;}
+  // receipt shortcut from older places now opens the page
+  const more=window.BURHAN_MORE_ACT;void more;
+ }
+ function wrapTab(){
+  const st=window.showTab;if(typeof st!=='function'||st.__bzu)return;
+  const w=function(tab){const r=st.apply(this,arguments);if(tab==='bzBiz'){if(!biz)biz=bizVals();drawBiz();}else if(tab==='bzOrders'){drawOrders();}return r;};
+  Object.assign(w,st);w.__bzu=true;window.showTab=w;
+ }
+ function start(){
+  page('bzBiz','receipt','Business & receipt','What customers see on their receipt');page('bzOrders','cart','Online orders','Orders from your online store');
+  wrapTab();setTimeout(wrapTab,900);
+  hook();document.addEventListener('click',onClick);
+  window.addEventListener('burhan-orders-updated',()=>{if(!$('bzOrders')?.classList.contains('hidden'))drawOrders();if(!$('burhanTopMenu')?.hidden)renderMenu();});
+  setTimeout(hook,800);setTimeout(hook,2500);
+ }
+ window.BURHAN_MENU_V3={render:renderMenu,openBiz,openOrders,_test:{saveBiz,staffNote}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();

@@ -480,3 +480,13 @@ Each page is a new screen drawn by its own file. Numbers come from the app's own
 - Checks: contrast day/night owner and staff 0; views no errors; Funds Held shows; the 4 check scripts pass. Payment, expense add/edit/delete, over-balance refusal and restore wiring tested in the simulator.
 - Not rebuilt: the lending pop-up forms (loan, repayment, keep money, person detail). They work and look tidy; they can be redone in the animation/polish pass.
 - Next: APK, owner feedback, then the animation pass.
+
+## 17. Stage 3g–3h: Reports v4 and settings rebuild (done)
+
+- **Reports v4** (`www/burhan-reports.js`): five tabs — Overview, Sales, POS & Charging, Expenses, Profit. Day/Week/Month with arrows, % change against the period before, bar/line/donut charts with tap tooltips, palette checked for colour blindness.
+- **Bottom bar:** owner sees Home, Stock, Sell, Money, Reports. Staff keep More (staff cannot open Reports). Money page Reports card removed; Home quick action "Reports" became "Add expense".
+- **☰ menu** (`www/burhan-menu.js`): rebuilt as a short Settings panel — account card, Day/Night/Auto, Business (Business & receipt, Online orders, Staff, Categories), Records and data (Activity history, Backup, Storage, Website & cloud), Sign out. Staff see account, appearance, Activity history and Sign out.
+- **Business & receipt page** (`#bzBiz`): live receipt preview that updates while typing. Saving goes through the app's own receipt-settings save (same storage key, same rules).
+- **Online orders page** (`#bzOrders`): waiting orders from the online store, sign-in state, "Check again", and a link to the full order manager in Website & cloud.
+- **Staff window:** when the staff list is not loaded, it now explains why and offers Sign in, instead of looking empty.
+- Deferred to the polish/animation stage: Money Lent pop-up forms.
