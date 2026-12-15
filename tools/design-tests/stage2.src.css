@@ -1298,3 +1298,65 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P .bzr .bz3-hero .bzr-vs.zero{color:#EEF3F7}
 @P[data-bz-theme="night"] .bzr .bz3-hero b.gain,@P[data-bz-theme="night"] .bzc .bz3-hero b.gain{color:#4ADE9B}
 @P[data-bz-theme="night"] .bzr .bz3-hero b.loss{color:#FF9B9B}
+
+/* =========== Stage 3f: Backup, Storage, Website & cloud =========== */
+@P .bzs-on .bzs-hide{display:none}
+@P .bzs-on>.panel,@P .bzs-on .bzs-card{border-radius:18px;padding:16px;margin:12px 0 0}
+@P .bzs-on>.panel>h3,@P .bzs-card>h3,@P .bzs-on .burhan-storage-title h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:16.5px;font-weight:850;color:var(--bz-text)}
+@P .bzs-ic{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#FDF3E1;color:#9A5B0A}
+@P[data-bz-theme="night"] .bzs-ic{background:rgba(242,194,91,.12);color:#F2C25B}
+@P .bzs-ic .bzi{width:20px;height:20px}
+@P .bzs-intro{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--bz-text2)}
+@P .bzs-btns{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px!important}
+@P .bzs-btns .btn{margin:0;width:100%}
+@P .bzs-sub{margin:14px 0 6px;font-size:12px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--bz-muted)}
+@P .bzs-more{margin-top:12px;border-top:1px solid var(--bz-line);padding-top:10px}
+@P .bzs-more>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--bz-text2);list-style:none}
+@P .bzs-more>summary::before{content:"+ ";font-weight:900}
+@P .bzs-more[open]>summary::before{content:"− "}
+@P .bzs-more>p,@P .bzs-more .meta,@P .bzs-more .burhan-storage-note{font-size:12.5px;line-height:1.55;color:var(--bz-text2)}
+@P details.bzs-more.bzs-card{margin-top:12px;padding:14px 16px}
+@P details.bzs-more.bzs-card>summary{font-size:15px;color:var(--bz-text)}
+@P details.bzs-more.bzs-card>.panel{margin:12px 0 0;padding:12px;box-shadow:none}
+@P .bzs-step{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bz-line)}
+@P .bzs-step:first-of-type{border-top:0}
+@P .bzs-step>div{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+@P .bzs-step b{font-size:14.5px;font-weight:850;color:var(--bz-text)}
+@P .bzs-step small{font-size:12.5px;line-height:1.45;color:var(--bz-text2)}
+@P .bzs-slot{flex:0 0 auto;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+@P .bzs-slot .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;width:auto;padding:10px 14px;font-size:14px}
+@P .bzs-slot .btn .bzi{width:17px;height:17px}
+@P .bzs-local .bzs-restore{max-width:46%}
+@P .bzs-file{display:flex;align-items:center;gap:6px;margin:0;padding:9px 11px;border-radius:12px;border:1px dashed var(--bz-line2);font-size:12.5px;font-weight:800;color:var(--bz-text);cursor:pointer;overflow:hidden}
+@P .bzs-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P .bzs-file .bzi{flex:0 0 auto;width:15px;height:15px}
+@P .bzs-file.has{border-style:solid;border-color:#C9781E}
+@P .bzs-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@P .bzs-steps{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:13.5px;line-height:1.45;color:var(--bz-text)}
+@P .bzs-srow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bz-line)}
+@P .bzs-srow:first-child{border-top:0;padding-top:0}
+@P .bzs-srow>div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+@P .bzs-srow small{font-size:12px;color:var(--bz-text2);font-weight:700}
+@P .bzs-srow b{font-size:15px;font-weight:850;color:var(--bz-text)}
+@P .bzs-srow em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--bz-muted)}
+@P .bzs-dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%}
+@P .bzs-dot.ok{background:#22A56C;box-shadow:0 0 0 4px rgba(34,165,108,.15)}
+@P .bzs-dot.off{background:#94A3B8;box-shadow:0 0 0 4px rgba(148,163,184,.18)}
+@P #storageManager.bzs-on .burhan-storage-hero{border-radius:20px}
+@P #storageManager.bzs-on .burhan-storage-icon{display:grid;place-items:center;color:#F2C25B}
+@P #storageManager.bzs-on .burhan-storage-icon .bzi{width:22px;height:22px}
+@P #storageManager.bzs-on .burhan-storage-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+@P #storageManager.bzs-on .burhan-storage-title h3{margin:0}
+@P #storageManager.bzs-on .burhan-storage-panel .burhan-storage-meter{margin:0 0 10px}
+@P #storageManager.bzs-on .burhan-storage-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@P #storageManager.bzs-on .burhan-storage-actions .btn{margin:0;width:100%}
+@P #storageManager.bzs-on .burhan-storage-actions .btn:only-child{grid-column:1/-1}
+@P #burhanCloudBackupStatus,@P #burhanCloudBackupLatest,@P #burhanStorageStatus,@P .bos-status{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;height:auto;line-height:1.45}
+@P #burhanOnlineWorkspace .bos-brand-copy h3{color:#FFFFFF}
+@P #burhanOnlineWorkspace .bos-brand-copy p{color:#C9D9DF}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace>.bos-status,@P[data-bz-theme="day"] #bosContent>.bos-status{color:#475569}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace .bos-metric{background:#F4F7FA;border-color:#E2E8F0}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace .bos-metric small{color:#475569}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace .bos-metric b{color:#9A5B0A}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace .bos-row-main b{color:#0E2133}
+@P[data-bz-theme="day"] #burhanOnlineWorkspace .bos-row-main small{color:#475569}
