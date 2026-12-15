@@ -1,0 +1,196 @@
+/* BURHAN Design Layer v1 (Stage 1). Appearance only.
+   Colours of the older stylesheets are re-mapped by burhan-design.js; this file
+   sets shape, type, spacing and the shared components on top. */
+html[data-bz-theme]{
+ --bz-radius:16px;--bz-radius-sm:11px;--bz-font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+html[data-bz-theme="night"]{
+ --bz-bg:#0B1622;--bz-bar:#0E1C29;--bz-card:#122233;--bz-card2:#172A3D;--bz-card3:#1E3449;
+ --bz-line:rgba(255,255,255,.08);--bz-line2:rgba(255,255,255,.14);
+ --bz-text:#EEF3F7;--bz-text2:#C7D3DD;--bz-muted:#8EA2B5;
+ --bz-action:#C27A22;--bz-action-soft:rgba(194,122,34,.18);--bz-action-grad:linear-gradient(100deg,#9C5B17 0%,#C27D25 50%,#85501A 100%);--bz-action-line:#D9A24A;--bz-gold:#F2C25B;--bz-gain:#3BCB8B;--bz-loss:#F26D6D;--bz-info:#5DB8E3;
+ --bz-shadow:0 6px 18px rgba(0,0,0,.28);--bz-hero:linear-gradient(140deg,#17324A 0%,#10243A 100%);
+}
+html[data-bz-theme="day"]{
+ --bz-bg:#F2F4F7;--bz-bar:#FFFFFF;--bz-card:#FFFFFF;--bz-card2:#F5F7FA;--bz-card3:#E8EDF2;
+ --bz-line:rgba(14,33,51,.10);--bz-line2:rgba(14,33,51,.18);
+ --bz-text:#0E2133;--bz-text2:#2C4256;--bz-muted:#5D7286;
+ --bz-action:#BC671B;--bz-action-soft:rgba(212,128,44,.14);--bz-action-grad:linear-gradient(180deg,#D4802C 0%,#BC671B 100%);--bz-action-line:transparent;--bz-gold:#A9680C;--bz-gain:#178A55;--bz-loss:#CF3E3E;--bz-info:#1B71A5;
+ --bz-shadow:0 4px 14px rgba(14,33,51,.07);--bz-hero:linear-gradient(140deg,#0F2A44 0%,#173B5E 100%);
+}
+
+/* ---------- Base ---------- */
+html[data-bz-theme],html[data-bz-theme] body{background:var(--bz-bg)!important;color:var(--bz-text)!important}
+html[data-bz-theme] body{font-family:var(--bz-font)!important;-webkit-font-smoothing:antialiased;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+html[data-bz-theme] body *{text-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view h2{color:var(--bz-text)!important;letter-spacing:-.01em}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view h3{color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .meta,html[data-bz-theme] body:not(#bz1):not(#bz2) .muted{color:var(--bz-muted)!important}
+
+/* Money and numbers never split in the middle */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .view b,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="kpi"] b,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="tile"] strong,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .stat strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .number-format{overflow-wrap:normal!important;word-break:keep-all!important;font-variant-numeric:tabular-nums}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile strong{font-size:clamp(12px,3.6vw,16px)!important;white-space:nowrap}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .product-card .row b,html[data-bz-theme] body:not(#bz1):not(#bz2) .product-card .row strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .item b{white-space:nowrap}
+
+/* ---------- Header ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader{background:var(--bz-bar)!important;border-bottom:1px solid var(--bz-line)!important;box-shadow:none!important;backdrop-filter:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader .burhan-header-control{background:var(--bz-card)!important;border:1px solid var(--bz-line)!important;color:var(--bz-text)!important;box-shadow:none!important;border-radius:13px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader .brand{color:var(--bz-text)!important;letter-spacing:.04em}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2) #burhanTopHeader .brand{color:#F2C25B!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader .sub{color:var(--bz-muted)!important;font-style:normal!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-header-badge{background:var(--bz-action)!important;border-color:var(--bz-bar)!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader .brand-logo{box-shadow:none!important}
+
+/* ---------- Bottom navigation ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav{background:var(--bz-bar)!important;border:1px solid var(--bz-line)!important;box-shadow:0 -4px 20px rgba(0,0,0,.18)!important;backdrop-filter:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button{color:var(--bz-muted)!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button span:last-child{font-weight:600!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav .lux-nav-icon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:12px!important;transition:background .15s}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav .lux-nav-icon img.bz-icon{width:26px!important;height:26px!important;opacity:.7;filter:saturate(.75)}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"]{color:var(--bz-action)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active .lux-nav-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"] .lux-nav-icon{background:var(--bz-action-soft)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"] img.bz-icon{opacity:1;filter:none}
+
+/* ---------- Cards / panels (shape only; colours come from the palette) ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-section,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .ml-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v46-report-panel,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-source-summary-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-finance-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-quick-section,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-month-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-inventory-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-activity,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v42-charge-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v41-pos-last,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-stat,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .pa-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .product-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b463-sale-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-storage-panel,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bos-metric,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-report-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-v3-tool-link{
+ border-radius:var(--bz-radius)!important;box-shadow:var(--bz-shadow)!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .record-section,
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .product-card{border-color:var(--bz-line)!important}
+
+/* Hero cards: one calm gradient in both modes */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-module-hero{
+ background:var(--bz-hero)!important;border:1px solid rgba(242,194,91,.28)!important;color:#EEF3F7!important;box-shadow:var(--bz-shadow)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance *:not(.lux-gain):not(.lux-loss):not(i),html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero *,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero *{color:inherit}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero strong{color:#F2C25B!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance small,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance-breakdown span{color:#B9C8D5!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance-breakdown b{color:#EEF3F7!important}
+
+/* ---------- Buttons ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .btn,html[data-bz-theme] body:not(#bz1):not(#bz2) .view button.primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .bc-btn,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-btn{border-radius:12px!important;font-weight:700!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .btn.primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .btn:not(.secondary):not(.danger):not(.ml-secondary):not(.ml-outline):not(.ghost)[class*="primary"],
+html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .pa-action-primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-add{
+ background:var(--bz-action-grad)!important;border:1px solid var(--bz-action-line)!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .btn.primary *,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-primary *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-add *{color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .btn.secondary,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-secondary,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-outline,html[data-bz-theme] body:not(#bz1):not(#bz2) .pa-action-secondary{background:var(--bz-card2)!important;border:1px solid var(--bz-line2)!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .btn.danger{background:transparent!important;border:1px solid var(--bz-loss)!important;color:var(--bz-loss)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) button:focus-visible,html[data-bz-theme] body:not(#bz1):not(#bz2) input:focus-visible,html[data-bz-theme] body:not(#bz1):not(#bz2) select:focus-visible,html[data-bz-theme] body:not(#bz1):not(#bz2) textarea:focus-visible{outline:2px solid var(--bz-action)!important;outline-offset:2px}
+
+/* ---------- Tabs: one pill style everywhere; scroll instead of hiding ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-tabs,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-workspace-tabs,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="workspace-tabs"],html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"]{
+ display:flex!important;gap:6px!important;overflow-x:auto!important;flex-wrap:nowrap!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:4px!important;
+ background:var(--bz-card)!important;border:1px solid var(--bz-line)!important;border-radius:14px!important;box-shadow:none!important;scroll-padding:0 24px;
+ -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-tabs::-webkit-scrollbar,html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"]::-webkit-scrollbar{display:none}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-tabs button,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-workspace-tabs button,html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"] button{
+ flex:0 0 auto!important;min-width:auto!important;white-space:nowrap!important;background:transparent!important;border:0!important;color:var(--bz-muted)!important;
+ border-radius:10px!important;padding:8px 13px!important;font-weight:700!important;font-size:12.5px!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-tabs button.active,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-workspace-tabs button.active,html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"] button.active,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"] button[aria-selected="true"]{background:var(--bz-action)!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-tabs button:last-child,html[data-bz-theme] body:not(#bz1):not(#bz2) .view [class$="-tabs"] button:last-child{margin-right:20px!important}
+
+/* ---------- Inputs ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view input:not([type=checkbox]):not([type=radio]):not([type=file]),html[data-bz-theme] body:not(#bz1):not(#bz2) .view select,html[data-bz-theme] body:not(#bz1):not(#bz2) .view textarea,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-select-trigger,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="modal"] input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="modal"] select,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="modal"] textarea{
+ background:var(--bz-card2)!important;border:1px solid var(--bz-line2)!important;color:var(--bz-text)!important;border-radius:12px!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) input::placeholder,html[data-bz-theme] body:not(#bz1):not(#bz2) textarea::placeholder{color:var(--bz-muted)!important;opacity:.85!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) input[type=checkbox],html[data-bz-theme] body:not(#bz1):not(#bz2) input[type=radio]{accent-color:var(--bz-action)}
+html[data-bz-theme] body:not(#bz1):not(#bz2) label,html[data-bz-theme] body:not(#bz1):not(#bz2) .label{color:var(--bz-text2)!important}
+
+/* ---------- Status labels (fixes the broken "Not connected" / "Owner verified" badges) ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .cloud-status-error,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="status"]:is(.badge,.pill),html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-state,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-status,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-auth-status,html[data-bz-theme] body:not(#bz1):not(#bz2) [id*="AuthStatus"],html[data-bz-theme] body:not(#bz1):not(#bz2) [id*="authStatus"],html[data-bz-theme] body:not(#bz1):not(#bz2) [id*="CloudStatus"]{
+ display:inline-flex!important;align-items:center;gap:6px;width:auto!important;max-width:100%;padding:4px 10px!important;border-radius:999px!important;
+ font-size:11.5px!important;font-weight:700!important;line-height:1.3!important;border:1px solid currentColor!important;background:transparent!important;white-space:nowrap}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .cloud-status-error{color:var(--bz-loss)!important}
+
+/* ---------- Icons ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) img.bz-icon{object-fit:contain;image-rendering:auto;filter:none}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action img.bz-icon{width:44px!important;height:44px!important;filter:none!important;transform:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon img.bz-icon{width:38px;height:38px}
+
+/* ---------- Side menu, sheets and dialogs ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopMenu{background:var(--bz-bar)!important;border:1px solid var(--bz-line)!important;box-shadow:0 18px 40px rgba(0,0,0,.35)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry{background:var(--bz-card2)!important;border:1px solid var(--bz-line)!important;box-shadow:none!important;border-radius:14px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry b,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-title{color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry small,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-section{color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-close{background:var(--bz-card2)!important;border:1px solid var(--bz-line2)!important;color:var(--bz-text)!important}
+
+.bz-theme-block{margin:0 0 6px}
+.bz-theme-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bz-card2);border:1px solid var(--bz-line);border-radius:14px;padding:4px}
+.bz-theme-switch button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--bz-muted);font:700 13px var(--bz-font);padding:9px 6px;border-radius:10px;cursor:pointer}
+.bz-theme-switch button img{width:20px;height:20px}
+.bz-theme-switch button.on{background:var(--bz-action);color:#fff}
+.bz-theme-switch button.on img{filter:brightness(0) invert(1)}
+.bz-theme-note{margin:6px 2px 0;font-size:11px;color:var(--bz-muted)}
+
+/* Toasts */
+html[data-bz-theme] body:not(#bz1):not(#bz2) #toast{background:var(--bz-text)!important;color:var(--bz-bg)!important;border-radius:12px!important;border:0!important;box-shadow:0 10px 30px rgba(0,0,0,.3)!important;font-weight:600}
+
+/* ---------- Day mode clean-up for glass effects ---------- */
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2) *{backdrop-filter:none!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .bz-theme-switch button.on img{filter:brightness(0) invert(1)}
+
+/* ---------- Remove decorative glows and shine overlays (flat, professional) ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader::after,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader::before{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card::after,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::before,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-section::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-section::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-inventory-section::before{display:none!important}
+
+/* Home tiles: one calm card style; the icon carries the colour */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-section,
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-inventory-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-activity,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile{
+ background:var(--bz-card)!important;border:1px solid var(--bz-line)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card b,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card strong{color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card small,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card em{color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card .amount-teal,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-teal strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-gold strong{color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-red strong{color:var(--bz-loss)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.loss{background:var(--bz-card)!important;border-color:var(--bz-line)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile strong{color:var(--bz-gain)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.loss strong{color:var(--bz-loss)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.net strong{color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action:first-child{background:var(--bz-action-grad)!important;border-color:var(--bz-action-line)!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action:first-child *{color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-back{box-shadow:none!important}
+
+/* ---------- Hero cards stay navy in both modes: keep all their text light and readable ---------- */
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(h1,h2,h3,h4,b,label,div,span,em){color:#EEF3F7!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(small,p,span:not([class*="number"]):not([class*="amount"])){color:#B9C8D5!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(strong,[class*="financial-number"],[class*="amount"]){color:#F2C25B!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.lux-debt,.lux-loss,.amount-red,.negative,.record-negative){color:#FF8F84!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.lux-gain,.positive,.record-positive){color:#5FDCA4!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.burhan-storage-meter,[class*="-chip"],[class*="-pill"]){background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) button:not(.primary):not(.ml-primary):not([class*="primary"]){background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.22)!important;color:#EEF3F7!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) button *{color:inherit!important}
+/* the + square inside copper buttons */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="-add-icon"]{background:rgba(255,255,255,.18)!important;color:#FFFFFF!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="-add-icon"]{background:rgba(0,0,0,.22)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.v41-pos-symbol,.burhan-storage-icon)[class][class][class]{color:#FFFFFF!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.v41-pos-add,.v42-charge-add,.btn.primary,.ml-primary) :is(span,b,i)[class][class]{color:#FFFFFF!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.v42-charge-add) span{background:rgba(0,0,0,.22)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.bos-order-view.active,[class*="tab"].active,.active[class*="-tab"]) b[class],html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.bos-order-view.active,[class*="tab"].active) b{background:rgba(0,0,0,.24)!important;color:#FFFFFF!important}
+/* Day mode: clean amber buttons, soft lift instead of a gold border */
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.pa-action-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child){border-color:transparent!important;box-shadow:0 4px 12px rgba(188,103,27,.22)!important}
+
+/* Stock pop-ups: restock amount and item history */
+html[data-bz-theme] body:not(#bz1):not(#bz2) .action-qty-summary strong[id]{color:var(--bz-gain)!important;opacity:1!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary{background:var(--bz-hero)!important;border:1px solid rgba(242,194,91,.28)!important;color:#EEF3F7!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary :is(b,div,span,h3,h4){color:#EEF3F7!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary .history-summary-grid{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary .history-summary-grid :is(b,strong){color:#F2C25B!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary :is(small,.meta){color:#B9C8D5!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary select{background:rgba(255,255,255,.08)!important;color:#EEF3F7!important;border:1px solid rgba(255,255,255,.22)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) #inventoryModalRoot :is(button,a).active{background:var(--bz-action-grad)!important;color:#fff!important;border-color:transparent!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary :is([class*="select"],[class*="select"] *){background-color:rgba(255,255,255,.08)!important;color:#EEF3F7!important;border-color:rgba(255,255,255,.22)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .history-summary [class*="select"] *{background-color:transparent!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero .p410-stock-grid > *{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important}
