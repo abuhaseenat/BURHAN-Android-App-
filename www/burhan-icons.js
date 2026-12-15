@@ -23,9 +23,27 @@ const G={
  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
  auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="f"/>',
  bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9M10 20.5a2 2 0 0 0 4 0"/>',
- menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3" class="f"/>',
+ eyeOff:'<path d="M3.5 3.5l17 17M10 5.7c.6-.1 1.3-.2 2-.2 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 6.8C3.9 8.5 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ cart:'<circle cx="9" cy="19.6" r="1.4" class="f"/><circle cx="17.5" cy="19.6" r="1.4" class="f"/><path d="M2.5 3.5h2.6l2.2 11.3h11.2l2-8H6.2"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ edit:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ adjust:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ restock:'<path d="M20.5 7.5 12 3 3.5 7.5v9L12 21l8.5-4.5z"/><path d="M12 15.5v-6M9.3 12 12 9.3l2.7 2.7"/>',
+ alert:'<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.3h.01"/>',
+ whatsapp:'<path d="M4 20l1.2-3.9A8.5 8.5 0 1 1 8 19z"/><path d="M9 8.5c0 3.5 2.8 6.5 6.5 6.5l1-1.6-2-1-1 .9a5 5 0 0 1-2.8-2.8l.9-1-1-2z" class="f"/>',
+ share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="m8.3 10.8 7-3.6M8.3 13.2l7 3.6"/>',
+ tag:'<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.5" class="f"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
 };
-const C={dashboard:'#E0963A',pos:'#4AB3E0',charging:'#F2B33D',products:'#E0963A',lending:'#3BCB8B',more:'#F2B33D',inventory:'#F2B33D',reports:'#4AB3E0',expenses:'#F26D6D',credit:'#B48CF2',history:'#8DA1B4',sale:'#E0963A',receipt:'#F2B33D',user:'#4AB3E0',staff:'#3BCB8B',backup:'#4AB3E0',storage:'#B48CF2',cloud:'#4AB3E0',sun:'#F2B33D',moon:'#8DA1B4',auto:'#E0963A',bell:'#F2B33D',menu:'#8DA1B4'};
+const C={dashboard:'#E0963A',pos:'#4AB3E0',charging:'#F2B33D',products:'#E0963A',lending:'#3BCB8B',more:'#F2B33D',inventory:'#F2B33D',reports:'#4AB3E0',expenses:'#F26D6D',credit:'#B48CF2',history:'#8DA1B4',sale:'#E0963A',receipt:'#F2B33D',user:'#4AB3E0',staff:'#3BCB8B',backup:'#4AB3E0',storage:'#B48CF2',cloud:'#4AB3E0',sun:'#F2B33D',moon:'#8DA1B4',auto:'#E0963A',bell:'#F2B33D',menu:'#8DA1B4',eye:'#8DA1B4',eyeOff:'#8DA1B4',cart:'#E0963A',search:'#8DA1B4',plus:'#E0963A',minus:'#8DA1B4',check:'#3BCB8B',close:'#8DA1B4',back:'#8DA1B4',chev:'#8DA1B4',edit:'#E0963A',adjust:'#4AB3E0',restock:'#3BCB8B',alert:'#F2B33D',whatsapp:'#3BCB8B',share:'#4AB3E0',tag:'#E0963A',clock:'#8DA1B4'};
 function svg(key,opt){opt=opt||{};const c=opt.color||C[key]||'#F2B33D',g=G[key]||G.more,tile=opt.tile!==false;
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">${tile?`<rect x="1" y="1" width="46" height="46" rx="14" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".35"/>`:''}<g transform="translate(${tile?12:0} ${tile?12:0}) scale(${tile?1:2})" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><style>.f{fill:${c};fill-opacity:.28}</style>${g}</g></svg>`;}
 function uri(key,opt){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(key,opt));}

@@ -5894,7 +5894,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  async function refreshOrderAlerts(force=false){
   if(orderAlertBusy||(!force&&Date.now()-orderAlertRefreshAt<45000))return;
   const api=window.BURHAN_ONLINE_STORE;if(!api||typeof api.getPendingOrderNotifications!=='function')return;
-  orderAlertBusy=true;try{pendingOrderAlerts=await api.getPendingOrderNotifications();orderAlertRefreshAt=Date.now();refreshBadge();if(!$('burhanTopNotifications')?.hidden)renderNotifications();}
+  orderAlertBusy=true;try{pendingOrderAlerts=await api.getPendingOrderNotifications();orderAlertRefreshAt=Date.now();window.BURHAN_PENDING_ORDERS=pendingOrderAlerts;try{window.dispatchEvent(new Event('burhan-orders-updated'));}catch(_){}refreshBadge();if(!$('burhanTopNotifications')?.hidden)renderNotifications();}
   catch(err){console.warn('Could not refresh customer-order notifications:',err);}finally{orderAlertBusy=false;}
  }
  function populateMenu(){
@@ -8792,5 +8792,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 <link id="burhan-design-css" rel="stylesheet" href="burhan-design.css">
 <script src="burhan-icons.js"></script>
 <script src="burhan-design.js"></script><script src="burhan-motion.js"></script>
+<link id="burhan-stage2-css" rel="stylesheet" href="burhan-stage2.css" data-bz-skip>
+<script src="burhan-home.js"></script>
 </body>
 </html>

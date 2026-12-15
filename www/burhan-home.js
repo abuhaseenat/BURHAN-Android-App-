@@ -1,0 +1,260 @@
+/* BURHAN Stage 2: new Home, bottom bar, Money page and hide-amounts.
+ * A clean layer on top of the existing app. It only reads data and calls the
+ * app's own functions (showTab, BURHAN_LUX, BURHAN_TOP, workspace). Nothing in
+ * the old dashboard is deleted: its activity history stays on Home and the old
+ * cards are only hidden from view.
+ */
+(function(){
+ 'use strict';
+ if(window.BURHAN_HOME)return;
+ const $=id=>document.getElementById(id);
+ const n=v=>{const x=Number(String(v??0).replace(/,/g,''));return Number.isFinite(x)?x:0;};
+ const DB=()=>{try{return typeof db!=='undefined'?db:(window.db||{});}catch(e){return window.db||{};}};
+ const arr=k=>Array.isArray(DB()[k])?DB()[k]:[];
+ const cash=v=>typeof window.money==='function'?window.money(n(v)):'₦'+n(v).toLocaleString('en-NG');
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const access=()=>window.BURHAN_ACCESS||{};
+ const isStaff=()=>access().role==='staff';
+ const perms=()=>access().permissions||{};
+ const can=(read,write)=>!isStaff()||perms()[read]===true||(write&&perms()[write]===true);
+ const ic=(k,cls)=>{const r=window.BURHAN_ICONS?.raw(k)||'';return `<svg class="bzi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${r}</svg>`;};
+ const tile=k=>window.BURHAN_ICONS?window.BURHAN_ICONS.svg(k,{tile:true}):'';
+
+ /* ---------- Dates (phone's local day) ---------- */
+ const pad=x=>String(x).padStart(2,'0');
+ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const dayOf=v=>{const s=String(v||'');if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);return isNaN(d)?s.slice(0,10):ymd(d);};
+ const addDays=(d,k)=>{const x=new Date(d);x.setDate(x.getDate()+k);return x;};
+ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+ /* ---------- Figures ---------- */
+ const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);};
+ const saleProfit=s=>s.cancelled?0:n(s.total)-(s.items||[]).reduce((a,x)=>a+n(x.qty)*n(x.unitCost),0);
+ function daily(){
+  const m={};const at=k=>m[k]||(m[k]={p:0,pos:0,ch:0,exp:0,sales:0,paid:0,posRec:null,chRec:false});
+  arr('sales').forEach(s=>{if(s.cancelled)return;const d=at(dayOf(s.date));d.p+=saleProfit(s);d.sales++;d.paid+=n(s.paid);});
+  arr('posRecords').forEach(r=>{const d=at(dayOf(r.date));const g=posResult(r);if(g!==null)d.pos+=g;d.posRec=d.posRec||{closed:g!==null};if(g!==null)d.posRec.closed=true;});
+  arr('chargingRecords').forEach(r=>{const d=at(dayOf(r.date));d.ch+=n(r.income);d.chRec=true;});
+  arr('expenses').forEach(e=>{at(dayOf(e.date)).exp+=n(e.amount);});
+  return m;
+ }
+ function sum(m,from,to){
+  const o={p:0,pos:0,ch:0,exp:0,sales:0,paid:0};
+  for(const k in m){if(k>=from&&k<=to){const d=m[k];o.p+=d.p;o.pos+=d.pos;o.ch+=d.ch;o.exp+=d.exp;o.sales+=d.sales;o.paid+=d.paid;}}
+  o.gain=o.p+o.pos+o.ch;o.net=o.gain-o.exp;return o;
+ }
+ function periodRange(kind,now){
+  now=now||new Date();const t=ymd(now);
+  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);return {from:ymd(mon),to:t,prevFrom:ymd(addDays(mon,-7)),prevTo:ymd(addDays(now,-7)),label:'THIS WEEK',vs:'last week'};}
+  if(kind==='month'){const first=new Date(now.getFullYear(),now.getMonth(),1);const pf=new Date(now.getFullYear(),now.getMonth()-1,1);const pl=new Date(now.getFullYear(),now.getMonth(),0);const same=new Date(pf.getFullYear(),pf.getMonth(),Math.min(now.getDate(),pl.getDate()));return {from:ymd(first),to:t,prevFrom:ymd(pf),prevTo:ymd(same),label:'THIS MONTH',vs:'last month'};}
+  const y=ymd(addDays(now,-1));return {from:t,to:t,prevFrom:y,prevTo:y,label:"TODAY'S",vs:'yesterday'};
+ }
+ function chart(kind,m,now){
+  now=now||new Date();const bars=[];
+  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
+  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],v:sum(m,ymd(f),ymd(l)).net,cur:i===0,title:MON[f.getMonth()]});}}
+  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],v:sum(m,k,k).net,cur:i===0});}}
+  const max=Math.max(1,...bars.map(b=>Math.abs(b.v||0)));
+  return `<div class="bzh-chart" aria-hidden="true">${bars.map(b=>`<span class="bzh-bar${b.cur?' cur':''}${(b.v||0)<0?' neg':''}${b.v===null?' empty':''}"><i style="height:${b.v===null?6:Math.max(8,Math.round(Math.abs(b.v)/max*100))}%"></i><em>${b.label}</em></span>`).join('')}</div>`;
+ }
+ const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
+ const productBalance=()=>typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
+ const lentOutstanding=()=>{try{return window.ML?n(window.ML._test.totalOutstanding()):0;}catch(e){return 0;}};
+ const creditOutstanding=()=>arr('debts').reduce((a,d)=>a+Math.max(0,n(d.balance)),0);
+ const stockAlerts=()=>arr('products').filter(p=>p.productType!=='supplier'&&typeof window.stockState==='function'&&window.stockState(p)!=='ok');
+ const newest=rows=>(rows||[]).slice().sort((a,b)=>String(b.savedAt||b.updatedAt||b.date||'').localeCompare(String(a.savedAt||a.updatedAt||a.date||'')))[0]||null;
+
+ /* ---------- Sync label ---------- */
+ function syncState(){
+  if(!access().userId)return {cls:'off',txt:'Not signed in'};
+  if(!navigator.onLine)return {cls:'loss',txt:'Offline'};
+  let q=0;try{q=(window.BURHAN_SYNC_QUEUE?.getState()?.operations||[]).length;}catch(e){}
+  return q?{cls:'wait',txt:`Saving ${q}…`}:{cls:'ok',txt:'Synced'};
+ }
+ function name(){const a=access();if(a.role==='staff')return a.displayName||'Staff';const d=String(a.displayName||'').trim();if(d&&!/^admin$/i.test(d)&&d!==a.businessName)return d;const e=String(a.email||'').split('@')[0];return e?e.charAt(0).toUpperCase()+e.slice(1):'Owner';}
+
+ /* ---------- Routing helpers (use the app's own paths) ---------- */
+ function go(id){if(typeof window.BURHAN_LUX?.go==='function')window.BURHAN_LUX.go(id);else if(typeof window.showTab==='function')window.showTab(id);}
+ function product(tab){if(typeof window.showTab!=='function')return;window.showTab('productOverview');const run=()=>{const w=window.BURHAN_PRODUCT_WORKSPACE_V4;if(w&&typeof w.activate==='function')w.activate(tab);else setTimeout(()=>window.BURHAN_PRODUCT_WORKSPACE_V4?.activate(tab),120);};requestAnimationFrame(run);}
+ function record(kind){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>window.BURHAN_STAGE36_RECORDS?.openForm?.(kind),140);}
+ const ACT={
+  breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),orders:()=>window.BURHAN_TOP?.reviewOrders?.(),
+  lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
+  sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
+  funds:()=>{product('overview');setTimeout(()=>{const b=[...document.querySelectorAll('#productOverview button')].find(x=>/manage product funds/i.test(x.textContent));b?.click();},260);}
+ };
+ function openSell(){if(typeof window.BURHAN_SALE?.open==='function')return window.BURHAN_SALE.open();product('sale');}
+ function openStock(){if(typeof window.BURHAN_STOCK?.open==='function')return window.BURHAN_STOCK.open();product('stock');}
+
+ /* ---------- Home ---------- */
+ let period=localStorage.getItem('burhan_home_period')||'today';if(!['today','week','month'].includes(period))period='today';
+ function card(key,icon,title,amount,label,today,tone,act){
+  return `<button type="button" class="bzh-card" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><span class="bzh-card-copy"><b>${title}</b><strong class="bzh-money">${amount}</strong><small>${label}</small>${today?`<em class="${tone||''}">${today}</em>`:''}</span>${ic('chev','bzh-chev')}</button>`;
+ }
+ function signed(v){return (v>0?'+':'')+cash(v);}
+ function render(){
+  const home=$('home');if(!home)return;
+  let root=$('bzHome');
+  if(!root){root=document.createElement('div');root.id='bzHome';const h=home.querySelector('h2');(h||home.firstChild)?home.insertBefore(root,home.firstChild):home.appendChild(root);}
+  home.classList.add('bzh-on');
+  const now=new Date(),T=ymd(now),Y=ymd(addDays(now,-1)),m=daily(),staff=isStaff(),P=perms();
+  const td=m[T]||{},yd=m[Y]||{};
+  const hr=now.getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  const role=staff?(access().roleLabel||'Staff'):'Owner';const sync=syncState();
+  const dateTxt=`${WD[now.getDay()]}, ${now.getDate()} ${MON[now.getMonth()]} ${now.getFullYear()}`;
+  let html=`<section class="bzh-greet"><div><span class="bzh-hello">${greet},</span><div class="bzh-name"><b>${esc(name())}</b><span class="bzh-role">${esc(role)}</span></div></div><div class="bzh-greet-right"><button type="button" class="bzh-sync ${sync.cls}" data-bzh="signin"><i></i>${sync.txt}</button><span class="bzh-date">${dateTxt}</span></div></section>`;
+  if(!staff){
+   const r=periodRange(period,now),cur=sum(m,r.from,r.to),prev=sum(m,r.prevFrom,r.prevTo);
+   let badge='';if(prev.net!==0||cur.net!==0){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
+   html+=`<div class="bzh-period" role="tablist">${[['today','Today'],['week','This week'],['month','This month']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===period}" class="${k===period?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>
+   <button type="button" class="bzh-hero" data-bzh="breakdown"><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span>${badge}</div>
+    <div class="bzh-hero-main"><div><strong class="bzh-big bzh-money ${cur.net<0?'neg':''}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small><small class="bzh-tap">Tap for breakdown</small></div>${chart(period,m,now)}</div>
+    <div class="bzh-split"><span><small>Products</small><b class="bzh-money">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${cur.pos<0?'neg':''}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money">${cash(cur.ch)}</b></span></div></button>`;
+  }
+  // 2x2 cards
+  const cards=[];
+  if(can('pos.read','pos.write')){
+   let amt=cash(balance('pos')),lab='Current float',tdy='Not recorded today',tone='muted';
+   if(td.posRec){if(td.posRec.closed){tdy=signed(td.pos)+' today';tone=td.pos<0?'loss':'gain';}else{tdy='Opened · not closed';tone='wait';}}
+   if(staff&&P['pos.read']!==true){const r=newest(arr('posRecords'));const closed=r&&posResult(r)!==null;amt=r?cash(closed?r.closing:r.opening):'No entry';lab=r?(closed?'Last closing':'Last opening'):'Last saved entry';}
+   cards.push(card('pos','pos','POS Float',amt,lab,tdy,tone,'pos'));
+  }
+  if(can('charging.read','charging.write')){
+   let amt=cash(balance('charging')),lab='Available balance',tdy=td.chRec?signed(td.ch)+' today':'Not recorded today',tone=td.chRec?'gain':'muted';
+   if(staff&&P['charging.read']!==true){const r=newest(arr('chargingRecords'));amt=r?cash(r.income):'No entry';lab='Last saved income';}
+   cards.push(card('charging','charging','Charging',amt,lab,tdy,tone,'charging'));
+  }
+  if(can('products.read','products.write')){
+   const tdy=td.sales?`${signed(td.paid)} today · ${td.sales} sale${td.sales===1?'':'s'}`:'No sales yet today';
+   cards.push(card('products','products','Products / Shoes',cash(productBalance()),'Available balance',tdy,td.sales?'gain':'muted','products'));
+  }
+  if(can('expenses.read','expenses.write')){
+   const mo=sum(m,T.slice(0,8)+'01',T);cards.push(card('expenses','expenses','Expenses',cash(mo.exp),'This month',`${cash(td.exp||0)} today`,'muted','expenses'));
+  }
+  if(cards.length)html+=`<div class="bzh-grid${cards.length===1?' one':''}">${cards.join('')}</div>`;
+  // Money
+  const money=[];
+  if(!staff)money.push(`<button type="button" class="bzh-mini" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
+  if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
+  if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div><div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
+  // Needs attention
+  const att=[];
+  const orders=(window.BURHAN_PENDING_ORDERS||[]).length;
+  if(orders&&!staff)att.push(['orders','wait',`${orders} Hub order${orders===1?'':'s'} waiting for you`]);
+  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))att.push(['recordPos','loss',"Yesterday's POS closing is missing"]);
+  if(!td.posRec&&can('pos.read','pos.write'))att.push(['recordPos','muted',"Today's POS opening not recorded"]);
+  if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))att.push(['recordCharging','muted',"Today's charging income not recorded"]);
+  const low=stockAlerts();if(low.length&&can('products.read','products.write')){const out=low.filter(p=>n(p.qty)<=0).length;att.push(['lowstock',out?'loss':'wait',`${low.length} product${low.length===1?'':'s'} low or out of stock${out?` (${out} out)`:''}`]);}
+  html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Needs attention</h3></div><div class="bzh-att">${att.length?att.map(([a,t,txt])=>`<button type="button" class="bzh-att-row" data-bzh="${a}"><i class="${t}"></i><span>${txt}</span>${ic('chev','bzh-chev')}</button>`).join(''):`<div class="bzh-att-row ok"><i class="gain"></i><span>All good. Nothing needs you now.</span></div>`}</div></section>`;
+  // Quick actions (keeps every old dashboard shortcut reachable)
+  const qa=[];
+  if(can('products.write'))qa.push(['addProduct','plus','Add product']);
+  if(can('pos.write'))qa.push(['recordPos','pos','Record POS']);
+  if(can('charging.write'))qa.push(['recordCharging','charging','Record charging']);
+  if(!staff)qa.push(['reports','reports','Reports']);
+  if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
+  html+=`<div class="bzh-sec-head bzh-activity-head"><h3>Recent activity</h3></div>`;
+  if(root._html!==html){root.innerHTML=html;root._html=html;}
+ }
+
+ function breakdown(){
+  const now=new Date(),r=periodRange(period,now),m=daily(),t=sum(m,r.from,r.to);
+  const title=period==='week'?"This Week's Business Breakdown":period==='month'?"This Month's Business Breakdown":"Today's Business Breakdown";
+  $('burhanTodayBreakdown')?.remove();
+  const el=document.createElement('div');el.id='burhanTodayBreakdown';
+  el.innerHTML=`<div class="lux-break-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${title}</h3><button class="btn secondary small" type="button" data-close>✕</button></div>
+  <div class="lux-list">${[['Product Sales Profit',t.p],['POS Service Gain / Loss',t.pos],['Charging Income',t.ch],['Business Expenses',-t.exp]].map(([k,v])=>`<div class="lux-list-row"><span>${k}</span><b>${cash(v)}</b></div>`).join('')}
+  <div class="lux-list-row"><strong>Total Net Gain</strong><strong>${cash(t.net)}</strong></div></div><p class="bzh-note">Figures use the saved business records for this period. POS float gains exclude recorded additions and withdrawals; enter POS-paid expenses as float withdrawals so each expense is counted once.</p>
+  <button type="button" class="bzh-wide" data-go-reports>Open full reports ›</button></div>`;
+  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close]'))el.remove();if(e.target.closest('[data-go-reports]')){el.remove();go('summary');}});
+  document.body.appendChild(el);
+ }
+
+ /* ---------- Money page ---------- */
+ function ensureMoney(){
+  let sec=$('bzMoney');if(sec)return sec;
+  sec=document.createElement('section');sec.id='bzMoney';sec.className='view hidden';
+  const main=document.querySelector('main'),foot=main?.querySelector(':scope>.foot');if(foot)main.insertBefore(sec,foot);else main?.appendChild(sec);return sec;
+ }
+ function renderMoney(){
+  const sec=ensureMoney();const staff=isStaff(),m=daily(),T=ymd(new Date()),mo=sum(m,T.slice(0,8)+'01',T);
+  const rows=[];
+  if(!staff)rows.push(['lent','lending','Money Lent & Funds Held',cash(lentOutstanding()),'Outstanding loans · money kept for others']);
+  if(can('debts.read','debts.write'))rows.push(['credit','credit','Credit Given',cash(creditOutstanding()),'Customers still owing']);
+  if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month']);
+  if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history']);
+  if(!staff)rows.push(['reports','reports','Reports','','Daily, monthly and previous months']);
+  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div><div class="bzm-list">${rows.length?rows.map(([a,k,t,v,s])=>`<button type="button" class="bzm-row" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span class="bzm-copy"><b>${t}</b><small>${s}</small></span>${v?`<strong class="bzh-money">${v}</strong>`:''}${ic('chev','bzh-chev')}</button>`).join(''):'<div class="empty">You do not have access to money records.</div>'}</div>`;
+ }
+ function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
+
+ /* ---------- Bottom bar ---------- */
+ function buildNav(){
+  if($('bzNav'))return;
+  const nav=document.createElement('nav');nav.id='bzNav';nav.setAttribute('aria-label','Main navigation');
+  nav.innerHTML=[['home','dashboard','Home'],['sell','cart','Sell'],['stock','inventory','Stock'],['money','lending','Money'],['more','more','More']].map(([k,i,l])=>`<button type="button" data-nav="${k}" class="${k==='sell'?'bzn-sell':''}"><span class="bzn-ico">${ic(i)}</span><span class="bzn-label">${l}</span></button>`).join('');
+  nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);const k=b.dataset.nav;({home:ACT.home,sell:ACT.sell,stock:ACT.stock,money:ACT.money,more:ACT.more})[k]();});
+  document.body.appendChild(nav);document.documentElement.classList.add('bz-stage2');
+ }
+ function navState(){
+  const nav=$('bzNav');if(!nav)return;
+  const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));const id=v?.id||'home';
+  const ws=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab;
+  let k='more';
+  if(id==='home')k='home';
+  else if(id==='bzSale'||(id==='productOverview'&&ws==='sale'))k='sell';
+  else if(id==='bzStock'||id==='productOverview'||id==='stock'||id==='add'||id==='categories')k='stock';
+  else if(['bzMoney','moneyLent','creditOverview','expenses','summary'].includes(id))k='money';
+  else if(['posOverview','chargingOverview'].includes(id))k='home';
+  nav.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===k));
+  const staff=isStaff(),P=perms();
+  nav.querySelector('[data-nav="sell"]').hidden=staff&&P['sales.create']!==true;
+  nav.querySelector('[data-nav="stock"]').hidden=staff&&!P['products.read']&&!P['products.write'];
+  nav.querySelector('[data-nav="money"]').hidden=staff&&!P['debts.read']&&!P['debts.write']&&!P['expenses.read']&&!P['expenses.write'];
+  const hide=id==='websiteCloud'&&!access().userId;nav.classList.toggle('bz-gone',hide);
+ }
+
+ /* ---------- Hide amounts (eye button) ---------- */
+ const HKEY='burhan_hide_amounts';
+ const hidden=()=>localStorage.getItem(HKEY)==='1';
+ function tagMoney(scope){
+  if(!hidden())return;const w=document.createTreeWalker(scope||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,#bzEye')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const list=[];while(w.nextNode())list.push(w.currentNode.parentElement);list.forEach(el=>el.setAttribute('data-bz-m',''));
+ }
+ function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
+ function buildEye(){
+  if($('bzEye'))return;const bell=$('burhanNotificationButton');if(!bell)return;
+  const b=document.createElement('button');b.type='button';b.id='bzEye';b.className='burhan-header-control bz-eye';
+  b.addEventListener('click',e=>{e.stopPropagation();localStorage.setItem(HKEY,hidden()?'0':'1');applyHidden();if(typeof window.toast==='function')window.toast(hidden()?'Amounts hidden':'Amounts shown');});
+  const g=document.createElement('div');g.className='bz-head-right';bell.parentNode.insertBefore(g,bell);g.appendChild(b);g.appendChild(bell);applyHidden();
+ }
+ let tagPending=false;
+ new MutationObserver(ms=>{if(!hidden()||tagPending)return;tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+
+ /* ---------- Clicks, wiring ---------- */
+ document.addEventListener('click',e=>{
+  const p=e.target.closest('#bzHome [data-period]');if(p){period=p.dataset.period;localStorage.setItem('burhan_home_period',period);render();return;}
+  const b=e.target.closest('#bzHome [data-bzh],#bzMoney [data-bzh]');if(!b)return;const f=ACT[b.dataset.bzh];if(f){e.preventDefault();f();}
+ });
+ let rq=false;function refresh(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;try{render();if(!$('bzMoney')?.classList.contains('hidden'))renderMoney();navState();buildEye();}catch(err){console.warn('BURHAN home render failed',err);}});}
+ function wrap(){
+  const lux=window.BURHAN_LUX;
+  if(lux&&typeof lux.refresh==='function'&&!lux.refresh.__bzh){const o=lux.refresh;const w=function(){const r=o.apply(this,arguments);refresh();return r;};w.__bzh=true;lux.refresh=w;}
+  const st=window.showTab;
+  if(typeof st==='function'&&!st.__bzh){const w=function(tab){const r=st.apply(this,arguments);refresh();return r;};w.__bzh=true;window.showTab=w;}
+  const ra=window.renderAll;
+  if(typeof ra==='function'&&!ra.__bzh){const w=function(){const r=ra.apply(this,arguments);refresh();return r;};w.__bzh=true;window.renderAll=w;}
+ }
+ function start(){
+  buildNav();buildEye();ensureMoney();wrap();setTimeout(wrap,800);refresh();
+  ['burhan-orders-updated','burhan-owner-ready','burhan-staff-access-ready','online','offline','focus','burhan-stock-updated'].forEach(ev=>window.addEventListener(ev,refresh));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+  setInterval(()=>{if(!document.hidden&&!$('home')?.classList.contains('hidden'))refresh();},30000);
+  // workspace tab changes inside Product should update the bottom bar
+  document.addEventListener('click',()=>setTimeout(navState,60),true);
+ }
+ window.BURHAN_HOME={refresh,render,showMoney,openSell,openStock,product,go,_test:{daily,sum,periodRange,dayOf}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();

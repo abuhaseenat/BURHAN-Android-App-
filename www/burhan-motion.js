@@ -6,7 +6,7 @@
  document.documentElement.classList.add('bz-motion');
 
  /* 1. Page enter: when a view becomes visible, its cards slide in one after another */
- const CARD='.panel,.stat,.item,.b2-finance-card,.b2-quick-action,.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero,.product-card,.record-history-row,.expense-history-row,.burhan-icon-tile,.burhan-v3-tool-link,.lux-report-card,.bc-card,.bc-stat,.bos-metric';
+ const CARD='.panel,.stat,.item,.b2-finance-card,.b2-quick-action,.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero,.product-card,.record-history-row,.expense-history-row,.burhan-icon-tile,.burhan-v3-tool-link,.lux-report-card,.bc-card,.bc-stat,.bos-metric,.bzh-hero,.bzh-card,.bzh-mini,.bzh-att,.bzh-qa button,.bzm-row';
  function enter(view){
   if(!view)return;view.classList.remove('bz-enter');void view.offsetWidth;view.classList.add('bz-enter');
   let i=0;view.querySelectorAll(CARD).forEach(el=>{if(!el.offsetParent||el.closest('.bz-stagger-done'))return;const r=el.getBoundingClientRect();if(r.top>window.innerHeight*1.2)return;el.style.setProperty('--bz-d',Math.min(i++,10)*45+'ms');el.classList.remove('bz-in');void el.offsetWidth;el.classList.add('bz-in');});
@@ -17,7 +17,7 @@
  function watchViews(){document.querySelectorAll('section.view').forEach(v=>vo.observe(v,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));}
 
  /* 2. Big money amounts count up to their value. Stops at once if the app changes the number itself. */
- const MONEY_SEL='.b2-performance strong,.b2-performance h2,.ml-hero strong,.p410-hero strong,.v41-pos-balance strong,.v42-charge-balance strong,.lux-module-hero strong,.lux-financial-number,.b2-finance-card strong,.b2-finance-card b';
+ const MONEY_SEL='.b2-performance strong,.b2-performance h2,.ml-hero strong,.p410-hero strong,.v41-pos-balance strong,.v42-charge-balance strong,.lux-module-hero strong,.lux-financial-number,.b2-finance-card strong,.b2-finance-card b,.bzh-big,.bzh-card-copy strong';
  const RE=/^([−\-]?)₦([\d,]+)$/;
  function countUp(scope){
   scope.querySelectorAll(MONEY_SEL).forEach(el=>{
