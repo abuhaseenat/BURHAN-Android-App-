@@ -29,7 +29,7 @@
   const role=!a?'Signed out':st?'Staff':'Owner';
   const m=window.BURHAN_DESIGN?.mode?.()||'auto';
   const row=(act,icon,t,s,extra)=>`<button type="button" class="bzu-row" data-mact="${act}"><span class="bzu-ic">${ic(icon)}</span><span class="bzu-tx"><b>${t}</b><small>${s}</small></span>${extra||''}${ic('chev')}</button>`;
-  const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
+  const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('customers','user','Customers','Who buys from you, what they bought, who owes'),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
   const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos')]:[]);
   return `<div class="bzu-head"><b>Settings</b><button type="button" class="bzu-x" data-mact="close" aria-label="Close menu">${ic('close')}</button></div>
    <button type="button" class="bzu-acc" data-mact="account"><span class="bzu-av">${esc((String(a?.displayName||a?.email||'B').trim()[0]||'B').toUpperCase())}</span><span class="bzu-tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bzu-role ${!a?'off':''}">${role}</span></button>
@@ -51,6 +51,7 @@
   account:()=>{closeMenu();window.BURHAN_SIGNIN_MODAL?.open?.();},
   biz:()=>{closeMenu();openBiz();},
   orders:()=>{closeMenu();openOrders();},
+  customers:()=>{closeMenu();window.BURHAN_SEARCH?.openCustomers?.();},
   staff:()=>{closeMenu();window.BURHAN_STAFF_MODAL?.open?.();},
   categories:()=>{closeMenu();go('categories');},
   history:()=>{closeMenu();window.BURHAN_V3_NAV?.history?.();},

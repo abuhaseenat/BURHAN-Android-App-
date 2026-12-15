@@ -1863,3 +1863,60 @@ html.bzx-typing body:not(#bz1):not(#bz2):not(#bz3) .bzx-paybar,html.bzx-typing b
 @P .bzc-lines b.wait{color:var(--bz-gold)}
 @P .bzd-quick .bzt-save{background:var(--bz-action-grad);color:#fff;border-color:transparent}
 @P #bzClose .bzd-quick .ghost{color:var(--bz-text)}
+
+/* =========== Search and customer book =========== */
+@keyframes bzqIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@P #bzQ{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;background:var(--bz-bg);color:var(--bz-text);animation:bzqIn .2s ease both}
+@P #bzQ.closing{opacity:0;transition:opacity .15s ease}
+@P #bzQ button{font:inherit;margin:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:normal;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@P .bzq-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--bz-line)}
+@P .bzq-back{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text)}
+@P .bzq-back .bzi{width:20px;height:20px}
+@P .bzq-box{flex:1;display:flex;align-items:center;gap:8px;margin:0;padding:0 14px;min-height:48px;border-radius:15px;border:1.5px solid var(--bz-line);background:var(--bz-card)}
+@P .bzq-box:focus-within{border-color:var(--bz-action);box-shadow:0 0 0 3px var(--bz-action-soft)}
+@P .bzq-box .bzi{flex:0 0 auto;width:19px;height:19px;color:var(--bz-muted)}
+@P .bzq-box input{flex:1;min-width:0;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:var(--bz-text);font-size:16.5px;font-weight:600;box-shadow:none;outline:none}
+@P .bzq-title{margin:14px 16px 0;font-size:24px;font-weight:900;color:var(--bz-text)}
+@P .bzq-out{flex:1;overflow-y:auto;padding:6px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+@P .bzq-group{margin:12px 0 4px}
+@P .bzq-group h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:12.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--bz-muted)}
+@P .bzq-group h4 span{padding:1px 7px;border-radius:99px;background:var(--bz-card);font-size:11px;letter-spacing:0}
+@P .bzq-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 4px;border:0;border-top:1px solid var(--bz-line);border-radius:0;background:transparent;color:var(--bz-text);text-align:left}
+@P .bzq-group h4+.bzq-row{border-top:0}
+@P .bzq-row:active{background:var(--bz-card)}
+@P .bzq-ic{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;overflow:hidden;background:var(--bz-card);color:var(--bz-gold)}
+@P .bzq-ic .bzi{width:21px;height:21px}
+@P .bzq-ic img{width:100%;height:100%;object-fit:cover;display:block;margin:0;max-width:none}
+@P .bzq-av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,#4AB3E0,#1E6F9A);color:#fff;font-size:17px;font-weight:900}
+@P .bzq-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+@P .bzq-tx b{font-size:15px;font-weight:850;color:var(--bz-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P .bzq-tx small{font-size:12.5px;color:var(--bz-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P .bzq-row>strong{flex:0 0 auto;font-size:14.5px;font-weight:900;color:var(--bz-text)}
+@P .bzq-row em.owe,@P .bzq-stats b.owe{font-style:normal;color:var(--bz-loss)}
+@P .bzq-row em.owe{font-size:13px;font-weight:850}
+@P .bzq-more{width:100%;padding:11px;border-radius:12px;border:1px dashed var(--bz-line2);background:transparent;color:var(--bz-gold);font-size:13.5px;font-weight:850}
+@P .bzq-chips{display:flex;flex-wrap:wrap;gap:7px}
+@P .bzq-chips button{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:13.5px;font-weight:750}
+@P .bzq-chips .bzi{width:14px;height:14px;color:var(--bz-muted)}
+@P .bzq-pages{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@P .bzq-pages button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:12.5px;font-weight:800;text-align:center;line-height:1.2}
+@P .bzq-pages span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--bz-action-soft);color:var(--bz-gold)}
+@P .bzq-pages .bzi{width:20px;height:20px}
+@P .bzq-tip{margin:16px 4px;font-size:13px;line-height:1.5;color:var(--bz-muted);text-align:center}
+@P .bzq-empty{padding:40px 16px;text-align:center;font-size:14.5px;line-height:1.5;color:var(--bz-muted)}
+@P .bzq-empty .bzi{width:34px;height:34px}
+@P .bzq-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 6px}
+@P .bzq-stats>div{padding:12px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-card)}
+@P .bzk-sheet .bzq-stats>div{background:var(--bz-bg)}
+@P .bzq-stats small{display:block;font-size:12px;font-weight:750;color:var(--bz-muted)}
+@P .bzq-stats b{display:block;margin-top:2px;font-size:17px;font-weight:900;color:var(--bz-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@P .bzq-chead{display:flex;align-items:center;gap:12px}
+@P .bzq-chead .bzq-av{width:48px;height:48px;flex:0 0 auto}
+@P .bzq-chead b{display:block;font-size:19px;font-weight:900;color:var(--bz-text)}
+@P .bzq-chead small{display:block;font-size:13px;color:var(--bz-muted)}
+@P .bzq-cbtns{display:flex;gap:8px;margin:10px 0 4px}
+@P .bzq-cbtns a,@P .bzq-cbtns button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;border-radius:13px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:13.5px;font-weight:800;text-decoration:none}
+@P .bzq-cbtns [data-cu=wa]{background:#1E9E5A;border-color:transparent;color:#fff}
+@P .bzq-cbtns .bzi{width:17px;height:17px}
+@P .bzq-h4{margin:14px 0 4px;font-size:12.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--bz-muted)}
+@P #bzCust{z-index:10060}
