@@ -490,3 +490,15 @@ Each page is a new screen drawn by its own file. Numbers come from the app's own
 - **Online orders page** (`#bzOrders`): waiting orders from the online store, sign-in state, "Check again", and a link to the full order manager in Website & cloud.
 - **Staff window:** when the staff list is not loaded, it now explains why and offers Sign in, instead of looking empty.
 - Deferred to the polish/animation stage: Money Lent pop-up forms.
+
+## 18. Owner fixes after APK 380 (15 Dec 2026)
+
+- Home Products icon now uses the same sneaker shape as the rest of the app (glossy).
+- **Online orders** moved out of the ☰ menu onto Home (its own card with a count). The Orders page links to "Online store & cloud settings"; Website & cloud is no longer in the ☰ menu.
+- **Sell:** pages slide between Pick and Checkout; product sheet fades/slides in, photos swipe left/right with dots, pull the sheet down to close, animated close; cart bar bumps when an item is added; bottom bar hidden in Checkout, pay bar sits at the bottom and hides while typing; cart pictures use the product's current photo (icon if it fails); per-item discount is a small chip; confirm window restyled.
+- **Bug fixed:** "Amount received" kept an old total (e.g. ₦71,000 after the cart dropped to ₦16,000, showing wrong change). It now always follows the total until the owner types their own amount.
+- **WhatsApp** on the success screen with no customer number: asks for the number there (or "Pick contact" in WhatsApp) instead of an error.
+- **Thousand separators everywhere** (`www/burhan-numbers.js`): every number box gets the app's existing `number-format` typing formatter, and numbers the app fills in are shown with commas. All readers strip commas (checked). Fixed the two places that read without stripping (POS opening in the live calculation, product qty).
+
+### Ideas status (section 6)
+Done: 1, 2, 3, 4, 5, 6, 14, 16, 24, plus best sellers (part of 11). Everything else in section 6 and "Other approved requests" is Stage 4 (new functions) and Stage 5 (receipts), not started. Polish stage still owes: Money Lent pop-up forms, custom date picker.

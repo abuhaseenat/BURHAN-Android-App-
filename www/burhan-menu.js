@@ -29,9 +29,8 @@
   const role=!a?'Signed out':st?'Staff':'Owner';
   const m=window.BURHAN_DESIGN?.mode?.()||'auto';
   const row=(act,icon,t,s,extra)=>`<button type="button" class="bzu-row" data-mact="${act}"><span class="bzu-ic">${ic(icon)}</span><span class="bzu-tx"><b>${t}</b><small>${s}</small></span>${extra||''}${ic('chev')}</button>`;
-  const oc=orders().length;
-  const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('orders','cart','Online orders',oc?`${oc} waiting for you`:'Orders from your online store',oc?`<em class="bzu-badge">${oc}</em>`:''),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
-  const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos'),row('website','cloud','Website & cloud','Online store and cloud sync')]:[]);
+  const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
+  const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos')]:[]);
   return `<div class="bzu-head"><b>Settings</b><button type="button" class="bzu-x" data-mact="close" aria-label="Close menu">${ic('close')}</button></div>
    <button type="button" class="bzu-acc" data-mact="account"><span class="bzu-av">${esc((String(a?.displayName||a?.email||'B').trim()[0]||'B').toUpperCase())}</span><span class="bzu-tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bzu-role ${!a?'off':''}">${role}</span></button>
    <div class="bzu-label">Appearance</div>
@@ -125,7 +124,7 @@
   if(!signedIn())return top+`<section class="bz3-card bzu-empty">${ic('user')}<b>Sign in to see online orders</b><small>Orders come from your online store, so the owner account must be signed in.</small><button type="button" class="bze-save" data-oact="signin">Sign in</button></section>`;
   const rows=list.length?`<section class="bz3-card"><div class="bz3-head"><h3>New orders</h3></div><div class="bzl-list">${list.map(o=>`<button type="button" class="bzl-person" data-oact="review"><span class="bzl-av">${esc((String(o.customer_name||'C').trim()[0]||'C').toUpperCase())}</span><span class="bzl-pmain"><b>${esc(o.order_number||'Online order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(ago(o.created_at))}</small></span><span class="bzl-pamt"><b>${cash(o.total)}</b><small>to confirm</small></span></button>`).join('')}</div></section>`
    :`<section class="bz3-card bzu-empty">${ic('check')}<b>No new orders</b><small>${loadErr?esc(loadErr):'When a customer orders from your online store, it shows here and on the bell.'}</small></section>`;
-  return top+rows+`<button type="button" class="bzu-wide" data-oact="manage">${ic('cloud')}Open the online store to manage all orders</button><button type="button" class="bzu-wide ghost" data-oact="refresh">${ic('history')}Check again</button>`;
+  return top+rows+`<button type="button" class="bzu-wide" data-oact="manage">${ic('cart')}Manage all orders</button><button type="button" class="bzu-wide ghost" data-oact="store">${ic('cloud')}Online store & cloud settings</button><button type="button" class="bzu-wide ghost" data-oact="refresh">${ic('history')}Check again</button>`;
  }
  function drawOrders(){const sec=page('bzOrders','cart','Online orders','Orders from your online store');sec.querySelector('.bzu-body').innerHTML=ordersHTML();}
  async function loadOrders(){
@@ -158,6 +157,7 @@
   const o=t.closest('#bzOrders [data-oact]');if(o){const k=o.dataset.oact;
    if(k==='signin')window.BURHAN_SIGNIN_MODAL?.open?.();
    else if(k==='refresh')loadOrders();
+   else if(k==='store')go('websiteCloud');
    else{go('websiteCloud');setTimeout(()=>window.BURHAN_ONLINE_STORE?.openOrders?.(),180);}
   }
  }

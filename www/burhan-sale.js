@@ -19,6 +19,7 @@
  const staff=()=>acc().role==='staff';
  const canSell=()=>!staff()||acc().permissions?.['sales.create']===true;
  const showProfit=()=>!staff()||acc().permissions?.['sales.profit.view']===true;
+ const F=v=>window.BURHAN_NUMBERS?window.BURHAN_NUMBERS.fmt(v):String(v);
  const toast=m=>{if(typeof window.toast==='function')window.toast(m);};
  const price=p=>typeof window.activePrice==='function'?n(window.activePrice(p)):n(p?.price);
  const avail=p=>typeof window.saleProductAvailable==='function'?window.saleProductAvailable(p):(p.productType==='supplier'?(p.supplierAvailability||'available')==='available':n(p.qty)>0);
@@ -38,6 +39,15 @@
   sec.addEventListener('click',onClick);sec.addEventListener('input',onInput);sec.addEventListener('change',onChange);
   return sec;
  }
+ let lastStep='';
+ function slide(sec,to){
+  const order={pick:0,checkout:1};
+  if(lastStep&&lastStep!==to&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   sec.classList.remove('bzx-in-r','bzx-in-l');void sec.offsetWidth;sec.classList.add(order[to]>order[lastStep]?'bzx-in-r':'bzx-in-l');
+  }
+  lastStep=to;coMode();
+ }
+ function coMode(){const on=step==='checkout'&&!!$('bzSale')&&!$('bzSale').classList.contains('hidden');document.documentElement.classList.toggle('bzx-co',on);}
  function bestSellers(){
   const since=Date.now()-60*864e5,m={};
   (DB().sales||[]).forEach(s=>{if(s.cancelled||Date.parse(s.date)<since)return;(s.items||[]).forEach(x=>{m[x.productId]=(m[x.productId]||0)+n(x.qty);});});
@@ -68,7 +78,7 @@
    <div id="bzxGrid" class="bzx-grid"></div>`}
    <div id="bzxCartBar"></div>`;
   if(tab==='held')renderHeld();else grid();
-  cartBar();
+  cartBar();slide(sec,'pick');
  }
  function grid(){
   const box=$('bzxGrid');if(!box)return;const best=bestSellers(),qq=q.trim().toLowerCase();
@@ -82,9 +92,11 @@
     <div class="bzx-pinfo" data-a="sheet"><b>${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong><button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button></div></div></div>`;
   }).join(''):'<div class="bzx-empty">No products found.</div>';
  }
+ let lastCount=0;
  function cartBar(){
-  const bar=$('bzxCartBar');if(!bar)return;const c=cartCount();
+  const bar=$('bzxCartBar');if(!bar)return;const c=cartCount();const grew=c>lastCount&&lastCount>0;lastCount=c;
   bar.innerHTML=c?`<button type="button" class="bzx-cartbar" data-a="checkout"><span class="bzx-cb-ico">${ic('cart')}<i>${c}</i></span><span>${c} item${c===1?'':'s'} · <b>${cash(total())}</b></span><span class="bzx-cb-go">Checkout ›</span></button>`:'';
+  if(grew)bar.firstElementChild?.classList.add('bump');
  }
  function renderHeld(){
   const box=$('bzxHeld');if(!box)return;const held=DB().heldSales||[];
@@ -127,7 +139,7 @@
   const cost=sup?null:n(p.cost),pr=price(p),margin=cost===null?null:pr-cost;
   let el=$('bzSheet'),keep=0;if(!el){el=document.createElement('div');el.id='bzSheet';el.addEventListener('click',onSheet);document.body.appendChild(el);}else{el.classList.add('bzx-re');keep=el.querySelector('.bzx-sheet')?.scrollTop||0;}
   el.innerHTML=`<div class="bzx-sheet" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><div class="bzx-grab"></div>
-   <div class="bzx-gal">${ph.length?`<img src="${esc(ph[sheet.photo]||ph[0])}" alt="">`:`<span>${ic('products')}</span>`}<button type="button" class="bzx-icon bzx-close" data-s="close" aria-label="Close">${ic('close')}</button></div>
+   <div class="bzx-gal">${ph.length?`<div class="bzx-strip">${ph.map(u=>`<img src="${esc(u)}" alt="" draggable="false">`).join('')}</div>${ph.length>1?`<div class="bzx-dots">${ph.map((u,i)=>`<i class="${i===sheet.photo?'on':''}"></i>`).join('')}</div>`:''}`:`<span>${ic('products')}</span>`}<button type="button" class="bzx-icon bzx-close" data-s="close" aria-label="Close">${ic('close')}</button></div>
    ${ph.length>1?`<div class="bzx-thumbs">${ph.map((u,i)=>`<button type="button" data-s="photo" data-i="${i}" class="${i===sheet.photo?'on':''}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
    <div class="bzx-sbody"><b class="bzx-sname">${esc(p.name)}</b><small class="bzx-smeta">${esc(mainCat(p))}${p.category&&p.category!==mainCat(p)?' · '+esc(p.category):''}${sup?' · Supplier order':''}</small>
     <div class="bzx-sprice"><strong>${pr>0?cash(pr):'Price missing'}</strong><span class="${left<1&&!(has&&!v)?'out':''}">${sup?'Order from supplier':has&&!v?`${n(p.qty)} in stock`:left>=1?`${left} available`:'None left'}</span></div>
@@ -139,9 +151,32 @@
     <button type="button" class="bzx-main" data-s="add" ${ready?'':'disabled'}>${!avail(p)?'Sold out':pr<=0?'Price missing: sync first':has&&!v?'Choose '+(colors.length&&!sheet.color?'a colour':'a size'):left<1?'All in cart already':`Add to cart · ${cash(pr*sheet.qty)}`}</button>
    </div></div>`;
   if(keep){const sh=el.querySelector('.bzx-sheet');if(sh)sh.scrollTop=keep;}
+  const strip=el.querySelector('.bzx-strip');if(strip){strip.scrollLeft=sheet.photo*strip.clientWidth;strip.addEventListener('scroll',onStrip,{passive:true});}
+  dragClose(el);
   el.classList.add('open');document.documentElement.classList.add('bzx-lock');
  }
- function closeSheet(){$('bzSheet')?.remove();sheet=null;document.documentElement.classList.remove('bzx-lock');}
+ function onStrip(e){
+  const st=e.currentTarget;if(!sheet||!st.clientWidth)return;const i=Math.round(st.scrollLeft/st.clientWidth);if(i===sheet.photo)return;sheet.photo=i;
+  const el=$('bzSheet');el?.querySelectorAll('.bzx-dots i').forEach((d,k)=>d.classList.toggle('on',k===i));el?.querySelectorAll('.bzx-thumbs button').forEach((b,k)=>b.classList.toggle('on',k===i));
+ }
+ function goPhoto(i){const st=$('bzSheet')?.querySelector('.bzx-strip');if(!st)return;st.scrollTo({left:i*st.clientWidth,behavior:'smooth'});}
+ // Pull the sheet down to close it (from the handle or the photo, or anywhere when scrolled to the top).
+ function dragClose(el){
+  if(el.__drag)return;el.__drag=true;let y0=null,x0=0,dy=0,lock='';
+  el.addEventListener('touchstart',e=>{const sh=el.querySelector('.bzx-sheet');if(!sh||sh.scrollTop>2||e.target.closest('input,select,textarea'))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;lock='';},{passive:true});
+  el.addEventListener('touchmove',e=>{if(y0===null)return;const sh=el.querySelector('.bzx-sheet');const t=e.touches[0];const mx=t.clientX-x0,my=t.clientY-y0;
+   if(!lock){if(Math.abs(mx)>8||Math.abs(my)>8)lock=Math.abs(my)>Math.abs(mx)&&my>0?'y':'x';else return;}
+   if(lock!=='y'){y0=null;return;}dy=Math.max(0,my);sh.style.transition='none';sh.style.transform=`translateY(${dy}px)`;el.style.background=`rgba(5,10,16,${Math.max(.15,.62-dy/600)})`;},{passive:true});
+  el.addEventListener('touchend',()=>{if(y0===null)return;y0=null;const sh=el.querySelector('.bzx-sheet');if(!sh)return;
+   if(dy>110){closeSheet();return;}sh.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';sh.style.transform='';el.style.background='';},{passive:true});
+ }
+ function closeSheet(){
+  const el=$('bzSheet');sheet=null;document.documentElement.classList.remove('bzx-lock');if(!el)return;
+  if(el.classList.contains('closing'))return el.remove();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return el.remove();
+  el.id='bzSheetClosing';el.classList.add('closing');const sh=el.querySelector('.bzx-sheet');if(sh){sh.style.transition='transform .22s ease-in';sh.style.transform='translateY(105%)';}
+  setTimeout(()=>el.remove(),230);
+ }
  function addToCart(id,variantId,qty){
   if(!canSell())return toast('Access restricted: you cannot record sales.');
   if(window.BURHAN_ACTIVE_WEBSITE_ORDER)return toast('Finish the website order first.');
@@ -158,7 +193,7 @@
   const b=e.target.closest('[data-s]');if(!b||!sheet)return;const a=b.dataset.s;
   const p=(DB().products||[]).find(x=>String(x.id)===String(sheet.id));
   if(a==='close')return closeSheet();
-  if(a==='photo'){sheet.photo=+b.dataset.i;return drawSheet();}
+  if(a==='photo'){goPhoto(+b.dataset.i);return;}
   if(a==='color'){sheet.color=sheet.color===b.dataset.v?'':b.dataset.v;sheet.qty=1;return drawSheet();}
   if(a==='size'){sheet.size=sheet.size===b.dataset.v?'':b.dataset.v;sheet.qty=1;return drawSheet();}
   if(a==='vid'){sheet.vid=b.dataset.v;sheet.qty=1;return drawSheet();}
@@ -174,7 +209,6 @@
  function renderCheckout(){
   const sec=ensure();if(!CART().length){step='pick';return renderPick();}
   const pay=payment();const t=total();
-  if(!receivedTouched)received=t;
   sec.innerHTML=header('Checkout','pick')+offlineNote()+`
    <div class="bzx-steps"><span class="done">${ic('check')}Cart</span><i></i><span class="on">Payment</span><i></i><span>Done</span></div>
    <div id="bzxItems" class="bzx-items"></div>
@@ -185,7 +219,7 @@
     <div class="bzx-two"><label>Name<input id="bzxCust" value="${esc(field('saleCustomer')?.value||'')}" placeholder="Walk-in customer" autocomplete="off"></label><label>Phone<input id="bzxPhone" inputmode="tel" value="${esc(field('salePhone')?.value||'')}" placeholder="080…" autocomplete="off"></label></div></div>
    <div class="bzx-actions"><button type="button" class="bzx-btn ghost" data-a="hold">${ic('clock')}Hold</button><button type="button" class="bzx-btn ghost danger" data-a="clear">Clear</button></div>
    <div class="bzx-paybar"><button type="button" class="bzx-main" data-a="complete" id="bzxComplete">${ic('check')}<span>Complete Sale · ${cash(t)}</span></button></div>`;
-  items();totals();payFields();mirrorButton();
+  items();totals();payFields();mirrorButton();slide(sec,'checkout');
  }
  function items(){
   const box=$('bzxItems');if(!box)return;const prof=showProfit(),web=!!window.BURHAN_ACTIVE_WEBSITE_ORDER;
@@ -194,12 +228,12 @@
    const below=prof&&cost!==null&&net<cost?(cost-net)*n(x.qty):0;
    const p=(DB().products||[]).find(z=>z.id===x.productId);const v=x.variantId&&p?(p.variants||[]).find(z=>z.id===x.variantId):null;
    const left=p&&p.productType!=='supplier'?(v?n(v.qty):n(p.qty)):null;
-   return `<div class="bzx-item" data-i="${i}"><div class="bzx-ithumb">${x.photo?`<img src="${esc(x.photo)}" alt="">`:ic('products')}</div>
+   return `<div class="bzx-item" data-i="${i}"><div class="bzx-ithumb">${(()=>{const u=(p&&photos(p)[0])||x.photo;return u?`<img src="${esc(u)}" alt="" onerror="this.replaceWith(document.createRange().createContextualFragment(window.BURHAN_SALE.icon))">`:ic('products');})()}</div>
     <div class="bzx-iinfo"><b>${esc(x.name)}</b><small>${esc(x.variantLabel||'')}${x.variantLabel&&left!==null?' · ':''}${left!==null?left+' left':esc(x.supplierName||'Supplier order')}</small>
      <strong>${cash(n(x.qty)*net)}</strong>${n(x.discount)?`<small class="bzx-disc">${cash(x.unitPrice)} − ${cash(x.discount)} discount each</small>`:''}
      ${below?`<span class="bzx-warn">${ic('alert')}Selling ${cash(below)} below cost</span>`:''}</div>
     <div class="bzx-icol">${web?`<b class="bzx-qty">× ${x.qty}</b>`:`<button type="button" class="bzx-x" data-a="remove" aria-label="Remove">${ic('close')}</button><div class="bzx-step sm"><button type="button" data-a="qminus" aria-label="Less">${ic('minus')}</button><b>${x.qty}</b><button type="button" data-a="qplus" aria-label="More">${ic('plus')}</button></div>`}</div>
-    ${web?'':`<details class="bzx-more"${n(x.discount)||x.isSupplierSourced?' open':''}><summary>Item discount${x.isSupplierSourced?' and supplier cost':''}</summary><div class="bzx-two"><label>Discount per unit (₦)<input class="bzx-idisc" inputmode="decimal" value="${n(x.discount)||''}" placeholder="0"></label>${x.isSupplierSourced?`<label>Supplier cost per unit (₦)<input class="bzx-icost" inputmode="decimal" value="${x.unitCost??''}" placeholder="Enter cost"></label>`:''}</div>${x.isSupplierSourced?`<label class="bzx-check"><input type="checkbox" class="bzx-iexp" ${x.recordPurchaseExpense?'checked':''}> Record purchase as expenditure</label>`:''}</details>`}</div>`;
+    ${web?'':`<details class="bzx-more"${n(x.discount)||x.isSupplierSourced?' open':''}><summary>Item discount${x.isSupplierSourced?' and supplier cost':''}</summary><div class="bzx-two"><label>Discount per unit (₦)<input class="bzx-idisc" inputmode="numeric" value="${n(x.discount)||''}" placeholder="0"></label>${x.isSupplierSourced?`<label>Supplier cost per unit (₦)<input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label>`:''}</div>${x.isSupplierSourced?`<label class="bzx-check"><input type="checkbox" class="bzx-iexp" ${x.recordPurchaseExpense?'checked':''}> Record purchase as expenditure</label>`:''}</details>`}</div>`;
   }).join('');
  }
  function totals(){
@@ -207,7 +241,7 @@
   if(!$('bzxDiscount')){
    const disc=field('cartDiscount')?.value||'0';
    box.innerHTML=`<div class="bzx-line"><span id="bzxSubL"></span><b id="bzxSub"></b></div>
-    <div class="bzx-line bzx-dline"><span>Discount</span><label class="bzx-mini">−₦<input id="bzxDiscount" inputmode="decimal" value="${esc(n(disc)?disc:'')}" placeholder="0" ${window.BURHAN_ACTIVE_WEBSITE_ORDER?'readonly':''}></label></div>
+    <div class="bzx-line bzx-dline"><span>Discount</span><label class="bzx-mini">−₦<input id="bzxDiscount" inputmode="numeric" value="${esc(n(disc)?disc:'')}" placeholder="0" ${window.BURHAN_ACTIVE_WEBSITE_ORDER?'readonly':''}></label></div>
     ${showProfit()?`<div class="bzx-line"><span>Your profit <small>(owner only)</small></span><b id="bzxProfit"></b></div><div id="bzxBelow"></div>`:''}
     <div class="bzx-line bzx-total"><span>Total</span><strong id="bzxTot"></strong></div>`;
   }
@@ -219,13 +253,13 @@
  function payFields(){
   const box=$('bzxPayFields');if(!box)return;const pay=payment(),t=total();
   if(pay==='Split payment'){
-   box.innerHTML=`<div class="bzx-three"><label>Cash (₦)<input id="bzxSplitCash" inputmode="decimal" value="${esc(n(field('splitCash')?.value)||'')}" placeholder="0"></label><label>Transfer (₦)<input id="bzxSplitTransfer" inputmode="decimal" value="${esc(n(field('splitTransfer')?.value)||'')}" placeholder="0"></label><label>POS (₦)<input id="bzxSplitPos" inputmode="decimal" value="${esc(n(field('splitPos')?.value)||'')}" placeholder="0"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
+   box.innerHTML=`<div class="bzx-three"><label>Cash (₦)<input id="bzxSplitCash" inputmode="numeric" value="${esc(n(field('splitCash')?.value)||'')}" placeholder="0"></label><label>Transfer (₦)<input id="bzxSplitTransfer" inputmode="numeric" value="${esc(n(field('splitTransfer')?.value)||'')}" placeholder="0"></label><label>POS (₦)<input id="bzxSplitPos" inputmode="numeric" value="${esc(n(field('splitPos')?.value)||'')}" placeholder="0"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
   }else if(pay==='Credit'){
    const m=field('creditDepositMethod')?.value||'Cash';
-   box.innerHTML=`<div class="bzx-two"><label>Paid now (₦)<input id="bzxDeposit" inputmode="decimal" value="${esc(n(field('creditDeposit')?.value)||'')}" placeholder="0"></label><label>Paid by<select id="bzxDepMethod">${['Cash','POS','Transfer / OPay'].map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></label></div>
-    <div class="bzx-two"><label>Due date<input id="bzxDue" type="date" value="${esc(field('creditDue')?.value||'')}"></label><label>Credit limit (optional)<input id="bzxLimit" inputmode="decimal" value="${esc(field('creditLimit')?.value||'')}" placeholder="No limit"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
+   box.innerHTML=`<div class="bzx-two"><label>Paid now (₦)<input id="bzxDeposit" inputmode="numeric" value="${esc(n(field('creditDeposit')?.value)||'')}" placeholder="0"></label><label>Paid by<select id="bzxDepMethod">${['Cash','POS','Transfer / OPay'].map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></label></div>
+    <div class="bzx-two"><label>Due date<input id="bzxDue" type="date" value="${esc(field('creditDue')?.value||'')}"></label><label>Credit limit (optional)<input id="bzxLimit" inputmode="numeric" value="${esc(field('creditLimit')?.value||'')}" placeholder="No limit"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
   }else{
-   box.innerHTML=`<label class="bzx-recv">Amount received (₦)<input id="bzxReceived" inputmode="decimal" value="${esc(received??t)}"></label><div id="bzxPayNote" class="bzx-note"></div>`;
+   box.innerHTML=`<label class="bzx-recv">Amount received (₦)<input id="bzxReceived" inputmode="numeric" value="${esc(F(receivedTouched&&received!==null?received:t))}"></label><div id="bzxPayNote" class="bzx-note"></div>`;
   }
   syncPay();
  }
@@ -278,7 +312,15 @@
    <button type="button" class="bzx-main" data-d="new">${ic('plus')}New sale</button></div>`;
   el.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
    if(a==='view'){el.remove();window.showReceiptModal?.(s.id);}
-   else if(a==='wa'){window.shareReceipt?.(s.id);}
+   else if(a==='wa'){
+    const num=typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(s.phone):'';
+    if(num||typeof window.receiptText!=='function'){window.shareReceipt?.(s.id);return;}
+    const box=el.querySelector('.bzx-wabox');if(box){box.remove();return;}
+    b.closest('.bzx-dbtns').insertAdjacentHTML('afterend',`<div class="bzx-wabox"><label>Customer's WhatsApp number<input id="bzxWaNum" type="tel" inputmode="tel" placeholder="080…" autocomplete="off"></label><div class="bzx-two"><button type="button" class="bzx-btn wa" data-d="wasend">${ic('whatsapp')}Send</button><button type="button" class="bzx-btn ghost" data-d="wapick">Pick contact</button></div></div>`);
+    setTimeout(()=>el.querySelector('#bzxWaNum')?.focus(),50);
+   }
+   else if(a==='wasend'){const num=window.burhanWhatsAppNumber(el.querySelector('#bzxWaNum')?.value||'');if(!num){toast('Enter a valid phone number, like 0803 123 4567.');return;}window.location.href='https://wa.me/'+num+'?text='+encodeURIComponent(window.receiptText(s));}
+   else if(a==='wapick'){window.location.href='https://wa.me/?text='+encodeURIComponent(window.receiptText(s));}
    else{el.remove();step='pick';tab='sell';if(!$('bzSale')?.classList.contains('hidden'))renderPick();}
   });
   document.body.appendChild(el);
@@ -303,7 +345,7 @@
   if(a==='checkout'){step='checkout';receivedTouched=false;return renderCheckout();}
   if(a==='sheet'&&prod)return openSheet(prod);
   if(a==='quick'&&prod){const pr=(DB().products||[]).find(x=>String(x.id)===String(prod));if(!pr)return;if((pr.variants||[]).length)return openSheet(prod);if(addToCart(pr.id,null,1)!==false){refresh();}return;}
-  if(a==='resume'){if(typeof window.resumeHeldSale==='function'){window.resumeHeldSale(b.dataset.hid);if(CART().length){step='checkout';tab='sell';receivedTouched=true;received=null;renderCheckout();const paid=n(field('salePaid')?.value);if($('bzxReceived')){$('bzxReceived').value=paid||total();syncPay();}}}return;}
+  if(a==='resume'){if(typeof window.resumeHeldSale==='function'){window.resumeHeldSale(b.dataset.hid);if(CART().length){step='checkout';tab='sell';receivedTouched=true;received=null;renderCheckout();const paid=n(field('salePaid')?.value);if($('bzxReceived')){$('bzxReceived').value=F(paid||total());syncPay();}}}return;}
   if(a==='delheld'){Promise.resolve(window.deleteHeldSale?.(b.dataset.hid)).then(()=>renderPick());return;}
   if(a==='remove'&&i>=0){window.removeCart?.(i);return refresh();}
   if(a==='qminus'&&i>=0){window.changeCartQty?.(i,-1);return refresh();}
@@ -333,7 +375,7 @@
  function afterCartChange(keepInputs){
   if(step!=='checkout'||$('bzSale')?.classList.contains('hidden'))return;
   if(!CART().length){step='pick';return renderPick();}
-  if(keepInputs){totals();if(!receivedTouched&&$('bzxReceived')){$('bzxReceived').value=total();}syncPay();}
+  if(keepInputs){totals();if(!receivedTouched&&$('bzxReceived')){$('bzxReceived').value=F(total());}syncPay();}
  }
 
  /* ---------- Refresh and open ---------- */
@@ -344,7 +386,7 @@
    if(step==='checkout'){if(!CART().length){step='pick';return renderPick();}
     if(!sec.querySelector('#bzxItems'))return renderCheckout();
     const focus=document.activeElement&&sec.contains(document.activeElement)&&document.activeElement.matches('input,select');
-    if(!(focus&&document.activeElement.closest('#bzxItems')))items();totals();if(!receivedTouched&&$('bzxReceived')&&!focus){$('bzxReceived').value=total();}syncPay();mirrorButton();
+    if(!(focus&&document.activeElement.closest('#bzxItems')))items();totals();if(!receivedTouched&&$('bzxReceived')&&!focus){$('bzxReceived').value=F(total());}syncPay();mirrorButton();
    }else{if(!sec.querySelector('#bzxGrid,#bzxHeld'))return renderPick();if(tab==='held')renderHeld();else grid();cartBar();
     const hb=sec.querySelector('[data-tab="held"]');if(hb)hb.textContent=`Held sales (${(DB().heldSales||[]).length})`;}
   });
@@ -360,15 +402,19 @@
  function wrap(){
   ['renderCart','renderHeldSales','renderAll','refreshSaleProducts'].forEach(name=>{const o=window[name];if(typeof o==='function'&&!o.__bzx){const w=function(){const r=o.apply(this,arguments);refresh();return r;};w.__bzx=true;window[name]=w;}});
   wrapSuccess();
-  const st=window.showTab;if(typeof st==='function'&&!st.__bzx){const w=function(tab){const r=st.apply(this,arguments);if(tab==='bzSale'&&!$('bzSale')?.classList.contains('hidden')&&!$('bzSale').children.length)renderPick();return r;};w.__bzx=true;window.showTab=w;}
+  const st=window.showTab;if(typeof st==='function'&&!st.__bzx){const w=function(tab){const r=st.apply(this,arguments);coMode();if(tab==='bzSale'&&!$('bzSale')?.classList.contains('hidden')&&!$('bzSale').children.length)renderPick();return r;};w.__bzx=true;window.showTab=w;}
  }
  function start(){
   ensure();wrap();setTimeout(wrap,900);
+  // while the keyboard is up in checkout, keep the pay bar out of the way of the boxes
+  document.addEventListener('focusin',e=>{const t=e.target;if(t.closest?.('#bzSale')&&t.matches('input:not([type=checkbox]),textarea,select'))document.documentElement.classList.add('bzx-typing');});
+  document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest?.('#bzSale')&&a.matches('input:not([type=checkbox]),textarea,select')))document.documentElement.classList.remove('bzx-typing');},120));
   window.addEventListener('online',refresh);window.addEventListener('offline',()=>{const s=$('bzSale');if(s&&!s.classList.contains('hidden')){step==='checkout'?renderCheckout():renderPick();}});
   window.addEventListener('online',()=>{const s=$('bzSale');if(s&&!s.classList.contains('hidden')){step==='checkout'?renderCheckout():renderPick();}});
   const old=document.querySelector('#sellingPanel button[onclick="completeSale()"]');
   if(old)new MutationObserver(mirrorButton).observe(old,{attributes:true,childList:true,characterData:true,subtree:true});
  }
- window.BURHAN_SALE={open,refresh,done,_test:{addToCart,openSheet,complete,syncPay}};
+ window.BURHAN_SALE={icon:'',open,refresh,done,_test:{addToCart,openSheet,complete,syncPay}};
+ window.BURHAN_SALE.icon=ic('products');
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
