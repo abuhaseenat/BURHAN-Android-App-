@@ -1770,8 +1770,8 @@ html.bzx-typing body:not(#bz1):not(#bz2):not(#bz3) .bzx-paybar,html.bzx-typing b
 /* =========== Stock tools: grid, what to buy, slow movers =========== */
 @P #bzStock .bzs-sizes{cursor:pointer;align-items:center}
 @P #bzStock .bzs-gridbtn{margin-left:auto;font-style:normal;font-size:12px;font-weight:850;color:var(--bz-gold);white-space:nowrap}
-@P #bzStock .bzs-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
-@P #bzStock .bzs-tools button{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;padding:11px 10px;border-radius:14px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:14px;font-weight:800}
+@P #bzStock .bzs-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:10px 0 0}
+@P #bzStock .bzs-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin:0;padding:10px 6px;border-radius:14px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:14px;font-weight:800}
 @P #bzStock .bzs-tools .bzi{width:18px;height:18px;color:var(--bz-gold)}
 @P #bzStock .bzs-tools em{min-width:20px;padding:1px 6px;border-radius:99px;background:#C0392B;color:#fff;font-style:normal;font-size:11.5px;font-weight:900}
 @P .bzk-back{position:fixed;inset:0;z-index:2400;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,10,16,.6);animation:bzxFadeIn .18s ease both}
@@ -1938,3 +1938,38 @@ html.bzx-typing body:not(#bz1):not(#bz2):not(#bz3) .bzx-paybar,html.bzx-typing b
 @P .bzh2-item b{display:block;font-size:15px;font-weight:850;color:var(--bz-text)}
 @P .bzh2-item small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--bz-muted)}
 @P .bzh2-item button{margin:8px 0 0;padding:7px 12px;border-radius:99px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-gold);font-size:13px;font-weight:850;min-height:0;box-shadow:none}
+@P #bzStock .bzs-tools button span{font-size:13px;line-height:1.15;text-align:center}
+@P #bzStock .bzs-tools em{position:absolute;top:6px;right:8px}
+@P #bzStock .bzs-tools em.go{min-width:0;padding:0;background:none;color:var(--bz-gold);font-size:18px;line-height:1}
+
+/* =========== Stock count =========== */
+@P #bzCount{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;background:var(--bz-bg);color:var(--bz-text);animation:bzqIn .2s ease both}
+@P #bzCount button{font:inherit;margin:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:normal;cursor:pointer}
+@P .bzsc-title b{display:block;font-size:19px;font-weight:900}
+@P .bzsc-title small{display:block;font-size:12.5px;color:var(--bz-muted)}
+@P .bzsc-search{margin:0 0 10px}
+@P .bzsc-cats{margin:0 0 6px}
+@P .bzsc-cats button.on{background:var(--bz-action-grad);color:#fff;border-color:transparent}
+@P .bzsc-prod{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--bz-line)}
+@P .bzsc-ph{flex:0 0 auto;display:grid;place-items:center;width:52px;height:52px;border-radius:13px;overflow:hidden;background:var(--bz-card);color:var(--bz-gold)}
+@P .bzsc-ph img{width:100%;height:100%;object-fit:cover;display:block;margin:0;max-width:none}
+@P .bzsc-ph .bzi{width:24px;height:24px}
+@P .bzsc-main{flex:1;min-width:0}
+@P .bzsc-main>b{display:block;margin:0 0 4px;font-size:15px;font-weight:850}
+@P .bzsc-line{display:flex;align-items:center;gap:8px;padding:4px 0}
+@P .bzsc-line>span{flex:1;min-width:0;font-size:14px;font-weight:750}
+@P .bzsc-line>span small{display:block;font-size:12px;font-weight:600;color:var(--bz-muted)}
+@P .bzsc-line em{min-width:30px;font-style:normal;font-size:13px;font-weight:900;text-align:right}
+@P .bzsc-line em.ok{color:var(--bz-gain)}
+@P .bzsc-line em.up{color:#4AB3E0}
+@P .bzsc-line em.down{color:var(--bz-loss)}
+@P .bzsc-line input{width:68px;min-height:44px;margin:0;padding:6px;border-radius:12px;border:1.5px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:17px;font-weight:850;text-align:center}
+@P .bzsc-line input:focus{outline:none;border-color:var(--bz-action)}
+@P .bzsc-same{width:40px;height:44px;padding:0;border-radius:12px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-muted);font-size:18px;font-weight:900}
+@P .bzsc-bar{display:flex;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bz-line);background:var(--bz-bg)}
+@P .bzsc-bar button{flex:1;padding:14px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:15px;font-weight:850}
+@P .bzsc-bar button.main{flex:1.6;background:var(--bz-action-grad);color:#fff;border-color:transparent}
+@P .bzsc-bar button:disabled{opacity:.5}
+@P #bzCount .bzk-row strong.gain,@P #bzCount b.gain{color:var(--bz-gain)}
+@P #bzCount .bzk-row strong.owe,@P #bzCount .owe{color:var(--bz-loss)}
+@P .bzsc-done{font-size:18px;color:var(--bz-text)}
