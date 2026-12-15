@@ -100,7 +100,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),orders:()=>window.BURHAN_TOP?.reviewOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},orders:()=>window.BURHAN_TOP?.reviewOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
@@ -164,7 +164,7 @@
   if(can('products.write'))qa.push(['addProduct','plus','Add product']);
   if(can('pos.write'))qa.push(['recordPos','pos','Record POS']);
   if(can('charging.write'))qa.push(['recordCharging','charging','Record charging']);
-  if(!staff)qa.push(['reports','reports','Reports']);
+  if(can('expenses.write'))qa.push(['addExpense','expenses','Add expense']);
   if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
   html+=`<div class="bzh-sec-head bzh-activity-head"><h3>Recent activity</h3></div>`;
   if(root._html!==html){root.innerHTML=html;root._html=html;}
@@ -197,7 +197,7 @@
   if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month',mo.exp?'loss':'']);
   if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history','']);
   const cards=rows.map(([a,k,t,v,s2,amt])=>`<button type="button" class="bzh-card bzm-card acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><b class="bzh-ct">${t}</b><small class="bzh-cl">${s2}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt}">${v}</strong><span class="bzh-go">${ic('chev')}</span></span></button>`).join('');
-  const rep=!staff?`<button type="button" class="bzm-reports" data-bzh="reports"><span class="bzh-card-ico">${tile('reports')}</span><span class="bzm-copy"><b>Reports</b><small>Daily, monthly and previous months</small></span><span class="bzm-mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="bzh-go">${ic('chev')}</span></button>`:'';
+  const rep=''; // Reports now has its own place in the bottom bar
   sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div>${cards||rep?`<div class="bzm-grid${rows.length===1?' one':''}">${cards}</div>${rep}`:'<div class="empty">You do not have access to money records.</div>'}`;
  }
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
@@ -206,8 +206,8 @@
  function buildNav(){
   if($('bzNav'))return;
   const nav=document.createElement('nav');nav.id='bzNav';nav.setAttribute('aria-label','Main navigation');
-  nav.innerHTML=[['home','dashboard','Home'],['stock','inventory','Stock'],['sell','cart','Sell'],['money','lending','Money'],['more','more','More']].map(([k,i,l])=>`<button type="button" data-nav="${k}" class="${k==='sell'?'bzn-sell':''}"><span class="bzn-ico">${ic(i)}</span><span class="bzn-label">${l}</span></button>`).join('');
-  nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);const k=b.dataset.nav;({home:ACT.home,sell:ACT.sell,stock:ACT.stock,money:ACT.money,more:ACT.more})[k]();});
+  nav.innerHTML=[['home','dashboard','Home'],['stock','inventory','Stock'],['sell','cart','Sell'],['money','lending','Money'],['reports','reports','Reports'],['more','more','More']].map(([k,i,l])=>`<button type="button" data-nav="${k}" class="${k==='sell'?'bzn-sell':''}"><span class="bzn-ico">${ic(i)}</span><span class="bzn-label">${l}</span></button>`).join('');
+  nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);const k=b.dataset.nav;({home:ACT.home,sell:ACT.sell,stock:ACT.stock,money:ACT.money,reports:ACT.reports,more:ACT.more})[k]();});
   document.body.appendChild(nav);document.documentElement.classList.add('bz-stage2');
  }
  function navState(){
@@ -218,12 +218,16 @@
   if(id==='home')k='home';
   else if(id==='bzSale'||(id==='productOverview'&&ws==='sale'))k='sell';
   else if(id==='bzStock'||id==='productOverview'||id==='stock'||id==='add'||id==='categories')k='stock';
-  else if(['bzMoney','moneyLent','creditOverview','expenses','summary'].includes(id))k='money';
+  else if(id==='summary')k='reports';
+  else if(['bzMoney','moneyLent','creditOverview','expenses'].includes(id))k='money';
   else if(['posOverview','chargingOverview'].includes(id))k='home';
   nav.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===k));
   const staff=isStaff(),P=perms();
   nav.querySelector('[data-nav="sell"]').hidden=staff&&P['sales.create']!==true;
   nav.querySelector('[data-nav="stock"]').hidden=staff&&!P['products.read']&&!P['products.write'];
+  // owner: Reports takes the last place; staff (no reports) keep More
+  nav.querySelector('[data-nav="reports"]').hidden=staff;
+  nav.querySelector('[data-nav="more"]').hidden=!staff;
   nav.querySelector('[data-nav="money"]').hidden=staff&&!P['debts.read']&&!P['debts.write']&&!P['expenses.read']&&!P['expenses.write'];
   const hide=id==='websiteCloud'&&!access().userId;nav.classList.toggle('bz-gone',hide);
  }
