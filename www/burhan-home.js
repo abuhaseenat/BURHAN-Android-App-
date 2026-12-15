@@ -18,7 +18,7 @@
  const perms=()=>access().permissions||{};
  const can=(read,write)=>!isStaff()||perms()[read]===true||(write&&perms()[write]===true);
  const ic=(k,cls)=>{const r=window.BURHAN_ICONS?.raw(k)||'';return `<svg class="bzi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${r}</svg>`;};
- const tile=k=>window.BURHAN_ICONS?window.BURHAN_ICONS.svg(k,{tile:true}):'';
+ const tile=k=>`<span class="bzg acc-${k}">${ic(k)}</span>`;
 
  /* ---------- Dates (phone's local day) ---------- */
  const pad=x=>String(x).padStart(2,'0');
@@ -91,7 +91,7 @@
  /* ---------- Home ---------- */
  let period=localStorage.getItem('burhan_home_period')||'today';if(!['today','week','month'].includes(period))period='today';
  function card(key,icon,title,amount,label,today,tone,act){
-  return `<button type="button" class="bzh-card" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><span class="bzh-card-copy"><b>${title}</b><strong class="bzh-money">${amount}</strong><small>${label}</small>${today?`<em class="${tone||''}">${today}</em>`:''}</span>${ic('chev','bzh-chev')}</button>`;
+  return `<button type="button" class="bzh-card acc-${icon}" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><span class="bzh-card-copy"><b>${title}</b><strong class="bzh-money">${amount}</strong><small>${label}</small>${today?`<em class="${tone||''}">${today}</em>`:''}</span>${ic('chev','bzh-chev')}</button>`;
  }
  function signed(v){return (v>0?'+':'')+cash(v);}
  function render(){
@@ -136,8 +136,8 @@
   if(cards.length)html+=`<div class="bzh-grid${cards.length===1?' one':''}">${cards.join('')}</div>`;
   // Money
   const money=[];
-  if(!staff)money.push(`<button type="button" class="bzh-mini" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
-  if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
+  if(!staff)money.push(`<button type="button" class="bzh-mini acc-lending" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
+  if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini acc-credit" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
   if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div><div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
   // Needs attention
   const att=[];
@@ -186,7 +186,7 @@
   if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month']);
   if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history']);
   if(!staff)rows.push(['reports','reports','Reports','','Daily, monthly and previous months']);
-  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div><div class="bzm-list">${rows.length?rows.map(([a,k,t,v,s])=>`<button type="button" class="bzm-row" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span class="bzm-copy"><b>${t}</b><small>${s}</small></span>${v?`<strong class="bzh-money">${v}</strong>`:''}${ic('chev','bzh-chev')}</button>`).join(''):'<div class="empty">You do not have access to money records.</div>'}</div>`;
+  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div><div class="bzm-list">${rows.length?rows.map(([a,k,t,v,s])=>`<button type="button" class="bzm-row acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span class="bzm-copy"><b>${t}</b><small>${s}</small></span>${v?`<strong class="bzh-money">${v}</strong>`:''}${ic('chev','bzh-chev')}</button>`).join(''):'<div class="empty">You do not have access to money records.</div>'}</div>`;
  }
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
 

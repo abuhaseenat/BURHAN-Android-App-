@@ -122,10 +122,10 @@
   let changed=false;
   const out=val.replace(COLOR_RE,tok=>{const c=parse(tok);if(!c)return tok;const m=keepAlpha(mapColor(c,prop,ctx),c[3]);if(!m)return tok;changed=true;return m;});
   if(!changed)return val;
-  // flatten surface gradients for a cleaner, professional look
+  // Day: flatten surface gradients to clean white cards. Night keeps the depth (navy fades) for a richer look.
   if(/gradient\(/.test(out)&&/background/.test(prop)){
    const cols=(out.match(COLOR_RE)||[]).map(parse).filter(Boolean);
-   if(cols.length&&cols.every(c=>hsl(c[0],c[1],c[2])[2]<.3||current==='day'&&hsl(c[0],c[1],c[2])[2]>.85)&&!/radial/.test(val)){const flat=css(cols[Math.floor(cols.length/2)]);return prop==='background-image'?'linear-gradient('+flat+','+flat+')':flat;}
+   if(current==='day'&&cols.length&&cols.every(c=>hsl(c[0],c[1],c[2])[2]<.3||current==='day'&&hsl(c[0],c[1],c[2])[2]>.85)&&!/radial/.test(val)){const flat=css(cols[Math.floor(cols.length/2)]);return prop==='background-image'?'linear-gradient('+flat+','+flat+')':flat;}
    const orig=(val.match(COLOR_RE)||[]).map(parse).filter(Boolean).filter(c=>c[3]>.5);
    if(orig.length>1&&orig.every(c=>{const [h,s2,l2]=hsl(c[0],c[1],c[2]);return s2>.5&&l2>.35&&l2<.78&&(h<60||h>=345);}))return current==='day'?'linear-gradient(180deg, #D4802C 0%, #BC671B 100%)':'linear-gradient(100deg, #9C5B17 0%, #C27D25 50%, #85501A 100%)';
   }
