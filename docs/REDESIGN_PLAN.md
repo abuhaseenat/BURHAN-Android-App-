@@ -248,8 +248,8 @@ Other approved requests:
 | Stage | What | Status |
 |---|---|---|
 | 1 | New style layer: colours, Day/Night/Auto, icons, readable text, date and money formats, visible bug fixes, animation | ✅ Done. APK 375 given to the owner |
-| 2 | New Home and bottom bar, plus the new sale flow (see section 8) | ⏳ Design agreed, waiting on the A/B icon choice |
-| 3 | Rebuild each section one by one: Stock, POS, Charging, Money (Lending, Credit, Expenses), Reports, Settings. Includes the smaller inner icons (⚡, coin badges, etc.) | To do |
+| 2 | New Home and bottom bar, plus the new sale flow (see section 8) | ✅ Done. APK 376, clean-up in 377 |
+| 3 | Rebuild each section one by one: Stock, POS, Charging, Money (Lending, Credit, Expenses), Reports, Settings. Includes the smaller inner icons (⚡, coin badges, etc.) | ✅ Done (see section 15). APK 378 |
 | 4 | New functions (ideas list, product bank account, Close the day, notifications, staff approval, backup slimming, month lock, stock count, etc.) | To do |
 | 5 | Receipts in Moniepoint/OPay style | To do |
 
@@ -453,3 +453,18 @@ Owner feedback on 376 and what was done:
 - **Back button:** the phone's back button never worked, because hidden photo-review and staff dialogs were always counted as open, and it tried to go to a page called "dashboard" that doesn't exist. Fixed in `index.html` (only dialogs really on screen count; goes to `home`). New screens use `window.BURHAN_BACK`: close sheet or popup → Add Product previous step → checkout back to products → Home.
 - Owner asked about animation. Agreed: fix faults first, finish the redesign (Stage 3), then one animation pass over the whole app.
 - Note: `tools/design-tests/modals2.js` and `motion.js` still look for the old Home buttons and old top menu, so they need updating.
+
+## 15. Stage 3 (15 Dec 2026)
+
+Files: `www/burhan-records.js`, `www/burhan-more.js` and `www/burhan-reports.js`, plus a Stage 3 block in `stage2.src.css`. All of them only read `db` and call the app's own functions.
+- **POS Float and Charging overview** (`burhan-records.js`):
+  - New overview: balance card (with Funds Held, same id and text as before), a Today card (POS opening → closing steps; Charging income), last 7 days bars, month gains/losses, recent records.
+  - The Record button opens **today's existing record** (`editPOSRecord` / `editChargingRecord`), so the morning opening is never overwritten. Home and the bell reminders use the same rule (`BURHAN_RECORDS_V3.openDay`), and "Yesterday's closing missing" opens yesterday's record.
+  - Old fault fixed: the record window now closes after a successful save. The earlier fix was lost because `savePOSRecord` was redefined later.
+  - Staff who may only add entries keep the old simple card.
+- **Records and Reports tabs** (POS, Charging, Credit): crisp cards, compact Edit buttons, number colours by meaning.
+- **Money pages:** Money Lent, Credit Given and Expenses use the same tabs, hero, cards and header (icon, title, line). The same header is used on Backup, Storage and Website & cloud. "Not connected" is now a red chip.
+- **Number colour rule everywhere:** zero plain; profit, net and income green when up, red when down; costs and spending red; balances and sales totals plain.
+- **More page** (`burhan-more.js`): one list in three groups (Businesses, Stock and reports, Settings). Settings were only in the ☰ menu before: Appearance (Day/Night/Auto), Receipt, Account, Staff, Backup, Storage, Website & cloud. Rows follow staff permissions. The ☰ menu still works.
+- **Reports** (`burhan-reports.js`): Business Net Result summary card at the top (Sales/POS/Charging). The "Performance breakdown" table is hidden because it repeats "Business activity"; its explanation stays as small print.
+- Next: **Stage 4** (new functions), or the agreed **animation pass** across the whole app first. Ask the owner.

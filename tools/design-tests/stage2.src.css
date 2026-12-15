@@ -857,3 +857,92 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P .lux-report-card small,@P .lux-kpi small{color:var(--bz-text2);font-weight:700}
 /* the module tabs: same look as the Home period picker */
 @P .lux-module-tabs,@P [role="tablist"]:has(>[data-lux-tab]){background:var(--bz-card);border:1px solid var(--bz-line);border-radius:14px;padding:4px}
+
+/* Stage 3: Money pages (Money Lent, Credit Given, Expenses) in the same style */
+/* tabs */
+@P .ml-workspace-tabs,@P .lux-tabs,@P .expense-workspace-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bz-card);border:1px solid var(--bz-line);box-shadow:none;overflow-x:auto;scrollbar-width:none}
+@P[data-bz-theme="day"] .ml-workspace-tabs,@P[data-bz-theme="day"] .lux-tabs,@P[data-bz-theme="day"] .expense-workspace-tabs{background:#FFFFFF;border-color:#E2E8F0}
+@P .ml-workspace-tabs button,@P .lux-tabs button,@P .expense-workspace-tabs button{flex:1 0 auto;padding:9px 12px;border-radius:10px;border:0;background:transparent;color:var(--bz-text2);font-size:13.5px;font-weight:800;box-shadow:none;min-height:0;white-space:nowrap}
+@P .ml-workspace-tabs button.active,@P .lux-tabs button.active,@P .expense-workspace-tabs button.active{background:var(--bz-action-grad);color:#fff}
+/* hero cards */
+@P .ml-hero,@P #creditOverview .lux-module-hero{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 100% 0%,rgba(242,194,91,.20),transparent 55%),linear-gradient(150deg,#1E3A57 0%,#132B44 50%,#0D1F33 100%);border:1px solid rgba(242,194,91,.40);border-radius:20px;box-shadow:0 12px 28px rgba(0,0,0,.25);color:#EEF3F7}
+@P .ml-hero *,@P #creditOverview .lux-module-hero *{color:inherit}
+@P #creditOverview .lux-module-hero strong,@P #creditOverview .lux-module-hero b,@P #creditOverview .lux-module-hero strong[data-tone]{color:#FFFFFF;-webkit-text-fill-color:#FFFFFF;background:none}
+@P .ml-hero small,@P .ml-hero p,@P #creditOverview .lux-module-hero small,@P #creditOverview .lux-module-hero p{color:#C9D6E2}
+/* cards: crisp, no colour fog, no side stripes */
+@P .ml-kpi,@P .ml-net,@P .bc-stat,@P .bc-card,@P #expenses .stat,@P .expense-overview,@P .expense-source-summary-card{border-radius:14px;background-image:none;box-shadow:none}
+@P .ml-kpi::before,@P .ml-kpi::after,@P .ml-net::before,@P .ml-net::after,@P .bc-stat::before,@P .bc-stat::after,@P #expenses .stat::before,@P #expenses .stat::after,@P .expense-source-summary-card::before,@P .expense-source-summary-card::after{display:none}
+@P[data-bz-theme="day"] .ml-kpi,@P[data-bz-theme="day"] .ml-net,@P[data-bz-theme="day"] .bc-stat,@P[data-bz-theme="day"] .bc-card,@P[data-bz-theme="day"] #expenses .stat,@P[data-bz-theme="day"] .expense-overview{background:#FFFFFF;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
+@P[data-bz-theme="night"] .ml-kpi,@P[data-bz-theme="night"] .ml-net,@P[data-bz-theme="night"] .bc-stat,@P[data-bz-theme="night"] .bc-card,@P[data-bz-theme="night"] #expenses .stat,@P[data-bz-theme="night"] .expense-overview{background:#152A3E;border:1px solid rgba(255,255,255,.08)}
+@P[data-bz-theme="day"] .expense-source-summary-card{background:#F6F8FB;border:1px solid #E2E8F0}
+@P[data-bz-theme="night"] .expense-source-summary-card{background:#1B3349;border:1px solid rgba(255,255,255,.07)}
+/* number colours: zero plain, gains green, losses/spending red, balances plain */
+@P [data-tone]{-webkit-text-fill-color:currentColor;background:none}
+@P .ml-kpi [data-tone],@P .ml-net [data-tone],@P .bc-stat [data-tone],@P #expenses .stat [data-tone],@P .expense-source-summary-card [data-tone]{color:var(--bz-text)}
+@P .ml-kpi [data-tone="zero"],@P .ml-net [data-tone="zero"],@P .bc-stat [data-tone="zero"],@P #expenses .stat [data-tone="zero"],@P .expense-source-summary-card [data-tone="zero"]{color:var(--bz-text2)}
+@P .ml-kpi [data-tone="gain"],@P .ml-net [data-tone="gain"],@P .bc-stat [data-tone="gain"]{color:#137446}
+@P .ml-kpi [data-tone="loss"],@P .ml-net [data-tone="loss"],@P .bc-stat [data-tone="loss"],@P #expenses .stat [data-tone="loss"],@P .expense-source-summary-card [data-tone="loss"]{color:#B42318}
+@P[data-bz-theme="night"] .ml-kpi [data-tone="gain"],@P[data-bz-theme="night"] .ml-net [data-tone="gain"],@P[data-bz-theme="night"] .bc-stat [data-tone="gain"]{color:#4ADE9B}
+@P[data-bz-theme="night"] .ml-kpi [data-tone="loss"],@P[data-bz-theme="night"] .ml-net [data-tone="loss"],@P[data-bz-theme="night"] .bc-stat [data-tone="loss"],@P[data-bz-theme="night"] #expenses .stat [data-tone="loss"],@P[data-bz-theme="night"] .expense-source-summary-card [data-tone="loss"]{color:#FF8A8A}
+@P #moneyLent.bz3-headed>.ml-topbar,@P #expenses.bz3-headed>h2{display:none}
+@P #moneyLent .ml-hero h2,@P #moneyLent .ml-hero h1{font-size:20px}
+
+/* Stage 3: More page */
+@P #more.bzm-on>:not(#bzMore),@P #more:has(>#bzMore)>:not(#bzMore){display:none}
+@P #bzMore{display:flex;flex-direction:column;gap:14px;color:var(--bz-text)}
+@P #bzMore .bzm-head h2{margin:0;font-size:23px;font-weight:850;color:var(--bz-text)}
+@P #bzMore .bzm-head small{font-size:13px;color:var(--bz-text2)}
+@P #bzMore .bzm-group h3{margin:0 4px 7px;font-size:12px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--bz-muted)}
+@P #bzMore .bzm-list{border-radius:16px;overflow:hidden;background:var(--bz-card);border:1px solid var(--bz-line)}
+@P[data-bz-theme="day"] #bzMore .bzm-list{background:#FFFFFF;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
+@P[data-bz-theme="night"] #bzMore .bzm-list{background:#152A3E;border-color:rgba(255,255,255,.08)}
+@P #bzMore .bzm-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:0;border:0;border-top:1px solid var(--bz-line);border-radius:0;background:transparent;color:var(--bz-text);font:inherit;text-align:left;box-shadow:none;min-height:0;cursor:pointer;transition:background-color .15s ease}
+@P #bzMore .bzm-list>.bzm-row:first-child{border-top:0}
+@P #bzMore button.bzm-row:active{background:var(--bz-card2)}
+@P #bzMore .bzm-row>span:not(.bzg):not(.bzm-ico){flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+@P #bzMore .bzm-row b{font-size:15px;font-weight:800;color:var(--bz-text)}
+@P #bzMore .bzm-row small{font-size:12.5px;color:var(--bz-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@P #bzMore .bzm-row>.bzi{width:18px;height:18px;color:var(--bz-muted);flex:0 0 auto}
+@P #bzMore .bzg,@P #bzMore .bzg svg{width:38px;height:38px;flex:0 0 auto}
+@P #bzMore .bzm-ico{display:grid;place-items:center;flex:0 0 auto;width:38px;height:38px;border-radius:11px;background:var(--bz-card2);color:var(--bz-gold)}
+@P[data-bz-theme="day"] #bzMore .bzm-ico{background:#F3F5F8;color:#9A5B0A}
+@P #bzMore .bzm-ico .bzi{width:20px;height:20px}
+@P #bzMore .bzm-theme{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 13px}
+@P #bzMore .bzm-theme button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;margin:0;border-radius:11px;border:1px solid var(--bz-line2);background:var(--bz-card2);color:var(--bz-text2);font:inherit;font-size:13.5px;font-weight:800;box-shadow:none;min-height:0;cursor:pointer;transition:transform .12s ease}
+@P #bzMore .bzm-theme button:active{transform:scale(.96)}
+@P #bzMore .bzm-theme button.on{background:var(--bz-action-grad);border-color:transparent;color:#fff}
+@P #bzMore .bzm-theme .bzi{width:17px;height:17px}
+
+/* Stage 3: Reports */
+@P #summary>h2{font-size:23px;font-weight:850}
+@P .bz3-rhero{margin:0 0 12px}
+@P .bz3-big.gain{color:#4ADE9B}
+@P .bz3-big.loss{color:#FF8A8A}
+@P #summary .stat{border-radius:14px;background-image:none}
+@P #summary .stat::before,@P #summary .stat::after{display:none}
+@P[data-bz-theme="day"] #summary .stat,@P[data-bz-theme="day"] #summary .record-section,@P[data-bz-theme="day"] #summary .v46-report-panel{background:#FFFFFF;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
+@P[data-bz-theme="night"] #summary .stat,@P[data-bz-theme="night"] #summary .record-section,@P[data-bz-theme="night"] #summary .v46-report-panel{background:#152A3E;border:1px solid rgba(255,255,255,.08);box-shadow:none}
+@P #summary .stat strong[data-tone]{color:var(--bz-text)}
+@P #summary .stat strong[data-tone="zero"]{color:var(--bz-text2)}
+@P #summary .stat strong[data-tone="gain"]{color:#137446}
+@P #summary .stat strong[data-tone="loss"]{color:#B42318}
+@P[data-bz-theme="night"] #summary .stat strong[data-tone="gain"]{color:#4ADE9B}
+@P[data-bz-theme="night"] #summary .stat strong[data-tone="loss"]{color:#FF8A8A}
+@P #summary .v46-report-line b{color:var(--bz-text)}
+@P #summary .bz3-notes{padding:12px 14px}
+@P #summary .bz3-notes>h3,@P #summary .bz3-notes table{display:none}
+@P #summary .bz3-notes .phase6-report-table{display:block;overflow:visible;border:0;background:none;padding:0;margin:0}
+@P #summary .bz3-notes::before{content:"How these numbers are worked out";display:block;margin-bottom:6px;font-size:13px;font-weight:850;color:var(--bz-text2)}
+@P #summary .bz3-notes .phase6-report-note{margin:0;font-size:12px;line-height:1.5;color:var(--bz-text2)}
+@P #backup.bz3-headed>h2,@P #storageManager.bz3-headed>h2,@P #websiteCloud.bz3-headed>h2{display:none}
+@P #productOverview [data-tone]{-webkit-text-fill-color:currentColor;background:none;color:var(--bz-text)}
+@P #productOverview [data-tone="zero"]{color:var(--bz-text2)}
+@P #productOverview [data-tone="gain"]{color:#137446}
+@P #productOverview [data-tone="loss"]{color:#B42318}
+@P[data-bz-theme="night"] #productOverview [data-tone="gain"]{color:#4ADE9B}
+@P[data-bz-theme="night"] #productOverview [data-tone="loss"]{color:#FF8A8A}
+@P #productOverview .lux-module-hero [data-tone],@P #productOverview [class*="hero"] [data-tone]{color:#FFFFFF}
+@P[data-bz-theme="day"] #backup .panel,@P[data-bz-theme="day"] #backup .record-section,@P[data-bz-theme="day"] #websiteCloud .panel{background:#FFFFFF;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05);background-image:none}
+@P #websiteCloud .row>.badge{display:inline-flex;align-items:center;gap:6px;width:auto;flex:0 0 auto;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:850;color:#B42318;background:#FDECEC;border:1px solid #F6C9C9}
+@P #websiteCloud .row>.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+@P[data-bz-theme="night"] #websiteCloud .row>.badge{color:#FF8A8A;background:rgba(242,109,109,.13);border-color:rgba(242,109,109,.3)}

@@ -123,7 +123,7 @@
 
  // ---------------------------------------------------------------- mount
  const PAGES={posOverview:{html:posHTML,read:'pos.read'},chargingOverview:{html:chHTML,read:'charging.read'}};
- const TIDY=['creditOverview'];
+ const TIDY=['creditOverview','moneyLent','expenses'];
  let drawing=false;
  function draw(id){
   const sec=$(id),body=$(id+'Body'),pg=PAGES[id];if(!sec||!body||!pg)return;
@@ -146,25 +146,51 @@
  }
  // Records and Reports tabs keep the app's own content; only colours follow the new rule:
  // zero is plain, gains green, losses red, balances plain.
+ const CARDS='.lux-report-card,.lux-kpi,.ml-kpi,.ml-net,.bc-stat,.lux-module-hero,.stat,.expense-source-summary-card';
  function tidy(body){
-  body.querySelectorAll('.lux-report-card strong,.lux-kpi b').forEach(el=>{
-   const card=el.closest('.lux-report-card,.lux-kpi');const raw=el.textContent||'';const v=n(raw.replace(/[^0-9.\-−]/g,'').replace('−','-'));
-   const neg=/[−-]\s*₦|₦\s*[−-]/.test(raw)||v<0;const label=(card.querySelector('small')?.textContent||'').toLowerCase();
+  body.querySelectorAll(CARDS).forEach(card=>{
+   const el=[...card.querySelectorAll('strong,b')].find(x=>/₦/.test(x.textContent||''));if(!el)return;
+   const raw=el.textContent||'';const v=n(raw.replace(/[^0-9.]/g,''));const neg=/[−-]\s*₦|₦\s*[−-]/.test(raw);
+   const label=(card.querySelector('small,span,h3,div')?.textContent||'').toLowerCase();
    let t='plain';
    if(!v)t='zero';
-   else if(/net|result|performance/.test(label))t=neg?'loss':'gain';
-   else if(card.classList.contains('gain')||card.classList.contains('green'))t='gain';
-   else if(card.classList.contains('loss')||card.classList.contains('red'))t='loss';
+   else if(/net|result|performance|profit/.test(label))t=neg?'loss':'gain';
+   else if(/collected|repaid|received|income|gain/.test(label))t='gain';
+   else if(/expense|spent|loss|out\b/.test(label)||card.classList.contains('expense-source-summary-card'))t='loss';
+   else if(neg)t='loss';
+   else if(card.closest('#expenses'))t='loss';
+   if(el.dataset.tone!==t)el.dataset.tone=t;
+  });
+ }
+ // Same page header (icon, title, short line) on Money Lent and Expenses as on the other pages.
+ const HEADS={moneyLent:['lending','Money Lent','Loans, repayments and funds held for others'],expenses:['expenses','Expenses','Record and review business spending'],backup:['backup','Backup & restore','Export, restore and cloud backups'],storageManager:['storage','Storage','Backups, product photos and phone space'],websiteCloud:['cloud','Website & cloud','Online Hub and cloud account']};
+ function heads(){
+  Object.entries(HEADS).forEach(([id,[icon,title,sub]])=>{
+   const sec=$(id);if(!sec||sec.querySelector(':scope>.bz3-pagehead'))return;
+   const h=document.createElement('div');h.className='lux-module-head bz3-pagehead';
+   h.innerHTML=`<div class="lux-module-icon bz-module-icon" data-bz-icon="${icon}">${window.BURHAN_ICONS?.svg?window.BURHAN_ICONS.svg(icon):''}</div><div><h2>${title}</h2><p>${sub}</p></div>`;
+   sec.insertBefore(h,sec.firstChild);sec.classList.add('bz3-headed');
+  });
+ }
+ function tidyProduct(){
+  const body=$('productOverviewBody')||$('productOverview');if(!body)return;
+  body.querySelectorAll('b,strong').forEach(el=>{
+   const raw=el.textContent||'';if(!/₦/.test(raw)||el.closest('.bz3,.bzs-card,#bzStock,#bzAdd'))return;
+   const label=(el.parentElement?.querySelector('small')?.textContent||'').toLowerCase();
+   const v=n(raw.replace(/[^0-9.]/g,'')),neg=/[−-]\s*₦|₦\s*[−-]/.test(raw);
+   const t=!v?'zero':/profit|net|gain/.test(label)?(neg?'loss':'gain'):'plain';
    if(el.dataset.tone!==t)el.dataset.tone=t;
   });
  }
  function watch(){
+  heads();
+  const pb=$('productOverviewBody');if(pb&&!pb.__bz3p){pb.__bz3p=true;new MutationObserver(tidyProduct).observe(pb,{childList:true,subtree:true});tidyProduct();}
   Object.keys(PAGES).forEach(id=>{
    const body=$(id+'Body');if(!body||body.__bz3)return;body.__bz3=true;
    new MutationObserver(()=>{if(drawing)return;if(!body.querySelector('.bz3'))draw(id);tidy(body);}).observe(body,{childList:true,subtree:true});
    draw(id);
   });
-  TIDY.forEach(id=>{const body=$(id+'Body');if(!body||body.__bz3)return;body.__bz3=true;new MutationObserver(()=>tidy(body)).observe(body,{childList:true,subtree:true});tidy(body);});
+  TIDY.forEach(id=>{const body=$(id+'Body')||$(id);if(!body||body.__bz3)return;body.__bz3=true;new MutationObserver(()=>tidy(body)).observe(body,{childList:true,subtree:true});tidy(body);});
  }
  // Close the record window after a successful save (an older fix for this was overwritten).
  function wrapSave(){
