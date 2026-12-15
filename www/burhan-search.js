@@ -56,6 +56,7 @@
   ['storage space photos','Storage','storage',()=>go('storageManager'),()=>!staff()],
   ['website cloud sync online store','Website & cloud','cloud',()=>go('websiteCloud'),()=>!staff()],
   ['categories groups','Categories','tag',()=>go('categories'),()=>can('products.write')],
+  ['health check mistakes problems errors','Health check','check',()=>{close();window.BURHAN_HEALTH?.open?.();},()=>!staff()],
   ['history activity','Activity history','history',()=>{close();window.BURHAN_V3_NAV?.history?.();}]
  ].filter(p=>!p[4]||true);
 
