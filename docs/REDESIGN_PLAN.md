@@ -406,3 +406,20 @@ the cloud session). Each script loads the app from a file with test data in
    - Order: Home → bottom bar → Stock list → sale flow.
    - Keep every existing function reachable (rule 1).
    - Test with section 9, then one APK.
+
+## 12. Stage 2 progress (15 Dec 2026, later)
+
+- Owner chose **B (new line icons)** for the 4 home cards.
+- Built on branch `claude/fervent-johnson-nn32j7` (not yet in an APK):
+  - `www/burhan-home.js`: new Home, bottom bar (Home · Sell · Stock · Money · More), Money page, 👁 hide-amounts.
+  - `www/burhan-stock.js`: new Stock list inside the existing Stock screen.
+  - `www/burhan-sale.js`: new sale flow (pick → sheet → checkout → done). It only drives the app's own cart and `completeSale()`.
+  - `www/burhan-stage2.css`: generated from a template with `!important` added; selectors are prefixed `html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3)`. Loaded with `data-bz-skip` so the colour re-mapper leaves it alone.
+  - All readability checks and the 4 `scripts/check-*.mjs` checks pass.
+- **Owner feedback (important):** the old design looked more modern and attractive (shine, glow, animation). The redesign must not look flatter or plainer. **Pause and agree a better visual plan before building more.**
+- **Add Product redesign added to Stage 2** (ChatGPT picture from the owner): 4 steps (Basic info → Sizes and colours → Price and stock → Save). Owner notes:
+  - mostly the same price for all sizes and colours ("same price for all" switch on by default)
+  - save progress between steps (a draft survives leaving the screen)
+  - required fields clearly marked
+  - stock totals and expected profit calculated automatically
+  - products without variations must still be easy
