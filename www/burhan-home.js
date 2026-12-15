@@ -101,7 +101,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
@@ -115,6 +115,35 @@
   return `<button type="button" class="bzh-card acc-${icon}" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><b class="bzh-ct">${title}</b><small class="bzh-cl">${label}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt||''}">${amount}</strong><span class="bzh-go">${ic('chev')}</span></span>${today?`<em class="bzh-today ${tn||''}">${today}</em>`:''}</button>`;
  }
  function signed(v){return (v>0?'+':'')+cash(v);}
+ // Monthly target: a slim progress bar under the main card (owner only, kept on this phone)
+ const TKEY='burhan_month_target_v1';
+ function target(m,now){
+  const tg=Number(localStorage.getItem(TKEY))||0;
+  if(!tg)return `<button type="button" class="bzh-target set" data-bzh="target"><span>🎯</span><b>Set a monthly target</b><small>See how close you are each day</small></button>`;
+  const first=ymd(new Date(now.getFullYear(),now.getMonth(),1)),mo=sum(m,first,ymd(now)).net;
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),day=now.getDate(),left=dim-day;
+  const pct=Math.max(0,Math.min(100,Math.round(mo/tg*100))),pace=Math.round(tg*day/dim),diff=Math.round(mo-pace);
+  const note=mo>=tg?'Target reached 🎉':diff>=0?`On track · ${cash(diff)} ahead`:`${cash(-diff)} behind pace · ${left} day${left===1?'':'s'} left`;
+  return `<button type="button" class="bzh-target" data-bzh="target"><div class="bzh-tg-top"><span>${MON[now.getMonth()]} target</span><b><span class="bzh-money ${tone(mo)}">${cash(mo)}</span> <small>of ${cash(tg)}</small></b></div><div class="bzh-tg-bar"><i style="width:${pct}%" class="${mo>=tg?'done':diff>=0?'ok':'behind'}"></i><em style="left:${Math.round(day/dim*100)}%"></em></div><small class="bzh-tg-note ${mo>=tg||diff>=0?'gain':'wait'}">${pct}% · ${note}</small></button>`;
+ }
+ function targetSheet(){
+  const old=$('bzTarget');if(old)old.remove();const tg=Number(localStorage.getItem(TKEY))||0;
+  const el=document.createElement('div');el.id='bzTarget';
+  el.innerHTML=`<div class="bzd-sheet" role="dialog" aria-modal="true" aria-label="Monthly target"><div class="bzd-grab"></div><div class="bzd-head"><div><small>Monthly target</small><b>How much gain do you aim for each month?</b></div><button type="button" class="bzd-x" data-t="close" aria-label="Close">✕</button></div>
+   <label class="bzt-amt"><span>Target (₦)</span><input id="bzTargetIn" inputmode="numeric" value="${tg||''}" placeholder="e.g. 300,000" autocomplete="off"></label>
+   <div class="bzt-chips">${[100000,200000,300000,500000].map(v=>`<button type="button" data-v="${v}">${cash(v)}</button>`).join('')}</div>
+   <small class="bzt-note">Gain means Products profit + POS + Charging, after expenses. Kept on this phone only.</small>
+   <div class="bzd-quick">${tg?'<button type="button" class="ghost" data-t="off">Remove target</button>':''}<button type="button" class="bzt-save" data-t="save">Save target</button></div></div>`;
+  el.addEventListener('click',e=>{
+   if(e.target===el)return el.remove();const v=e.target.closest('[data-v]');const inp=el.querySelector('#bzTargetIn');
+   if(v){inp.value=window.BURHAN_NUMBERS?window.BURHAN_NUMBERS.fmt(v.dataset.v):v.dataset.v;return;}
+   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
+   if(t==='close')return el.remove();
+   if(t==='off'){localStorage.removeItem(TKEY);el.remove();render();return;}
+   if(t==='save'){const n=Number(String(inp.value).replace(/[^0-9.]/g,''));if(!(n>0)){window.toast?.('Enter a target amount.');return;}localStorage.setItem(TKEY,String(Math.round(n)));el.remove();render();window.toast?.('Monthly target saved');}
+  });
+  document.body.appendChild(el);setTimeout(()=>el.querySelector('#bzTargetIn')?.focus(),250);
+ }
  function render(){
   const home=$('home');if(!home)return;
   let root=$('bzHome');
@@ -133,6 +162,7 @@
    <button type="button" class="bzh-hero" data-bzh="breakdown"><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span><span class="bzh-live"><i></i>LIVE</span></div>
     <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small>${badge}</div>${chart(period,m,now)}</div>
     <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
+   html+=target(m,now);
   }
   // 2x2 cards
   const cards=[];
@@ -260,10 +290,13 @@
  });
 
  // Things to do today: shown inside the bell (with the app's own order and stock alerts)
+ // only remind about yesterday's charging if charging is normally recorded (any record in the past week)
+ function ydHadWork(m){const now=new Date();for(let i=2;i<=8;i++){if(m[ymd(addDays(now,-i))]?.chRec)return true;}return false;}
  function todos(){
   const now=new Date(),m=daily(),td=m[ymd(now)]||{},yd=m[ymd(addDays(now,-1))]||{},hr=now.getHours(),out=[];
   if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['closeYesterday','loss',"Yesterday's POS closing is missing",'Tap to record it']);
   if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
+  if(!yd.chRec&&ydHadWork(m)&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Yesterday's charging income is missing",'Tap to record it']);
   if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Today's charging income not recorded",'Tap to record it']);
   return out;
  }
@@ -296,6 +329,8 @@
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
   if(window.BURHAN_DATE_BACK?.())return true;
+  if(window.BURHAN_STOCKTOOLS_BACK?.())return true;
+  if($('bzTarget')){$('bzTarget').remove();return true;}
   if($('mlModal')){window.ML?.closeModal?.();return true;}
   const panel=$('burhanTopNotifications');if(panel&&!panel.hidden){window.BURHAN_TOP?.toggleNotifications?.(false);return true;}
   const menu=$('burhanTopMenu');if(menu&&!menu.hidden){window.BURHAN_TOP?.toggleMenu?.(false);return true;}

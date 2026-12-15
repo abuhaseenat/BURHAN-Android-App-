@@ -37,7 +37,7 @@
   const own=owner();
   const flags=`<span class="bzs-flags"><button type="button" class="bzs-flag ${p.onlineVisible?'pub':'hid'}" data-flag="onlineVisible" ${own?'':'disabled'} aria-label="${p.onlineVisible?'Published on the Hub. Tap to hide':'Hidden from the Hub. Tap to publish'}">${p.onlineVisible?'<i></i>Published':'Hidden'}</button>${p.isFeatured||own?`<button type="button" class="bzs-flag ${p.isFeatured?'feat':'nofeat'}" data-flag="isFeatured" ${own?'':'disabled'}>${p.isFeatured?'★ Featured':'☆ Feature'}</button>`:''}</span>`;
   const sz=sizes(p);
-  const sizeRow=sz.length?`<div class="bzs-sizes">${sz.slice(0,8).map(([k,qn])=>`<span class="${qn<=0?'gone':''}">${esc(k)}</span>`).join('')}${sz.length>8?`<span>+${sz.length-8}</span>`:''}</div>`:'';
+  const sizeRow=sz.length?`<div class="bzs-sizes" data-act="grid" role="button" aria-label="Show stock by size and colour">${sz.slice(0,8).map(([k,qn])=>`<span class="${qn<=0?'gone':''}">${esc(k)}</span>`).join('')}${sz.length>8?`<span>+${sz.length-8}</span>`:''}<em class="bzs-gridbtn">Grid ›</em></div>`:'';
   const w=canWrite();const dis=w?'':' class="locked" aria-disabled="true"';
   const actions=sup
    ?`<div class="bzs-actions two"><button type="button" data-act="editProduct"${dis}>${ic('edit')}<span>Edit</span></button><button type="button" data-act="convertSupplierProduct"${dis}>${ic('restock')}<span>Add to stock</span></button></div>`
@@ -64,6 +64,7 @@
    <label class="bzs-search">${ic('search')}<input id="bzsSearch" type="search" placeholder="Search name, ID, colour, size…" value="${esc(q)}" autocomplete="off"></label>
    <div class="bzs-chips" role="tablist"><button type="button" data-cat="" class="${!cat?'on':''}">All ${all.length}</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
    <div class="bzs-strip">${owner()?`<div><small>Stock value</small><b>${cash(value)}</b></div>`:''}<button type="button" data-state="low" class="${fs==='low'?'on':''}"><small>Low stock</small><b class="low">${low}</b></button><button type="button" data-state="out" class="${fs==='out'?'on':''}"><small>Out of stock</small><b class="out">${out}</b></button></div>
+   <div class="bzs-tools"><button type="button" data-act="buy">${ic('cart')}<span>What to buy</span>${low+out?`<em>${low+out}</em>`:''}</button><button type="button" data-act="slow">${ic('clock')}<span>Slow movers</span></button></div>
    ${fs?`<button type="button" class="bzs-filter-note" data-state="">Showing: ${fs==='attention'?'low or out of stock':fs==='low'?'low stock':'out of stock'} · <u>Show all</u></button>`:''}
    <div id="bzsList" class="bzs-grid"></div>`;
   const keep=document.activeElement?.id==='bzsSearch';
@@ -93,9 +94,12 @@
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
   if(act==='categories')return call('showTab','categories');
   if(act==='add')return window.BURHAN_HOME?.product('add');
+  if(act==='buy')return window.BURHAN_STOCKTOOLS?.buy();
+  if(act==='slow')return window.BURHAN_STOCKTOOLS?.slow();
   if(!id)return;
   if(b.classList.contains('locked')){if(typeof window.toast==='function')window.toast('Only the owner can do this. Ask the owner to give you "Manage products".');return;}
   if(act==='photo'){const p=(DB().products||[]).find(x=>String(x.id)===id);if(p?.photo)return call('viewProductImage',p.id);return call('openItemInfo',id,'details');}
+  if(act==='grid'){e.stopPropagation();return window.BURHAN_STOCKTOOLS?.grid(id);}
   if(act==='open')return call('openItemInfo',id,'details');
   call(act,id);
  }
