@@ -71,29 +71,13 @@
  const short=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1e6)return sg+'₦'+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'m';if(a>=1e3)return sg+'₦'+(a/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';return sg+'₦'+Math.round(a);};
  function chart(kind,m,now){
   now=now||new Date();const bars=[];
-  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:WD[d.getDay()].slice(0,2),v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
-  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()],v:sum(m,ymd(f),ymd(l)).net,cur:i===0});}}
-  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:i===0?'Today':WD[d.getDay()].slice(0,2),v:sum(m,k,k).net,cur:i===0});}}
-  const W=320,H=100,T=20,B=6,N=bars.length,slot=W/N,bw=Math.min(22,slot*.5);
-  const vals=bars.map(b=>b.v||0),mx=Math.max(0,...vals),mn=Math.min(0,...vals),span=Math.max(1,mx-mn);
-  const zy=T+(mx/span)*(H-T-B),y=v=>T+((mx-v)/span)*(H-T-B),cx=i=>slot*i+slot/2;
-  const pts=bars.map((b,i)=>b.v===null?null:[cx(i),y(b.v)]);
-  const live=pts.filter(Boolean);let path='';
-  live.forEach((p,i)=>{if(!i){path=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;return;}const p0=live[i-2]||live[i-1],p1=live[i-1],p2=p,p3=live[i+1]||p;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];path+=` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)},${c2[0].toFixed(1)} ${c2[1].toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;});
-  const area=live.length>1?`${path} L${live[live.length-1][0].toFixed(1)} ${zy.toFixed(1)} L${live[0][0].toFixed(1)} ${zy.toFixed(1)} Z`:'';
-  const ci=bars.findIndex(b=>b.cur),cp=pts[ci];
-  const rects=bars.map((b,i)=>{if(b.v===null)return `<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${(zy-3).toFixed(1)}" width="${bw.toFixed(1)}" height="3" rx="1.5" class="bzc-empty"/>`;const top=Math.min(y(b.v),zy),h=Math.max(3,Math.abs(zy-y(b.v)));return `<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${(b.v<0?zy:zy-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5,h/2,bw/2).toFixed(1)}" fill="url(#bzcB${b.cur?'c':b.v<0?'n':'p'})" class="bzc-bar${b.v<0?' neg':''}" style="animation-delay:${i*60}ms"/>`;}).join('');
-  const tip=cp?`<g class="bzc-tip"><circle cx="${cp[0].toFixed(1)}" cy="${cp[1].toFixed(1)}" r="9" class="bzc-pulse"/><circle cx="${cp[0].toFixed(1)}" cy="${cp[1].toFixed(1)}" r="4.2" class="bzc-dot"/><text x="${Math.min(W-4,Math.max(4,cp[0])).toFixed(1)}" y="${Math.max(11,cp[1]-11).toFixed(1)}" text-anchor="${cp[0]>W-30?'end':cp[0]<30?'start':'middle'}" class="bzc-val">${short(bars[ci].v)}</text></g>`:'';
-  return `<div class="bzh-chart2" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>
-   <linearGradient id="bzcBp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C25B" stop-opacity=".55"/><stop offset="1" stop-color="#F2C25B" stop-opacity=".12"/></linearGradient>
-   <linearGradient id="bzcBc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A8"/><stop offset=".55" stop-color="#F2C25B"/><stop offset="1" stop-color="#C98322"/></linearGradient>
-   <linearGradient id="bzcBn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F26D6D" stop-opacity=".25"/><stop offset="1" stop-color="#F26D6D" stop-opacity=".75"/></linearGradient>
-   <linearGradient id="bzcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DD3F0" stop-opacity=".32"/><stop offset="1" stop-color="#5DD3F0" stop-opacity="0"/></linearGradient>
-   <linearGradient id="bzcL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5DD3F0"/><stop offset="1" stop-color="#FFE29A"/></linearGradient></defs>
-   <line x1="0" x2="${W}" y1="${zy.toFixed(1)}" y2="${zy.toFixed(1)}" class="bzc-zero"/>
-   ${rects}${live.length>1?`<path d="${path}" class="bzc-line" pathLength="1"/>`:''}${tip}</svg>
-   <div class="bzc-labels">${bars.map(b=>`<span class="${b.cur?'cur':''}">${b.label}</span>`).join('')}</div></div>`;
+  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
+  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],v:sum(m,ymd(f),ymd(l)).net,cur:i===0});}}
+  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],v:sum(m,k,k).net,cur:i===0});}}
+  const max=Math.max(1,...bars.map(b=>Math.abs(b.v||0)));
+  return `<div class="bzh-bars2" aria-hidden="true">${bars.map((b,i)=>`<span class="${b.cur?'cur':''}${(b.v||0)<0?' neg':''}${b.v===null||!b.v?' zero':''}"><i style="height:${b.v===null?10:Math.max(14,Math.round(Math.abs(b.v)/max*100))}%;animation-delay:${i*70}ms"></i><em>${b.label}</em></span>`).join('')}</div>`;
  }
+ const tone=v=>v>0?'gain':v<0?'loss':'zero';
  const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
  const productBalance=()=>typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
  const lentOutstanding=()=>{try{return window.ML?n(window.ML._test.totalOutstanding()):0;}catch(e){return 0;}};
@@ -126,8 +110,8 @@
 
  /* ---------- Home ---------- */
  let period=localStorage.getItem('burhan_home_period')||'today';if(!['today','week','month'].includes(period))period='today';
- function card(key,icon,title,amount,label,today,tone,act){
-  return `<button type="button" class="bzh-card acc-${icon}" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><span class="bzh-card-copy"><b>${title}</b><strong class="bzh-money">${amount}</strong><small>${label}</small>${today?`<em class="${tone||''}">${today}</em>`:''}</span>${ic('chev','bzh-chev')}</button>`;
+ function card(key,icon,title,amount,label,today,tn,act,amt){
+  return `<button type="button" class="bzh-card acc-${icon}" data-bzh="${act}" data-card="${key}"><span class="bzh-card-ico">${tile(icon)}</span><b class="bzh-ct">${title}</b><small class="bzh-cl">${label}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt||''}">${amount}</strong><span class="bzh-go">${ic('chev')}</span></span>${today?`<em class="bzh-today ${tn||''}">${today}</em>`:''}</button>`;
  }
  function signed(v){return (v>0?'+':'')+cash(v);}
  function render(){
@@ -146,9 +130,8 @@
    let badge='';if(prev.net!==0||cur.net!==0){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
    html+=`<div class="bzh-period" role="tablist">${[['today','Today'],['week','This week'],['month','This month']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===period}" class="${k===period?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>
    <button type="button" class="bzh-hero" data-bzh="breakdown"><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span><span class="bzh-live"><i></i>LIVE</span></div>
-    <div class="bzh-hero-main"><div><strong class="bzh-big bzh-money ${cur.net<0?'neg':''}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small></div>${badge}</div>
-    ${chart(period,m,now)}
-    <div class="bzh-split"><span><small>Products</small><b class="bzh-money">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${cur.pos<0?'neg':''}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
+    <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small>${badge}</div>${chart(period,m,now)}</div>
+    <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
   }
   // 2x2 cards
   const cards=[];
@@ -168,7 +151,7 @@
    cards.push(card('products','products','Products / Shoes',cash(productBalance()),'Available balance',tdy,td.sales?'gain':'muted','products'));
   }
   if(can('expenses.read','expenses.write')){
-   const mo=sum(m,T.slice(0,8)+'01',T);cards.push(card('expenses','expenses','Expenses',cash(mo.exp),'This month',`${cash(td.exp||0)} today`,'muted','expenses'));
+   const mo=sum(m,T.slice(0,8)+'01',T);cards.push(card('expenses','expenses','Expenses',cash(mo.exp),'This month',`${cash(td.exp||0)} today`,td.exp?'loss':'muted','expenses',mo.exp?'loss':''));
   }
   if(cards.length)html+=`<div class="bzh-grid${cards.length===1?' one':''}">${cards.join('')}</div>`;
   // Money
@@ -218,12 +201,13 @@
  function renderMoney(){
   const sec=ensureMoney();const staff=isStaff(),m=daily(),T=ymd(new Date()),mo=sum(m,T.slice(0,8)+'01',T);
   const rows=[];
-  if(!staff)rows.push(['lent','lending','Money Lent & Funds Held',cash(lentOutstanding()),'Outstanding loans · money kept for others']);
-  if(can('debts.read','debts.write'))rows.push(['credit','credit','Credit Given',cash(creditOutstanding()),'Customers still owing']);
-  if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month']);
-  if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history']);
-  if(!staff)rows.push(['reports','reports','Reports','','Daily, monthly and previous months']);
-  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div><div class="bzm-list">${rows.length?rows.map(([a,k,t,v,s])=>`<button type="button" class="bzm-row acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span class="bzm-copy"><b>${t}</b><small>${s}</small></span>${v?`<strong class="bzh-money">${v}</strong>`:''}${ic('chev','bzh-chev')}</button>`).join(''):'<div class="empty">You do not have access to money records.</div>'}</div>`;
+  if(!staff)rows.push(['lent','lending','Money Lent & Funds Held',cash(lentOutstanding()),'Outstanding loans · money kept for others','']);
+  if(can('debts.read','debts.write'))rows.push(['credit','credit','Credit Given',cash(creditOutstanding()),'Customers still owing','']);
+  if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month',mo.exp?'loss':'']);
+  if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history','']);
+  const cards=rows.map(([a,k,t,v,s2,amt])=>`<button type="button" class="bzh-card bzm-card acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><b class="bzh-ct">${t}</b><small class="bzh-cl">${s2}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt}">${v}</strong><span class="bzh-go">${ic('chev')}</span></span></button>`).join('');
+  const rep=!staff?`<button type="button" class="bzm-reports" data-bzh="reports"><span class="bzh-card-ico">${tile('reports')}</span><span class="bzm-copy"><b>Reports</b><small>Daily, monthly and previous months</small></span><span class="bzm-mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="bzh-go">${ic('chev')}</span></button>`:'';
+  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div>${cards||rep?`<div class="bzm-grid${rows.length===1?' one':''}">${cards}</div>${rep}`:'<div class="empty">You do not have access to money records.</div>'}`;
  }
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
 
