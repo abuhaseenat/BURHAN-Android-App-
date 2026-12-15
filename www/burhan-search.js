@@ -47,6 +47,7 @@
   ['customers customer book buyers','Customers','user',()=>openCustomers(),()=>!staff()||can('sales.read')],
   ['close the day closing evening','Close the day','moon',()=>{close();window.BURHAN_CLOSEDAY?.open?.();},()=>can('pos.write','charging.write')],
   ['what to buy restock order supplier low stock','What to buy','cart',()=>{close();window.BURHAN_STOCKTOOLS?.buy?.();},()=>can('products.read')],
+  ['suppliers supplier book vendors','Suppliers','restock',()=>{close();window.BURHAN_SUPPLIERS?.open?.();},()=>!staff()],
   ['stock count counting shelves','Count stock','check',()=>{close();window.BURHAN_STOCKCOUNT?.open?.();},()=>can('products.write')],
   ['slow movers not selling','Slow movers','clock',()=>{close();window.BURHAN_STOCKTOOLS?.slow?.();},()=>can('products.read')],
   ['target monthly goal','Monthly target','reports',()=>{close();window.BURHAN_HOME?.go?.('home');setTimeout(()=>document.querySelector('[data-bzh=target]')?.click(),300);},()=>!staff()],
