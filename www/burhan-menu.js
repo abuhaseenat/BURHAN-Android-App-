@@ -30,7 +30,7 @@
   const m=window.BURHAN_DESIGN?.mode?.()||'auto';
   const row=(act,icon,t,s,extra)=>`<button type="button" class="bzu-row" data-mact="${act}"><span class="bzu-ic">${ic(icon)}</span><span class="bzu-tx"><b>${t}</b><small>${s}</small></span>${extra||''}${ic('chev')}</button>`;
   const biz=!st?[row('biz','receipt','Business & receipt','Shop phone, address and receipt message'),row('customers','user','Customers','Who buys from you, what they bought, who owes'),row('suppliers','restock','Suppliers','Who you buy from, what you spent, what to reorder'),row('staff','staff','Staff accounts','Invite staff and choose what they can do'),row('categories','tag','Categories','Product groups for your stock')]:[];
-  const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('health','check','Health check','Find mistakes in stock, POS, credit and more'),row('changes','edit','Change log','Old and new value of every edit and delete')]:[]).concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos')]:[]);
+  const data=[row('history','history','Activity history','Everything recorded, newest first')].concat(!st?[row('health','check','Health check','Find mistakes in stock, POS, credit and more'),row('changes','edit','Change log','Old and new value of every edit and delete'),row('lock','history','Month lock','Stop changes to months you have checked')]:[]).concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos')]:[]);
   return `<div class="bzu-head"><b>Settings</b><button type="button" class="bzu-x" data-mact="close" aria-label="Close menu">${ic('close')}</button></div>
    <button type="button" class="bzu-acc" data-mact="account"><span class="bzu-av">${esc((String(a?.displayName||a?.email||'B').trim()[0]||'B').toUpperCase())}</span><span class="bzu-tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bzu-role ${!a?'off':''}">${role}</span></button>
    <div class="bzu-label">Appearance</div>
@@ -57,6 +57,7 @@
   categories:()=>{closeMenu();go('categories');},
   health:()=>{closeMenu();window.BURHAN_HEALTH?.open?.();},
   changes:()=>{closeMenu();window.BURHAN_CHANGELOG?.open?.();},
+  lock:()=>{closeMenu();window.BURHAN_GUARD?.open?.();},
   history:()=>{closeMenu();window.BURHAN_V3_NAV?.history?.();},
   backup:()=>{closeMenu();go('backup');},
   storage:()=>{closeMenu();go('storageManager');},
