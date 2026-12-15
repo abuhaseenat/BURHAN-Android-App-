@@ -1632,3 +1632,110 @@ html.bzx-typing body:not(#bz1):not(#bz2):not(#bz3) .bzx-paybar,html.bzx-typing b
 @P .acc-cart{--acc:46,196,166}
 @P #bzSheet .bzx-close{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;border:0;background:rgba(10,18,28,.55);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 @P #bzSheet .bzx-close .bzi{width:18px;height:18px;color:#fff}
+
+/* =========== Calendar picker (replaces mm/dd/yyyy boxes) =========== */
+@P input.bzd-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;padding:0;margin:0;border:0;min-height:0}
+@P .bzd-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:11px 13px;border-radius:13px;border:1.5px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer;text-transform:none;letter-spacing:normal;box-shadow:none}
+@P .bzd-btn .bzd-ic{flex:0 0 auto;width:20px;height:20px;color:var(--bz-gold)}
+@P .bzd-btn .bzd-tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@P .bzd-btn.empty .bzd-tx{color:var(--bz-muted);font-weight:600}
+@P .bzd-btn .bzd-chev{flex:0 0 auto;width:18px;height:18px;color:var(--bz-muted)}
+@P .bzd-btn:active{transform:scale(.98)}
+@P .bzd-btn:disabled{opacity:.55}
+@keyframes bzdIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes bzdR{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bzdL{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+@P #bzDate{position:fixed;inset:0;z-index:2600;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,10,16,.6);animation:bzxFadeIn .18s ease both}
+@P #bzDate.closing{opacity:0;transition:opacity .18s ease}
+@P #bzDate.closing .bzd-sheet{transform:translateY(40%);transition:transform .18s ease-in}
+@P .bzd-sheet{width:100%;max-width:480px;box-sizing:border-box;padding:6px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--bz-card);color:var(--bz-text);box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:bzdIn .26s cubic-bezier(.2,.8,.2,1) both}
+@P .bzd-grab{width:46px;height:5px;margin:4px auto 10px;border-radius:9px;background:var(--bz-line2)}
+@P .bzd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+@P .bzd-head small{display:block;font-size:12.5px;font-weight:700;color:var(--bz-muted)}
+@P .bzd-head b{display:block;font-size:19px;font-weight:900;color:var(--bz-text)}
+@P .bzd-sheet button{font:inherit;margin:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:normal;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@P .bzd-x{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:16px}
+@P .bzd-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+@P .bzd-nav>button:not(.bzd-my){display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:24px;line-height:1}
+@P .bzd-my{display:flex;align-items:center;gap:4px;padding:8px 14px;border-radius:99px;border:0;background:var(--bz-action-soft);color:var(--bz-text);font-size:16px;font-weight:850}
+@P .bzd-my svg{width:16px;height:16px;color:var(--bz-gold)}
+@P .bzd-wd,@P .bzd-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+@P .bzd-wd span{text-align:center;font-size:12px;font-weight:800;color:var(--bz-muted);padding:4px 0}
+@P .bzd-grid{min-height:258px;align-content:start}
+@P .bzd-grid.in-r{animation:bzdR .22s ease both}
+@P .bzd-grid.in-l{animation:bzdL .22s ease both}
+@P .bzd-grid button{aspect-ratio:1;max-height:46px;width:100%;padding:0;border-radius:50%;border:0;background:transparent;color:var(--bz-text);font-size:15.5px;font-weight:700;transition:background .15s ease,transform .12s ease}
+@P .bzd-grid button:active{transform:scale(.9)}
+@P .bzd-grid button.today{box-shadow:inset 0 0 0 1.5px var(--bz-gold);color:var(--bz-gold)}
+@P .bzd-grid button.on{background:var(--bz-action-grad);color:#fff;box-shadow:0 4px 12px rgba(194,122,34,.4)}
+@P .bzd-grid button:disabled{opacity:.28;cursor:default}
+@P .bzd-months{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
+@P .bzd-years{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:150px;overflow-y:auto}
+@P .bzd-months button,@P .bzd-years button{padding:11px 4px;border-radius:12px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:14.5px;font-weight:750}
+@P .bzd-months button.on,@P .bzd-years button.on{background:var(--bz-action-grad);color:#fff;border-color:transparent}
+@P .bzd-quick{display:flex;gap:8px;margin:12px 0 0}
+@P .bzd-quick button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:14.5px;font-weight:800}
+@P .bzd-quick button.ghost{color:var(--bz-loss)}
+@media (prefers-reduced-motion:reduce){html body:not(#bz1):not(#bz2):not(#bz3) .bzd-sheet,html body:not(#bz1):not(#bz2):not(#bz3) .bzd-grid{animation:none!important}}
+
+/* =========== Money Lent forms, modernised =========== */
+@P #mlModal.bzlf{position:fixed;inset:0;z-index:1500;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(5,10,16,.62);animation:bzxFadeIn .18s ease both}
+@P #mlModal .bzlf-card{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;box-sizing:border-box;margin:0;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;border:0;border-top:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);box-shadow:0 -12px 40px rgba(0,0,0,.35);animation:bzdIn .28s cubic-bezier(.2,.8,.2,1) both}
+@P #mlModal .bzlf-grab{width:46px;height:5px;margin:6px auto 8px;border-radius:9px;background:var(--bz-line2)}
+@P #mlModal .ml-modal-head{position:sticky;top:-4px;z-index:3;display:flex;align-items:center;gap:12px;margin:0 -16px 12px;padding:6px 16px 12px;background:var(--bz-card);border:0;border-bottom:1px solid var(--bz-line)}
+@P #mlModal .bzlf-hic{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--bz-action-soft);color:var(--bz-gold)}
+@P #mlModal .bzlf-hic .bzi{width:23px;height:23px}
+@P #mlModal .bzlf-hic.av{border-radius:50%;background:linear-gradient(150deg,#3BCB8B,#1E8E5D);color:#fff;font-size:19px;font-weight:900}
+@P #mlModal .ml-modal-head h3{flex:1;min-width:0;margin:0;font-size:18px;font-weight:900;color:var(--bz-text)}
+@P #mlModal .ml-modal-head h3 small{display:block;margin-top:2px;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--bz-muted)}
+@P #mlModal .bzlf-x{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text)}
+@P #mlModal .bzlf-x .bzi{width:17px;height:17px}
+@P #mlModal form{display:flex;flex-direction:column;gap:12px}
+@P #mlModal form>label,@P #mlModal .ml-alloc-row{display:flex;flex-direction:column;gap:6px;margin:0;font-size:13px;font-weight:800;color:var(--bz-text)}
+@P #mlModal input,@P #mlModal select,@P #mlModal textarea{width:100%;box-sizing:border-box;min-height:48px;margin:0;padding:12px 14px;border-radius:13px;border:1.5px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:16px;font-weight:600;font-family:inherit}
+@P #mlModal textarea{min-height:64px}
+@P #mlModal input:focus,@P #mlModal select:focus,@P #mlModal textarea:focus{outline:none;border-color:var(--bz-action);box-shadow:0 0 0 3px var(--bz-action-soft)}
+@P #mlModal input.bzd-hidden{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0;border:0}
+@P #mlModal .bzlf-amt{padding:14px;border-radius:18px;background:var(--bz-hero);color:#fff}
+@P #mlModal .bzlf-amt input{min-height:58px;padding:6px 2px;border:0;border-bottom:2px solid rgba(255,255,255,.25);border-radius:0;background:transparent;color:#fff;font-size:32px;font-weight:900;letter-spacing:-.02em}
+@P #mlModal .bzlf-amt input:focus{box-shadow:none;border-bottom-color:#F2C25B}
+@P #mlModal .bzlf-amt input::placeholder{color:rgba(255,255,255,.4)}
+@P #mlModal .bzlf-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:-4px}
+@P #mlModal .bzlf-chips:empty{display:none}
+@P #mlModal .bzlf-chips button{flex:0 0 auto;min-height:0;margin:0;padding:8px 13px;border-radius:99px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:13.5px;font-weight:800;box-shadow:none}
+@P #mlModal .bzlf-chips button:active{transform:scale(.94)}
+@P #mlModal .ml-form-subtitle{margin:4px 0 -2px;font-size:14.5px;font-weight:900;color:var(--bz-text)}
+@P #mlModal .bzlf-subrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@P #mlModal .bzlf-link{min-height:0;margin:0;padding:4px 0;border:0;background:none;color:var(--bz-gold);font-size:13px;font-weight:800;box-shadow:none;width:auto}
+@P #mlModal .ml-funding-row{display:grid;grid-template-columns:1fr 44px;grid-template-areas:"s x" "a x";gap:8px;margin:0 0 8px;padding:10px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-bg)}
+@P #mlModal .ml-funding-row .ml-fsource{grid-area:s;background:var(--bz-card)}
+@P #mlModal .ml-funding-row .ml-famount{grid-area:a;background:var(--bz-card);font-size:18px;font-weight:850}
+@P #mlModal .ml-funding-row>button{grid-area:x;align-self:stretch;width:44px;min-height:0;margin:0;padding:0;border-radius:12px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-loss);font-size:20px}
+@P #mlModal .bzlf-addrow{display:flex;align-items:center;justify-content:center;gap:6px;min-height:0;margin:0;padding:11px;border-radius:13px;border:1.5px dashed var(--bz-line2);background:transparent;color:var(--bz-text);font-size:14px;font-weight:800}
+@P #mlModal .bzlf-addrow .bzi{width:17px;height:17px}
+@P #mlModal .ml-preview{margin:0;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--bz-gold) 40%,transparent);background:color-mix(in srgb,var(--bz-gold) 10%,transparent);color:var(--bz-text);font-size:13.5px;line-height:1.5}
+@P #mlModal .ml-preview.ok{border-color:color-mix(in srgb,var(--bz-gain) 45%,transparent);background:color-mix(in srgb,var(--bz-gain) 12%,transparent)}
+@P #mlModal .ml-preview.bad{border-color:color-mix(in srgb,var(--bz-loss) 50%,transparent);background:color-mix(in srgb,var(--bz-loss) 12%,transparent)}
+@P #mlModal .ml-preview b{color:var(--bz-text)}
+@P #mlModal .ml-preview small{color:var(--bz-muted)}
+@P #mlModal .bzlf-help{margin:0;padding:0;border:0;background:none;font-size:13px;line-height:1.45;color:var(--bz-muted)}
+@P #mlModal .bzlf-save{position:sticky;bottom:-16px;z-index:2;min-height:54px;margin:4px 0 0;border-radius:16px;border:0;background:var(--bz-action-grad);color:#fff;font-size:16.5px;font-weight:900;box-shadow:0 -6px 18px rgba(0,0,0,.18),0 8px 20px rgba(194,122,34,.35)}
+@P #mlModal .bzlf-contact{display:flex;gap:8px;margin:-2px 0 12px}
+@P #mlModal .bzlf-contact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:13px;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);font-size:13.5px;font-weight:800;text-decoration:none}
+@P #mlModal .bzlf-contact a.wa{background:#1E9E5A;border-color:transparent;color:#fff}
+@P #mlModal .bzlf-contact .bzi{width:17px;height:17px}
+@P #mlModal .ml-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+@P #mlModal .ml-detail-grid>div{padding:12px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-bg)}
+@P #mlModal .ml-detail-grid small{display:block;font-size:12px;font-weight:700;color:var(--bz-muted)}
+@P #mlModal .ml-detail-grid b{font-size:20px;font-weight:900;color:var(--bz-loss)}
+@P #mlModal .ml-detail-grid b.blue{color:#4AB3E0}
+@P #mlModal .ml-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+@P #mlModal .ml-detail-actions button{min-height:48px;margin:0;border-radius:14px;font-size:14.5px;font-weight:850}
+@P #mlModal .ml-primary{background:var(--bz-action-grad);color:#fff;border:0}
+@P #mlModal .ml-secondary{background:var(--bz-bg);color:var(--bz-text);border:1px solid var(--bz-line)}
+@P #mlModal h4{margin:14px 0 6px;font-size:13px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--bz-muted)}
+@P #mlModal .ml-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border:0;border-top:1px solid var(--bz-line);background:none}
+@P #mlModal .ml-history-row b{font-size:14.5px;color:var(--bz-text)}
+@P #mlModal .ml-history-row small{display:block;font-size:12.5px;color:var(--bz-muted)}
+@P #mlModal .ml-history-row strong.red{color:var(--bz-loss)}
+@P #mlModal .bzlf-help[hidden]{display:none}

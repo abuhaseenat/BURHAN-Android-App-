@@ -295,6 +295,8 @@
  function appBack(){
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
+  if(window.BURHAN_DATE_BACK?.())return true;
+  if($('mlModal')){window.ML?.closeModal?.();return true;}
   const panel=$('burhanTopNotifications');if(panel&&!panel.hidden){window.BURHAN_TOP?.toggleNotifications?.(false);return true;}
   const menu=$('burhanTopMenu');if(menu&&!menu.hidden){window.BURHAN_TOP?.toggleMenu?.(false);return true;}
   if($('bzSheet'))return click('#bzSheet [data-s="close"]')||($('bzSheet').remove(),true);
