@@ -335,6 +335,7 @@
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
   if(window.BURHAN_DATE_BACK?.())return true;
+  if(window.BURHAN_CHANGELOG_BACK?.())return true;
   if(window.BURHAN_SUPPLIERS_BACK?.())return true;
   if(window.BURHAN_STOCKCOUNT_BACK?.())return true;
   if(window.BURHAN_HEALTH_BACK?.())return true;

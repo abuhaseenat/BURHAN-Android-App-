@@ -1987,3 +1987,15 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSupOne button.bzk-row{
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsu-f{display:block!important;margin:0 0 14px!important;font-size:13px!important;font-weight:800!important;color:var(--bz-muted)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsu-f input,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsu-f textarea{display:block!important;width:100%!important;margin:6px 0 0!important;padding:13px 14px!important;border-radius:14px!important;border:1.5px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;font:inherit!important;font-size:16px!important;font-weight:650!important;box-sizing:border-box!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsu-f input:focus,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsu-f textarea:focus{outline:none!important;border-color:var(--bz-action)!important}
+
+/* =========== Change log =========== */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-item{padding:12px 0!important;border-top:1px solid var(--bz-line)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-top{display:flex!important;flex-direction:column!important;gap:1px!important;margin:0 0 6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-top b{font-size:15px!important;font-weight:850!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-top small{font-size:12px!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch{display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;gap:6px!important;padding:3px 0!important;font-size:14px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch>span{min-width:86px!important;font-size:12.5px!important;font-weight:800!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch s{color:var(--bz-muted)!important;text-decoration:line-through!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch i{font-style:normal!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch em{font-style:normal!important;font-weight:850!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzcl-ch .bzcl-del{min-width:0!important;padding:2px 9px!important;border-radius:999px!important;background:#C0392B!important;color:#fff!important;font-size:12px!important}
