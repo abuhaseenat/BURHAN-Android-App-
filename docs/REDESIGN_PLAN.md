@@ -1,0 +1,408 @@
+# BURHAN Business Store: Redesign Plan & Handover
+
+This is the single source of truth for continuing the work. A new session should
+read this whole file first, then continue from **"Where we are now"**.
+Last updated: 15 Dec 2026.
+
+---
+
+## 1. Who you are working with (read first)
+
+- The owner runs BURHAN Business Store in Kaduna, Nigeria. They have **no programming
+  knowledge** and work **only from an Android phone**.
+- **Communication rules:**
+  - Short, simple messages and short sentences. The owner often listens to replies
+    read aloud (text-to-speech), so avoid long lists, jargon and code words.
+  - Explain *what changed for them*, not how the code works.
+  - Have a conversation before big work. Ask, listen, propose. Don't rush ahead.
+  - The owner wants **ideas** ("ideas bro ideas"): propose professional
+    improvements, not just simplifications.
+- **Save tokens:**
+  - **Do not make mockup pictures unless the owner asks.**
+  - Keep messages short.
+  - Build an APK **only when a full stage is done** and tested ("stop pushing builds
+    until we have something solid to test").
+  - Prefer the owner's screenshots over videos.
+- Work moved over from ChatGPT. ChatGPT left many stacked patches. The owner
+  explicitly does **not** want more patching.
+
+## 2. Our rules (agreed with the owner)
+
+1. **Never change, replace or hide any working function without telling the owner first.**
+   This is the most important rule. The owner gave full authority to make the app better
+   and more professional, "not just simpler".
+2. **No more patches.** The redesign is built as clean layers. Old repeated code is
+   removed only after the new code is proven, and the owner is told each time.
+3. **Test everything** before giving the owner an APK (see section 9).
+4. **Work on a separate branch**, never directly on the owner's old branches.
+5. **Short messages.**
+6. Ignore ChatGPT's old restriction list. These rules replace it.
+
+Hard constraints:
+- **Cost-free project.** Respect the Supabase free plan: 500 MB DB, 1 GB storage.
+  Keep heavy or owner-only data local and in backups. Calculate charts and reports on
+  the phone.
+- Never ask the owner to paste secrets or tokens in chat. Use GitHub secrets only.
+- Supabase: only touch the **"BURHAN testing"** project (`sfpaxlsarbnemzpzwylt`).
+  **Never touch** the paused project "BURHAN business store." (`pfczgroysskauzdttusw`).
+  That one is for real shop data later, when everything will be moved there.
+- **All current data is test data**, so pictures not matching names is expected.
+- **Do not put the Hub live on Cloudflare** until the owner says so. The app redesign
+  comes first, because the Hub might get new features from it.
+- No offline sales. Unavailable stock must never pass checkout.
+- Commits must not contain model names. End commit messages with the
+  Co-Authored-By / Claude-Session lines from the session instructions.
+- Don't open a pull request unless the owner asks.
+
+## 3. Repository & delivery facts
+
+- Repo: `abuhaseenat/BURHAN-Android-App-` (the trailing dash is part of the name).
+  Default branch `main`. The owner's old dev branch is `burhan-business-hub-phase`.
+- **Current working branch: `claude/app-redesign-stage1`.** It is based on
+  `claude/hub-v64-master`, where the two halves of the app were joined:
+  `burhan-business-hub-phase` plus `deployment/app-stable-2026-12-10`, with all the
+  money/stock/sync fixes from both.
+  - Latest commits: `9b88494` (Stage 1 fixes plus animation) and `32fc2da`
+    (Stage 1 style layer).
+- The app is a Capacitor 8 Android wrapper. `webDir` is `www`. The whole app is in
+  **`www/index.html`** (~1.8 MB, a single file built from ~47 stacked patch scripts;
+  27 functions are redefined several times, and the newest one wins).
+- **Hub:**
+  - Files: `www/style-hub.html` and `hub-site/index.html`. They must stay identical.
+  - Version: v64 plus fixes. The owner has a copy named "v67 latest".
+  - Not live yet. A Cloudflare connector is available for when the owner says go.
+- **APK builds:**
+  - Workflow `.github/workflows/build-android.yml`. Start it with `workflow_dispatch`
+    on the branch:
+    `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=<branch>`
+  - The APK is signed with the permanent key (GitHub secrets), so it installs over
+    the old app and keeps data.
+  - Each build publishes a GitHub **release** `apk-build-N` with
+    `BURHAN_Business_Store_Update.apk`. Download it with the REST asset API, not
+    `gh release download`, which uses GraphQL and is blocked.
+  - Build artifacts auto-delete after 14 days.
+  - Last builds: **374** (Stage 1) and **375** (Stage 1 fixes plus animation).
+- Before every build, CI runs these checks. Run them locally first:
+  `node scripts/check-android-startup.mjs`, `check-sync-atomic-rejection.mjs`,
+  `check-online-checkout-guard.mjs`, `check-sale-price-regression.mjs`.
+- Other workflows:
+  - `package-hub-test.yml`
+  - `deploy-supabase-functions.yml`: needs secret `SUPABASE_ACCESS_TOKEN`, which is
+    **not added**. Functions were deployed with the Supabase connector instead.
+  - `android-startup-tests.yml`
+- Supabase edge function **`public-order-status`** is deployed on the testing project.
+  It lets the Hub's "My orders" show Waiting / Accepted / Completed / Rejected /
+  Cancelled, but only when the phone number matches.
+  The Dec 10 photo-delivery fixes were already deployed.
+
+## 4. The business (how the owner actually works)
+
+- One shop, 3 businesses in one app:
+  1. **Products**: shoes (male/female handmade, others), bags, female jewellery and
+     accessories.
+  2. **POS** (money transfer/withdrawal service).
+  3. **Phone charging** service.
+- **POS:** only the **opening and closing totals** are recorded each day.
+  Closing total = cash + account balance (these switch a lot, so only the total matters).
+  - Gain = closing − opening − float added + float withdrawn.
+- **Charging:** only the **daily income total** is recorded (not per phone).
+  - Small cash taken out (₦100–200 out of ₦3–4k) is just kept as profit.
+  - Big withdrawals (e.g. buying chargers) are recorded as **expenses**.
+    No change wanted here.
+- **Cash** for POS, Charging and Products is kept **physically separate**.
+- **People:**
+  - The owner records most things.
+  - **Staff** (on a different phone) may record **POS totals and Charging income**
+    when the owner can't close the shop.
+  - Every record must show **who** saved it.
+  - Possibly more staff later. **No second shop.** No receipt printing for now
+    (receipt sharing and semi-automatic WhatsApp sharing are enough).
+- **Lending (Money Lent) and Funds Held for others are owner-only.** They are stored
+  **only on the phone and in backups, by design**, to save cloud space. The same goes
+  for productFinance, heldSales and suppliers.
+- **Reports:** mostly daily. Sometimes monthly and previous months.
+- **The owner's biggest ambition: a "product bank account" inside the app.** It would
+  work like a real bank account:
+  - deposit and withdraw
+  - transfer between POS, Charging, Product and Personal money
+  - pay suppliers and restock straight from it
+  - a statement with running balance, by day or month, shareable as PDF
+
+  The existing "Product Funds" is the start of this. It is owner-only and stored
+  locally and in backups.
+- The ChatGPT master brief also asks for:
+  - receipts in **Moniepoint / OPay style**
+  - a "three books" cash discipline (daily cash movement, daily sales, daily cash)
+  - transfers between money pots must **not** count as income
+
+## 5. Design decisions (final)
+
+- **Colours (palette "A"):** navy plus **copper-amber** (not red-orange; the owner
+  said "I don't want it too red") plus gold.
+  - **Night:** background `#0B1622`, cards `#122233`/`#172A3D`, text `#EEF3F7`.
+    Action copper `#C27A22` with the metallic gradient
+    `linear-gradient(100deg,#9C5B17,#C27D25 50%,#85501A)` and a gold border `#D9A24A`.
+    Money in gold `#F2C25B`, gain `#3BCB8B`, loss `#F26D6D`.
+  - **Day:** background `#F2F4F7`, white cards, text `#0E2133`. Action is a **clean
+    amber** `linear-gradient(180deg,#D4802C,#BC671B)` with no gold border. The owner
+    said the metallic copper "looked off" in day mode, so this replaced it.
+    Gold text `#A9680C`.
+  - Colour jobs: navy = background, copper = buttons/actions, gold = money and logo,
+    green = gain, red = loss.
+- **Day / Night / Auto** for the whole app. Auto = Day from 6 am to 6 pm.
+  - The switch is at the top of the side menu (☰).
+  - Stored in localStorage `burhan_theme_mode`.
+- **Icons:**
+  - New duotone line icon set (`www/burhan-icons.js`) replaces the old 3D images
+    across the app.
+  - **Pending owner choice:** for the 4 big home cards, **A = keep the owner's 3D
+    icons** (recommended) or **B = new line icons**.
+    See `docs/design/stage2-home-cards-A3d-vs-Bline.jpg`.
+- **Animation (owner asked: "makes the app look alive"):**
+  - cards slide in one after another on each page
+  - press-in on tap
+  - big money amounts count up
+  - soft breathing gold glow on the main money cards
+  - a light sweep over the copper buttons
+  - a pulsing LIVE dot
+  - a bounce on the bottom bar
+  - pop-ups rise in
+
+  It respects the phone's reduced-motion setting. Keep it light.
+- **Readability is mandatory.** The owner said: "make sure all the writing are
+  readable". Every text, on every screen, tab and pop-up, for owner and staff, in
+  both modes, must pass the contrast check (section 9).
+- **Dates:** `15 Dec 2026`, `13 Dec 2026, 11:28 AM`.
+- **Negative money:** `−₦3,000` (not `₦-3,000`).
+
+## 6. Approved ideas (all approved, with the owner's notes)
+
+1. Colour samples shown → picked A, with copper-amber.
+2. 👁 **Hide-amounts** button (hides all money when customers are near).
+3. **Day / Night / Auto** for the whole app. ✅ Done in Stage 1.
+4. **Real charts**: a 7-day bar chart per business and a monthly trend line. The
+   current home bar chart is **fake decoration** and must be replaced.
+5. **"Compared with yesterday"** ↑/↓ arrows on the main numbers.
+6. **Success screen**: animation plus vibration after every save.
+7. **Guided "Close the day"**:
+   - enter the POS closing total (optionally type cash + account and the app adds
+     them up)
+   - enter the Charging income
+   - the app shows the day's result
+   - when staff close, the owner gets a summary on WhatsApp
+
+   **No separate physical cash count**: the owner only enters totals.
+8. **Nightly summary notification** ("Today ₦12,500 gain: POS …, Charging …,
+   Products …").
+9. **Missed-day reminder** ("Yesterday's POS closing is missing").
+10. **Size/colour grid** for shoes: see each size and colour and its stock at a glance.
+11. **Best sellers and slow movers** (nothing sold in 60 days). Do it if it's not a
+    hassle; it's computed on the phone.
+12. **"What to buy" list** from low stock, sendable to a supplier on WhatsApp. If not
+    a hassle.
+13. **Supplier book**: who you buy from, purchases, what you owe them.
+14. **Faster selling**: best sellers first, size chips, 2–3 taps. If not a hassle.
+15. **Product bank account** (see section 4). Top ambition.
+16. **Below-cost warning.** The current app only changes the profit colour to red.
+    **Keep that** and add the message "Selling ₦500 below cost". Selling is still
+    allowed.
+17. **Monthly target** with a progress bar on Home.
+18. **Daily staff report**: what each staff member recorded.
+19. **Owner approval for staff edits and cancels** (e.g. "Edit sales" is on for staff
+    now, which is risky).
+20. **Customer book**: repeat customers, purchases, credit, and a WhatsApp "New
+    arrivals" message. If not a hassle.
+21. **Hub orders in one tap**: accept → the sale is created → WhatsApp confirmation
+    to the customer. **Owner's addition:** the customer also gets a WhatsApp
+    **"collected" or "delivered"** notice.
+22. **One search for everything** (products, customers, sales, receipts). Undecided:
+    show the owner the plan first.
+23. **Undo** for a few seconds after a save or delete.
+24. **Clear no-internet message**: "Sales paused: no internet", plus what still works.
+25. **Month lock**: closed months can't change by accident; the owner unlocks them.
+    Deleting already needs a reason and goes into history; this is an extra layer.
+26. **Before/after on edits**: every change shows the old and new value.
+27. **Stock count mode**: count the shelves; the app shows the differences and fixes
+    them with the note "stock count" (like Adjust, but for all products at once).
+28. **Weekly health check** (negative stock, odd balances, etc.).
+
+Other approved requests:
+- **Android push notifications even when the app is closed** (when data is on), for
+  the owner and for staff according to their permissions. Use Firebase Cloud
+  Messaging (free); it needs a one-time Google/Firebase setup guided for the owner.
+- **Backup improvements:**
+  - Take product photos out of backups (they're in the cloud already). Each backup
+    goes from ~5.5 MB to under 1 MB. There are 36 backups, about 105 MB of the 1 GB.
+  - Run the automatic daily backup when **staff** open the app too (currently owner
+    only).
+- **Staff permissions:** keep them all, but check them.
+  - "Add activity history" must **always be on and hidden** from the list.
+  - "Manage without View" (staff record but can't see past records) is fine, but staff
+    must be able to **fix their own entry from today**.
+  - "Edit sales" needs owner approval (idea 19).
+  - Combine both ideas: staff **see** buttons they can't use, **greyed out**, instead
+    of getting "Access restricted" after tapping.
+
+## 7. Stages
+
+| Stage | What | Status |
+|---|---|---|
+| 1 | New style layer: colours, Day/Night/Auto, icons, readable text, date and money formats, visible bug fixes, animation | ✅ Done. APK 375 given to the owner |
+| 2 | New Home and bottom bar, plus the new sale flow (see section 8) | ⏳ Design agreed, waiting on the A/B icon choice |
+| 3 | Rebuild each section one by one: Stock, POS, Charging, Money (Lending, Credit, Expenses), Reports, Settings. Includes the smaller inner icons (⚡, coin badges, etc.) | To do |
+| 4 | New functions (ideas list, product bank account, Close the day, notifications, staff approval, backup slimming, month lock, stock count, etc.) | To do |
+| 5 | Receipts in Moniepoint/OPay style | To do |
+
+One APK per finished stage, after full testing.
+
+## 8. Stage 2 agreed design
+
+Pictures: `docs/design/stage2-*.jpg`.
+ChatGPT references (inspiration only, we lead): `docs/design/ref-*.jpg`.
+
+**Home**
+- Top bar: menu, logo, 👁 hide-amounts, bell with count.
+- Greeting with the **owner's real name**, not "Admin" (the test name is Abdulsalim),
+  an **"Owner"** label (or the staff role), the date, and a **"Synced"** label.
+- Period picker: **Today / This week / This month**.
+- Hero card: **Today's gain for all 3 businesses**, ▲/▼ % vs yesterday, a **real
+  7-day chart**, and the split Products / POS / Charging. Tap for breakdown (keep the
+  existing breakdown sheet).
+- **A 2×2 grid of big cards** (owner's chosen card style, from
+  `ref-user-home-cards-2x2.jpg`): **POS Float, Charging, Products/Shoes, Expenses**.
+  Expenses replaces Money Lent.
+  - Each card: big icon, name, amount in gold, label, a small "today" line
+    (e.g. "+₦3,500 today"), and a › arrow.
+- **Money** row: Money lent (outstanding) and Credit given (outstanding), with
+  "Open Money ›".
+- **Needs attention**: Hub orders waiting, missing POS/Charging records, low stock.
+- Later in Stage 2: a **Close the day** card.
+
+**Bottom bar**
+- **Home · Sell · Stock · Money · More.**
+- Sell is a raised round copper button in the middle.
+- The active tab is filled copper.
+- Reports is reached from Home and Money (and from More).
+
+**Stock**
+- Search.
+- Category chips with counts.
+- Strip: stock value / low / out.
+- Product cards with: photo, Published/Featured labels, price, a stock chip
+  (green / gold when low / red when out), the size chips with sold-out sizes crossed
+  out, and the 4 actions **Restock · Adjust · History · Edit**.
+
+**Sale flow (4 steps, inspired by ChatGPT's reference, our features added)**
+1. **Pick products:**
+   - tabs Sell / Held sales (n)
+   - search, category chips, best sellers first
+   - grid with a big + button
+   - sold-out items greyed out
+   - a floating cart bar "3 items · ₦88,500 ›"
+2. **Product sheet:**
+   - photo gallery with thumbnails
+   - size and colour chips (only the in-stock ones can be chosen)
+   - quantity stepper, "Add to cart"
+   - cost/profit line (owner only)
+3. **Checkout:**
+   - step bar Cart → Payment → Done
+   - items, with the below-cost warning next to the item
+   - discount (editable)
+   - **Your profit (owner only)**
+   - big total
+   - payment **Cash / POS / Transfer / Part-Credit**
+   - **Amount received → change to give** (new)
+   - customer name and phone (for WhatsApp)
+   - Complete Sale
+4. **Done:**
+   - green tick animation plus vibration
+   - a branded receipt with the **amount big** and "Successful"
+   - **View / Share on WhatsApp / New sale**
+
+All existing sale rules must stay:
+- cloud stock check before completing
+- no offline sales
+- duplicate-sale protection
+- held sales
+- credit via part payment
+- price/cost history not changing old sales
+
+## 9. Technical notes for the design layer
+
+New files (all loaded at the end of `www/index.html`):
+- `www/burhan-design.css`:
+  - all component styling
+  - every selector is prefixed `html[data-bz-theme] body:not(#bz1):not(#bz2)` to beat
+    the old `!important` rules
+  - theme tokens `--bz-*` for night and day
+- `www/burhan-design.js`: the engine.
+  - **Runtime colour re-mapper:** walks every stylesheet rule and inline style,
+    classifies each colour by HSL and property, and maps it to the palette. Originals
+    are kept in WeakMaps, so switching theme is reversible.
+  - Also: icon swap, text fixes (dates, negative money), `money()` wrapper, the
+    Appearance switch in the side menu, and a MutationObserver for re-renders.
+  - API: `window.BURHAN_DESIGN.setMode('day'|'night'|'auto')`.
+- `www/burhan-icons.js`: the icon set. `BURHAN_ICONS.svg(key,{tile})` /
+  `.uri(key,{tile})`.
+- `www/burhan-motion.js`: the animation layer.
+  - page-enter stagger (watches `section.view` class changes)
+  - money count-up (stops if the app changes the number itself)
+  - nav bounce
+- A small inline boot script in `<head>` sets `data-bz-theme` before first paint.
+
+Lessons and gotchas (bugs already fixed; don't reintroduce them):
+- A flattened gradient must stay a gradient on `background-image`
+  (`linear-gradient(c,c)`). A plain colour there is silently rejected and left dark
+  boxes in Day mode.
+- Dark tinted **text** must not get the low-alpha "tint" used for backgrounds. It made
+  Funds Held and "+1" invisible.
+- Light backgrounds in Night mode become dark cards, **except** pseudo-element knobs
+  (`::before/::after`, knob, thumb).
+- Navy "light-theme" text (e.g. `#26384a`) becomes light at night.
+- Hero cards stay navy in both modes, so their inner text and boxes are forced light.
+- `swapIcons` must also check the scope element itself. When the app resets an
+  `img.src`, the 3D icons came back.
+- In the count-up, clamp `k` to ≥ 0. `requestAnimationFrame` time can be earlier than
+  `performance.now()`, which showed "−₦323" for a moment.
+- Views are shown by removing the class `hidden` (`showTab()`). On a fresh test page
+  "View Stock" opens `productOverview` with the Stock tab.
+
+**Testing toolkit:** `tools/design-tests/` (Playwright; Chromium is pre-installed in
+the cloud session). Each script loads the app from a file with test data in
+`seed.js`, with Supabase blocked.
+- `node views.js $REPO/www/index.html <outdir> [day|night]` (use absolute paths; run from `tools/design-tests`): screenshot every view and
+  print page errors.
+- `node contrast.js $REPO/www/index.html day|night`: readability check of every view and
+  tab. **Must report 0.** `contrast-staff.js` does the same as staff.
+- `modals.js` / `modals2.js <html> <theme> <shotdir>`: open menus, pop-ups and the
+  product Edit/Restock/History/Adjust forms, and check readability.
+- `held.js`: Funds Held badges plus icons after theme switching.
+- `motion.js`: the animation keeps the numbers correct.
+- Then the 4 `scripts/check-*.mjs` regression checks.
+
+## 10. Known small issues / later
+
+- Native date inputs show `mm/dd/yyyy` (the phone's own picker). Needs a custom date
+  picker (Stage 3).
+- The home bar chart is fake. A real 7-day chart comes in Stage 2.
+- The greeting says "Admin". Use the real name (Stage 2).
+- Inner page icons (⚡ emoji, coin badges, small tile icons) are not yet unified
+  (Stage 3).
+- "Not connected" label on Website & Cloud is plain; tidy it in Stage 3.
+- Test data: 20 of 26 Hub orders are "pending". The last POS record has no closing.
+  Both are expected with test data.
+- Old copies such as `www/BURHAN_Business_Store_V4_13_81_...html` and many stale
+  branches can be tidied later. Tell the owner first.
+
+## 11. Where we are now / next step
+
+1. Stage 1 is finished and APK **375** was delivered. The owner liked it and reported
+   the Funds Held / icons problems, which are fixed in 375, then asked for animation,
+   also in 375.
+2. **Waiting on the owner:** A (3D icons) or B (line icons) for the 4 home cards.
+   Recommendation: **A**.
+3. Then build **Stage 2** on a new branch from `claude/app-redesign-stage1`.
+   Suggested name: `claude/app-redesign-stage2`.
+   - Order: Home → bottom bar → Stock list → sale flow.
+   - Keep every existing function reachable (rule 1).
+   - Test with section 9, then one APK.
