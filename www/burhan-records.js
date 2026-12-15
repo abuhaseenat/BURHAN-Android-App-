@@ -168,7 +168,7 @@
   Object.entries(HEADS).forEach(([id,[icon,title,sub]])=>{
    const sec=$(id);if(!sec||sec.querySelector(':scope>.bz3-pagehead'))return;
    const h=document.createElement('div');h.className='lux-module-head bz3-pagehead';
-   h.innerHTML=`<div class="lux-module-icon bz-module-icon" data-bz-icon="${icon}">${window.BURHAN_ICONS?.svg?window.BURHAN_ICONS.svg(icon):''}</div><div><h2>${title}</h2><p>${sub}</p></div>`;
+   h.innerHTML=`<div class="lux-module-icon bz-module-icon" data-bz-icon="${icon}">${window.BURHAN_ICONS?.svg?window.BURHAN_ICONS.svg(icon,{tile:false}):''}</div><div><h2>${title}</h2><p>${sub}</p></div>`;
    sec.insertBefore(h,sec.firstChild);sec.classList.add('bz3-headed');
   });
  }
