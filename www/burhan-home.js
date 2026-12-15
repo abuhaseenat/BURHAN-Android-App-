@@ -133,15 +133,6 @@
     <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small>${badge}</div>${chart(period,m,now)}</div>
     <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
   }
-  // Needs attention
-  const att=[];
-  const orders=(window.BURHAN_PENDING_ORDERS||[]).length;
-  if(orders&&!staff)att.push(['orders','wait',`${orders} Hub order${orders===1?'':'s'} waiting for you`]);
-  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))att.push(['recordPos','loss',"Yesterday's POS closing is missing"]);
-  if(!td.posRec&&can('pos.read','pos.write'))att.push(['recordPos','muted',"Today's POS opening not recorded"]);
-  if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))att.push(['recordCharging','muted',"Today's charging income not recorded"]);
-  const low=stockAlerts();if(low.length&&can('products.read','products.write')){const out=low.filter(p=>n(p.qty)<=0).length;att.push(['lowstock',out?'loss':'wait',`${low.length} product${low.length===1?'':'s'} low or out of stock${out?` (${out} out)`:''}`]);}
-  html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Needs attention</h3></div><div class="bzh-att">${att.length?att.map(([a,t,txt])=>`<button type="button" class="bzh-att-row" data-bzh="${a}"><i class="${t}"></i><span>${txt}</span>${ic('chev','bzh-chev')}</button>`).join(''):`<div class="bzh-att-row ok"><i class="gain"></i><span>All good. Nothing needs you now.</span></div>`}</div></section>`;
   // 2x2 cards
   const cards=[];
   if(can('pos.read','pos.write')){
@@ -215,7 +206,7 @@
  function buildNav(){
   if($('bzNav'))return;
   const nav=document.createElement('nav');nav.id='bzNav';nav.setAttribute('aria-label','Main navigation');
-  nav.innerHTML=[['home','dashboard','Home'],['sell','cart','Sell'],['stock','inventory','Stock'],['money','lending','Money'],['more','more','More']].map(([k,i,l])=>`<button type="button" data-nav="${k}" class="${k==='sell'?'bzn-sell':''}"><span class="bzn-ico">${ic(i)}</span><span class="bzn-label">${l}</span></button>`).join('');
+  nav.innerHTML=[['home','dashboard','Home'],['stock','inventory','Stock'],['sell','cart','Sell'],['money','lending','Money'],['more','more','More']].map(([k,i,l])=>`<button type="button" data-nav="${k}" class="${k==='sell'?'bzn-sell':''}"><span class="bzn-ico">${ic(i)}</span><span class="bzn-label">${l}</span></button>`).join('');
   nav.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);const k=b.dataset.nav;({home:ACT.home,sell:ACT.sell,stock:ACT.stock,money:ACT.money,more:ACT.more})[k]();});
   document.body.appendChild(nav);document.documentElement.classList.add('bz-stage2');
  }
@@ -259,7 +250,53 @@
   const p=e.target.closest('#bzHome [data-period]');if(p){period=p.dataset.period;localStorage.setItem('burhan_home_period',period);render();return;}
   const b=e.target.closest('#bzHome [data-bzh],#bzMoney [data-bzh]');if(!b)return;const f=ACT[b.dataset.bzh];if(f){e.preventDefault();f();}
  });
- let rq=false;function refresh(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;try{render();if(!$('bzMoney')?.classList.contains('hidden'))renderMoney();navState();buildEye();}catch(err){console.warn('BURHAN home render failed',err);}});}
+
+ // Things to do today: shown inside the bell (with the app's own order and stock alerts)
+ function todos(){
+  const now=new Date(),m=daily(),td=m[ymd(now)]||{},yd=m[ymd(addDays(now,-1))]||{},hr=now.getHours(),out=[];
+  if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['recordPos','loss',"Yesterday's POS closing is missing",'Tap to record it']);
+  if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
+  if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Today's charging income not recorded",'Tap to record it']);
+  return out;
+ }
+ function bell(){
+  {
+   const list=todos();
+   const panel=$('burhanTopNotifications');
+   if(panel&&!panel.hidden&&panel.querySelector('.burhan-notify-head')){
+    panel.querySelector('.bzn-todo')?.remove();
+    const sec=document.createElement('div');sec.className='bzn-todo';
+    sec.innerHTML=`<div class="burhan-notify-section-title">TO DO TODAY</div>`+(list.length?list.map(([a,t,txt,sub])=>`<button type="button" class="bzn-todo-row" data-todo="${a}"><i class="${t}"></i><span><b>${txt}</b><small>${sub}</small></span></button>`).join(''):`<div class="burhan-notify-item"><b>All records done</b><small>Nothing to record right now.</small></div>`);
+    panel.querySelector('.burhan-notify-head').after(sec);
+   }
+   const badge=$('burhanNotificationBadge');
+   if(badge){const base=badge.dataset.bzBase!==undefined&&badge.textContent===badge.dataset.bzShown?Number(badge.dataset.bzBase):(parseInt(badge.textContent,10)||0)*(badge.hidden?0:1);
+    const total=base+list.length,txt=total>99?'99+':String(total);badge.dataset.bzBase=String(base);badge.dataset.bzShown=txt;if(badge.textContent!==txt)badge.textContent=txt;badge.hidden=total===0;}
+  }
+ }
+ function watchBell(){
+  const panel=$('burhanTopNotifications'),badge=$('burhanNotificationBadge');
+  if(panel&&!panel.__bzn){panel.__bzn=true;new MutationObserver(()=>{if(!panel.querySelector('.bzn-todo'))bell();}).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden']});
+   panel.addEventListener('click',e=>{const r=e.target.closest('[data-todo]');if(!r)return;window.BURHAN_TOP?.toggleNotifications?.(false);ACT[r.dataset.todo]?.();});}
+  if(badge&&!badge.__bzn){badge.__bzn=true;new MutationObserver(()=>bell()).observe(badge,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});}
+  bell();
+ }
+
+ // One back rule for the new screens, used by the phone's back button.
+ // Returns true when it handled the press.
+ function appBack(){
+  const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
+  const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
+  const panel=$('burhanTopNotifications');if(panel&&!panel.hidden){window.BURHAN_TOP?.toggleNotifications?.(false);return true;}
+  const menu=$('burhanTopMenu');if(menu&&!menu.hidden){window.BURHAN_TOP?.toggleMenu?.(false);return true;}
+  if($('bzSheet'))return click('#bzSheet [data-s="close"]')||($('bzSheet').remove(),true);
+  if($('bzDone'))return click('#bzDone [data-d="new"]');
+  if(click('#bzAdd .bza-prev'))return true;
+  const sale=$('bzSale');if(vis(sale)&&sale.querySelector('.bzx-paybar')&&click('#bzSale .bzx-top [data-a="pick"]'))return true;
+  return false;
+ }
+ window.BURHAN_BACK=appBack;
+ let rq=false;function refresh(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;try{render();if(!$('bzMoney')?.classList.contains('hidden'))renderMoney();navState();buildEye();watchBell();}catch(err){console.warn('BURHAN home render failed',err);}});}
  function wrap(){
   const lux=window.BURHAN_LUX;
   if(lux&&typeof lux.refresh==='function'&&!lux.refresh.__bzh){const o=lux.refresh;const w=function(){const r=o.apply(this,arguments);refresh();return r;};w.__bzh=true;lux.refresh=w;}

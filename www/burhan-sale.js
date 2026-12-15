@@ -125,7 +125,7 @@
   if(sheet.qty>left&&left>=1)sheet.qty=left;if(sheet.qty<1)sheet.qty=1;
   const ph=photos(p);
   const cost=sup?null:n(p.cost),pr=price(p),margin=cost===null?null:pr-cost;
-  let el=$('bzSheet');if(!el){el=document.createElement('div');el.id='bzSheet';el.addEventListener('click',onSheet);document.body.appendChild(el);}
+  let el=$('bzSheet'),keep=0;if(!el){el=document.createElement('div');el.id='bzSheet';el.addEventListener('click',onSheet);document.body.appendChild(el);}else{el.classList.add('bzx-re');keep=el.querySelector('.bzx-sheet')?.scrollTop||0;}
   el.innerHTML=`<div class="bzx-sheet" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><div class="bzx-grab"></div>
    <div class="bzx-gal">${ph.length?`<img src="${esc(ph[sheet.photo]||ph[0])}" alt="">`:`<span>${ic('products')}</span>`}<button type="button" class="bzx-icon bzx-close" data-s="close" aria-label="Close">${ic('close')}</button></div>
    ${ph.length>1?`<div class="bzx-thumbs">${ph.map((u,i)=>`<button type="button" data-s="photo" data-i="${i}" class="${i===sheet.photo?'on':''}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>`:''}
@@ -138,6 +138,7 @@
     <div class="bzx-qrow"><small>Quantity</small><div class="bzx-step"><button type="button" data-s="minus" aria-label="Less">${ic('minus')}</button><b>${sheet.qty}</b><button type="button" data-s="plus" aria-label="More" ${sheet.qty>=left?'disabled':''}>${ic('plus')}</button></div></div>
     <button type="button" class="bzx-main" data-s="add" ${ready?'':'disabled'}>${!avail(p)?'Sold out':pr<=0?'Price missing: sync first':has&&!v?'Choose '+(colors.length&&!sheet.color?'a colour':'a size'):left<1?'All in cart already':`Add to cart · ${cash(pr*sheet.qty)}`}</button>
    </div></div>`;
+  if(keep){const sh=el.querySelector('.bzx-sheet');if(sh)sh.scrollTop=keep;}
   el.classList.add('open');document.documentElement.classList.add('bzx-lock');
  }
  function closeSheet(){$('bzSheet')?.remove();sheet=null;document.documentElement.classList.remove('bzx-lock');}

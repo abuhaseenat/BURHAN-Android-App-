@@ -196,6 +196,7 @@
    root.addEventListener('click',onClick);root.addEventListener('input',onInput);root.addEventListener('change',onChange);
    root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.new){e.preventDefault();addChip(e.target.dataset.new);}});}
   sec.classList.add('bza-on');
+  const y=window.scrollY;
   const w=W(),other=cur==='new'?slot.edit:null;
   const body=w.step===1?step1(w):w.step===2?step2(w):w.step===3?step3(w):step4(w);
   root.innerHTML=`<div class="bza-head"><button type="button" class="bza-back" data-act="close" aria-label="Back to stock">${ic('back')}</button><div><h2>${w.editId?'Edit product':'Add product'}</h2><small>Step ${w.step} of 4 · ${STEPS[w.step-1]}</small></div>${w.dirty?`<button type="button" class="bza-ghost" data-act="discard">${w.editId?'Cancel':'Start fresh'}</button>`:''}</div>
@@ -204,6 +205,7 @@
    ${stepsBar(w)}<div class="bza-body">${body}</div>
    <div class="bza-bar">${w.step>1?`<button type="button" class="bza-prev" data-act="prev">${ic('back')}Back</button>`:''}<button type="button" class="bzx-main" data-act="${w.step<4?'next':'save'}" ${saving?'disabled':''}>${w.step<4?`Next${ic('chev')}`:saving?'Saving…':`${ic('check')}${w.editId?'Save changes':'Add product'}`}</button></div>`;
   note='';
+  if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
  }
  // ---- events -------------------------------------------------------------
  function goStep(s){

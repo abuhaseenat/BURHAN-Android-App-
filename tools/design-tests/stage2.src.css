@@ -704,3 +704,51 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #bzAdd .bza-bar .bzx-main .bzi{width:20px;height:20px}
 @P #bzAdd .bza-prev{display:inline-flex;align-items:center;gap:5px;padding:0 16px;border-radius:15px;border:1px solid var(--bz-line2);background:var(--bz-card);font-size:15px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,.25)}
 @P #bzAdd .bza-prev .bzi{width:18px;height:18px}
+
+/* =========== v5 owner clean-up: sharp cards, calm numbers, flat Sell, full photos, tap feedback =========== */
+/* cards: no colour fog, no corner blob, crisp edge */
+@P #bzHome .bzh-card::before,@P #bzMoney .bzm-card::before{display:none}
+@P[data-bz-theme="day"] #bzHome .bzh-card,@P[data-bz-theme="day"] #bzMoney .bzm-card,@P[data-bz-theme="day"] #bzHome .bzh-mini,@P[data-bz-theme="day"] #bzMoney .bzm-row,@P[data-bz-theme="day"] #bzHome .bzh-qa button{background:#FFFFFF;border:1px solid #E2E8F0;border-top:3px solid rgba(var(--acc,224,150,58),.85);box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
+@P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzMoney .bzm-card,@P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzMoney .bzm-row,@P[data-bz-theme="night"] #bzHome .bzh-qa button{background:#152A3E;border:1px solid rgba(255,255,255,.08);border-top:3px solid rgba(var(--acc,224,150,58),.85);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@P[data-bz-theme="day"] #bzStock .bzs-card,@P[data-bz-theme="day"] #bzSale .bzx-prod,@P[data-bz-theme="day"] #bzAdd .bzx-card,@P[data-bz-theme="day"] #bzSale .bzx-card{background:#FFFFFF;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
+/* icons: no soft glow halo */
+@P #bzHome .bzg,@P #bzMoney .bzg,@P #bzHome .bzg svg,@P #bzMoney .bzg svg{filter:none}
+/* numbers: balances in plain text colour; only profit and loss get colour; no glowing text */
+@P #bzHome .bzh-pill,@P #bzMoney .bzh-pill{color:var(--bz-text);background:var(--bz-card2);border-color:var(--bz-line)}
+@P[data-bz-theme="day"] #bzHome .bzh-pill,@P[data-bz-theme="day"] #bzMoney .bzh-pill{color:#0F2133;background:#F1F4F8;border-color:#E2E8F0}
+@P[data-bz-theme="day"] #bzHome .bzh-pill.gain,@P[data-bz-theme="day"] #bzMoney .bzh-pill.gain{color:#137446;background:#E8F7EF;border-color:#BFE8D2}
+@P[data-bz-theme="day"] #bzHome .bzh-pill.loss,@P[data-bz-theme="day"] #bzMoney .bzh-pill.loss{color:#B42318;background:#FDECEC;border-color:#F6C9C9}
+@P[data-bz-theme="day"] #bzHome .bzh-card-copy strong,@P[data-bz-theme="day"] #bzHome .bzh-mini b,@P[data-bz-theme="day"] #bzMoney .bzm-row strong{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#0F2133;-webkit-text-fill-color:#0F2133}
+@P #bzHome .bzh-big.gain,@P #bzHome .bzh-big.loss,@P #bzHome .bzh-big.zero,@P #bzHome .bzh-big{background:none;-webkit-background-clip:border-box;background-clip:border-box;filter:none}
+@P #bzHome .bzh-big.gain{color:#4ADE9B;-webkit-text-fill-color:#4ADE9B}
+@P #bzHome .bzh-big.loss{color:#FF8A8A;-webkit-text-fill-color:#FF8A8A}
+@P #bzHome .bzh-big.zero,@P #bzHome .bzh-big:not(.gain):not(.loss){color:#EEF3F7;-webkit-text-fill-color:#EEF3F7}
+/* bottom bar: Sell sits in the bar (middle), not floating above it; no pulsing */
+@P #bzNav{align-items:center}
+@P #bzNav .bzn-sell .bzn-ico{width:auto;height:24px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;animation:none;color:inherit}
+@P[data-bz-theme="night"] #bzNav .bzn-sell .bzn-ico{outline:0}
+@P #bzNav .bzn-sell{background:var(--bz-action-grad);color:#fff;box-shadow:0 4px 12px rgba(194,122,34,.35)}
+@P #bzNav .bzn-sell .bzi{width:23px;height:23px}
+@P #bzNav .bzn-sell .bzn-label,@P #bzNav .bzn-sell.on .bzn-label,@P[data-bz-theme="night"] #bzNav .bzn-sell.on .bzn-label{color:#fff}
+@P #bzNav button.on:not(.bzn-sell){background:var(--bz-action-soft);color:var(--bz-gold);box-shadow:none}
+@P[data-bz-theme="day"] #bzNav button.on:not(.bzn-sell){color:#9A5B0A}
+@P #bzNav .bzn-sell.on{box-shadow:0 0 0 2px var(--bz-card),0 0 0 4px rgba(194,122,34,.55)}
+/* stock photos: show the whole photo, square, not cropped */
+@P #bzStock .bzs-photo{aspect-ratio:1/1;background:#F4F6F9}
+@P[data-bz-theme="night"] #bzStock .bzs-photo{background:#0E1D2C}
+@P #bzStock .bzs-photo img{object-fit:contain}
+@P .bzx-ph img,@P .bzx-gal img{object-fit:contain}
+/* tap feedback on every new button */
+@P #bzHome button,@P #bzMoney button,@P #bzStock button,@P #bzSale button,@P #bzSheet button,@P #bzAdd button,@P #bzNav button,@P #bzDone button,@P .bzn-todo-row{transition:transform .12s ease,filter .12s ease,background-color .15s ease}
+@P #bzHome button:active,@P #bzMoney button:active,@P #bzStock button:active,@P #bzSale button:active,@P #bzSheet button:active,@P #bzAdd button:active,@P #bzNav button:active,@P #bzDone button:active,@P .bzn-todo-row:active{transform:scale(.96);filter:brightness(.92)}
+@P #bzHome .bzh-hero:active,@P #bzStock .bzs-card:active{transform:scale(.985)}
+/* sell sheet: no slide-up again when you tap an option */
+@P #bzSheet.bzx-re .bzx-sheet,@P #bzSheet.bzx-re{animation:none}
+/* bell: to-do rows */
+@P .bzn-todo-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;margin:0 0 6px;border-radius:12px;border:1px solid var(--bz-line);background:var(--bz-card2);color:var(--bz-text);font:inherit;cursor:pointer;box-shadow:none;min-height:0}
+@P .bzn-todo-row i{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#E3A33B}
+@P .bzn-todo-row i.loss{background:#E5484D}
+@P .bzn-todo-row span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+@P .bzn-todo-row b{font-size:14px;font-weight:800;color:var(--bz-text)}
+@P .bzn-todo-row small{font-size:12px;color:var(--bz-text2)}
+@P .bzn-todo-row .bzi{width:18px;height:18px;color:var(--bz-muted)}

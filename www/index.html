@@ -8727,7 +8727,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 (function(){
  'use strict';
  let handling=false;
- const visible=el=>!!el&&!el.hidden&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';
+ const visible=el=>!!el&&!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';
  function closeTopLayer(){
   if(window.BURHAN_CLOSE_CUSTOM_SELECT){try{if(window.BURHAN_CLOSE_CUSTOM_SELECT())return true;}catch(e){}}
   const receiptSettings=document.getElementById('burhanReceiptSettingsBackdrop');
@@ -8770,8 +8770,9 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
   handling=true;
   try{
    if(closeTopLayer())return;
+   if(typeof window.BURHAN_BACK==='function'&&window.BURHAN_BACK())return;
    const active=document.querySelector('.view:not(.hidden)');
-   if(active&&active.id!=='dashboard'&&typeof window.showTab==='function'){window.showTab('dashboard');return;}
+   if(active&&active.id!=='home'&&typeof window.showTab==='function'){window.showTab('home');return;}
    const productSection=document.querySelector('#productOverview');
    if(productSection&&!productSection.classList.contains('hidden')&&typeof window.showTab==='function'){window.showTab('stock');return;}
    // On the home screen, leave Android's normal system handling in control.

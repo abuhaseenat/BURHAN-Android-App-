@@ -439,3 +439,17 @@ the cloud session). Each script loads the app from a file with test data in
   - **One price per product** (the data model has no per-size price). If a size needs a different price, make it a separate product.
   - Auto product code was **not** added: the product has no code field, and adding one would change synced data. Ask the owner first if wanted.
 - Next: Stage 3 = the same style on POS, Charging, Reports, Settings and the other older pages.
+
+## 14. Owner clean-up round after APK 376 (15 Dec 2026)
+
+Owner feedback on 376 and what was done:
+- **Sell in the bottom bar:** no longer a raised, pulsing circle. It sits in the middle of the bar (Home · Stock · Sell · Money · More) as a gold button. Other active tabs are soft, so Sell stands out.
+- **Needs attention moved into the bell:** a "TO DO TODAY" section (POS opening, POS closing, charging income) sits above the app's own order and stock alerts. The bell count includes these. The Home section is removed.
+- **Number colours:** balances are plain text colour. Only profit and loss are green and red. No glowing or gradient text.
+- **Blurry cards (Day):** colour fog and corner blobs removed; white cards with a crisp border and a thin coloured top edge. Night cards are solid too.
+- **Zoomed stock photos:** square frame, the whole photo shows (no cropping). Same in Sell.
+- **Screen shake when tapping a variation:** the Sell sheet replayed its slide-up animation on every tap. Fixed. Add Product keeps the scroll position.
+- **Buttons not reacting:** every new button now presses in when tapped.
+- **Back button:** the phone's back button never worked, because hidden photo-review and staff dialogs were always counted as open, and it tried to go to a page called "dashboard" that doesn't exist. Fixed in `index.html` (only dialogs really on screen count; goes to `home`). New screens use `window.BURHAN_BACK`: close sheet or popup → Add Product previous step → checkout back to products → Home.
+- Owner asked about animation. Agreed: fix faults first, finish the redesign (Stage 3), then one animation pass over the whole app.
+- Note: `tools/design-tests/modals2.js` and `motion.js` still look for the old Home buttons and old top menu, so they need updating.
