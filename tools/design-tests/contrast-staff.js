@@ -18,5 +18,6 @@ const check=(tag)=>{document.querySelectorAll('body *').forEach(el=>{if(![...el.
  if(cr<3){const k=tag+' | '+(el.className||el.tagName).toString().slice(0,40)+' | "'+el.textContent.trim().slice(0,28)+'" cr='+cr.toFixed(2)+' fg='+cs.color+' bg='+bg.map(Math.round).slice(0,3);out[k]=1;}});};
 for(const id of ids){try{showTab(id)}catch(e){};document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('hidden',s.id!==id));await sleep(300);check(id);
  const sec=document.getElementById(id);for(const bn of [...sec.querySelectorAll('button')].filter(bn=>/tab/i.test(bn.parentElement.className+'')&&bn.offsetParent)){bn.click();await sleep(300);check(id+':'+bn.textContent.trim());}}
+if(window.BURHAN_PRODUCT_WIZARD&&window.BURHAN_HOME){try{BURHAN_HOME.product('add');await sleep(500);const st=BURHAN_PRODUCT_WIZARD.state();const w=st.slot[st.cur];if(w){Object.assign(w,{name:'Check',hasVar:true,sizes:['41','42'],colors:['Black'],cost:'100',price:'90',online:true,dirty:true});w.q[JSON.stringify(['black','41'])]=2;for(const s of [1,2,3,4]){w.step=s;BURHAN_PRODUCT_WIZARD.render();await sleep(200);check('wizard:'+s);}}}catch(e){out['wizard error '+e.message]=1;}}
 return Object.keys(out);});
 console.log(res.length+' low-contrast texts');console.log(res.slice(0,120).join('\n'));await b.close();})();

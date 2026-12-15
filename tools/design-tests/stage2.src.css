@@ -583,3 +583,124 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #bzHome .bzh-hello{font-size:13px}
 @P #bzHome{gap:12px}
 @P #home .b2-activity>h3{display:none}
+
+/* =========== Add / Edit product wizard =========== */
+@P #add.bza-on>:not(#bzAdd),@P #add:has(>#bzAdd)>:not(#bzAdd){display:none}
+@P #bzAdd{display:flex;flex-direction:column;gap:0;color:var(--bz-text);padding-bottom:150px}
+@P #bzAdd button{font:inherit;color:inherit;cursor:pointer;margin:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:normal;-webkit-tap-highlight-color:transparent;width:auto}
+@P #bzAdd input,@P #bzAdd textarea{font:inherit;font-size:15.5px;color:var(--bz-text);background:var(--bz-card2);border:1px solid var(--bz-line2);border-radius:12px;height:48px;padding:0 13px;width:100%;margin:6px 0 0;box-shadow:none;outline:0;box-sizing:border-box}
+@P #bzAdd textarea{height:auto;min-height:70px;padding:11px 13px;resize:vertical;line-height:1.4}
+@P #bzAdd input:focus,@P #bzAdd textarea:focus{border-color:var(--bz-action)}
+@P #bzAdd input::placeholder,@P #bzAdd textarea::placeholder{color:var(--bz-muted)}
+@P #bzAdd .bza-head{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
+@P #bzAdd .bza-head>div{flex:1;min-width:0}
+@P #bzAdd .bza-head h2{margin:0;font-size:22px;font-weight:850;color:var(--bz-text)}
+@P #bzAdd .bza-head small{font-size:12.5px;color:var(--bz-text2);font-weight:650}
+@P #bzAdd .bza-back{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:12px;border:1px solid var(--bz-line2);background:var(--bz-card)}
+@P #bzAdd .bza-back .bzi{width:21px;height:21px}
+@P #bzAdd .bza-ghost{padding:9px 12px;border-radius:12px;border:1px solid var(--bz-line2);background:var(--bz-card);font-size:13px;font-weight:750;color:var(--bz-text2)}
+@P #bzAdd .bza-banner,@P #bzAdd .bza-note,@P #bzAdd .bza-copy{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 13px;margin:0 0 12px;border-radius:14px;font-size:13.5px;line-height:1.35}
+@P #bzAdd .bza-banner{border:1px solid var(--bz-action-line);background:var(--bz-action-soft);color:var(--bz-text)}
+@P #bzAdd .bza-note{border:1px solid color-mix(in srgb,var(--bz-gain) 40%,transparent);background:color-mix(in srgb,var(--bz-gain) 12%,transparent);color:var(--bz-text);font-weight:650}
+@P #bzAdd .bza-banner .bzi,@P #bzAdd .bza-note .bzi,@P #bzAdd .bza-copy .bzi{flex:0 0 auto;width:20px;height:20px;color:var(--bz-gold)}
+@P #bzAdd .bza-note .bzi{color:var(--bz-gain)}
+@P #bzAdd .bza-copy{border:1px dashed var(--bz-line2);background:var(--bz-card)}
+@P #bzAdd .bza-copy span{display:flex;flex-direction:column;gap:2px}
+@P #bzAdd .bza-copy b{font-size:14.5px;font-weight:850}
+@P #bzAdd .bza-copy small{font-size:12.5px;color:var(--bz-text2)}
+/* steps */
+@P #bzAdd .bza-steps{display:flex;align-items:center;gap:4px;margin:0 0 14px}
+@P #bzAdd .bza-steps>b{flex:1;height:2px;border-radius:2px;background:var(--bz-line2);min-width:6px}
+@P #bzAdd .bza-steps button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:transparent;font-size:11.5px;font-weight:750;color:var(--bz-muted)}
+@P #bzAdd .bza-steps button i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:13.5px;font-weight:850;background:var(--bz-card2);border:1px solid var(--bz-line2);color:var(--bz-text2)}
+@P #bzAdd .bza-steps button i .bzi{width:16px;height:16px;stroke-width:2.8}
+@P #bzAdd .bza-steps button.on{color:var(--bz-text)}
+@P #bzAdd .bza-steps button.on i{background:var(--bz-action-grad);border-color:transparent;color:#fff}
+@P #bzAdd .bza-steps button.done{color:var(--bz-gain)}
+@P #bzAdd .bza-steps button.done i{background:color-mix(in srgb,var(--bz-gain) 16%,transparent);border-color:color-mix(in srgb,var(--bz-gain) 45%,transparent);color:var(--bz-gain)}
+@P #bzAdd .bza-steps button.skip{opacity:.45}
+/* fields */
+@P #bzAdd .bza-field{display:block;margin:0 0 13px;font-size:14px;font-weight:750;color:var(--bz-text)}
+@P #bzAdd .bza-field:last-child{margin-bottom:0}
+@P #bzAdd .bza-field>span small,@P #bzAdd .bza-label small{font-weight:600;color:var(--bz-muted);font-size:12px}
+@P #bzAdd .bza-label{margin:2px 0 7px;font-size:14px;font-weight:750;color:var(--bz-text)}
+@P #bzAdd .bza-req{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:99px;font-style:normal;font-size:10.5px;font-weight:850;letter-spacing:.02em;color:var(--bz-gold);background:var(--bz-action-soft);vertical-align:1px}
+@P #bzAdd .bza-field.bad input,@P #bzAdd .bza-field.bad textarea{border-color:var(--bz-loss);background:color-mix(in srgb,var(--bz-loss) 8%,var(--bz-card2))}
+@P #bzAdd .bzx-card.bad{border-color:var(--bz-loss)}
+@P #bzAdd .bza-err{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:800;color:var(--bz-loss)}
+@P #bzAdd .bza-err .bzi{width:15px;height:15px}
+@P #bzAdd .bza-hint{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--bz-text2)}
+@P #bzAdd .bza-h3b{margin-top:16px}
+@P #bzAdd .bza-empty{margin:0;font-size:13.5px;color:var(--bz-text2);line-height:1.45}
+/* chips */
+@P #bzAdd .bza-chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:1px 1px 3px;margin-bottom:13px}
+@P #bzAdd .bza-chips::-webkit-scrollbar{display:none}
+@P #bzAdd .bza-chips.wrap{flex-wrap:wrap;overflow:visible;margin-bottom:0}
+@P #bzAdd .bza-chips button{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;border:1px solid var(--bz-line2);background:var(--bz-card2);font-size:13.5px;font-weight:750;white-space:nowrap;color:var(--bz-text2)}
+@P #bzAdd .bza-chips button.on{background:var(--bz-action-grad);color:#fff;border-color:transparent}
+@P #bzAdd .bza-chips button.ghost{border-style:dashed;background:transparent}
+@P #bzAdd .bza-chips button .bzi{width:15px;height:15px}
+@P #bzAdd .bza-sw{display:inline-block;width:14px;height:14px;flex:0 0 auto}
+@P #bzAdd .bza-addchip{display:inline-flex;align-items:center;gap:4px}
+@P #bzAdd .bza-addchip input{width:112px;height:38px;margin:0;border-radius:99px;font-size:13.5px;padding:0 12px}
+@P #bzAdd .bza-addchip button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid var(--bz-line2);background:var(--bz-card2)}
+@P #bzAdd .bza-addchip button .bzi{width:17px;height:17px;color:var(--bz-gold)}
+/* switch */
+@P #bzAdd .bza-switch{display:flex;align-items:center;gap:12px;margin:0;padding:3px 0;cursor:pointer}
+@P #bzAdd .bza-switch+.bza-switch{margin-top:12px;padding-top:12px;border-top:1px solid var(--bz-line)}
+@P #bzAdd .bza-switch span{flex:1;display:flex;flex-direction:column;gap:2px}
+@P #bzAdd .bza-switch b{font-size:14.5px;font-weight:800;color:var(--bz-text)}
+@P #bzAdd .bza-switch small{font-size:12.5px;color:var(--bz-text2);line-height:1.35}
+@P #bzAdd .bza-switch input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+@P #bzAdd .bza-switch i{position:relative;flex:0 0 auto;width:48px;height:28px;border-radius:99px;background:var(--bz-card3);border:1px solid var(--bz-line2);transition:background .2s}
+@P #bzAdd .bza-switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+@P #bzAdd .bza-switch input:checked+i{background:var(--bz-gain);border-color:transparent}
+@P #bzAdd .bza-switch input:checked+i::after{transform:translateX(20px)}
+@P #bzAdd .bza-switch+.bza-field{margin-top:13px}
+/* photos */
+@P #bzAdd .bza-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@P #bzAdd .bza-ph{position:relative;aspect-ratio:1;border-radius:13px;overflow:hidden;background:var(--bz-card2);border:1px solid var(--bz-line2)}
+@P #bzAdd .bza-ph img{width:100%;height:100%;object-fit:cover;display:block;margin:0;max-width:none}
+@P #bzAdd .bza-ph.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;border-style:dashed;color:var(--bz-text2);width:100%}
+@P #bzAdd .bza-ph.empty .bzi{width:22px;height:22px;color:var(--bz-gold)}
+@P #bzAdd .bza-ph.empty small{font-size:10.5px;font-weight:700;text-align:center;line-height:1.2}
+@P #bzAdd .bza-ph.empty:disabled{opacity:.4}
+@P #bzAdd .bza-ph-tag{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:7px;font-size:10px;font-weight:850;background:rgba(0,0,0,.6);color:#fff}
+@P #bzAdd .bza-ph-acts{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:3px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+@P #bzAdd .bza-ph-acts button{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff}
+@P #bzAdd .bza-ph-acts .bzi{width:15px;height:15px}
+/* stock grid */
+@P #bzAdd .bza-grid-head{display:flex;justify-content:space-between;padding:0 4px 7px;font-size:12px;font-weight:800;color:var(--bz-muted);text-transform:uppercase;letter-spacing:.04em}
+@P #bzAdd .bza-grid{display:flex;flex-direction:column;gap:7px}
+@P #bzAdd .bza-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 7px 7px 12px;border-radius:13px;background:var(--bz-card2);border:1px solid var(--bz-line)}
+@P #bzAdd .bza-row.has{border-color:color-mix(in srgb,var(--bz-gain) 45%,transparent)}
+@P #bzAdd .bza-rl{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:800;min-width:0}
+@P #bzAdd .bza-rl small{font-size:10.5px;font-weight:700;color:var(--bz-muted)}
+@P #bzAdd .bza-row .bzx-step input{width:52px;height:32px;margin:0;padding:0 4px;text-align:center;font-size:15px;font-weight:900;border:0;background:transparent}
+@P #bzAdd .bza-fill{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:13px;font-weight:700;color:var(--bz-text2)}
+@P #bzAdd .bza-fill span{flex:1}
+@P #bzAdd .bza-fill input{width:84px;height:40px;margin:0;text-align:center}
+@P #bzAdd .bza-fill button{padding:10px 14px;border-radius:11px;border:1px solid var(--bz-line2);background:var(--bz-card2);font-size:13.5px;font-weight:800}
+@P #bzAdd .bza-total{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:16px;background:var(--bz-card);border:1px solid var(--bz-line);margin-bottom:12px}
+@P #bzAdd .bza-total span{font-size:15px;font-weight:800}
+@P #bzAdd .bza-total b{font-size:24px;font-weight:900;color:var(--bz-gold)}
+@P #bzAdd .bza-profit{margin-top:4px;padding-top:6px;border-top:1px dashed var(--bz-line2)}
+/* review */
+@P #bzAdd .bza-review{padding:13px;border-radius:16px;background:var(--bz-card);border:1px solid var(--bz-line);margin-bottom:12px}
+@P #bzAdd .bza-rv-top{display:flex;align-items:center;gap:12px}
+@P #bzAdd .bza-rv-top img,@P #bzAdd .bza-rv-nop{width:64px;height:64px;border-radius:13px;object-fit:cover;margin:0;flex:0 0 auto;background:var(--bz-card2);display:grid;place-items:center;color:var(--bz-muted)}
+@P #bzAdd .bza-rv-top>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+@P #bzAdd .bza-rv-top b{font-size:16.5px;font-weight:850}
+@P #bzAdd .bza-rv-top small{font-size:12.5px;color:var(--bz-text2)}
+@P #bzAdd .bzx-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@P #bzAdd .bza-edit{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--bz-line2);background:transparent;font-size:12.5px;font-weight:800;color:var(--bz-gold)}
+@P #bzAdd .bza-edit .bzi{width:14px;height:14px}
+@P #bzAdd .bza-rv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+@P #bzAdd .bza-rv-chips span{padding:5px 10px;border-radius:99px;background:var(--bz-card2);border:1px solid var(--bz-line);font-size:12.5px;font-weight:700}
+@P #bzAdd .bza-rv-chips b{color:var(--bz-gold)}
+/* bottom bar */
+@P #bzAdd .bza-bar{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:880;display:flex;gap:9px}
+@P #bzAdd .bza-bar .bzx-main{flex:1;width:auto;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+@P #bzAdd .bza-bar .bzx-main .bzi{width:20px;height:20px}
+@P #bzAdd .bza-prev{display:inline-flex;align-items:center;gap:5px;padding:0 16px;border-radius:15px;border:1px solid var(--bz-line2);background:var(--bz-card);font-size:15px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+@P #bzAdd .bza-prev .bzi{width:18px;height:18px}

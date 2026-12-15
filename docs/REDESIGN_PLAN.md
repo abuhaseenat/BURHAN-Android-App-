@@ -423,3 +423,19 @@ the cloud session). Each script loads the app from a file with test data in
   - required fields clearly marked
   - stock totals and expected profit calculated automatically
   - products without variations must still be easy
+
+## 13. Stage 2 progress (15 Dec 2026, latest)
+
+- Visual plan agreed and built: shine back (night keeps depth fades; flattening only in day), solid glossy icons, old-style live bars with **real** daily numbers, money **green for profit / red for loss** everywhere (balances stay gold), the owner's picked card style (icon, title, amount pill, round arrow).
+- Owner asked for an honest critique, then said "leave everything up to you". Calm-down pass done: one card style in Day and Night, shine only on the hero card, Sell button and pay buttons, **Needs attention** moved above the cards, smaller header logo.
+- **Add Product wizard built** (`www/burhan-product.js`):
+  - Steps: Basics (photos, name, category chips, sub category, description, supplier switch) → Sizes (switch; size and colour chips; stock for each; "same number for all"; total adds up by itself) → Price (cost, price, profit on one, stock value, profit if all sell, below-cost warning, low-stock alert, Hub switches for the owner) → Check & save.
+  - It fills the old `#productForm` (kept hidden) and fires its own submit, so every save rule stays.
+  - "Required" tags; the Next button marks missing fields in red and scrolls to them.
+  - Draft kept when leaving the screen. Text survives an app restart (localStorage `burhan_add_draft_v1`); photos are kept only in memory, never in localStorage, because large photos could fill the space the app's records use.
+  - The same wizard opens for **Edit**. Existing sizes/colours keep their ids and can't be dropped. Unsaved edits are kept with a banner.
+  - "Copy last product" copies category, sizes, colours and prices.
+  - Supplier products skip the Sizes step.
+  - **One price per product** (the data model has no per-size price). If a size needs a different price, make it a separate product.
+  - Auto product code was **not** added: the product has no code field, and adding one would change synced data. Ask the owner first if wanted.
+- Next: Stage 3 = the same style on POS, Charging, Reports, Settings and the other older pages.
