@@ -102,7 +102,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
@@ -204,7 +204,7 @@
   if(can('charging.write'))qa.push(['recordCharging','charging','Record charging']);
   if(can('expenses.write'))qa.push(['addExpense','expenses','Add expense']);
   if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
-  html+=`<div class="bzh-sec-head bzh-activity-head"><h3>Recent activity</h3></div>`;
+  html+=`<div class="bzh-sec-head bzh-activity-head"><h3>Recent activity</h3><button type="button" class="bzh-seeall" data-bzh="activity">See all ›</button></div>`;
   if(root._html!==html){root.innerHTML=html;root._html=html;}
  }
 
@@ -339,6 +339,11 @@
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
   if(window.BURHAN_DATE_BACK?.())return true;
+  if($('bzPhotoView')){$('bzPhotoView').remove();return true;}
+  if($('bzlRec')){$('bzlRec').remove();return true;}
+  { const sm=$('burhanStaffManagementModal'); if(sm&&!sm.hidden){ window.BURHAN_STAFF_MODAL?.close?.(); return true; } }
+  { const sg=$('burhanSignInModal'); if(sg&&!sg.hidden&&sg.offsetParent!==null){ window.BURHAN_SIGNIN_MODAL?.close?.(); return true; } }
+  { const od=document.querySelector('.bos-order-detail-backdrop'); if(od){ const x=od.querySelector('button[aria-label*="lose" i],[data-close],.bos-close'); if(x)x.click(); else od.remove(); return true; } }
   if(window.BURHAN_GUARD_BACK?.())return true;
   if(window.BURHAN_CHANGELOG_BACK?.())return true;
   if(window.BURHAN_SUPPLIERS_BACK?.())return true;

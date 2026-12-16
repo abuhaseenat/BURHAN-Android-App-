@@ -2120,3 +2120,99 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzo-pill.rejecte
 @P .bzo-empty .bzi{width:30px;height:30px;color:var(--bz-gold)}
 @P .bzo-empty b{font-size:16px;color:var(--bz-text)}
 @P .bzo-empty small{font-size:13px}
+
+/* =========== Activity history =========== */
+@P .bzh-activity-head{display:flex;align-items:center;justify-content:space-between}
+@P .bzh-seeall{margin:0;min-height:0;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--bz-gold);font:inherit;font-size:14px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P .bza-top{display:flex;align-items:center;gap:12px}
+@P .bza-hico{flex:0 0 auto;display:grid;place-items:center;width:50px;height:50px;border-radius:16px;background:var(--bz-action-soft);color:var(--bz-action)}
+@P .bza-hico .bzi{width:28px;height:28px}
+@P .bza-filters{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 12px}
+@P .bza-sel{display:block;margin:0}
+@P .bza-sel select{width:100%;margin:0;font-size:15px;font-weight:800}
+@P .bza-dates{display:flex;align-items:center;gap:8px;color:var(--bz-muted)}
+@P .bza-dates>*:not(span){flex:1;min-width:0}
+@P .bza-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:0 0 12px}
+@P .bza-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;min-height:0;padding:10px;border-radius:16px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font:inherit;text-align:left;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P .bza-tile.on{border-color:var(--bz-action);background:var(--bz-action-soft)}
+@P .bza-tile>span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px}
+@P .bza-tile>span .bzi{width:18px;height:18px}
+@P .bza-tile b{font-size:20px;font-weight:900}
+@P .bza-tile small{font-size:11.5px;color:var(--bz-muted);font-weight:750}
+@P .bza-tile.sale>span,@P .bza-ic.sale{background:rgba(242,163,58,.16);color:#E0963A}
+@P .bza-tile.expense>span,@P .bza-ic.expense{background:rgba(242,109,109,.15);color:#E05555}
+@P .bza-tile.loan>span,@P .bza-ic.loan{background:rgba(156,136,242,.16);color:#8A73E8}
+@P .bza-tile.charging>span,@P .bza-ic.charging{background:rgba(242,179,61,.16);color:#D99A1E}
+@P .bza-ic.credit{background:rgba(74,179,224,.16);color:#2F96C4}
+@P .bza-ic.pos{background:rgba(59,203,139,.16);color:#2FB57A}
+@P .bza-ic.stock{background:rgba(74,179,224,.16);color:#2F96C4}
+@P .bza-row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;min-height:0;padding:12px;border-radius:17px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font:inherit;text-align:left;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P .bza-ic{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:14px}
+@P .bza-ic .bzi{width:24px;height:24px}
+@P .bza-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+@P .bza-m b{font-size:15px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P .bza-m small{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--bz-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P .bza-m small .bzi{flex:0 0 auto;width:13px;height:13px}
+@P .bza-amt{flex:0 0 auto;font-size:15px;font-weight:900;color:var(--bz-text)}
+@P .bza-amt.gain{color:var(--bz-gain)}
+@P .bza-amt.loss{color:var(--bz-loss)}
+@P .bza-amt.info{color:#2F96C4}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bza-amt.info{color:#8ED2F2!important}
+@P .bza-row>i{color:var(--bz-muted)}
+@P .bza-row>i .bzi{width:16px;height:16px}
+@P .bza-more{width:100%;margin:4px 0 0;min-height:0;padding:13px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font:inherit;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}
+
+/* =========== Staff accounts =========== */
+#burhanStaffManagementModal.bzst{align-items:flex-end!important;padding:0!important;background:rgba(3,10,18,.6)!important}
+@P #burhanStaffManagementModal.bzst .burhan-staff-dialog{width:100%;max-width:640px;max-height:94dvh;margin:0 auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;border:1px solid var(--bz-line);background:var(--bz-bg);color:var(--bz-text);box-shadow:0 -18px 50px rgba(0,0,0,.35);animation:bzUndoIn .25s ease both}
+@P #burhanStaffManagementModal.bzst .burhan-signin-title{font-size:22px;font-weight:900;color:var(--bz-text)}
+@P #burhanStaffManagementModal.bzst .burhan-signin-top p{color:var(--bz-muted)}
+@P #burhanStaffManagementModal.bzst #burhanStaffPanel{margin:8px 0 0;padding:0;border:0}
+@P .bzst-hidden{display:none}
+@P .bzst-tools{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin:0 0 14px}
+@P .bzst-tools button,@P .bzst-cancel{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;min-height:0;padding:13px 10px;border-radius:15px;font:inherit;font-size:15px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P .bzst-main{border:0;background:var(--bz-action-grad);color:#fff}
+@P .bzst-ghost,@P .bzst-cancel{border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text)}
+@P .bzst-tools .bzi{width:18px;height:18px}
+@P .bzst-invite{margin:0 0 16px;padding:14px;border-radius:18px;border:1px solid var(--bz-action);background:var(--bz-card)}
+@P .bzst-invite[hidden]{display:none}
+@P .bzst-invite h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px;font-weight:900;color:var(--bz-text)}
+@P .bzst-invite h4 .bzi{width:18px;height:18px;color:var(--bz-action)}
+@P .bzst-invite>p{margin:0 0 10px;font-size:13px;color:var(--bz-muted)}
+@P .bzst-invite label{color:var(--bz-muted);font-size:13px;font-weight:800}
+@P .bzst-invite #burhanInviteStaff{margin:6px 0 8px;padding:14px;border-radius:15px;border:0;background:var(--bz-action-grad);color:#fff;font-weight:900}
+@P .bzst-cancel{width:100%}
+@P .bzst-curhead h3{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--bz-muted)}
+@P #burhanRefreshStaff{display:grid;place-items:center;width:40px;height:40px;margin:0;min-height:0;padding:0;border-radius:13px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);box-shadow:none}
+@P #burhanRefreshStaff .bzi{width:18px;height:18px}
+@P .bzst-card{margin:10px 0;padding:14px;border-radius:18px;border:1px solid var(--bz-line);background:var(--bz-card);box-shadow:none}
+@P .bzst-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+@P .bzst-av{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(150deg,#4AB3E0,#1E6F9A);color:#fff;font-size:16px;font-weight:900}
+@P .bzst-info{flex:1;min-width:0}
+@P .bzst-info b{font-size:16px;font-weight:900;color:var(--bz-text)}
+@P .bzst-info .muted{color:var(--bz-muted)}
+@P .bzst-id{display:none}
+@P .bzst-pill{display:inline-block;margin:0 0 0 8px;padding:3px 10px;border-radius:999px;font-style:normal;font-size:12px;font-weight:850;vertical-align:2px}
+@P .bzst-pill.on{background:rgba(59,203,139,.18);color:#1E7F52}
+@P .bzst-pill.off{background:rgba(192,57,43,.14);color:#A93226}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.on{color:#6EE0A8!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{color:#F49A8F!important}
+@P .bzst-acts{width:100%;display:flex;gap:8px;justify-content:flex-start}
+@P .bzst-acts button{flex:1;margin:0;min-height:0;padding:10px;border-radius:13px;font-size:13.5px;font-weight:800}
+@P .bzst-sum{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:11px 12px;border-radius:13px;background:var(--bz-action-soft);color:var(--bz-text);font-size:14px;font-weight:850;list-style:none;cursor:pointer}
+@P .bzst-sum::-webkit-details-marker{display:none}
+@P .bzst-sum span{flex:1}
+@P .bzst-sum .bzi{width:17px;height:17px}
+@P .bzst-card details[open] .bzst-sum .bzi:last-child{transform:rotate(90deg)}
+@P #burhanStaffManagementModal.bzst .burhan-permission-group h4{margin:12px 0 4px;font-size:12.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--bz-muted)}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--bz-line);font-size:14.5px;font-weight:700;color:var(--bz-text)}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 auto;position:relative;width:46px;height:27px;margin:0;border-radius:999px;background:var(--bz-line2);border:0;cursor:pointer;transition:background .18s ease}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .18s ease}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option input[type=checkbox]:checked{background:var(--bz-action)}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option input[type=checkbox]:checked::after{transform:translateX(19px)}
+@P #burhanStaffManagementModal.bzst .burhan-signin-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 6px;padding:0;background:none;border:0}
+@P #burhanStaffManagementModal.bzst #burhanStaffModalClose{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;margin:0;min-height:0;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font-size:18px;line-height:1;box-shadow:none}
+@P .bzst-curhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap}
+@P .bzst-curhead #burhanRefreshStaff{flex:0 0 40px;width:40px;max-width:40px}
+@P #burhanStaffManagementModal.bzst .burhan-permission-option input[type=checkbox]{width:46px;min-width:46px;max-width:46px;height:27px;min-height:0;max-height:27px;padding:0;box-sizing:border-box;box-shadow:none;outline:none}
+@P #burhanStaffManagementModal.bzst .burhan-permission-scroll{max-height:none;padding:0 12px;border-radius:14px;border:1px solid var(--bz-line);background:var(--bz-bg)}
