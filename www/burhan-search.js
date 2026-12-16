@@ -31,6 +31,21 @@
   return [...m.values()].sort((a,b)=>b.last-a.last);
  }
 
+ /* ---------- regulars (loyal customers) ----------
+  * Automatic: 3 or more visits in the last 90 days, or one of the 5 biggest
+  * spenders of the last 90 days. The owner can also star or unstar anyone;
+  * that choice is kept on this phone only. */
+ const STARKEY='burhan_regulars_v1';
+ const stars=()=>{try{return JSON.parse(localStorage.getItem(STARKEY)||'{}')||{};}catch(e){return {};}};
+ function setStar(key,on){const st=stars();st[key]=!!on;try{localStorage.setItem(STARKEY,JSON.stringify(st));}catch(e){}}
+ function markRegulars(list){
+  const since=Date.now()-90*864e5,st=stars();
+  list.forEach(c=>{const r=c.sales.filter(x=>(Date.parse(x.date)||0)>=since);c.v90=r.length;c.s90=r.reduce((a,x)=>a+n(x.total),0);});
+  const top=new Set(list.filter(c=>c.s90>0).sort((a,b)=>b.s90-a.s90).slice(0,5).map(c=>c.key));
+  list.forEach(c=>{c.auto=c.v90>=3||top.has(c.key);c.star=st[c.key];c.regular=c.star===undefined?c.auto:!!c.star;});
+  return list;
+ }
+
  /* ---------- pages ---------- */
  const go=id=>{close();setTimeout(()=>window.showTab?.(id),60);};
  const PAGES=[
@@ -66,7 +81,7 @@
  ].filter(p=>!p[4]||true);
 
  /* ---------- search ---------- */
- let mode='all',q='',cache=null;
+ let mode='all',q='',cache=null,ctab='all';
  function hit(text,qq){return String(text||'').toLowerCase().includes(qq);}
  function results(qq){
   const d=DB(),out={pages:[],products:[],customers:[],sales:[],people:[],expenses:[]};
@@ -83,16 +98,24 @@
  }
  function row(a,icon,title,sub,right,extra){return `<button type="button" class="bzq-row" data-q="${a}"${extra||''}><span class="bzq-ic">${icon}</span><span class="bzq-tx"><b>${title}</b><small>${sub}</small></span>${right?`<strong>${right}</strong>`:''}</button>`;}
  const av=name=>`<span class="bzq-av">${esc((String(name||'?').trim()[0]||'?').toUpperCase())}</span>`;
- function custRow(c){return row('cust',av(c.name),esc(c.name),`${c.phone?esc(c.phone)+' · ':''}${c.sales.length} visit${c.sales.length===1?'':'s'}${c.last?' · last '+when(c.last):''}`,c.owes?`<em class="owe">owes ${cash(c.owes)}</em>`:cash(c.spent),` data-key="${esc(c.key)}"`);}
+ function custRow(c){return row('cust',av(c.name)+(c.regular?`<i class="bzq-star" aria-label="Regular">★</i>`:''),esc(c.name),`${c.phone?esc(c.phone)+' · ':''}${c.sales.length} visit${c.sales.length===1?'':'s'}${c.last?' · last '+when(c.last):''}`,c.owes?`<em class="owe">owes ${cash(c.owes)}</em>`:cash(c.spent),` data-key="${esc(c.key)}"`);}
+ function regRow(c){return row('cust',av(c.name)+`<i class="bzq-star" aria-label="Regular">★</i>`,esc(c.name),`${c.v90} visit${c.v90===1?'':'s'} in 90 days · ${c.star?'starred by you':'automatic'}`,cash(c.s90),` data-key="${esc(c.key)}"`);}
  function group(title,items,fn,all){if(!items.length)return '';const max=mode==='all'?4:999;return `<section class="bzq-group"><h4>${title} <span>${items.length}</span></h4>${items.slice(0,max).map(fn).join('')}${items.length>max?`<button type="button" class="bzq-more" data-q="more" data-g="${all}">See all ${items.length}</button>`:''}</section>`;}
  function draw(){
   const box=$('bzqOut');if(!box)return;const qq=q.trim().toLowerCase();
   if(mode==='customers'){
-   cache=cache||customers();
-   const list=qq?cache.filter(c=>hit(c.name,qq)||digits(c.phone).includes(qq.replace(/\D/g,'')||'#')):cache;
-   const owing=cache.filter(c=>c.owes>0).length,spent=cache.reduce((a,c)=>a+c.spent,0);
-   box.innerHTML=`${qq?'':`<div class="bzq-stats"><div><small>Customers</small><b>${cache.length}</b></div><div><small>Owing you</small><b class="owe">${owing}</b></div>${staff()?'':`<div><small>Total bought</small><b>${cash(spent)}</b></div>`}</div>`}
-    ${list.length?`<section class="bzq-group"><h4>${qq?'Found':'Most recent first'} <span>${list.length}</span></h4>${list.map(custRow).join('')}</section>`:`<div class="bzq-empty">${cache.length?'No customer with that name or number.':'Customers appear here after you record a sale or credit with a name or phone number.'}</div>`}`;
+   cache=cache||markRegulars(customers());
+   const owingL=cache.filter(c=>c.owes>0).sort((a,b)=>b.owes-a.owes),regL=cache.filter(c=>c.regular).sort((a,b)=>b.s90-a.s90||b.spent-a.spent);
+   const base=ctab==='owing'?owingL:ctab==='regular'?regL:cache;
+   const list=qq?base.filter(c=>hit(c.name,qq)||digits(c.phone).includes(qq.replace(/\D/g,'')||'#')):base;
+   const sum=(l,f)=>l.reduce((a,c)=>a+f(c),0);
+   const tabs=`<div class="bzq-tabs" role="tablist">${[['all','All',cache.length],['owing','Owing you',owingL.length],['regular','Regulars',regL.length]].map(([k,l,c])=>`<button type="button" role="tab" data-q="ctab" data-t="${k}" class="${ctab===k?'on':''}" aria-selected="${ctab===k}">${l}<span>${c}</span></button>`).join('')}</div>`;
+   const card=ctab==='owing'?`<div class="bzq-sum owe"><small>Customers owe you</small><b>${cash(sum(owingL,c=>c.owes))}</b><span>${owingL.length} customer${owingL.length===1?'':'s'} · biggest first</span></div>`
+    :ctab==='regular'?`<div class="bzq-sum reg"><small>Regulars bought in 90 days</small><b>${cash(sum(regL,c=>c.s90))}</b><span>3+ visits or top spenders. Tap ★ on a customer to add or remove.</span></div>`
+    :staff()?'':`<div class="bzq-sum"><small>All customers bought</small><b>${cash(sum(cache,c=>c.spent))}</b><span>${cache.length} customer${cache.length===1?'':'s'} · most recent first</span></div>`;
+   const empty=ctab==='owing'?'Nobody owes you money right now.':ctab==='regular'?'No regulars yet. Customers with 3 visits in 90 days show here, or star one yourself.':(cache.length?'':'Customers appear here after you record a sale or credit with a name or phone number.');
+   box.innerHTML=`${tabs}${qq?'':card}
+    ${list.length?`<section class="bzq-group">${qq?`<h4>Found <span>${list.length}</span></h4>`:''}${list.map(ctab==='regular'?regRow:custRow).join('')}</section>`:`<div class="bzq-empty">${qq?'No customer with that name or number.':empty}</div>`}`;
    return;
   }
   if(!qq){
@@ -116,7 +139,7 @@
 
  /* ---------- screen ---------- */
  function open(m){
-  mode=m||'all';q='';cache=null;$('bzQ')?.remove();
+  mode=m||'all';q='';cache=null;ctab='all';$('bzQ')?.remove();
   const el=document.createElement('div');el.id='bzQ';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   el.innerHTML=`<div class="bzq-top"><button type="button" class="bzq-back" data-q="close" aria-label="Back">${ic('back')}</button><label class="bzq-box">${ic('search')}<input id="bzqIn" type="search" placeholder="${mode==='customers'?'Search customers by name or phone':'Search everything'}" autocomplete="off" enterkeyhint="search"></label></div>${mode==='customers'?'<h2 class="bzq-title">Customers</h2>':''}<div id="bzqOut" class="bzq-out"></div>`;
   el.addEventListener('click',onClick);
@@ -130,6 +153,7 @@
  function onClick(e){
   const b=e.target.closest('[data-q]');if(!b)return;const a=b.dataset.q;
   if(a==='close')return close();
+  if(a==='ctab'){ctab=b.dataset.t||'all';draw();$('bzqOut')?.scrollTo?.({top:0});return;}
   if(a==='recent'){q=b.dataset.v;$('bzqIn').value=q;return draw();}
   if(a==='more'){if(b.dataset.g==='customers'){mode='customers';return draw();}mode='one';draw();mode='all';return;}
   remember();
@@ -138,7 +162,7 @@
   if(a==='sale'){close();setTimeout(()=>window.showReceiptModal?.(b.dataset.id),80);return;}
   if(a==='person'){close();window.showTab?.('moneyLent');setTimeout(()=>window.ML?.borrowerDetail?.(b.dataset.id),150);return;}
   if(a==='exp'){close();window.showTab?.('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('history'),100);return;}
-  if(a==='cust'){const c=(cache||customers()).find(x=>x.key===b.dataset.key);if(c)customer(c);}
+  if(a==='cust'){const c=(cache||markRegulars(customers())).find(x=>x.key===b.dataset.key);if(c)customer(c);}
  }
 
  /* ---------- one customer ---------- */
@@ -150,7 +174,7 @@
   const avg=c.sales.length?c.spent/c.sales.length:0;
   const el=document.createElement('div');el.id='bzCust';el.className='bzk-back';
   el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}"><div class="bzd-grab"></div>
-   <div class="bzd-head"><div class="bzq-chead">${av(c.name)}<div><b>${esc(c.name)}</b><small>${esc(c.phone||'No phone saved')}</small></div></div><button type="button" class="bzd-x" data-cu="close" aria-label="Close">✕</button></div>
+   <div class="bzd-head"><div class="bzq-chead">${av(c.name)}<div><b>${esc(c.name)}</b><small>${esc(c.phone||'No phone saved')}</small></div></div><button type="button" class="bzq-starbtn ${c.regular?'on':''}" data-cu="star" aria-pressed="${!!c.regular}">${c.regular?'★ Regular':'☆ Regular'}</button><button type="button" class="bzd-x" data-cu="close" aria-label="Close">✕</button></div>
    <div class="bzk-body">
     <div class="bzq-stats"><div><small>Bought</small><b>${cash(c.spent)}</b></div><div><small>Visits</small><b>${c.sales.length}</b></div><div><small>Owes</small><b class="${c.owes?'owe':''}">${cash(c.owes)}</b></div></div>
     ${fav?`<p class="bzk-intro">Likes: <b>${esc(fav)}</b>${avg?` · about ${cash(avg)} per visit`:''}</p>`:''}
@@ -164,6 +188,16 @@
    const a=e.target.closest('[data-cu]')?.dataset.cu;
    if(a==='wa'){const first=String(c.name).split(' ')[0];window.location.href=`https://wa.me/${intl}?text=`+encodeURIComponent(`Hello ${first}, new arrivals are in at BURHAN Business Store! Come and see the latest shoes and bags. 🛍️`);}
    if(a==='credit'){el.remove();close();window.BURHAN_CREDIT?.open?.();}
+   if(a==='star'){
+    if(!c.v90&&c.v90!==0)markRegulars([c]);
+    const now=!c.regular;
+    // back to automatic when the choice matches the automatic rule
+    if(now===c.auto){const st=stars();delete st[c.key];try{localStorage.setItem(STARKEY,JSON.stringify(st));}catch(err){}}else setStar(c.key,now);
+    c.star=now===c.auto?undefined:now;c.regular=now;
+    const btn=e.target.closest('[data-cu=star]');btn.classList.toggle('on',now);btn.setAttribute('aria-pressed',String(now));btn.textContent=now?'★ Regular':'☆ Regular';
+    try{navigator.vibrate?.(8);}catch(err){}
+    cache=null;draw();
+   }
   });
   document.body.appendChild(el);
  }

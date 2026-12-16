@@ -217,6 +217,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     // Any other window or sheet actually on screen (old .modal windows, new
     // bottom sheets, pages drawn over the app…) is found by what is on top.
     const hit = hitTestOverlay();
+    // a window with its own tabs: Back first returns to the tab before
+    if (hit && hit.id && popLayerTab(hit.id)) return true;
     if (hit && !visible.some(v => v === hit || v.contains(hit) || hit.contains(v))) visible.push(hit);
     visible.sort((a,b) => layerZ(a) - layerZ(b));
     const top = visible[visible.length - 1];
@@ -349,11 +351,19 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(restoringTab)return;
     const btn=e.target.closest?.('button,[role="tab"]');const t=tabBarOf(btn);
     if(!t||isActiveTab(btn))return;
-    const route=visibleRoute();if(!route||!document.getElementById(route)?.contains(t.bar))return;
+    // a tab bar inside a window drawn over the app (Customers, Orders…) or inside the page
+    const layer=overlayRoot(t.bar);
+    const route=layer?.id||visibleRoute();if(!route||!document.getElementById(route)?.contains(t.bar))return;
     const index=t.kids.findIndex(isActiveTab);if(index<0)return;
     history.push({tab:true,route,key:tabBarKey(route,t.bar),index});
     if(history.length>40)history.shift();
   },true);
+  function popLayerTab(id){
+    while(history.length&&history[history.length-1]?.tab&&history[history.length-1].route===id){
+      if(restoreTab(history.pop()))return true;
+    }
+    return false;
+  }
   function restoreTab(entry){
     const view=document.getElementById(entry.route);if(!view)return false;
     const bar=[...view.querySelectorAll(TAB_BAR)].filter(b=>!b.matches(OWN_TAB_BARS))[entry.key];
