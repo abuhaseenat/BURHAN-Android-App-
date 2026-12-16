@@ -21,12 +21,13 @@
  const list=(a,k=3)=>a.slice(0,k).join(', ')+(a.length>k?` and ${a.length-k} more`:'');
 
  // tap targets: open the exact product, day, sale, expense or person
- const P=p=>[p.name,()=>window.openItemInfo?.(p.id,'details')];
- const DAY=(kind,k)=>[nice(k),()=>window.BURHAN_HOME?._record?.(kind,k)];
- const SALE=s=>[s.receiptNo||s.id,()=>window.showReceiptModal?.(s.id)];
- const EXP=e=>[`${e.name||e.category} ${cash(e.amount)}`,()=>{window.showTab?.('expenses');setTimeout(()=>window.phase51ExpenseDetails?.(e.id),150);}];
- const PERSON=(id,name)=>[name,()=>{window.showTab?.('moneyLent');setTimeout(()=>window.ML?.borrowerDetail?.(id),180);}];
- const many=(a,f,k=8)=>a.slice(0,k).map(f);
+ // [label, open, small line, icon]
+ const P=p=>[p.name,()=>window.openItemInfo?.(p.id,'details'),`${(p.variants||[]).length?(p.variants||[]).length+' sizes/colours · ':''}${n(p.qty)} in stock · price ${cash(p.price)} · cost ${n(p.cost)>0?cash(p.cost):'not set'}`,'products'];
+ const DAY=(kind,k)=>[nice(k)+' '+(k.slice(0,4)),()=>window.BURHAN_HOME?._record?.(kind,k),kind==='pos'?'POS day · tap to record or fix':'Charging day · tap to record','pos'];
+ const SALE=s=>[`${s.receiptNo||s.id} · ${s.customer||'Walk-in'}`,()=>window.showReceiptModal?.(s.id),`${nice(day(s.date))} · ${cash(s.total)}${n(s.balance)>0?' · owes '+cash(s.balance):''} · ${(s.items||[]).map(x=>x.name).slice(0,2).join(', ')}`,'receipt'];
+ const EXP=e=>[`${e.name||e.category}`,()=>{window.showTab?.('expenses');setTimeout(()=>window.phase51ExpenseDetails?.(e.id),150);},`${nice(day(e.date))} · ${cash(e.amount)} · ${e.category||''}`,'expenses'];
+ const PERSON=(id,name,sub)=>[name,()=>{window.showTab?.('moneyLent');setTimeout(()=>window.ML?.borrowerDetail?.(id),180);},sub||'Money Lent · tap to open','lending'];
+ const many=(a,f)=>a.map(f);
 
  // [level, title, detail, action label, action, [[label, open], …]]
  function check(){
@@ -45,7 +46,7 @@
   if(under.length)out.push(['warn','Price lower than cost',`${list(under.map(p=>`${p.name} (${cash(p.price)} < ${cash(p.cost)})`),2)}.`,'Open stock',()=>window.BURHAN_STOCK?.open?.(),many(under,P)]);
   const names={};ps.forEach(p=>{const k=String(p.name||'').trim().toLowerCase();if(k)names[k]=(names[k]||0)+1;});
   const dup=Object.entries(names).filter(([,c])=>c>1).map(([k])=>ps.find(p=>String(p.name).trim().toLowerCase()===k).name);
-  if(dup.length)out.push(['info','Same name used twice',`${list(dup)}. Check they are really different products.`,'Open stock',()=>window.BURHAN_STOCK?.open?.(),ps.filter(p=>dup.map(x=>String(x).toLowerCase()).includes(String(p.name).trim().toLowerCase())).slice(0,8).map(P)]);
+  if(dup.length)out.push(['info','Same name used twice',`${list(dup)}. Check they are really different products.`,'Open stock',()=>window.BURHAN_STOCK?.open?.(),ps.filter(p=>dup.map(x=>String(x).toLowerCase()).includes(String(p.name).trim().toLowerCase())).map(P)]);
   // POS
   const open=(d.posRecords||[]).filter(r=>day(r.date)<today&&(r.closing===null||r.closing===undefined||r.closing==='')).map(r=>day(r.date)).sort();
   if(open.length)out.push(['bad','POS days never closed',`${list(open.map(nice))}. Without a closing, that day's POS gain is missing from your reports.`,'Open POS',()=>window.showTab?.('posOverview'),many(open,k=>DAY('pos',k))]);
@@ -57,7 +58,7 @@
   if(posNeg.length)out.push(['warn','Big POS losses',`${list(posNeg.map(r=>`${nice(day(r.date))} (${cash(n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn))})`),3)}. Check for a missed withdrawal or a typing mistake.`,'Open POS',()=>window.showTab?.('posOverview'),many(posNeg,r=>DAY('pos',day(r.date)))]);
   // credit
   const over=(d.debts||[]).filter(x=>n(x.balance)>0&&x.dueDate&&day(x.dueDate)<today);
-  if(over.length)out.push(['warn','Overdue credit',`${over.length} customer${over.length===1?'':'s'} owe ${cash(over.reduce((a,x)=>a+n(x.balance),0))} past the due date: ${list(over.map(x=>x.customer||'Customer'))}.`,'Open Credit',()=>window.BURHAN_CREDIT?.open?.(),many(over,x=>[x.customer||'Customer',()=>window.BURHAN_CREDIT?.open?.()])]);
+  if(over.length)out.push(['warn','Overdue credit',`${over.length} customer${over.length===1?'':'s'} owe ${cash(over.reduce((a,x)=>a+n(x.balance),0))} past the due date: ${list(over.map(x=>x.customer||'Customer'))}.`,'Open Credit',()=>window.BURHAN_CREDIT?.open?.(),many(over,x=>[x.customer||'Customer',()=>window.BURHAN_CREDIT?.open?.(),`owes ${cash(x.balance)} · was due ${nice(day(x.dueDate))}`,'credit'])]);
   const debtSales=new Set((d.debts||[]).map(x=>String(x.saleId)));
   const lost=(d.sales||[]).filter(s=>!s.cancelled&&n(s.balance)>0&&!debtSales.has(String(s.id))&&!debtSales.has(String(s.receiptNo)));
   if(lost.length)out.push(['warn','Unpaid sales not in Credit',`${list(lost.map(s=>`${s.receiptNo||s.id} (${cash(s.balance)})`),3)}. The balance may not be followed up.`,'Open Credit',()=>window.BURHAN_CREDIT?.open?.(),many(lost,SALE)]);
@@ -72,7 +73,7 @@
   const ml=d.moneyLent;
   if(ml&&Array.isArray(ml.loans)){
    const old=ml.loans.filter(l=>{const paid=(ml.repayments||[]).filter(r=>r.loanId===l.id).reduce((a,r)=>a+n(r.applied??r.received),0);return n(l.amount)-paid>0&&Date.parse(l.date)<Date.now()-60*864e5;});
-   if(old.length)out.push(['info','Old loans still open',`${old.length} loan${old.length===1?'':'s'} older than 60 days are not fully paid back.`,'Open Money Lent',()=>window.showTab?.('moneyLent'),many(old,l=>PERSON(l.borrowerId,(ml.borrowers||[]).find(b=>b.id===l.borrowerId)?.name||'Person'))]);
+   if(old.length)out.push(['info','Old loans still open',`${old.length} loan${old.length===1?'':'s'} older than 60 days are not fully paid back.`,'Open Money Lent',()=>window.showTab?.('moneyLent'),many(old,l=>PERSON(l.borrowerId,(ml.borrowers||[]).find(b=>b.id===l.borrowerId)?.name||'Person',`Lent ${cash(l.amount)} on ${nice(day(l.date))}`))]);
   }
   return out;
  }
@@ -86,15 +87,57 @@
    <div class="bzd-head"><div><small>Health check · ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</small><b>${items.length?`${items.length} thing${items.length===1?'':'s'} to look at`:'All good'}</b></div><button type="button" class="bzd-x" data-h="close" aria-label="Close">✕</button></div>
    <div class="bzk-body">
     <div class="bzh2-score ${score>=85?'good':score>=60?'mid':'low'}"><div class="bzh2-ring" style="--p:${score}"><b>${score}</b></div><div><b>${score>=85?'Your records look healthy':score>=60?'A few things need a look':'Several things need fixing'}</b><small>This only reads your records. Nothing is changed.</small></div></div>
-    ${items.length?items.map((x,i)=>`<div class="bzh2-item ${x[0]}"><i></i><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small>${x[5]&&x[5].length?`<div class="bzh2-tg">${x[5].map((t,j)=>`<button type="button" data-h="to" data-i="${i}" data-j="${j}">${esc(t[0])} ›</button>`).join('')}</div>`:''}${x[4]?`<button type="button" data-h="go" data-i="${i}">${esc(x[3])} ›</button>`:''}</div></div>`).join(''):`<div class="bzk-empty">${ic('check')}<br>No problems found in stock, POS, charging, credit, expenses or Money Lent.</div>`}
+    ${items.length?items.map((x,i)=>`<button type="button" class="bzh2-item ${x[0]}" data-h="list" data-i="${i}"><i></i><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small><span class="bzh2-n">${x[5]&&x[5].length?`See the ${x[5].length} ${x[5].length===1?'record':'records'}`:esc(x[3])} ›</span></div></button>`).join(''):`<div class="bzk-empty">${ic('check')}<br>No problems found in stock, POS, charging, credit, expenses or Money Lent.</div>`}
    </div></div>`;
   el.addEventListener('click',e=>{
    if(e.target===el||e.target.closest('[data-h=close]')){el.remove();return;}
+   const L=e.target.closest('[data-h=list]');if(L){const it=items[+L.dataset.i];if(it&&it[5]&&it[5].length)drill(it);else if(it?.[4]){el.remove();setTimeout(it[4],60);}return;}
    const t=e.target.closest('[data-h=to]');if(t){const f=items[+t.dataset.i]?.[5]?.[+t.dataset.j]?.[1];el.remove();if(f)setTimeout(f,60);return;}
    const g=e.target.closest('[data-h=go]');if(g){const f=items[+g.dataset.i]?.[4];el.remove();window.BURHAN_SEARCH_BACK?.();if(f)setTimeout(f,60);}
   });
   document.body.appendChild(el);
   localStorage.setItem('burhan_health_seen',ymd(new Date()));
+ }
+ /* One problem → only the records that have it. Tap one to open and fix it;
+  * when its window closes, this list comes back (checked again, so fixed
+  * records drop off). */
+ function drill(it){
+  $('bzHealthList')?.remove();
+  const el=document.createElement('div');el.id='bzHealthList';el.className='bzk-back';
+  const key=it[1];
+  const draw=()=>{
+   const cur=check().find(x=>x[1]===key);const rows=cur?.[5]||[];
+   el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="${esc(key)}"><div class="bzd-grab"></div>
+    <div class="bzd-head"><div><small>Health check</small><b>${esc(key)}</b></div><button type="button" class="bzd-x" data-l="close" aria-label="Close">✕</button></div>
+    <div class="bzk-body">${rows.length?`<p class="bzh2-why ${it[0]}">${esc(cur[2])}</p><div class="bzh2-recs">${rows.map((r,j)=>`<button type="button" class="bzh2-rec" data-l="open" data-j="${j}"><span>${ic(r[3]||'check')}</span><span><b>${esc(r[0])}</b>${r[2]?`<small>${esc(r[2])}</small>`:''}</span><em>Open ›</em></button>`).join('')}</div>${cur[4]?`<button type="button" class="bzh2-page" data-l="page">${esc(cur[3])} ›</button>`:''}`:`<div class="bzh2-fixed">${ic('check')}<b>All fixed</b><small>Nothing left with this problem.</small></div>`}</div></div>`;
+   el.__rows=rows;el.__cur=cur;
+  };
+  draw();
+  el.addEventListener('click',e=>{
+   if(e.target===el||e.target.closest('[data-l=close]')){el.remove();refreshMain();return;}
+   if(e.target.closest('[data-l=page]')){const f=el.__cur?.[4];el.remove();$('bzHealth')?.remove();if(f)setTimeout(f,60);return;}
+   const o=e.target.closest('[data-l=open]');if(!o)return;const f=el.__rows?.[+o.dataset.j]?.[1];if(!f)return;
+   away(true);setTimeout(f,40);
+   // come back to this list when the record's window closes
+   let saw=false,clear=0,t0=Date.now();
+   const tick=setInterval(()=>{
+    if(!el.isConnected){clearInterval(tick);away(false);return;}
+    const up=overlayUp();if(up)saw=true;
+    if(Date.now()-t0<900)return;
+    if(!up){if(++clear<2)return;clearInterval(tick);if(saw){draw();away(false);}else{el.remove();$('bzHealth')?.remove();}}else clear=0;
+   },350);
+  });
+  document.body.appendChild(el);
+ }
+ function away(on){['bzHealth','bzHealthList'].forEach(id=>$(id)?.classList.toggle('bzh2-away',on));}
+ function refreshMain(){if($('bzHealth')){const keep=$('bzHealth').querySelector('.bzk-body')?.scrollTop||0;open();const b=$('bzHealth')?.querySelector('.bzk-body');if(b)b.scrollTop=keep;}}
+ function overlayUp(){
+  const el=document.elementFromPoint(innerWidth/2,innerHeight/2);
+  for(let x=el;x&&x!==document.body;x=x.parentElement){
+   if(x.id==='bzHealth'||x.id==='bzHealthList')return false;
+   const c=getComputedStyle(x);if(c.position==='fixed'&&!x.classList.contains('view')&&x.id!=='bzNav'){const r=x.getBoundingClientRect();if(r.width>=innerWidth*.5&&r.height>=innerHeight*.25)return true;}
+  }
+  return false;
  }
  // for the bell: on Mondays, once, when something serious is found
  function bellNote(){
@@ -104,5 +147,5 @@
   const items=check().filter(x=>x[0]!=='info');return items.length?items.length:null;
  }
  window.BURHAN_HEALTH={open,check,bellNote};
- window.BURHAN_HEALTH_BACK=()=>{if($('bzHealth')){$('bzHealth').remove();return true;}return false;};
+ window.BURHAN_HEALTH_BACK=()=>{if($('bzHealthList')&&!$('bzHealthList').classList.contains('bzh2-away')){$('bzHealthList').remove();refreshMain();return true;}if($('bzHealth')&&!$('bzHealth').classList.contains('bzh2-away')){$('bzHealth').remove();return true;}return false;};
 })();
