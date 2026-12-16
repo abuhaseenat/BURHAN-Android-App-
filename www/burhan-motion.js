@@ -47,25 +47,34 @@
   const running=new Map();       // key -> element being animated
   const real=new WeakMap();      // element -> its real text while ₦0 is shown
   let firstDone=false;
-  const fmt=(pre,neg,v,post,sign)=>pre+(v<0||neg?(sign==='+'?'+':'−'):(sign==='+'?'+':''))+'₦'+Math.round(Math.abs(v)).toLocaleString('en-US')+post;
   function leaves(root){return [...root.querySelectorAll('*')].filter(e=>!e.children.length&&e.textContent.indexOf('₦')>=0&&e.textContent.split('₦').length===2);}
   function keyOf(el,root,seen){
    let k='';for(let x=el;x&&x!==root;x=x.parentElement)k=(x.className&&typeof x.className==='string'?x.className.split(' ')[0]:x.tagName)+'>'+k;
    const n=(seen.get(k)||0);seen.set(k,n+1);return k+'#'+n;
   }
-  function run(el,key,from,to,parts,dur){
-   const [pre,sign,post]=parts;const start=performance.now();running.set(key,el);
-   el.classList.add('bz-num-run',to>=from?'bz-num-up':'bz-num-down');
-   el.textContent=fmt(pre,false,from,post,sign==='+'?'+':(from<0?'−':'')); // start from the old amount at once, no flash
-   const step=now=>{
-    if(!el.isConnected||running.get(key)!==el){return;}
-    const k=Math.min(1,(now-start)/dur),e=1-Math.pow(2,-10*k);   // smooth, slows near the end
-    const v=from+(to-from)*(k>=1?1:e);last.set(key,v);
-    el.textContent=fmt(pre,false,v,post,sign==='+'?'+':(to<0?'−':''));
-    if(k<1)requestAnimationFrame(step);
-    else{el.textContent=parts.final;last.set(key,to);running.delete(key);setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),250);}
-   };
-   requestAnimationFrame(step);
+  // Rolling digits (like a bank app): each digit slides from the old amount
+  // to the new one, left to right. Up when the amount grows, down when it falls.
+  const esc=c=>c===' '?' ':c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  function run(el,key,from,to,parts){
+   const [pre,sign,post]=parts;running.set(key,el);last.set(key,to);
+   const up=to>=from,signTo=sign==='+'?'+':(to<0?'−':'');
+   const a=Math.round(Math.abs(from)).toLocaleString('en-US'),b=Math.round(Math.abs(to)).toLocaleString('en-US');
+   const n=Math.max(a.length,b.length),A=a.padStart(n,' '),B=b.padStart(n,' ');
+   const lh=Math.round(el.getBoundingClientRect().height)||Math.round(parseFloat(getComputedStyle(el).fontSize)*1.2);
+   // amounts drawn with a gold/green gradient: give each rolling digit the same gradient
+   const cs=getComputedStyle(el),grad=cs.backgroundImage!=='none'&&/rgba\(0, 0, 0, 0\)|transparent/.test(cs.webkitTextFillColor||cs.color)?`background:${cs.backgroundImage};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;`:'';
+   let html='',k=0;
+   for(let i=0;i<n;i++){
+    if(A[i]===B[i]){html+=esc(B[i]);continue;}
+    // commas and empty places do not roll: only digits do (keeps the spacing right)
+    if(!/\d/.test(A[i])||!/\d/.test(B[i])){if(!/\d/.test(B[i])){if(B[i]!==' ')html+=esc(B[i]);continue;}}
+    const a1=/\d/.test(A[i])?A[i]:' ',first=up?a1:B[i],second=up?B[i]:a1,d=k++*45;
+    html+=`<span class="bzr-w" style="height:${lh}px"><span class="bzr-c ${up?'up':'down'}" style="--h:${lh}px;--d:${d}ms"><span style="height:${lh}px;line-height:${lh}px;${grad}">${esc(first)}</span><span style="height:${lh}px;line-height:${lh}px;${grad}">${esc(second)}</span></span></span>`;
+   }
+   el.classList.add('bz-num-run','bz-roll',up?'bz-num-up':'bz-num-down');
+   el.innerHTML=esc(pre).replace(/ /g,' ')+signTo+'₦'+html+esc(post).replace(/ /g,' ');
+   const total=Math.max(0,k-1)*45+560;
+   setTimeout(()=>{if(running.get(key)!==el)return;el.textContent=parts.final;running.delete(key);el.classList.remove('bz-roll');setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),200);},total+40);
   }
   // wait while the lock screen or the opening reveal is in front of Home
   const blocked=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock')||!!document.getElementById('burhanAndroidReveal');
@@ -87,7 +96,7 @@
     if(firstDone&&had&&Math.round(from)===to)return;
     if(!firstDone&&to===0){if(el.textContent!==t)el.textContent=t;return;}
     if(firstDone&&!had)return;  // a new row appearing: just show it
-    run(el,key,from,to,Object.assign([m[1],m[2]==='+'?'+':'',m[4]],{final:t}),firstDone?750:1300);
+    run(el,key,from,to,Object.assign([m[1],m[2]==='+'?'+':'',m[4]],{final:t}));
    });
    firstDone=true;
   }

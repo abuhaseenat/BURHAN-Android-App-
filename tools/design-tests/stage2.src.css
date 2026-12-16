@@ -2616,3 +2616,11 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-svg circle
 @P #bzHome .bz-num-up{filter:brightness(1.22) saturate(1.15)}
 @P #bzHome .bz-num-down{filter:brightness(.9)}
 @P #bzHome .bzh-big.bz-num-up{filter:brightness(1.18) drop-shadow(0 0 10px rgba(242,194,91,.45))}
+/* rolling digits on Home amounts */
+@P #bzHome .bzr-w{display:inline-block;overflow:hidden;vertical-align:top;position:relative}
+@P #bzHome .bzr-c{display:block;will-change:transform}
+@P #bzHome .bzr-c>span{display:block;text-align:center}
+@P #bzHome .bzr-c.up{animation:bzRollUp .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both}
+@P #bzHome .bzr-c.down{animation:bzRollDown .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both}
+@keyframes bzRollUp{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--h)))}}
+@keyframes bzRollDown{from{transform:translateY(calc(-1 * var(--h)))}to{transform:translateY(0)}}
