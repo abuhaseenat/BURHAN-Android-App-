@@ -2654,3 +2654,11 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P[data-bz-theme="day"] #bz3Pr .bz3-prstock>div.warn{background:#FDF3E1;box-shadow:inset 0 0 0 1px #F0C27A}
 @P #bz3Pr .bz3-prstock>div.warn em{color:#8A5208}
 @P[data-bz-theme="night"] #bz3Pr .bz3-prstock>div.warn em{color:#F2C25B}
+
+/* Website order in the new Sell checkout */
+@P .bzx-weborder{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;margin-bottom:11px;border-radius:13px;background:rgba(74,179,224,.12);border:1px solid rgba(74,179,224,.38);color:var(--bz-text);font-size:13.5px;line-height:1.45}
+@P[data-bz-theme="day"] .bzx-weborder{background:#E8F4FB;border-color:#A9D6EE;color:#0E2133}
+@P .bzx-weborder .bzi{flex:0 0 auto;width:20px;height:20px;color:#4AB3E0}
+@P[data-bz-theme="day"] .bzx-weborder .bzi{color:#1B6FA0}
+@P .bzx-weborder b{font-weight:850}
+@P #bzSale input[readonly]{opacity:.8}

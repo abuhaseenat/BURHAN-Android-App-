@@ -8384,6 +8384,8 @@ async function saveSettings(){
   if(title)title.textContent='Website order · submitted items are locked';
   
   const hold=selling?.querySelector('.burhan-cart-heading button[onclick^="holdSale"]');if(hold)hold.disabled=true;
+  // One sale screen: finish the order in the new Sell checkout (it saves through the same completeSale path)
+  if(window.BURHAN_SALE?.open&&!window.BURHAN_SALE_CLASSIC){window.BURHAN_SALE.open({checkout:true});msg('Website order opened in the sale checkout.');return;}
   if(checkoutPanel)checkoutPanel.scrollIntoView({behavior:'smooth',block:'start'});
   msg('Website order opened directly in the normal payment checkout.');
  }

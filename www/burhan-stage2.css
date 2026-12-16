@@ -2644,3 +2644,11 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.w
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn{background:#FDF3E1!important;box-shadow:inset 0 0 0 1px #F0C27A!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#8A5208!important}
 html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#F2C25B!important}
+
+/* Website order in the new Sell checkout */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-weborder{display:flex!important;gap:10px!important;align-items:flex-start!important;padding:12px 13px!important;margin-bottom:11px!important;border-radius:13px!important;background:rgba(74,179,224,.12)!important;border:1px solid rgba(74,179,224,.38)!important;color:var(--bz-text)!important;font-size:13.5px!important;line-height:1.45!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-weborder{background:#E8F4FB!important;border-color:#A9D6EE!important;color:#0E2133!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-weborder .bzi{flex:0 0 auto!important;width:20px!important;height:20px!important;color:#4AB3E0!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) .bzx-weborder .bzi{color:#1B6FA0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-weborder b{font-weight:850!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSale input[readonly]{opacity:.8!important}
