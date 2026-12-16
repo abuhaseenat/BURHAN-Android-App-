@@ -344,6 +344,7 @@
   if(window.BURHAN_CLOSEDAY_BACK?.())return true;
   if(window.BURHAN_STOCKTOOLS_BACK?.())return true;
   if($('bzTarget')){$('bzTarget').remove();return true;}
+  { const sh=[...document.querySelectorAll('.bzk-back:not(.closing)')].pop(); if(sh){ const x=sh.querySelector('.bzd-x'); if(x)x.click(); else sh.remove(); return true; } }
   if($('mlModal')){window.ML?.closeModal?.();return true;}
   const panel=$('burhanTopNotifications');if(panel&&!panel.hidden){window.BURHAN_TOP?.toggleNotifications?.(false);return true;}
   const menu=$('burhanTopMenu');if(menu&&!menu.hidden){window.BURHAN_TOP?.toggleMenu?.(false);return true;}

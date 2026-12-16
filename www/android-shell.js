@@ -141,16 +141,20 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   // Track the real BURHAN_LUX route system. The older #nav is hidden and is
   // not the app's active navigation; routing through BURHAN_LUX preserves its
   // existing permission checks and Product workspace integration.
-  const routeIds = new Set([
+  const baseRouteIds = new Set([
     'home','posOverview','chargingOverview','productOverview','creditOverview',
     'moneyLent','more','summary','expenses','dailyrecords','sales','add','stock',
     'categories','backup','websiteCloud','storageManager'
   ]);
+  // Pages added by the redesign layers (Sell, Money, Settings pages…) are also
+  // .view sections, so any view with an id is a route Back can return to.
+  const routeIds = { has: id => !!id && (baseRouteIds.has(id) || !!document.getElementById(id)?.classList.contains('view')) };
   const history = [];
   const productTabHistory = [];
   const moneyTabHistory = [];
   let suppressProductTabHistory = false;
   let suspendedProductTab = 'overview';
+  let lastProductTab = 'overview';
   let observedProductWorkspace = window.BURHAN_PRODUCT_WORKSPACE_V4;
   let currentRoute = '';
   let exitPromptOpen = false;
@@ -161,6 +165,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const before=workspace.activeTab||'overview';
       const result=originalActivate(key,...args);
       const after=workspace.activeTab||before;
+      lastProductTab=after;
       if(!suppressProductTabHistory&&after!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
       return result;
     };
@@ -244,7 +249,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
   function goToRoute(id) {
     if (!routeIds.has(id)) return false;
-    if (window.BURHAN_LUX?.go) {
+    if (window.BURHAN_LUX?.go && baseRouteIds.has(id)) {
       window.BURHAN_LUX.go(id);
       return true;
     }
@@ -273,6 +278,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   function navigateBack() {
     if (document.getElementById('burhanAndroidLock')) return;
     if (closeTopmostOverlay()) return;
+    // Sheets and steps from the redesign layers (search, calendar, Sell steps…)
+    if (typeof window.BURHAN_BACK === 'function' && window.BURHAN_BACK()) return;
 
     // Reverse the nested Record Sale flow before leaving the Sales section:
     // product list -> subcategories -> main categories.
@@ -307,13 +314,17 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
           try{goToRoute('more');}finally{suppressRouteHistory=false;}
           currentRoute=visibleRoute()||'more';return;
         }
-        const previousProductTab=productTabHistory.pop();
+        let previousProductTab=productTabHistory.pop();
+        // the Overview tab was only the starting point (e.g. Stock opened from the bottom bar): go back to the page before instead
+        if(previousProductTab==='overview'&&!productTabHistory.length&&history.length)previousProductTab=null;
         if(previousProductTab&&workspace?.activate){
           suppressProductTabHistory=true;
           try{workspace.activate(previousProductTab);}finally{suppressProductTabHistory=false;}
           currentRoute='productOverview';return;
         }
-        workspace?.leave?.();currentRoute='productOverview';return;
+        // opened straight from Home or the bottom bar: Back returns to where you came from
+        if(!history.length){workspace?.leave?.();currentRoute='productOverview';return;}
+        lastProductTab='overview';
       }
     }
     while(history.length){
@@ -322,6 +333,12 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       suppressRouteHistory=true;
       try{goToRoute(previous);}finally{suppressRouteHistory=false;}
       currentRoute=visibleRoute()||previous;
+      // coming back to Product: reopen the tab that was showing (e.g. the Stock list)
+      const wsNow=window.BURHAN_PRODUCT_WORKSPACE_V4;
+      if(previous==='productOverview'&&lastProductTab&&lastProductTab!=='overview'&&wsNow?.activate&&(wsNow.activeTab||'overview')==='overview'){
+        const t=lastProductTab;suspendedProductTab='overview';suppressProductTabHistory=true;
+        try{window.BURHAN_PRODUCT_WORKSPACE_V4.activate(t);}finally{suppressProductTabHistory=false;}
+      }
       return;
     }
     if(activeRoute!=='home'){
@@ -337,6 +354,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     showExitConfirmation();
   }
 
+  window.BURHAN_NAV_BACK = () => navigateBack();
   function installNavigation() {
     let suppressShowTabHistory=false;
     const wrapLuxRouter=(lux)=>{
@@ -344,13 +362,14 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const originalGo=lux.go.bind(lux);
       const wrappedGo=function(id,...args){
         const before=visibleRoute()||currentRoute||'home';
+        const tabBefore=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
         const previousSuppression=suppressShowTabHistory;
         suppressShowTabHistory=true;
         let result;
         try{result=originalGo(id,...args);}
         finally{suppressShowTabHistory=previousSuppression;}
         const after=visibleRoute()||(routeIds.has(id)?id:before);
-        if(before==='productOverview'&&after!=='productOverview'&&suspendedProductTab==='overview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
+        if(before==='productOverview'&&after!=='productOverview'&&suspendedProductTab==='overview')suspendedProductTab=tabBefore;
         if(after==='productOverview'&&before!=='productOverview'){
           if(suppressRouteHistory&&suspendedProductTab!=='overview'&&window.BURHAN_PRODUCT_WORKSPACE_V4?.activate){
             suppressProductTabHistory=true;
@@ -409,6 +428,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const originalShowTab = window.showTab;
       const wrappedShowTab = function (tab) {
         const before = visibleRoute() || currentRoute || 'home';
+        if(before==='productOverview'&&tab!=='productOverview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
         if(after==='home'){

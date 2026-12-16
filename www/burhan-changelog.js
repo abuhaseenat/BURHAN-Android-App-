@@ -30,7 +30,7 @@
  function norm(coll,r){
   const f=WATCH[coll][2],o={};
   for(const k in f){
-   if(k==='_v')o._v=(Array.isArray(r.variants)?r.variants:[]).map(v=>[v.colour||v.color,v.size].filter(Boolean).join(' / ')).filter(Boolean).join(', ');
+   if(k==='_v')o._v=(Array.isArray(r.variants)?r.variants:[]).map(v=>[v.colour||v.color,v.size].filter(Boolean).join(' / ')).filter(Boolean).sort().join(', ');
    else if(k==='_i')o._i=(r.items||[]).map(x=>`${x.name}${n(x.qty)>1?' ×'+x.qty:''}`).join(', ');
    else o[k]=r[k]==null?'':(f[k][1]===M?n(r[k]):f[k][1]===B?!!r[k]:String(r[k]));
   }
@@ -62,6 +62,19 @@
  function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[];}catch(e){return [];}}
  function write(list){try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,MAX)));}catch(e){}}
 
+ // one edit often saves twice (e.g. product, then its sizes): fold changes to the same record made within 20 seconds into one entry
+ function merge(fresh,old){
+  const out=old.slice();
+  fresh.slice().reverse().forEach(e=>{
+   const i=out.findIndex(o=>o.coll===e.coll&&o.rid===e.rid&&!o.deleted&&!e.deleted&&Math.abs(Date.parse(e.at)-Date.parse(o.at))<20000);
+   if(i<0){out.unshift(e);return;}
+   const o=out.splice(i,1)[0],map=new Map(o.changes.map(c=>[c[0],c.slice()]));
+   e.changes.forEach(c=>{const m=map.get(c[0]);if(m)m[2]=c[2];else map.set(c[0],c.slice());});
+   const ch=[...map.values()].filter(c=>c[1]!==c[2]);
+   if(ch.length)out.unshift({...o,at:e.at,name:e.name||o.name,changes:ch});
+  });
+  return out;
+ }
  function wrap(){
   if(typeof window.save!=='function'||window.save.__bzLog)return false;
   const base=window.save;
@@ -71,7 +84,7 @@
    try{
     if(r!==false){
      const user=Date.now()-lastInput<6000;
-     if(user){const ch=diff();if(ch.length)write(ch.concat(read()));}
+     if(user){const ch=diff();if(ch.length)write(merge(ch,read()));}
      take();
     }
    }catch(e){console.warn('change log',e);}
