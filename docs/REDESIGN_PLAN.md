@@ -613,3 +613,15 @@ Owner's refs: `docs/design/refs-store/` (1 old Website & cloud page, 2 Store pag
 - Edit product opened by code (Health record, record window) is now remembered as a tab step, so Back from Edit returns to the Stock list instead of Home.
 - Hidden Health windows (waiting while you look at a record) are ignored by Back.
 - The Health problem list stays hidden while you are deeper (e.g. Edit product) and comes back when Back returns you to the page where you opened the record. If you go all the way back to Home, it is dropped.
+
+## 26. Clean-up, new opening, Back tab rule, one Product page (16 Dec 2026, no APK yet)
+- Clean-up: logo shrunk (index.html 1.8 → 1.28 MB), unused V4_13_81 html removed (1.7 MB), motion composited, money formatter cached.
+- New opening (android-shell.js): gold ring draws, logo glows in, BURHAN letters roll up, then fades into the lock; the lock fades into Home after unlock.
+- Back rule (owner): pop-up first, then the tab the page opened on (one press, not every tab), then the page. Stock from the bottom bar starts on Stock. Edit from a list returns to the list.
+- Eye (hide amounts): round button above the bottom bar, Home only.
+- Product page: one Overview (balance, Add money / Adjust, 7-day sales, month sales/profit, stock, money movements). Product Funds tab and the 4 duplicate buttons removed. "Record a sale" opens the new Sell; the old sale screen remains only for completing website orders. Staff get the new design without money.
+- Fixed: staff allowed to sell could not open Sell (permission gate did not know bzSale / bzMoney / bzOrders).
+- Full sweep: every page and tab, owner + staff, day + night: no JS errors, nothing wider than the screen, contrast 0 issues.
+
+### Ideas still not built (section 6)
+8 nightly summary + push notifications when the app is closed (needs a one-time Firebase setup by the owner) · 19 owner approval for staff edits/cancels · 21 WhatsApp message to the customer when an order is accepted / ready / collected · backup slimming (photos out of backups; daily backup on staff phones) · new receipts (Stage 5) · POS and Charging Records/Reports tabs still in the older look.
