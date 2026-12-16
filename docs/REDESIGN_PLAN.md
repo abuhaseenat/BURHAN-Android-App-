@@ -748,3 +748,9 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - Re-planned after every save, so a record saved later removes the reminder. No cloud, no cost.
 - On/off: Settings (☰) → Reminders → Phone reminders.
 - Not done: cloud push (new website order while the app is closed). Needs the owner's free Firebase project and a server key in GitHub secrets.
+
+## 34. Hub final checks and going live (16 Dec 2026)
+- Checked on phone (360, 390, 412 wide) and computer (1280): home, product page, options, cart, checkout, review, success, Track my order.
+- Fixed: footer made the page scroll sideways on phones; the order is checked again (address) right before sending; status "accepted" also shows as Accepted; "Ask store" button styled.
+- Live deploy: `.github/workflows/deploy-hub.yml` publishes `hub-site/` to Cloudflare Pages project `burhan-style-hub` (https://burhan-style-hub.pages.dev). Runs on push of hub-site to this branch or main.
+- Needs owner-added GitHub secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`. Then re-run the job.
