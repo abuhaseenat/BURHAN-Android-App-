@@ -8,30 +8,37 @@
  /* 1. Page enter: when a view becomes visible, its cards slide in one after another */
  const CARD='.panel,.stat,.item,.b2-finance-card,.b2-quick-action,.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero,.product-card,.record-history-row,.expense-history-row,.burhan-icon-tile,.burhan-v3-tool-link,.lux-report-card,.bc-card,.bc-stat,.bos-metric,.bzh-hero,.bzh-card,.bzh-mini,.bzh-att,.bzh-qa button,.bzm-row,.bzm-card,.bzh-target,.bzh-orders,.bza-row,.bzs-card,.bzs-strip>*,.bzs-tools>button,.bzx-prod,.bz3-hero,.bz3-card,.bz3-mini,.bzo-row,.bzw-hero,.bzw-card,.bzw-brand,.bzw-stats>*';
  const shown=new WeakSet(); // cards already on screen once
+ // Web Animations: no class toggles and no forced restyle of the whole page,
+ // and the phone's graphics chip runs them (opacity/transform only).
+ const EASE='cubic-bezier(.2,.8,.2,1)';
  function enter(view,tabOnly){
   if(!view)return;
   // a tab inside the page: only the new cards ease in; the page itself stays still
-  if(!tabOnly){view.classList.remove('bz-enter');void view.offsetWidth;view.classList.add('bz-enter');}
+  if(!tabOnly&&view.animate){
+   view._bzA?.cancel();
+   const h=document.documentElement,back=h.classList.contains('bz-goback');
+   view._bzA=h.classList.contains('bz-polish')
+    ?view.animate([{opacity:.75,transform:`translateX(${back?-14:14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:EASE})
+    :view.animate([{opacity:.75},{opacity:1}],{duration:200,easing:'ease-out'});
+  }
   const done=new Set();let i=0;
-  // read every position first, then change classes in one go: no layout per card
+  // read every position in one go (one layout), then start the card animations
   const pass=()=>{
    const vh=window.innerHeight*1.2,list=[];
    view.querySelectorAll(CARD).forEach(el=>{if(done.has(el))return;done.add(el);if(tabOnly&&shown.has(el))return;shown.add(el);list.push(el);});
+   if(!list.length)return;
    const keep=list.filter(el=>el.offsetParent&&!el.closest('.bz-stagger-done')&&el.getBoundingClientRect().top<=vh);
-   if(!keep.length)return;
-   keep.forEach(el=>{el.style.setProperty('--bz-d',Math.min(i++,6)*28+'ms');el.classList.remove('bz-in');});
-   void view.offsetWidth;
-   keep.forEach(el=>el.classList.add('bz-in'));
+   keep.forEach(el=>{if(!el.animate)return;el._bzA?.cancel();el._bzA=el.animate([{opacity:.7,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,delay:Math.min(i++,6)*28,easing:EASE,fill:'backwards'});});
   };
   pass();
   // some pages draw their cards a moment after they open (Stock, Store…):
   // catch them as soon as they are added, before they are shown
   view._bzMO?.disconnect();const mo=new MutationObserver(pass);mo.observe(view,{childList:true,subtree:true});view._bzMO=mo;
-  clearTimeout(view._bzT);view._bzT=setTimeout(()=>{mo.disconnect();view.classList.remove('bz-enter');view.querySelectorAll('.bz-in').forEach(el=>el.classList.remove('bz-in'));},1200);
+  clearTimeout(view._bzT);view._bzT=setTimeout(()=>mo.disconnect(),1200);
   if(view.id==='home'&&!tabOnly)window.BURHAN_HOME_COUNT?.(); // back on Home: show what changed
   countUp(view);
  }
- const vo=new MutationObserver(ms=>{for(const m of ms){const v=m.target;if(v.classList.contains('view')&&!v.classList.contains('hidden')&&m.oldValue&&/\bhidden\b/.test(m.oldValue))enter(v);}});
+ const vo=new MutationObserver(ms=>{const vs=new Set();for(const m of ms){const v=m.target;if(v.classList.contains('view')&&!v.classList.contains('hidden')&&m.oldValue&&/\bhidden\b/.test(m.oldValue))vs.add(v);}vs.forEach(v=>enter(v));});
  function watchViews(){document.querySelectorAll('section.view').forEach(v=>vo.observe(v,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));}
 
  /* 2. Big money amounts count up to their value. Stops at once if the app changes the number itself. */

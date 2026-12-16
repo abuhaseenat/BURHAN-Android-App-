@@ -89,7 +89,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     @keyframes bzvRaysIn{to{opacity:1}}
     @keyframes bzvSpin{to{transform:rotate(360deg)}}
     @keyframes bzvRoll{to{transform:translateY(0)}}
-    @keyframes bzvSub{from{opacity:0;letter-spacing:.95em;text-indent:.95em}to{opacity:1;letter-spacing:.62em;text-indent:.62em}}
+    @keyframes bzvSub{from{opacity:0;transform:scaleX(1.25)}to{opacity:1;transform:none}}
     @keyframes bzvLine{to{transform:scaleX(1)}}
     @keyframes bzvTag{to{opacity:1}}
     @keyframes bzvSpark{0%{opacity:0;transform:translateY(0)}15%{opacity:var(--o)}85%{opacity:var(--o)}100%{opacity:0;transform:translateY(-62vh)}}
@@ -132,10 +132,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(!layer.isConnected)document.documentElement.appendChild(layer);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
-    await new Promise(resolve=>{
-      let done=false;const go=()=>{if(done)return;done=true;requestAnimationFrame(()=>requestAnimationFrame(resolve));};
-      if(document.readyState!=='loading')go();else{document.addEventListener('DOMContentLoaded',go,{once:true});window.setTimeout(go,2500);}
-    });
+    // Fixed rhythm: the motion starts 1 s after the first frame, every time,
+    // whatever the phone's speed. The rest of the page keeps loading under it
+    // (the moving parts are transform/opacity, which the graphics chip runs).
+    const t0=window.__bzvT0||Date.now();
+    await new Promise(resolve=>window.setTimeout(()=>requestAnimationFrame(resolve),Math.max(0,1000-(Date.now()-t0))));
     layer.classList.add('bzv-go');
     // End the reveal when its final brand-text animation actually completes.
     // Keep a generous fallback for WebViews that skip animationend (for example
@@ -163,6 +164,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         fallbackTimer=window.setTimeout(finish,4500);
       });
     }
+    // hold the last frame (light still turning) until the page underneath is ready
+    if(document.readyState==='loading')await new Promise(resolve=>{document.addEventListener('DOMContentLoaded',resolve,{once:true});window.setTimeout(resolve,6000);});
     await new Promise(resolve=>window.setTimeout(resolve,120));
     return layer;
   }

@@ -803,3 +803,9 @@ Owner (video): "Better, but do more professional work." Money Lent edge light: k
 - **Opening wait:** while the big page loads, the logo settles in and a soft gold light breathes behind it (index.html prelude, `.bzv-wait`, compositor-only). The shell keeps that element so it does not restart.
 - **Opening end (hand-off):** the gold logo glides and shrinks into its place on the lock screen (or the Home header logo when there is no lock) while words, rays and background fade (`revealHandoff` in android-shell.js; `filter:opacity` so running animations fade too). Falls back to the old fade.
 - Tests: slowed-CPU Android simulator films (opening with a fake signed-in session, page switches), contrast night/day/staff 0, views, 4 check scripts, workflow source check.
+
+## 40. Opening at a fixed rhythm + lighter page motion (16 Dec 2026, APK 394)
+Owner: "make the opening run exactly like the short video, and improve smoothness again, then build."
+- **Opening rhythm:** the motion now starts 1 s after the first frame (`window.__bzvT0` set by the index.html prelude), not when the page has finished loading. The page keeps loading under it (moving parts are transform/opacity). Before the hand-off the reveal holds its last frame until DOMContentLoaded (max 6 s). "BUSINESS STORE" now eases with transform (was letter-spacing). Same timing on a 6× slowed CPU as in the preview film: motion at 1.0 s, lock screen at ~4.4 s. `scripts/check-android-startup.mjs` updated to this rule.
+- **Page motion:** page and card entry now use Web Animations (`el.animate`) instead of class toggles with forced restyles. Page: 75% → full + 14 px slide; cards: 70% → full + 8 px lift. Old `.bz-enter` / `.bz-in` CSS removed. One `enter` per view per change.
+- Measured at 4× slowed CPU, tap → first frame: Home 350–670 ms → ~220–250 ms; Stock ~300 ms; Money ~150 ms.

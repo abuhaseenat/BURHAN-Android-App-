@@ -208,8 +208,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-funds-held-indicator::befor
 @keyframes bzGlowDay{0%,100%{box-shadow:0 8px 22px rgba(15,42,68,.18)}50%{box-shadow:0 10px 30px rgba(188,103,27,.26)}}
 @keyframes bzPulse{0%{box-shadow:0 0 0 0 rgba(59,203,139,.55)}70%{box-shadow:0 0 0 7px rgba(59,203,139,0)}100%{box-shadow:0 0 0 0 rgba(59,203,139,0)}}
 @keyframes bzPop{0%{transform:scale(1)}35%{transform:scale(1.22) translateY(-2px)}65%{transform:scale(.94)}100%{transform:scale(1)}}
-html.bz-motion section.view.bz-enter{animation:bzFadeSoft .2s ease-out both}
-html.bz-motion .bz-in{animation:bzIn .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--bz-d,0ms)}
 /* press feedback */
 html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,.product-card,.stat,[role=button]){transition:transform .14s ease,box-shadow .2s ease,background-color .2s ease,filter .2s ease}
 html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,[role=button]):active{transform:scale(.965)!important;filter:brightness(1.06)}

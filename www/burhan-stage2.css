@@ -2353,8 +2353,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-restock b{color:#EEF
 @keyframes bzLeaveDown{to{transform:translateY(105%)}}
 @keyframes bzConf{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r));opacity:0}}
 @keyframes bzSkel{0%{background-position:-180px 0}100%{background-position:180px 0}}
-html.bz-polish.bz-motion body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageFwd .22s cubic-bezier(.2,.8,.2,1) both!important}
-html.bz-polish.bz-motion.bz-goback body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageBack .22s cubic-bezier(.2,.8,.2,1) both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving{pointer-events:none!important;animation:bzLeaveFade .19s ease forwards!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving :is(.bzd-sheet,.bzk-sheet,.ml-modal,.bzx-sheet){animation:bzLeaveDown .19s ease-in forwards!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving.bos-order-detail-backdrop>*,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving#burhanTodayBreakdown>*{animation:bzLeaveFade .19s ease forwards!important}

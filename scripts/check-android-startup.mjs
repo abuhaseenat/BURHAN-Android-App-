@@ -149,7 +149,8 @@ assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal mus
 assert.match(html, /prelude\.id="burhanAndroidReveal"/, 'The branded reveal cover must be created before the large app document finishes parsing.');
 assert.match(reveal, /const layer=existing\|\|document\.createElement\('div'\)/, 'The shell must upgrade the immediate first-frame cover rather than creating a second overlay.');
 assert.match(shell, /animation:bzvTag \.5s 2\.15s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
-assert.match(shell, /window\.setTimeout\(go,2500\)/, 'The reveal may wait for the page to load before moving, but never longer than 2.5 seconds.');
+assert.match(shell, /Math\.max\(0,1000-\(Date\.now\(\)-t0\)\)/, 'The reveal motion starts a fixed 1 second after the first frame, whatever the phone speed.');
+assert.match(shell, /window\.setTimeout\(resolve,6000\)/, 'Waiting for the page under the reveal must never be longer than 6 seconds.');
 assert.match(html, /src="burhan-logo-reveal\.webp"/, 'The first frame must show the real logo, not a placeholder letter.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
 assert.ok(startupGate, 'The Android first-frame visibility gate must exist in the document head.');
