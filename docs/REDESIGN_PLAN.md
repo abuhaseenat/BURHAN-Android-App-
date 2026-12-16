@@ -606,3 +606,10 @@ Owner's refs: `docs/design/refs-store/` (1 old Website & cloud page, 2 Store pag
 - **New phone**: no records here → banner "Bringing your records to this phone…" until the first cloud sync (bootstrap) finishes.
 - **Used phone**: the phone remembers which business its records belong to (`burhan_device_business_v1`). If another business signs in while those records are still here, sync refuses to run (guard in `record-sync-processor.js` preview + run) and a message offers "Keep a copy, then clear this phone" (shares a JSON copy via `BURHAN_ANDROID_SHARE_FILE`, then removes only `burhan_business_build1*` keys and restarts) or "Sign out". Back cannot close that message. Phones without the mark take the first verified business as theirs.
 - **Settings (☰) acts like a page for Back** (owner's video `docs/design/...` not stored): anything opened from Settings – pages (Business & receipt, Categories, Backup, Storage) and windows (Suppliers, Customers, Staff, Health, Change log, Month lock, Account) – returns to Settings on Back; the next Back closes Settings. `menuMarker` in `android-shell.js`, kept apart from the route list because reaching Home clears it. Simulator: all Settings items + full app journeys (sc3–sc13) pass.
+
+## 25. Back button and Health check follow-up (owner videos)
+
+- A double Back press that lands on Home no longer opens "Leaving your workspace?" straight away. A press within 0.7 s of reaching Home is ignored; the next real press asks as normal.
+- Edit product opened by code (Health record, record window) is now remembered as a tab step, so Back from Edit returns to the Stock list instead of Home.
+- Hidden Health windows (waiting while you look at a record) are ignored by Back.
+- The Health problem list stays hidden while you are deeper (e.g. Edit product) and comes back when Back returns you to the page where you opened the record. If you go all the way back to Home, it is dropped.

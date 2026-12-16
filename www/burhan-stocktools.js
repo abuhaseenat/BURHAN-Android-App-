@@ -97,5 +97,5 @@
   if(k.dataset.k==='wa'){window.location.href='https://wa.me/?text='+encodeURIComponent(buyText());}
  });
  window.BURHAN_STOCKTOOLS={grid,buy,slow,buyList,_test:{soldSince,buyText}};
- window.BURHAN_STOCKTOOLS_BACK=()=>{const el=document.querySelector('.bzk-back:not(.closing)');if(el){close(el);return true;}return false;};
+ window.BURHAN_STOCKTOOLS_BACK=()=>{const el=document.querySelector('.bzk-back:not(.closing):not(.bzh2-away)');if(el){close(el);return true;}return false;};
 })();

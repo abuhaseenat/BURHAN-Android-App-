@@ -117,17 +117,29 @@
    if(e.target===el||e.target.closest('[data-l=close]')){el.remove();refreshMain();return;}
    if(e.target.closest('[data-l=page]')){const f=el.__cur?.[4];el.remove();$('bzHealth')?.remove();if(f)setTimeout(f,60);return;}
    const o=e.target.closest('[data-l=open]');if(!o)return;const f=el.__rows?.[+o.dataset.j]?.[1];if(!f)return;
-   away(true);setTimeout(f,40);
-   // come back to this list when the record's window closes
-   let saw=false,clear=0,t0=Date.now();
+   const home=pageSig();away(true);setTimeout(f,40);
+   // Come back to this list only when the person is back where they started:
+   // no window open and the same page and tab. If they went deeper (e.g. Edit
+   // product), the list waits hidden until Back brings them here again.
+   let saw=false,left=false,clear=0,base=null,t0=Date.now();
    const tick=setInterval(()=>{
     if(!el.isConnected){clearInterval(tick);away(false);return;}
-    const up=overlayUp();if(up)saw=true;
+    const up=overlayUp(),sig=pageSig();if(up&&!saw){saw=true;base=sig;}const same=sig===home||sig===base;if(!same)left=true;
     if(Date.now()-t0<900)return;
-    if(!up){if(++clear<2)return;clearInterval(tick);if(saw){draw();away(false);}else{el.remove();$('bzHealth')?.remove();}}else clear=0;
+    const drop=()=>{clearInterval(tick);el.remove();$('bzHealth')?.remove();};
+    if(Date.now()-t0>20*60*1000)return drop();
+    // gone all the way back to Home (and the list was not opened there): forget it
+    if(!up&&sig.startsWith('home#')&&!home.startsWith('home#')&&!(base||'').startsWith('home#'))return drop();
+    if(!up&&same){if(++clear<2)return;clearInterval(tick);if(saw||left){draw();away(false);}else{el.remove();$('bzHealth')?.remove();}}else clear=0;
    },350);
   });
   document.body.appendChild(el);
+ }
+ function pageSig(){
+  const v=[...document.querySelectorAll('main .view, .view')].find(x=>!x.classList.contains('hidden')&&x.getClientRects().length);
+  if(!v)return '';
+  const tabs=[...v.querySelectorAll('[role="tablist"] .active,[role="tablist"] .on,[class*="-tabs"] .active,[class*="-tabs"] .on,[aria-selected="true"]')].map(x=>(x.textContent||'').trim()).join('|');
+  return v.id+'#'+tabs.replace(/\d[\d,.]*/g,'');
  }
  function away(on){['bzHealth','bzHealthList'].forEach(id=>$(id)?.classList.toggle('bzh2-away',on));}
  function refreshMain(){if($('bzHealth')){const keep=$('bzHealth').querySelector('.bzk-body')?.scrollTop||0;open();const b=$('bzHealth')?.querySelector('.bzk-body');if(b)b.scrollTop=keep;}}

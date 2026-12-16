@@ -166,7 +166,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const result=originalActivate(key,...args);
       const after=workspace.activeTab||before;
       lastProductTab=after;
-      if(!suppressProductTabHistory&&after!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
+      if(!suppressProductTabHistory&&after!==before&&productTabHistory[productTabHistory.length-1]!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
       return result;
     };
     wrappedActivate.__burhanBackStack=true;
@@ -375,6 +375,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   // Settings menu (☰) behaves like a page: anything opened from it returns to it on Back.
   // The note is kept apart from the route list because reaching Home clears that list.
   let menuMarker=null;
+  let arrivedHomeAt=0;
   function openSettingsMenu(){try{if(window.BURHAN_TOP?.toggleMenu)window.BURHAN_TOP.toggleMenu(true);}catch(e){}}
   function menuIsOpen(){const m=document.getElementById('burhanTopMenu');return !!m&&!m.hidden&&isShown(m);}
   function markMenuReturn(){
@@ -410,7 +411,12 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if (document.getElementById('bzAccGuard')) return;
     const now0=Date.now();if(now0-lastBackAt<220)return;
     const mb=menuBefore();
+    const routeBefore=visibleRoute();
     navigateBackStep();
+    // A slow phone can deliver one press twice: the copy arrives after Home has finished
+    // drawing. Count the pause from the END of this step, and remember arriving at Home.
+    lastBackAt=Date.now();
+    if(routeBefore!=='home'&&visibleRoute()==='home')arrivedHomeAt=lastBackAt;
     menuAfter(mb);
   }
   function navigateBackStep() {
@@ -499,12 +505,14 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       return;
     }
     if (exitPromptOpen) return;
+    // never ask to leave in the same moment Back arrived at Home
+    if (Date.now()-arrivedHomeAt<700) return;
     exitPromptOpen = true;
     showExitConfirmation();
   }
 
   window.BURHAN_NAV_BACK = () => navigateBack();
-  window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice(), marker: () => menuMarker };
+  window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice(), marker: () => menuMarker, ptabs: () => productTabHistory.slice() };
   // A page that sends you to Home to show something there (e.g. Activity
   // filtered for a staff member) can ask Back to return to where you were.
   window.BURHAN_NAV_REMEMBER = route => { if (route && route !== 'home' && routeIds.has(route)) { history.push(route); if (history.length > 40) history.shift(); } };

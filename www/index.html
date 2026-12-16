@@ -6583,7 +6583,7 @@ window.BURHAN_V3_NAV={history:function(){
   busy=true;restoreAll();if(body())renderOverview();active='overview';visual('overview');busy=false;
  }
  function showTabCompat(tab){
-  if(['sales','add','stock'].includes(tab)){activate(tab==='sales'?'sale':tab);return true;}
+  if(['sales','add','stock'].includes(tab)){(window.BURHAN_PRODUCT_WORKSPACE_V4?.activate||activate)(tab==='sales'?'sale':tab);return true;}
   if(tab==='productOverview'){saveOriginals();ensureTabs();return false;}
   leave();return false;
  }
@@ -6610,7 +6610,7 @@ window.BURHAN_V3_NAV={history:function(){
   if(window.BURHAN_LUX&&typeof window.BURHAN_LUX.go==='function'){
    const go=window.BURHAN_LUX.go.bind(window.BURHAN_LUX);
    window.BURHAN_LUX.go=function(id,...args){
-    if(['sales','add','stock'].includes(id)){activate(id==='sales'?'sale':id);return;}
+    if(['sales','add','stock'].includes(id)){(window.BURHAN_PRODUCT_WORKSPACE_V4?.activate||activate)(id==='sales'?'sale':id);return;}
     if(id!=='productOverview')leave();
     return go(id,...args);
    };
