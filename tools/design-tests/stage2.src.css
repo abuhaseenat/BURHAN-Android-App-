@@ -2739,3 +2739,50 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzsw-btns button.ok{background:var(--bz-action-grad);color:#fff;border-color:transparent}
 @P .bzsw-btns .bzi{width:17px;height:17px}
 @P .bzsw .bzk-row strong.loss{color:var(--bz-loss)}
+
+/* Receipts, bank-app style (burhan-receipt.js). The paper stays white in both modes. */
+@P .bzrc-back{position:fixed;inset:0;z-index:10070;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:0;background:var(--bz-bg)}
+@P .bzrc{width:100%;max-width:480px;min-height:100%;box-sizing:border-box;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px));color:var(--bz-text);animation:bzxUp .26s cubic-bezier(.2,.8,.2,1) both}
+@P .bzrc-top{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;background:var(--bz-bg)}
+@P .bzrc-top b{text-align:center;font-size:17px;font-weight:850;color:var(--bz-text)}
+@P .bzrc-x{display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0;border-radius:50%;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);box-shadow:none}
+@P .bzrc-x .bzi{width:20px;height:20px}
+@P .bzrc-paper{position:relative;padding:20px 18px 30px;border-radius:22px 22px 6px 6px;background:#FFFFFF;color:#0E2133;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+@P .bzrc-brand{display:flex;align-items:center;gap:12px;padding:0 0 14px}
+@P .bzrc-brand img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+@P .bzrc-brand b{display:block;font-size:16.5px;font-weight:900;color:#0E2133}
+@P .bzrc-brand small{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:#66768A}
+@P .bzrc-amount{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0 18px;border-top:1px solid #E6EBF1;border-bottom:2px dashed #D5DDE6;text-align:center}
+@P .bzrc-amount small{font-size:13px;font-weight:700;color:#66768A}
+@P .bzrc-amount strong{font-size:36px;font-weight:900;letter-spacing:-.02em;color:#0E2133;line-height:1.1}
+@P .bzrc-amount em{font-style:normal;font-size:12.5px;font-weight:600;color:#66768A}
+@P .bzrc-state{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:850}
+@P .bzrc-state .bzi{width:15px;height:15px;stroke-width:2.6}
+@P .bzrc-state.ok{background:#E6F6EE;color:#14804A}
+@P .bzrc-state.part{background:#FFF3DC;color:#8A5307}
+@P .bzrc-state.bad{background:#FBEAEA;color:#B3261E}
+@P .bzrc-sec{padding:10px 0;border-bottom:2px dashed #D5DDE6}
+@P .bzrc-sec h4{margin:4px 0 4px;font-size:13.5px;font-weight:850;color:#0E2133}
+@P .bzrc-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:6px 0;font-size:13.5px}
+@P .bzrc-row span{flex:0 0 auto;color:#66768A;font-weight:600}
+@P .bzrc-row b{min-width:0;text-align:right;font-weight:800;color:#0E2133;overflow-wrap:anywhere}
+@P .bzrc-row.due b{color:#B3261E}
+@P .bzrc-row.total{margin-top:6px;padding:10px 12px;border-radius:12px;background:#F2F4F7}
+@P .bzrc-row.total span{color:#0E2133;font-weight:850;font-size:15px}
+@P .bzrc-row.total b{color:#A9680C;font-size:18px;font-weight:900}
+@P .bzrc-sum{border-bottom:0}
+@P .bzrc-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #EEF1F5}
+@P .bzrc-item:first-of-type{border-top:0}
+@P .bzrc-item b{display:block;font-size:14px;font-weight:800;color:#0E2133}
+@P .bzrc-item small{display:block;margin-top:2px;font-size:12.5px;color:#66768A}
+@P .bzrc-item strong{flex:0 0 auto;font-size:14px;font-weight:850;color:#0E2133}
+@P .bzrc-none{color:#66768A}
+@P .bzrc-foot{padding:12px 4px 0;text-align:center}
+@P .bzrc-foot p{margin:0;font-size:13.5px;font-weight:700;line-height:1.45;color:#0E2133}
+@P .bzrc-foot small{display:block;margin-top:6px;font-size:12px;color:#66768A}
+@P .bzrc-edge{position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 7px,#FFFFFF 0) 0 0/14px 10px repeat-x,linear-gradient(45deg,transparent 7px,#FFFFFF 0) 0 0/14px 10px repeat-x}
+@P .bzrc-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+@P .bzrc-btns button{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:14px 10px;border-radius:14px;border:0;font-size:15px;font-weight:850;box-shadow:none;text-transform:none}
+@P .bzrc-btns .bzi{width:19px;height:19px}
+@P .bzrc-share{background:var(--bz-action-grad);color:#fff}
+@P .bzrc-wa{background:#178A55;color:#fff}
