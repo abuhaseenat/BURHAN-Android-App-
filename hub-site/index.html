@@ -859,6 +859,7 @@ main.wrap{padding:0 16px 112px}
  .hero{width:calc(100% - 18px);border-radius:19px}
  .home-search-wrap{padding:0 13px}
  main.wrap{padding-left:11px;padding-right:11px}
+ .footer{margin-left:-11px;margin-right:-11px}
  .category-grid{gap:7px}
  .category-tile{border-radius:17px}
  .card{border-radius:17px}
@@ -2943,7 +2944,7 @@ $('checkoutBtn').onclick=()=>{if(!cart.length)return;$('cartOverlay').classList.
 $('checkoutBack').onclick=()=>{$('checkoutOverlay').classList.remove('show');$('cartOverlay').classList.add('show');cartHtml();refreshCart();};
 let orderSending=false;
 function renderOrderConfirmation(form){const f=new FormData(form);const items=cart.map(x=>`<div class="confirm-line"><div><b>${esc(x.name)}</b><small>${esc(x.variant_label||'Standard item')} · Qty ${x.quantity}</small></div><strong>${money(x.price*x.quantity)}</strong></div>`).join('');const total=cart.reduce((n,x)=>n+x.price*x.quantity,0);const pickup=f.get('fulfilment')==='pickup';const address=String(f.get('address')||'').trim();$('orderConfirmContent').innerHTML=`<div class="confirm-section"><div class="confirm-section-title">YOUR ITEMS</div>${items}<div class="confirm-total"><span>Order total</span><b>${money(total)}</b></div></div><div class="confirm-section"><div class="confirm-section-title">CUSTOMER DETAILS</div><div class="confirm-detail"><small>Full name</small><b>${esc(f.get('name'))}</b></div><div class="confirm-detail"><small>Phone number</small><b>${esc(f.get('phone'))}</b></div><div class="confirm-detail"><small>Fulfilment method</small><b>${pickup?'Store pickup':'Home delivery'}</b></div>${!pickup&&address?`<div class="confirm-detail"><small>Delivery address</small><b>${esc(address)}</b></div>`:''}${String(f.get('note')||'').trim()?`<div class="confirm-detail"><small>Additional note</small><b>${esc(f.get('note'))}</b></div>`:''}</div>`;}
-async function sendConfirmedOrder(){if(orderSending)return;const form=$('orderForm');if(!form||!cart.length)return;orderSending=true;const btn=$('confirmSendOrderBtn');btn.disabled=true;btn.textContent='Sending order…';try{
+async function sendConfirmedOrder(){if(orderSending)return;const form=$('orderForm');if(!form||!cart.length)return;if(typeof validateHubOrderForm==='function'&&!validateHubOrderForm(form))return;orderSending=true;const btn=$('confirmSendOrderBtn');btn.disabled=true;btn.textContent='Sending order…';try{
  const cartCountBeforeCheck=cart.length,cartQtyBeforeCheck=cart.reduce((n,x)=>n+x.quantity,0);
  const verified=await load({silent:true});
  if(!verified)throw new Error('We could not verify the latest stock. Please check your connection and try sending again.');
@@ -4121,7 +4122,7 @@ window.__hubAdded=id=>{document.querySelectorAll('button.add[data-add]').forEach
 .qv-top{display:flex;gap:14px;align-items:center;margin:0 0 14px}.qv-top img{width:96px;height:96px;object-fit:cover;border-radius:16px;background:#f3eee6}.qv-top small{font-size:10px;font-weight:850;letter-spacing:1.2px;color:#c66a2b}.qv-top b{display:block;color:#e45e18;font-size:20px;margin-top:3px}
 .qv-opts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.qv-opts button{padding:9px 14px;border:1.5px solid #e4ded5;border-radius:12px;background:#fff;font-weight:700;font-size:13px}.qv-opts button.sel{border-color:#f07812;background:#fff3e6;color:#c9560a}
 #qvAdd.ok{background:#16834a!important}.qv-link{display:block;margin:12px auto 0;border:0;background:none;color:#0b344b;font-weight:800;font-size:13px}
-.ord{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0ebe4}.ord small{display:block;color:#7a858b;margin-top:3px}.ord .btn{padding:9px 14px;font-size:12px;white-space:nowrap;text-decoration:none}.ord-empty{padding:18px 0;color:#7a858b}
+.ord{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0ebe4}.ord small{display:block;color:#7a858b;margin-top:3px}.ord .btn{padding:9px 14px;font-size:12px;white-space:nowrap;text-decoration:none;color:#1a8a52;font-weight:800;border:1.5px solid #bfe5cf;border-radius:999px;background:#f1fbf5}.ord-empty{padding:18px 0;color:#7a858b}
 .hub-qv{position:absolute;right:8px;bottom:8px;z-index:3;padding:6px 11px;border:0;border-radius:999px;background:#ffffffee;color:#0b344b;font-size:11px;font-weight:800;box-shadow:0 2px 8px #0003}
 .stock.low{background:#fff0df!important;color:#c9560a!important}
 .hub-track{display:block;margin:10px auto 0;border:0;background:none;color:#0b344b;font-weight:800;font-size:13px}
@@ -4152,6 +4153,7 @@ document.addEventListener('click',e=>{const q=e.target.closest('[data-qv]');if(q
 /* My orders */
 const OK='burhan_orders_v1',waBase=()=>{const s=$('whatsappIconLink')?.getAttribute('href')||'';return /^https:\/\/wa\.me\//.test(s)?s.split('?')[0]:''};
 const ST={pending:['Waiting for store','st-wait','The store has received your order and will confirm it soon.'],confirmed:['Accepted','st-ok','The store accepted your order and is preparing it.'],completed:['Completed','st-done','Your order has been completed. Thank you!'],rejected:['Rejected','st-no','The store could not accept this order. Tap Ask store for help.'],cancelled:['Cancelled','st-no','This order was cancelled.']};
+ST.accepted=ST.confirmed;
 const ordRow=(o,w)=>{const s=ST[o.status]||null;return '<div class="ord" data-ord="'+esc(o.ref)+'"><div><b>'+esc(o.ref)+'</b><small>'+esc(o.date)+' · '+esc(o.total)+'</small>'+(s?'<span class="ord-st '+s[1]+'">'+s[0]+'</span><small class="ord-st-note">'+s[2]+(o.updated?' · Updated '+esc(o.updated):'')+'</small>':'<span class="ord-st st-load">'+(o.checking?'Checking status…':'Status unavailable')+'</span>')+'</div>'+(w?'<a class="btn" target="_blank" rel="noopener" href="'+w+'?text='+encodeURIComponent('Hello BURHAN Style Hub, please update me on order '+o.ref+'.')+'">Ask store</a>':'')+'</div>'};
 const ordersHtml=(l,w)=>'<h3>My orders</h3><p class="hs-sub">Orders sent from this phone and their latest status from the store.</p>'+(l.length?l.map(o=>ordRow(o,w)).join(''):'<div class="ord-empty">No orders yet.</div>');
 const orders=async()=>{const l=get(OK,[]),w=waBase();l.forEach(o=>o.checking=true);open(ordersHtml(l,w));if(!l.length)return;
