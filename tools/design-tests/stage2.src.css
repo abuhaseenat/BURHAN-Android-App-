@@ -2721,3 +2721,21 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bos-od-wabtns .bzi{width:17px;height:17px}
 @P #bzOrderWa{z-index:10090}
 @P .bzow .bza-chips{margin:0 0 14px}
+
+/* Staff changes to check (burhan-staffwatch.js) */
+@P .acc-staff{--acc:74,179,224}
+@P #bzHome .bzh-staffchk{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:13px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--bz-gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--bz-gold) 14%,var(--bz-card)),var(--bz-card));color:var(--bz-text);text-align:left;font:inherit;box-shadow:0 0 0 3px color-mix(in srgb,var(--bz-gold) 12%,transparent)}
+@P #bzHome .bzh-staffchk .bzh-otx{flex:1;min-width:0}
+@P #bzHome .bzh-staffchk .bzh-otx small{color:var(--bz-muted)}
+@P #bzHome .bzh-staffchk>em{flex:0 0 auto;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--bz-action-grad);color:#fff;font-style:normal;font-size:14px;font-weight:900}
+@P .bzsw-row{padding:13px;margin:0 0 10px;border-radius:16px;border:1px solid var(--bz-line);background:var(--bz-bg)}
+@P .bzsw-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+@P .bzsw-top b{font-size:15px;font-weight:850;color:var(--bz-text)}
+@P .bzsw-top small{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--bz-muted)}
+@P .bzsw-what{margin:3px 0 6px;font-size:13.5px;font-weight:700;color:var(--bz-text2)}
+@P .bzsw-line{font-size:13.5px;line-height:1.45;color:var(--bz-text)}
+@P .bzsw-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@P .bzsw-btns button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:1px solid var(--bz-line2);background:var(--bz-card);color:var(--bz-text);font-size:14px;font-weight:800}
+@P .bzsw-btns button.ok{background:var(--bz-action-grad);color:#fff;border-color:transparent}
+@P .bzsw-btns .bzi{width:17px;height:17px}
+@P .bzsw .bzk-row strong.loss{color:var(--bz-loss)}

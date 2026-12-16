@@ -105,7 +105,7 @@
   lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
-  funds:()=>product('overview')
+  funds:()=>product('overview'),staffWatch:()=>window.BURHAN_STAFFWATCH?.open?.()
  };
  function openSell(){if(typeof window.BURHAN_SALE?.open==='function')return window.BURHAN_SALE.open();product('sale');}
  function openStock(){if(typeof window.BURHAN_STOCK?.open==='function')return window.BURHAN_STOCK.open();product('stock');}
@@ -194,6 +194,8 @@
   // Close the day: a card in the evening while today's records are still open
   const cd=window.BURHAN_CLOSEDAY?.pending?.();
   if(cd&&cd.any&&now.getHours()>=16)html+=`<button type="button" class="bzh-closeday" data-bzh="closeDay"><span class="bzh-cdico">${tile('moon')}</span><span class="bzh-otx"><b>Close the day</b><small>${[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ')} still to record · 1 minute</small></span><span class="bzh-ogo">›</span></button>`;
+  // Staff changes made on another phone, to check or undo (owner)
+  if(!staff)html+=window.BURHAN_STAFFWATCH?.cardHTML?.()||'';
   // Online orders: its own place on Home (owner)
   if(!staff){const od=Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS:[];const ot=od.reduce((a,o)=>a+(Number(o.total)||0),0);
    html+=`<button type="button" class="bzh-orders${od.length?' has':''}" data-bzh="orders"><span class="bzh-oico">${tile('cart')}${od.length?`<em>${od.length}</em>`:''}</span><span class="bzh-otx"><b>Online store</b><small>${od.length?`${od.length} order${od.length===1?'':'s'} waiting · ${cash(ot)}`:'Orders, website, sync and backup'}</small></span><span class="bzh-ogo">›</span></button>`;}

@@ -729,3 +729,10 @@ Owner agreed (after talking it through): no real bank transfers (needs a paid ba
 - Local file backups (download / safety copy) are unchanged and still hold every photo.
 - Restore (cloud and file): after saving, re-reads photos from the phone's photo store (`burhanHydrateProductPhotos`), then `BURHAN_RECORD_SYNC.restorePhotos()` fetches the photos of any product still without photos from the cloud products table. Old backups with photos restore as before.
 - **Daily backup on staff phones: NOT done.** The cloud lets only the owner write backups (RLS on business_backups and the backups bucket), and a staff phone does not hold the owner-only records (Money Lent, product money, funds held, suppliers), so a staff backup would not protect them, and restoring it would wipe them. Owner told.
+
+## 31. Staff changes to check (idea 4 / idea 19, no APK yet)
+Owner chose: staff edits and cancels happen at once; the owner gets a notice and can undo. `www/burhan-staffwatch.js`:
+- Staff phone: `cancelSale` wrapper stamps `cancelledAt / cancelledBy / cancelledByRole / cancelledByUserId` on the sale.
+- Owner phone: snapshot of sales (cancel flag + items), expenses, POS days and charging days (localStorage `burhan_staffwatch_snap_v1`), compared after every save(). Changes from the owner's own taps (input within 6 s) are ignored. Listed (`burhan_staffwatch_v1`): a staff edit of an existing record (performedByRole staff, before → after per field), a record deleted on another phone, a sale cancelled on another phone. More than 15 in one go = a cloud reload, not listed.
+- Home card "Staff changes to check · n" → sheet with before → after, OK / Undo / All OK, plus a "Checked" list. Undo: edit → old values back; delete → record back as a new copy; cancel → sale active again and stock taken out again (refused with a message if the stock is not there).
+- Note: the old cancelSale only allows cancelling sales with nothing paid and no balance; unchanged.
