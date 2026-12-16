@@ -524,3 +524,18 @@ Done: 1, 2, 3, 4, 5, 6, 14, 16, 24, plus best sellers (part of 11). Everything e
 - **Supplier book** (idea 13, `www/burhan-suppliers.js`, owner only): suppliers from the supplier list and product supplier names; spending on restocks (30 days / all time), stock value, items to reorder with a WhatsApp order, items and recent restocks. Optional phone and note saved on the supplier record (local + backups, as suppliers already are).
 - **Change log / before-after** (idea 26, `www/burhan-changelog.js`, owner only): watches save(); for products, sales, expenses, POS and charging days it records old → new value, who and when, and deletes. Only saves that follow a tap or key press are logged, so cloud sync updates are not counted as edits. Stock quantity and credit payments are not logged here (stock history and Credit already record them). Kept on this phone only (last 600).
 - **Undo (23) and month lock (25)** wait for the owner: both touch records that sync to the cloud, so a safe version needs agreement first.
+
+## 20. Owner test of APK 383 → fixes and new pages (16 Dec 2026)
+
+- **Back button** (`www/android-shell.js`): it now asks the redesign layers first (`BURHAN_BACK`: sheets, calendar, Sell steps, photo viewer, staff window…), treats every `.view` page as a route (Sell, Money, Online store, Orders, Activity…), returns to the Product tab you were on (e.g. the Stock list), and only offers to close the app on Home.
+- **Change log**: saves of the same record within 20 seconds fold into one entry; size/colour order no longer counts as a change.
+- **Health check**: each problem lists the exact products, days, sales, expenses or people; tapping one opens it.
+- **Money Lent history**: tap a record to see it in full (sources, repayments, still owed, note, person).
+- **Repayment**: Full / Half show as soon as a person is chosen, with a hint before that.
+- **Stock count**: tap a photo to view it; "Start again" uses the app's own styled confirm window.
+- **Customers and Suppliers** also on the Money page (People).
+- **Sell**: cart bar fixed at the bottom of the screen (it was stuck at the end of the list), − / + on product cards, press feedback on every button.
+- **Online store page** (`www/burhan-store.js`, Home card "Online store"): Website, Catalogue sync and Cloud backup cards that open like the owner's picture. Status is worked out from the real connection (internet, sign-in, store load, sync state, latest cloud backup), replacing the old fixed "Not connected" text. Rows open Orders, products online, website settings, Sync now, sync details, Back up now, backup history.
+- **Orders page**: All / Pending / Confirmed / Completed (/ Rejected), search, product photo, date, total and status pill; tapping opens the app's own order window (confirm, payment, reject). `BURHAN_ONLINE_STORE` now also exposes `state`, `showOrderDetails`, `orderAction` (read only + existing actions).
+- **Activity history page** (`www/burhan-activity.js`): type filter, date range, count tiles, search, coloured rows that open the receipt / expense / day / person / product. Taken out of the ☰ data group; opened from Home "Recent activity → See all", search, and staff window.
+- **Staff accounts** (`www/burhan-staff.js`): same cloud actions, new look — Invite staff card that opens, staff cards with initials and Active / Switched off, permissions as switches.
