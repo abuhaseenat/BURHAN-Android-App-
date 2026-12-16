@@ -626,3 +626,82 @@ Owner's refs: `docs/design/refs-store/` (1 old Website & cloud page, 2 Store pag
 ### Ideas still not built (section 6)
 8 nightly summary + push notifications when the app is closed (needs a one-time Firebase setup by the owner) · 19 owner approval for staff edits/cancels · 21 WhatsApp message to the customer when an order is accepted / ready / collected · backup slimming (photos out of backups; daily backup on staff phones) · new receipts (Stage 5) · POS and Charging Records/Reports tabs still in the older look.
 - One sale screen: website orders now finish in the new Sell checkout ("Online order", items/prices/customer locked, "Complete online order"). It still saves through completeSale → completeFromSaleCart → complete_public_online_order_sale, so the cloud logic is unchanged. Back or "Remove order from cart" asks first, keeps the order pending, and returns to Orders; after completing, the Done screen shows and Orders is behind it. The old sale screen is only used if BURHAN_SALE_CLASSIC is set.
+
+## 27. HANDOFF: the last six ideas, then ONE final APK (16 Dec 2026)
+
+Branch: `claude/sharp-noether-0w2et9`. Last APK built: 387. Everything up to section 26 is
+committed and pushed but NOT yet in an APK. The owner said: "We are doing all the five
+ideas, and it's 6 u forgot the product acct". Build all six, test each one in the
+simulator, then build ONE final APK only after the owner agrees. If it passes our tests
+and the owner's phone test, it is the final build.
+
+### The six ideas (suggested order)
+1. **Product bank account (idea 15, the owner's biggest wish, see section 4).**
+   - Deposit (Personal → Product) and Withdraw (Product → Personal).
+   - Transfer between POS, Charging, Product and Personal money. Transfers must NEVER
+     count as income or expense.
+   - Pay suppliers and restock straight from it.
+   - Statement with running balance, by day or month, shareable as PDF.
+   - Owner only. Stored on the phone and in backups (like productFinance).
+2. **WhatsApp to the customer** when an online order is accepted, ready, or
+   collected/delivered (idea 21). Pre-filled wa.me message, owner taps send.
+3. **Smaller backups:** take product photos out of backups (they are in the cloud;
+   about 5.5 MB → under 1 MB each, 36 backups ≈ 105 MB of the 1 GB). Restore must still
+   work for old backups that do contain photos. Run the daily automatic backup on staff
+   phones too.
+4. **Owner approval** before staff edit or cancel a sale (idea 19). Probably needs a cloud
+   table/RPC: use ONLY the "BURHAN testing" Supabase project (sfpaxlsarbnemzpzwylt).
+   NEVER touch pfczgroysskauzdttusw.
+5. **New receipts** in Moniepoint / OPay style (Stage 5).
+6. **Phone notifications when the app is closed + a nightly summary** (idea 8, FCM).
+   Needs the owner's one-time free Firebase setup. Guide them step by step in plain words.
+   Never ask for keys or tokens in chat: use GitHub secrets only.
+
+Optional, not yet confirmed by the owner: POS and Charging Records/Reports tabs in the
+new look.
+
+### What I found for the product account (no code written yet)
+- Ledger: `db.productFinance = {openingBalance, movements[]}` in www/index.html (~line 5105).
+  `addMovement(amount,type,note,refId)` = `window.BURHAN_addProductMoneyMovement`.
+  Existing types: sale_receipt (every paid sale and website order), credit_repayment,
+  restock (negative), manual_add, manual_adjust.
+- Product balance = `BURHAN_financeBalance('products')` = opening + movements −
+  product-source expenses + Money Lent source moves − funds held.
+- `BURHAN_financeBalance('charging')` = configured opening + chargingRecords income −
+  charging expenses + lending moves − held. `('pos')` = latest POS record closing (or
+  opening+added−withdrawn) − later expenses + later lending moves − held.
+- Statement rows already exist: `window.BURHAN_productFinanceRows()`.
+- Add money / Adjust modal: `window.BURHAN_openProductMoneyModal('add'|'adjust')`.
+- New Product page: `#bz3Pr`, built by prHTML() in www/burhan-records.js
+  (`window.BURHAN_PRODUCT_OVERVIEW_HTML`). Put the account here: balance hero, buttons
+  Deposit · Withdraw · Transfer · Pay supplier, and a Statement page.
+- Restock already deducts from the product balance (index.html ~2957, with a
+  SPLIT/NEGATIVE prompt when the balance is too low).
+- Supplier book (www/burhan-suppliers.js) only shows restock spend; it has no
+  "amount owed" yet. "Pay supplier" can be a product movement `supplier_pay` with the
+  supplier name, shown on the supplier page too.
+- Restore normalises productFinance (index.html ~7325 and ~7917). If you add a new key
+  (e.g. `db.potTransfers`), make sure restore and backups keep it.
+- Suggested rule for transfers so they never count as income:
+  - Product side: productFinance movement `transfer_in` / `transfer_out`.
+  - Charging side: a new local list `db.potTransfers`, added into
+    `BURHAN_financeBalance('charging')` by wrapping it.
+  - POS side: write the amount into that day's POS record as "float added" or
+    "withdrawn", so the POS gain formula (closing − opening − added + withdrawn) stays
+    right. If the day is already closed, also move the closing. If there is no record
+    for today, ask the owner before creating one.
+  - Every POS save goes through `window.savePOSRecord` (form fields), so a wrapper can
+    apply pending transfers.
+  - Explain this choice to the owner.
+
+### Working rules (unchanged)
+- Short, plain replies; the owner is non-technical and dictates by voice.
+- Never change or hide working functions without telling the owner.
+- No offline sales. Unavailable stock never passes checkout.
+- The Hub is not live until the owner says so.
+- No model names in commits. Never commit www/android-shell.bundle.js,
+  tools/design-tests/sim/package-lock.json or tools/design-tests/sim/_*.js.
+- Tests: tools/design-tests/sim (shot.js, back.js), tools/design-tests/contrast.js
+  (night + day), scripts/check-*.mjs (all 4 must pass). Rebuild CSS with
+  build-stage2-css.py after editing stage2.src.css.
+- After the six ideas: a final look at the owner's Hub together before it goes live.
