@@ -537,8 +537,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           TAG="apk-build-${{ github.run_number }}"
+          # Tag the default branch: tagging a commit that adds workflow files needs extra permission.
           gh release create "$TAG" release-test/BURHAN_Business_Store_Update.apk release-test/BURHAN_Style_Hub_Test_Updated.html \
-            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --repo "${{ github.repository }}" --prerelease \
             --title "BURHAN APK build ${{ github.run_number }} ($BRANCH)" \
             --notes "Signed APK (version 1.0.${{ github.run_number }}) and Style Hub HTML built from $BRANCH at ${{ github.sha }}. Test on a real device before sharing."
           # Keep only the 5 newest APK build releases.
