@@ -37,6 +37,7 @@
    <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
    ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
+   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · close the day, night summary, missed day'}</small></span>${ic('chev')}</button></div>
    <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
    ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:`<button type="button" class="bzu-out bzu-in" data-mact="account">${ic('user')}Sign in</button>`}
    <p class="bzu-foot">BURHAN Business Store</p>`;
@@ -62,6 +63,7 @@
   backup:()=>{closeMenu();go('backup');},
   storage:()=>{closeMenu();go('storageManager');},
   website:()=>{closeMenu();if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');},
+  notify:()=>{const n=window.BURHAN_NOTIFY;if(!n)return;n.setOff(!n.isOff());renderMenu();},
   signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
 

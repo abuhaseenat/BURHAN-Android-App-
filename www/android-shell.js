@@ -7,6 +7,7 @@ import { Network } from '@capacitor/network';
 import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
@@ -1232,6 +1233,41 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     await Share.share({ title: payload.title || safeName, files: [saved.uri], dialogTitle: payload.title || 'Save the backup copy' });
     return true;
   };
+  // Phone notifications made by the phone itself (no cloud, no Firebase): the nightly
+  // summary and reminders. They show even when the app is closed. list = [{id, title,
+  // body, at (ms)}]; every call replaces the earlier BURHAN reminders (ids 7000-7099).
+  let notifyChannelReady = false;
+  window.BURHAN_NOTIFY_SCHEDULE = async function(list = [], ask = false) {
+    try {
+      let perm = await LocalNotifications.checkPermissions();
+      if (perm.display !== 'granted' && ask) perm = await LocalNotifications.requestPermissions();
+      if (perm.display !== 'granted') return { scheduled: 0, permission: perm.display };
+      if (!notifyChannelReady) {
+        try { await LocalNotifications.createChannel({ id: 'burhan-daily', name: 'Daily summary and reminders', description: 'Nightly summary and missing-record reminders', importance: 3, visibility: 0 }); } catch (_) {}
+        notifyChannelReady = true;
+      }
+      const pending = await LocalNotifications.getPending();
+      const old = (pending.notifications || []).filter(x => x.id >= 7000 && x.id < 7100).map(x => ({ id: x.id }));
+      if (old.length) await LocalNotifications.cancel({ notifications: old });
+      const now = Date.now();
+      const items = (Array.isArray(list) ? list : []).filter(x => x && x.at > now + 30000).slice(0, 20).map(x => ({
+        id: Number(x.id), title: String(x.title || 'BURHAN').slice(0, 80), body: String(x.body || '').slice(0, 300),
+        largeBody: String(x.body || '').slice(0, 600), channelId: 'burhan-daily',
+        schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { route: x.route || 'home' }
+      }));
+      if (items.length) await LocalNotifications.schedule({ notifications: items });
+      return { scheduled: items.length, permission: 'granted' };
+    } catch (error) {
+      console.warn('BURHAN reminders could not be scheduled', error);
+      return { scheduled: 0, error: String(error && error.message || error) };
+    }
+  };
+  try {
+    LocalNotifications.addListener('localNotificationActionPerformed', ev => {
+      const route = ev && ev.notification && ev.notification.extra && ev.notification.extra.route;
+      window.setTimeout(() => { try { window.BURHAN_NOTIFY_OPEN?.(route); } catch (_) {} }, 600);
+    });
+  } catch (_) {}
   // Binary file (e.g. the product statement PDF): base64 in, Android share sheet out.
   window.BURHAN_ANDROID_SHARE_BINARY = async function(payload = {}) {
     const safeName = String(payload.filename || 'BURHAN-File.pdf').replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);

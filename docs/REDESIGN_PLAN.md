@@ -739,3 +739,12 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 
 ## 32. New receipts, bank-app style (idea 5 / Stage 5, no APK yet)
 `www/burhan-receipt.js` replaces only the LOOK of `showReceiptModal` (full-screen "Transaction receipt": white paper with zig-zag edge, logo, big amount, Successful / Part paid / On credit / Cancelled pill, details, items, summary, Total in gold, footer + contacts from Receipt settings, buttons Share receipt + WhatsApp) and of `makeReceiptImage` (1080 px picture in the same style). Share functions, WhatsApp handoff and Receipt settings are unchanged. Old look: `window.BURHAN_RECEIPT_CLASSIC=true`. CSS class prefix `bzrc-` (`bzr-` was already used).
+
+## 33. Phone reminders (built)
+- File: `www/burhan-notify.js`; phone side `BURHAN_NOTIFY_SCHEDULE` in `www/android-shell.js` (plugin `@capacitor/local-notifications`, ids 7000–7099, channel `burhan-daily`).
+- 7:30 PM "Close the day" if POS closing / charging income is still open (owner, and staff who can write POS or charging).
+- 9:00 PM owner summary: today's gain with POS, Charging, Products, Expenses.
+- 9:00 AM next day: owner reminder if the day's POS closing or charging income is still missing.
+- Re-planned after every save, so a record saved later removes the reminder. No cloud, no cost.
+- On/off: Settings (☰) → Reminders → Phone reminders.
+- Not done: cloud push (new website order while the app is closed). Needs the owner's free Firebase project and a server key in GitHub secrets.
