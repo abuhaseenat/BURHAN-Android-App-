@@ -20,7 +20,7 @@ stack=[]
 cur_sel=''
 for t in tokens:
     if t=='{':
-        stack.append(cur_sel.strip()); res.append('{'); cur_sel=''
+        stack.append(re.sub(r'/\*.*?\*/','',cur_sel,flags=re.S).strip()); res.append('{'); cur_sel=''
     elif t=='}':
         stack.pop(); res.append('}'); cur_sel=''
     else:

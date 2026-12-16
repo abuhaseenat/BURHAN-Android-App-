@@ -571,3 +571,19 @@ Staff daily report · owner approval for staff edits (+ month lock on staff phon
 - CSS: edit `tools/design-tests/stage2.src.css`, then `python3 tools/design-tests/build-stage2-css.py tools/design-tests/stage2.src.css www/burhan-stage2.css`. `@P` = high-specificity prefix, `!important` added automatically.
 - Simulator: `tools/design-tests/sim/shot.js <abs index.html> out.png night|day owner|staff "js||WAIT||js" [full]` (Playwright, 390×844; seeds `seedml/seedcr/seedex/seedrec.js` paste into the js arg). Back-button test: bundle `www/android-shell.js` with esbuild using `tools/design-tests/sim/stubs.js` (stub `@capacitor/*`; `App.addListener` saves `window.__nativeBack`), run with `shotua.js` and an Android WebView UA, call `window.__nativeBack()`.
 - Before any APK: `node tools/design-tests/contrast.js <index.html> night` and `day`, `contrast-staff.js`, `views.js`, all `node scripts/check-*.mjs`, and the python source-check block from `.github/workflows/build-android.yml`. Build: `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=<branch>`; the APK appears as release `apk-build-N` → link `.../releases/download/apk-build-N/BURHAN_Business_Store_Update.apk`.
+
+## 22. Section 21 A + B done (16 Dec 2026, one APK built after)
+
+### A. Fixes
+1. **Back button, one step per press everywhere.** Cause of the jump to the exit dialog: the old handler in `index.html` and the Android shell both ran on one press. Old handler now hands off to the shell; the shell ignores a second press within 220 ms. `closeTopmostOverlay` also finds any full-screen window by hit-testing the middle of the screen, then closes it with its own close/cancel button, `BURHAN_BACK`, backdrop click or Escape. Tabs are remembered: any tab bar (`[class*="-tabs"]`, `[role=tablist]`) pushes a step, so Back goes to the previous tab before leaving the page. Money Lent windows keep their own stack (`BURHAN_ML_BACK`, repayment → person page → list). Activity/staff jumps remember the page they came from (`BURHAN_NAV_REMEMBER`). Simulator: `tools/design-tests/sim/back.js <index.html> <scenario.js>`.
+2. Money Lent / Sell / done / date sheets now sit above the header (z-index 10020+).
+3. Repayment chips: Full and Half (Half shows when ₦2 or more is due).
+4. Customers sheet: tabs All · Owing you · Regulars, summary card, star button on a customer (stored on the phone, `burhan_regulars_v1`). Auto regulars = 3+ visits in 90 days or top-5 spenders.
+5. Activity history now lives on Home (`#bzAct`, chips, date, search, "Saved by" filter). Old Home activity panel and the separate Activity page are replaced (owner told).
+6. Money page rebuilt as Money Overview: 3 tiles, tabs Loans / Funds held / Credit, people rows, ⋯ action sheet (repay, collect, new loan, open, call), More money, People.
+7. Health check cards open a list of only the affected records; each opens the record and comes back to the list.
+8. Staff page: "Staff activity" and "What <name> recorded" open Home activity filtered to that person.
+9. Orders: Waiting → **Accept** (status `confirmed`) → **Mark completed · take payment**. Waiting orders also have "Customer is here · complete now". Reject / Cancel kept. No database change (status column has no check; RLS allows the update).
+
+### B. Polish
+`www/burhan-polish.js` (new): page enter (forward/back direction), sheets fade out on close, number count-up, confetti on sale done, skeleton rows while orders load; all off with reduced motion. Expenses hero: Last month / This year / Today + restock line. Categories page has the shared icon header. Stage2 CSS builder fixed (comments before `@keyframes` no longer add `!important`).

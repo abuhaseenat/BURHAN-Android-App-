@@ -376,6 +376,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if (document.getElementById('burhanAndroidLock')) return;
     // one press = one step, even if Android delivers the press twice
     const now=Date.now();if(now-lastBackAt<220)return;lastBackAt=now;
+    // pages that change because of Back slide in from the left (burhan-polish)
+    document.documentElement.classList.add('bz-goback');clearTimeout(navigateBack.t);navigateBack.t=setTimeout(()=>document.documentElement.classList.remove('bz-goback'),450);
     if (window.BURHAN_CLOSE_CUSTOM_SELECT){try{if(window.BURHAN_CLOSE_CUSTOM_SELECT())return;}catch(e){}}
     if (closeTopmostOverlay()) return;
     // Sheets and steps from the redesign layers (search, calendar, Sell steps…)

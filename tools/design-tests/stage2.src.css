@@ -934,7 +934,7 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #summary .bz3-notes .phase6-report-table{display:block;overflow:visible;border:0;background:none;padding:0;margin:0}
 @P #summary .bz3-notes::before{content:"How these numbers are worked out";display:block;margin-bottom:6px;font-size:13px;font-weight:850;color:var(--bz-text2)}
 @P #summary .bz3-notes .phase6-report-note{margin:0;font-size:12px;line-height:1.5;color:var(--bz-text2)}
-@P #backup.bz3-headed>h2,@P #storageManager.bz3-headed>h2,@P #websiteCloud.bz3-headed>h2{display:none}
+@P #backup.bz3-headed>h2,@P #storageManager.bz3-headed>h2,@P #websiteCloud.bz3-headed>h2,@P #categories.bz3-headed>h2{display:none}
 @P #productOverview [data-tone]{-webkit-text-fill-color:currentColor;background:none;color:var(--bz-text)}
 @P #productOverview [data-tone="zero"]{color:var(--bz-text2)}
 @P #productOverview [data-tone="gain"]{color:#137446}
@@ -2285,7 +2285,7 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{co
 @P #bzMoney .bzm-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;min-height:42px;padding:0 4px;border:0;border-radius:12px;background:transparent;color:var(--bz-muted);font:inherit;font-size:14px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal;white-space:nowrap;transition:background .2s ease,color .2s ease,transform .12s ease}
 @P #bzMoney .bzm-tabs button span{min-width:22px;padding:1px 7px;border-radius:99px;background:var(--bz-bg);font-size:11.5px;font-weight:900}
 @P #bzMoney .bzm-tabs button.on{background:var(--bz-action-grad);color:#fff;box-shadow:0 6px 16px rgba(194,122,34,.28)}
-@P #bzMoney .bzm-tabs button.on span{background:rgba(255,255,255,.22);color:#fff}
+@P #bzMoney .bzm-tabs button.on span{background:#fff;color:#7a4510}
 @P #bzMoney .bzm-tabs button:active{transform:scale(.96)}
 @P #bzMoney .bzm-list{display:flex;flex-direction:column;gap:0;overflow:hidden;border-radius:20px;border:1px solid var(--bz-line);background:var(--bz-card)}
 @P #bzMoney .bzm-list .bzm-row{position:relative;display:flex;align-items:center;gap:11px;margin:0;padding:13px 6px 13px 13px;border:0;border-top:1px solid var(--bz-line);border-radius:0;background:transparent;animation:bzxFadeIn .22s ease both;transition:background .15s ease}
@@ -2355,3 +2355,30 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{co
 @P .bos-od-flow small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--bz-muted)}
 @P .bos-od-actions button{font-size:14px;min-height:48px}
 @P .bos-od-now{display:block;width:100%;margin:8px 0 0;min-height:44px;border-radius:12px;border:1px dashed var(--bz-line);background:transparent;color:var(--bz-gold);font:inherit;font-size:13.5px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P .bze-restock{display:block;margin-top:10px;font-size:12.5px;color:#C9D6E2}
+@P .bze-restock b{color:#EEF3F7;font-weight:900}
+
+@keyframes bzPageFwd{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes bzPageBack{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes bzLeaveFade{to{opacity:0}}
+@keyframes bzLeaveDown{to{transform:translateY(105%)}}
+@keyframes bzConf{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r));opacity:0}}
+@keyframes bzSkel{0%{background-position:-180px 0}100%{background-position:180px 0}}
+html.bz-polish.bz-motion body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageFwd .26s cubic-bezier(.2,.8,.2,1) both!important}
+html.bz-polish.bz-motion.bz-goback body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageBack .26s cubic-bezier(.2,.8,.2,1) both!important}
+@P .bz-leaving{pointer-events:none!important;animation:bzLeaveFade .19s ease forwards!important}
+@P .bz-leaving :is(.bzd-sheet,.bzk-sheet,.ml-modal,.bzx-sheet){animation:bzLeaveDown .19s ease-in forwards!important}
+@P .bz-leaving.bos-order-detail-backdrop>*,@P .bz-leaving#burhanTodayBreakdown>*{animation:bzLeaveFade .19s ease forwards!important}
+@P .bzx-tick{position:relative}
+@P .bz-confetti{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:2}
+@P .bz-confetti i{position:absolute;left:-4px;top:-4px;width:8px;height:12px;border-radius:2px;animation:bzConf 1.35s cubic-bezier(.15,.7,.3,1) var(--d) both}
+@P .bz-confetti i:nth-child(3n){width:7px;height:7px;border-radius:50%}
+@P .bz-skel{display:flex;flex-direction:column;gap:10px}
+@P .bz-skel-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;border:1px solid var(--bz-line);background:var(--bz-card)}
+@P .bz-skel-row i,@P .bz-skel-row b,@P .bz-skel-row small,@P .bz-skel-row em{display:block;border-radius:8px;background:linear-gradient(90deg,var(--bz-line) 0,color-mix(in srgb,var(--bz-line) 40%,transparent) 50%,var(--bz-line) 100%);background-size:360px 100%;animation:bzSkel 1.2s linear infinite}
+@P .bz-skel-row i{flex:0 0 auto;width:52px;height:52px;border-radius:14px}
+@P .bz-skel-row span{flex:1;display:flex;flex-direction:column;gap:7px}
+@P .bz-skel-row b{width:55%;height:13px}
+@P .bz-skel-row small{width:80%;height:10px}
+@P .bz-skel-row em{width:58px;height:22px;border-radius:99px}
+@media (prefers-reduced-motion:reduce){html body:not(#bz1):not(#bz2):not(#bz3) :is(.bz-confetti,.bz-skel-row *,.bza-row,.bzm-row,.bzh2-rec,.bzq-sum){animation:none!important}}

@@ -163,7 +163,7 @@
   });
  }
  // Same page header (icon, title, short line) on Money Lent and Expenses as on the other pages.
- const HEADS={summary:['reports','Reports','Profit and spending for any day, week or month'],moneyLent:['lending','Money Lent','Loans, repayments and funds held for others'],expenses:['expenses','Expenses','Record and review business spending'],backup:['backup','Backup & restore','Export, restore and cloud backups'],storageManager:['storage','Storage','Backups, product photos and phone space'],websiteCloud:['cloud','Website & cloud','Online Hub and cloud account']};
+ const HEADS={summary:['reports','Reports','Profit and spending for any day, week or month'],moneyLent:['lending','Money Lent','Loans, repayments and funds held for others'],expenses:['expenses','Expenses','Record and review business spending'],backup:['backup','Backup & restore','Export, restore and cloud backups'],storageManager:['storage','Storage','Backups, product photos and phone space'],websiteCloud:['cloud','Website & cloud','Online Hub and cloud account'],categories:['tag','Categories','Main groups and subcategories for your products']};
  function heads(){
   Object.entries(HEADS).forEach(([id,[icon,title,sub]])=>{
    const sec=$(id);if(!sec||sec.querySelector(':scope>.bz3-pagehead'))return;

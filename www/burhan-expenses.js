@@ -72,7 +72,8 @@
     <div class="bz3-hero-top"><span class="bz3-kicker">SPENT IN ${esc(monthName.toUpperCase())}</span>${pct!==null&&curSum>0?`<span class="bze-trend ${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${pct}% vs last month</span>`:''}</div>
     <strong class="bz3-big">${cash(curSum)}</strong>
     <small class="bz3-sub">${prevSum>0?`Same days last month: ${cash(prevSum)}`:'Running costs only. Restocking is counted apart.'}</small>
-    <div class="bz3-split"><span><small>Today</small><b>${cash(today)}</b></span><span><small>Restocking</small><b>${cash(restock)}</b></span><span><small>Records</small><b>${cur.length}</b></span></div>
+    <div class="bz3-split"><span><small>Last month</small><b>${cash(sum(prev))}</b></span><span><small>This year</small><b>${cash(sum(all.filter(e=>String(e.date||'').slice(0,4)===T.slice(0,4)&&ops(e))))}</b></span><span><small>Today</small><b>${cash(today)}</b></span></div>
+    ${restock>0?`<small class="bze-restock">Restocking this month: <b>${cash(restock)}</b> · kept apart from running costs</small>`:''}
    </section>
    ${perm('expenses.write')?`<button type="button" class="bze-addbig" data-etab="new">${ic('plus')}<span><b>Add an expense</b><small>Light, transport, rent, food and more</small></span>${ic('chev')}</button>`:''}
    <section class="bz3-card"><div class="bz3-head"><h3>Paid from</h3><small>This month</small></div>
