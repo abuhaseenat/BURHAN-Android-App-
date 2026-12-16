@@ -771,3 +771,27 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - Home numbers: count-up waits until the lock screen and its fade-out are gone (+250 ms), so the count is seen.
 - Opening: the real logo (`www/burhan-logo-reveal.webp`) is in the first frame (prelude script is now the first thing in <head>); no placeholder "B". The motion starts only after the page has loaded (max 2.5 s wait): coin spin, ring draw + comet, pulse, sheen, slow light rays, name, sub, line, tagline. The layer fades out (it used to vanish in one frame).
 - Build: the launch screen background is dark navy (#061D2B) instead of white.
+
+## 37. Name setting (16 Dec 2026)
+- Settings (☰) → "Your name" (under the account card). Saves `display_name` in the Supabase auth user metadata (`auth.updateUser`), updates `BURHAN_ACCESS.displayName` and Home at once. Works for owner and staff. In APK 393.
+
+## 38. HANDOFF to the next session (16 Dec 2026, end of day)
+**Start here.** Branch `claude/sharp-noether-0w2et9` (all work pushed; no PR). Read sections 1 (owner rules), 27–37.
+
+**Where things stand**
+- All six ideas of section 27 are built and in the APK: product account (28), WhatsApp to customer (29), smaller backups (30, with cloud photo check), staff changes (31), new receipts (32), phone reminders (33).
+- Latest APK: **build 393** (release `apk-build-393`). Contains everything above + flicker/opening fixes (36) + name setting (37). Verified: APK files equal commit 63676a4; dark launch screen applied.
+- Hub is **live** at https://burhan-style-hub.pages.dev (owner uploaded a zip by hand in Cloudflare Pages, Direct Upload, project `burhan-style-hub`). The live copy = `hub-site/` at commit 3eab635 (index.html + og-image.jpg + apple-touch-icon.png + _headers). WhatsApp preview with logo works (owner's own phone caches the old empty preview for the bare link; `?v=3` works).
+- Hub updates: build a new zip from `hub-site/` (+ `_headers`, see deploy-hub.yml) and send it to the owner; they upload it in Workers & Pages → burhan-style-hub → Create deployment. `deploy-hub.yml` is ready but needs secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (owner did not add them; it skips quietly without them).
+
+**Waiting on the owner**
+1. Feedback on APK 393: opening animation, flicker (Home/Stock/Money), Money list edge light, Home count-up after unlock, "Your name".
+2. When testing is finished the owner says **"clean the project"** → follow section 35 exactly (list everything, ask the two questions, wait for OK, then delete; phones must Clear data at the same time; reset Hub order numbers to 1).
+3. Later: cloud push (Firebase FCM) for new website orders while the app is closed — needs the owner's free Firebase project; never ask for keys in chat.
+
+**Build / test notes**
+- Start an APK: `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=claude/sharp-noether-0w2et9`. Release `apk-build-N` (keeps 5 newest by number; tag is created on the default branch – see the workflow comment). Artifact storage quota is full, so only the release has the APK.
+- To send the APK to the owner: download the release asset with `gh api -H "Accept: application/octet-stream" repos/.../releases/assets/<id>`, copy it into the repo folder as `BURHAN_Business_Store_N.apk` (ignored by git via .git/info/exclude) and send it as a file.
+- Checks before any APK: contrast.js night/day, contrast-staff.js, views.js, all `scripts/check-*.mjs`, and the python source-check block in build-android.yml.
+- Simulator: Playwright on `www/index.html` with seeds in `tools/design-tests/sim/` (seedrec.js, seedml.js). Android opening test: bundle `www/android-shell.js` with esbuild, aliasing every `@capacitor/*` and `@aparajita/*` import to `tools/design-tests/sim/stubs.js`, and load the page with an Android WebView user agent.
+- The Supabase project in use is "BURHAN testing" (sfpaxlsarbnemzpzwylt) — it becomes the real shop after cleaning. NEVER touch pfczgroysskauzdttusw.
