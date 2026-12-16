@@ -378,10 +378,21 @@
  }
  function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
  function buildEye(){
-  if($('bzEye'))return;const bell=$('burhanNotificationButton');if(!bell)return;
-  const b=document.createElement('button');b.type='button';b.id='bzEye';b.className='burhan-header-control bz-eye';
+  if($('bzEye')||!document.body)return;
+  // a round button just above the bottom bar, by Reports: easy for the thumb to reach
+  const b=document.createElement('button');b.type='button';b.id='bzEye';b.className='bz-eye bz-eye-fab off';
   b.addEventListener('click',e=>{e.stopPropagation();localStorage.setItem(HKEY,hidden()?'0':'1');applyHidden();if(typeof window.toast==='function')window.toast(hidden()?'Amounts hidden':'Amounts shown');});
-  const g=document.createElement('div');g.className='bz-head-right';bell.parentNode.insertBefore(g,bell);g.appendChild(b);g.appendChild(bell);applyHidden();
+  document.body.appendChild(b);applyHidden();placeEye();setInterval(placeEye,400);
+ }
+ // shown on pages with money on them, hidden when a window is open over the page
+ const EYE_PAGES=['home','bzMoney','summary','posOverview','chargingOverview','productOverview','creditOverview','moneyLent','expenses'];
+ const EYE_COVER='.bzk-back:not(.closing):not(.bzh2-away),[role="dialog"]:not([hidden]),.modal-backdrop,#burhanTopMenu.open,#burhanTopMenu.is-open,#burhanExitDialog,#burhanAndroidLock,#burhanAndroidReveal,.bzq-open,#bzQ:not(.hidden),#burhanTopNotifications.open';
+ function placeEye(){
+  const b=$('bzEye');if(!b)return;const nav=$('bzNav');
+  const page=EYE_PAGES.some(id=>{const v=$(id);return v&&v.offsetParent;});
+  let covered=false;try{covered=[...document.querySelectorAll(EYE_COVER)].some(el=>el.offsetParent||getComputedStyle(el).position==='fixed'&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden');}catch(e){}
+  const show=!!(nav&&nav.getClientRects().length&&getComputedStyle(nav).visibility!=='hidden'&&page&&!covered);
+  b.classList.toggle('off',!show);
  }
  let tagPending=false;
  new MutationObserver(ms=>{if(!hidden()||tagPending)return;tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
