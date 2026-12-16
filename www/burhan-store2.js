@@ -153,10 +153,6 @@
  /* ======================= Website settings / sign-in page (websiteCloud route) ======================= */
  let wsDirty=false;
  function hubMsg(){return ($('bosMessage')?.textContent||'').trim();}
- function account(){
-  const a=acc(),name=a.displayName||a.email||'Signed in',init=(String(name).trim()[0]||'B').toUpperCase();
-  return `<div class="bzw-acc"><span class="bzw-av">${esc(init)}</span><div><b>${esc(name)}</b><small>${esc(a.email&&a.email!==name?a.email:(a.businessName||'BURHAN Business Store'))}</small></div><span class="bzw-role">${a.role==='owner'?'Owner':'Staff'}</span></div>`;
- }
  function signedOutHTML(){
   const logo=document.querySelector('img.brand-logo')?.src||'';
   const pend=/pending/i.test($('burhanAuthBadge')?.textContent||'');
@@ -174,17 +170,15 @@
   </div>`;
  }
  function staffHTML(){
-  return `${top('Account','You are signed in as staff.')}
-   <div class="bzw-card">${account()}</div>
+  return `${top('Website settings','Only the owner can change the website.')}
    <div class="bzw-card bzw-rows">
     <button type="button" class="bzo-row" data-w="sync"><span>${ic('history')}</span><b>Sync details</b><i>${ic('chev')}</i></button>
-    <button type="button" class="bzo-row bzw-out" data-w="signout"><span>${ic('back')}</span><b>Sign out</b></button>
    </div>`;
  }
  function ownerHTML(){
   const s=st(),set=s.settings||{},ps=s.products||[],pub=ps.filter(p=>p.online_visible).length,pend=(s.orders||[]).filter(o=>String(o.status).toLowerCase()==='pending').length;
   const env=($('bosConnectionState')?.textContent||'Test · not live').trim();
-  return `${top('Website settings','Your online store, its details and your account.')}
+  return `${top('Website settings','Your online store and its details.')}
    <section class="bzw-brand"><span class="bzw-bm">B</span><div><small>Your website name</small><b>BURHAN Style Hub</b><em>Shoes · Bags · Accessories</em></div><span class="bzw-env">${esc(/not live/i.test(env)?'Test · not live':env)}</span></section>
    <div class="bzw-stats" id="bzwStats">${statsHTML(s,ps,pub,pend)}</div>
    <h3 class="bzw-h">Store details</h3>
@@ -206,14 +200,6 @@
     <button type="button" class="bzo-row" data-w="reload"><span>${ic('history')}</span><b>Refresh store data</b><i>${ic('chev')}</i></button>
    </div>
    <small class="bzw-status" id="bzwHubMsg">${esc(hubMsg())}</small>
-   <h3 class="bzw-h">Account</h3>
-   <div class="bzw-card">${account()}</div>
-   <div class="bzw-card bzw-rows">
-    <button type="button" class="bzo-row" data-w="sync"><span>${ic('history')}</span><b>Sync details</b><i>${ic('chev')}</i></button>
-    <button type="button" class="bzo-row" data-w="staff"><span>${ic('staff')}</span><b>Staff accounts</b><i>${ic('chev')}</i></button>
-    <button type="button" class="bzo-row" data-w="backup"><span>${ic('backup')}</span><b>Backup and restore</b><i>${ic('chev')}</i></button>
-    <button type="button" class="bzo-row bzw-out" data-w="signout"><span>${ic('back')}</span><b>Sign out</b></button>
-   </div>
    <details class="bzw-more"><summary>About the test website</summary>
     <p>The website is still in testing. Customers cannot find it yet. It shows only the products you publish and the store details above.</p>
     <p>Product changes, restocks and sales upload by themselves when you are online. If the same record changed in two places, it waits in Sync details for your choice.</p>

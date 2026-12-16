@@ -1169,7 +1169,7 @@
     return activeRun;
   }
   async function resolveConflict(conflictId,choice) {
-    const {a,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const state=q.getState(), conflicts=[...(state.conflicts||[])];
     const conflict=conflicts.find(x=>x.conflict_id===conflictId);
     if(!conflict)throw new Error('That sync conflict is no longer available.');
@@ -1177,6 +1177,10 @@
     const recordId=idText(conflict.record_id);
     const matching=(state.operations||[]).filter(op=>opMatches(op,conflict.table_name,recordId));
     if(choice==='cloud'){
+      // Some server conflicts arrive without the cloud copy: read it now.
+      if(!conflict.cloud_record&&source===conflict.table_name&&(conflict.remote_operation||'UPDATE')!=='DELETE'&&conflict.table_name!=='categories'){
+        try{const {data}=await c.from(conflict.table_name).select('*').eq('business_id',a.businessId).eq('id',recordId).maybeSingle();if(data)conflict.cloud_record=safeRecord(data);}catch(_){}
+      }
       if(!conflict.cloud_record)throw new Error('The cloud version is unavailable for this conflict.');
       q.setRemoteApplying(true);
       try{
@@ -1198,7 +1202,11 @@
       q.acknowledge(matching.map(op=>op.operation_id));
     }else if(choice==='local'){
       if(matching.length){
-        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null,acceptedRemoteChangeId:Math.max(Number(op.acceptedRemoteChangeId)||0,Number(conflict.change_id)||0),...(conflict.remote_operation==='DELETE'?{operation:'INSERT'}:{})}));
+        // "Keep this phone": accept every cloud change seen so far and, for a
+        // product, measure this phone's edit against the cloud copy, so the
+        // same clash is not raised again on the next upload.
+        const rebase=conflict.table_name==='products'&&conflict.cloud_record&&conflict.reason!=='insufficient_stock_after_concurrent_sales'?{base_record_data:productLocal(conflict.cloud_record)}:{};
+        matching.forEach(op=>q.markOperation(op.operation_id,{state:'pending',last_error:null,...rebase,acceptedRemoteChangeId:Math.max(Number(op.acceptedRemoteChangeId)||0,Number(conflict.change_id)||0,Number(state.remoteCursor)||0),...(conflict.remote_operation==='DELETE'?{operation:'INSERT'}:{})}));
       }else{
         if(!conflict.local_record)throw new Error('There is no local record to keep.');
         const table=conflict.table_name;

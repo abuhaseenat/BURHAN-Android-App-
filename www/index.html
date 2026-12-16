@@ -8568,7 +8568,10 @@ async function orderAction(id,action){if(!owner())return;if(action==='confirm'||
   const {error}=await client().from('products').update({online_visible:!!visible}).eq('id',p.id).eq('business_id',access().businessId);if(error)throw error;
   p.online_visible=!!visible;
   const localProduct=(localDB()?.products||[]).find(x=>String(x.id)===String(p.id));
-  if(localProduct){localProduct.onlineVisible=!!visible;if(!save())throw new Error('Saved online, but this phone could not save the matching setting.');}
+  // The cloud already has this change. Copy it to the phone without queuing a
+  // second upload of the same product: that duplicate upload is what created
+  // the "changed on this phone and in the cloud" conflicts.
+  if(localProduct){const q=window.BURHAN_SYNC_QUEUE;localProduct.onlineVisible=!!visible;q?.setRemoteApplying?.(true);let ok;try{ok=save();}finally{q?.setRemoteApplying?.(false);}if(ok===false)throw new Error('Saved online, but this phone could not save the matching setting.');}
   try{window.dispatchEvent(new Event('burhan-online-store-loaded'));}catch(_){}
   return true;
  }
