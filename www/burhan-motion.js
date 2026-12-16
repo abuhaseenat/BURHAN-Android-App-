@@ -5,58 +5,23 @@
  if(reduce){document.documentElement.classList.add('bz-reduce-motion');return;}
  document.documentElement.classList.add('bz-motion');
 
- /* 1. Page enter: when a view becomes visible, its cards slide in one after another */
- const CARD='.panel,.stat,.item,.b2-finance-card,.b2-quick-action,.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero,.product-card,.record-history-row,.expense-history-row,.burhan-icon-tile,.burhan-v3-tool-link,.lux-report-card,.bc-card,.bc-stat,.bos-metric,.bzh-hero,.bzh-card,.bzh-mini,.bzh-att,.bzh-qa button,.bzm-row,.bzm-card,.bzh-target,.bzh-orders,.bza-row,.bzs-card,.bzs-strip>*,.bzs-tools>button,.bzx-prod,.bz3-hero,.bz3-card,.bz3-mini,.bzo-row,.bzw-hero,.bzw-card,.bzw-brand,.bzw-stats>*';
- const shown=new WeakSet(); // cards already on screen once
- // Web Animations: no class toggles and no forced restyle of the whole page,
- // and the phone's graphics chip runs them (opacity/transform only).
+ /* 1. Page enter: the page slides in gently with its cards already in place.
+    (Cards no longer fade in one by one and amounts no longer count up on every
+    visit: the owner saw that as flicker.) Web Animations, opacity/transform only. */
  const EASE='cubic-bezier(.2,.8,.2,1)';
- function enter(view,tabOnly){
+ function enter(view){
   if(!view)return;
-  // a tab inside the page: only the new cards ease in; the page itself stays still
-  if(!tabOnly&&view.animate){
+  if(view.animate){
    view._bzA?.cancel();
    const h=document.documentElement,back=h.classList.contains('bz-goback');
    view._bzA=h.classList.contains('bz-polish')
-    ?view.animate([{opacity:.75,transform:`translateX(${back?-14:14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:EASE})
-    :view.animate([{opacity:.75},{opacity:1}],{duration:200,easing:'ease-out'});
+    ?view.animate([{opacity:.8,transform:`translateX(${back?-12:12}px)`},{opacity:1,transform:'none'}],{duration:220,easing:EASE})
+    :view.animate([{opacity:.8},{opacity:1}],{duration:200,easing:'ease-out'});
   }
-  const done=new Set();let i=0;
-  // read every position in one go (one layout), then start the card animations
-  const pass=()=>{
-   const vh=window.innerHeight*1.2,list=[];
-   view.querySelectorAll(CARD).forEach(el=>{if(done.has(el))return;done.add(el);if(tabOnly&&shown.has(el))return;shown.add(el);list.push(el);});
-   if(!list.length)return;
-   const keep=list.filter(el=>el.offsetParent&&!el.closest('.bz-stagger-done')&&el.getBoundingClientRect().top<=vh);
-   keep.forEach(el=>{if(!el.animate)return;el._bzA?.cancel();el._bzA=el.animate([{opacity:.7,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,delay:Math.min(i++,6)*28,easing:EASE,fill:'backwards'});});
-  };
-  pass();
-  // some pages draw their cards a moment after they open (Stock, Store…):
-  // catch them as soon as they are added, before they are shown
-  view._bzMO?.disconnect();const mo=new MutationObserver(pass);mo.observe(view,{childList:true,subtree:true});view._bzMO=mo;
-  clearTimeout(view._bzT);view._bzT=setTimeout(()=>mo.disconnect(),1200);
-  if(view.id==='home'&&!tabOnly)window.BURHAN_HOME_COUNT?.(); // back on Home: show what changed
-  countUp(view);
+  if(view.id==='home')window.BURHAN_HOME_COUNT?.(); // back on Home: only amounts that changed move
  }
  const vo=new MutationObserver(ms=>{const vs=new Set();for(const m of ms){const v=m.target;if(v.classList.contains('view')&&!v.classList.contains('hidden')&&m.oldValue&&/\bhidden\b/.test(m.oldValue))vs.add(v);}vs.forEach(v=>enter(v));});
  function watchViews(){document.querySelectorAll('section.view').forEach(v=>vo.observe(v,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));}
-
- /* 2. Big money amounts count up to their value. Stops at once if the app changes the number itself. */
- const MONEY_SEL='.b2-performance strong,.b2-performance h2,.ml-hero strong,.p410-hero strong,.v41-pos-balance strong,.v42-charge-balance strong,.lux-module-hero strong,.lux-financial-number,.b2-finance-card strong,.b2-finance-card b,.bzh-card-copy strong';
- const RE=/^([−\-]?)₦([\d,]+)$/;
- function countUp(scope){
-  scope.querySelectorAll(MONEY_SEL).forEach(el=>{
-   if(el.children.length||el._bzCounting||!el.offsetParent)return;const t=el.textContent.trim();const m=t.match(RE);if(!m)return;
-   const target=+m[2].replace(/,/g,'');if(target<100)return;const sign=m[1];
-   const start=performance.now(),dur=650;el._bzCounting=true;let last=null;
-   const fmt=v=>sign+'₦'+Math.round(v).toLocaleString('en-US');
-   const step=now=>{if(last!==null&&el.textContent!==last){el._bzCounting=false;return;} // app changed it: stop
-    const k=Math.max(0,Math.min(1,(now-start)/dur)),e=1-Math.pow(1-k,3);
-    if(k>=1){el.textContent=t;el._bzCounting=false;return;}
-    last=fmt(target*e);el.textContent=last;requestAnimationFrame(step);};
-   requestAnimationFrame(step);
-  });
- }
 
  /* 2b. Home amounts: count up from zero when the app opens, then count
     up or down from the old amount whenever a number changes. */
@@ -131,9 +96,6 @@
 
  function start(){watchViews();watchLit();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
   // pages added later (Store, Products online…) are watched too
-  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});
-  // switching a tab inside a page: its cards ease in too
-  document.addEventListener('click',e=>{const t=e.target.closest?.('[role="tab"],[class*="-tabs"]>button,.bzh-period>button,[data-w="pf"]');if(!t)return;
-   setTimeout(()=>{const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden')&&x.offsetParent!==null);if(v)enter(v,true);},90);},true);}
+  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

@@ -138,7 +138,7 @@ assert.match(overlayCloser, /top\.id === 'burhanClearCartDialog'[\s\S]*top\.remo
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
 assert.match(reveal, /addEventListener\('animationend',onAnimationEnd\)/, 'The branded reveal must wait for its final animation event.');
 assert.match(reveal, /event\.animationName==='bzvTag'/, 'Only the final brand-text animation may complete the reveal.');
-assert.match(reveal, /setTimeout\(finish,4500\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
+assert.match(reveal, /setTimeout\(finish,Math\.max\(300,4500-\(Date\.now\(\)-t0\)\)\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
 assert.match(reveal, /if\(reducedMotion\)/, 'Reduced-motion preference must have a short completion path.');
 assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do not impose the old fixed reveal delay.');
 
@@ -146,10 +146,13 @@ assert.match(shell, /BiometricAuth\.authenticate\(\{reason:'Unlock BURHAN Busine
 assert.doesNotMatch(shell, /burhanFingerprintAccess|BURHAN Secure Access|fingerprint-security-note/, 'The unnecessary intermediate fingerprint card must be removed.');
 assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the dashboard to finish rendering, not only route selection.');
 assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
-assert.match(html, /prelude\.id="burhanAndroidReveal"/, 'The branded reveal cover must be created before the large app document finishes parsing.');
-assert.match(reveal, /const layer=existing\|\|document\.createElement\('div'\)/, 'The shell must upgrade the immediate first-frame cover rather than creating a second overlay.');
-assert.match(shell, /animation:bzvTag \.5s 2\.15s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
-assert.match(shell, /Math\.max\(0,1000-\(Date\.now\(\)-t0\)\)/, 'The reveal motion starts a fixed 1 second after the first frame, whatever the phone speed.');
+assert.match(html, /layer\.id="burhanAndroidReveal"/, 'The branded reveal must be created before the large app document finishes parsing.');
+assert.ok(html.indexOf('id="burhanRevealCss"') > -1 && html.indexOf('id="burhanRevealCss"') < 2000, 'The opening look must be in the first lines of the page so it is drawn in the first frame.');
+assert.match(reveal, /const layer=document\.getElementById\('burhanAndroidReveal'\)/, 'The shell must use the first-frame opening rather than creating a second overlay.');
+assert.doesNotMatch(reveal, /createElement\('div'\)/, 'The shell must not build a second opening.');
+assert.match(html, /animation:bzvTag \.5s 3\.15s/, 'The startup reveal must complete on a shorter, smoother animation timeline (1 s pause included).');
+assert.match(html, /\.bzv-coin\{animation:bzvCoin 1\.15s 1\.05s/, 'The reveal motion starts a fixed 1 second after the first frame, on the animation clock (no timer).');
+assert.match(html, /layer\.className="bzv-go"/, 'The opening starts in the first frame, not when a script timer fires.');
 assert.match(shell, /window\.setTimeout\(resolve,6000\)/, 'Waiting for the page under the reveal must never be longer than 6 seconds.');
 assert.match(html, /src="burhan-logo-reveal\.webp"/, 'The first frame must show the real logo, not a placeholder letter.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';

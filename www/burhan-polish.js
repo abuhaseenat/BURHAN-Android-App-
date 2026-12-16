@@ -81,19 +81,14 @@
   nodes.forEach(nd=>{
    if(nd.nodeType!==1)return;
    if(nd.id==='bzDone'){const t=nd.querySelector('.bzx-tick')||nd.querySelector('.bzx-done');celebrate(t);setTimeout(()=>countUp(nd),80);}
-   else if(nd.matches?.('.bzk-back,#bzQ,#mlModal'))setTimeout(()=>countUp(nd),60);
   });
  }
  function start(){
   new MutationObserver(ms=>{for(const m of ms){if(m.addedNodes.length)scan(m.addedNodes);}}).observe(document.body,{childList:true});
-  // a page that becomes visible counts up its amounts; Orders shows skeletons while loading
-  new MutationObserver(ms=>{
-   for(const m of ms){const v=m.target;if(v.classList?.contains('view')&&!v.classList.contains('hidden')&&/\bhidden\b/.test(m.oldValue||'')){setTimeout(()=>countUp(v),40);}}
-  }).observe(document.querySelector('main')||document.body,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+  // Amounts no longer count up each time a page or tab opens (owner: it read as flicker).
+  // Only the sale done screen still counts its total. Orders shows skeletons while loading.
   const ol=()=>{const s=document.getElementById('bzOrderList');if(s&&!s.__bzSkel){s.__bzSkel=true;new MutationObserver(skeleton).observe(s,{childList:true,subtree:true});skeleton();}};
   ol();setInterval(ol,2000);
-  // the Money page redraws itself when its tab changes: count up the tiles once
-  document.addEventListener('click',e=>{if(e.target.closest('#bzMoney [data-mt],#bzQ [data-q=ctab]'))setTimeout(()=>countUp(e.target.closest('#bzMoney,#bzQ')),30);});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

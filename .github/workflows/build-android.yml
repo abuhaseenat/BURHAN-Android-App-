@@ -242,7 +242,7 @@ jobs:
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
 
-          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,4500)" not in shell:
+          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,Math.max(300,4500-(Date.now()-t0)))" not in shell:
               raise SystemExit("The branded reveal must finish on its final animation event with a bounded fallback.")
           if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
               raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")
@@ -308,24 +308,46 @@ jobs:
           tree.write(p,encoding="utf-8",xml_declaration=True)
           print("Android manifest explicitly references the generated BURHAN launcher icons.")
           PY
-      - name: Dark launch screen (no white flash before the opening)
+      - name: Launch screen with the BURHAN logo (no black or white gap before the opening)
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
-          p=Path("android/app/src/main/res/values/styles.xml")
+          import re, shutil
+          res=Path("android/app/src/main/res")
+          (res/"drawable-nodpi").mkdir(parents=True,exist_ok=True)
+          shutil.copy("www/burhan-logo-reveal.webp",res/"drawable-nodpi"/"burhan_splash_logo.webp")
+          # window background while Android starts the web page: navy light + the logo in the
+          # middle, where the opening's first frame starts (it then lifts the logo into place)
+          (res/"drawable"/"burhan_launch_bg.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape><gradient android:type="radial" android:centerX="0.5" android:centerY="0.42" android:gradientRadius="75%p" android:startColor="#123B50" android:centerColor="#0A2638" android:endColor="#030E18"/></shape></item>
+              <item android:gravity="center" android:width="160dp" android:height="160dp" android:drawable="@drawable/burhan_splash_logo"/>
+          </layer-list>
+          '''.replace("\n          ","\n"))
+          # Android 12+ system splash: the same logo, 160 dp (288 dp icon area, no icon background)
+          (res/"drawable"/"burhan_splash_icon.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/burhan_splash_logo" android:inset="64dp"/>
+          '''.replace("\n          ","\n"))
+          p=res/"values"/"styles.xml"
           x=p.read_text()
-          m=re.search(r'<style name="AppTheme\.NoActionBarLaunch"[^>]*>', x)
-          if not m:
-              print("Launch theme not found; leaving the launch screen unchanged.")
-          elif "windowSplashScreenBackground" in x:
-              print("Launch screen colour already set.")
-          else:
-              add='\n        <item name="android:windowSplashScreenBackground">#061D2B</item>'
-              x=x[:m.end()]+add+x[m.end():]
-              p.write_text(x)
-              print("Launch screen is dark navy (#061D2B).")
-          print(p.read_text())
+          def add_items(x,name,items):
+              m=re.search(r'<style name="'+re.escape(name)+r'"[^>]*>', x)
+              if not m: raise SystemExit("Theme not found: "+name)
+              end=x.index("</style>",m.end())
+              body=x[m.end():end]
+              for k,v in items:
+                  body=re.sub(r'\s*<item name="'+re.escape(k)+r'">[^<]*</item>','',body)
+                  body+=f'\n        <item name="{k}">{v}</item>'
+              return x[:m.end()]+body.rstrip()+"\n    "+x[end:]
+          x=add_items(x,"AppTheme.NoActionBarLaunch",[
+              ("windowSplashScreenBackground","#061D2B"),
+              ("android:windowSplashScreenBackground","#061D2B"),
+              ("windowSplashScreenAnimatedIcon","@drawable/burhan_splash_icon"),
+              ("android:background","@drawable/burhan_launch_bg"),
+              ("android:windowBackground","@drawable/burhan_launch_bg")])
+          x=add_items(x,"AppTheme.NoActionBar",[("android:windowBackground","@drawable/burhan_launch_bg")])
+          p.write_text(x)
+          print(x)
           PY
       - name: Generate and verify BURHAN launcher icons
         run: |
