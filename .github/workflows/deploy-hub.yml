@@ -41,19 +41,26 @@ jobs:
           grep -q "sfpaxlsarbnemzpzwylt.supabase.co" hub-site/index.html || { echo "Hub must point to the BURHAN testing project"; exit 1; }
           if grep -q "pfczgroysskauzdttusw" hub-site/index.html; then echo "Hub must not use the other Supabase project"; exit 1; fi
       - name: Check Cloudflare secrets
+        id: cf
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, then re-run this job."
-            exit 1
+            echo "::warning::No Cloudflare secrets yet, so nothing was deployed. Upload the Hub zip by hand, or add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
       - name: Prepare site folder
+        if: steps.cf.outputs.ready == 'yes'
         run: |
           mkdir -p dist
-          cp hub-site/index.html dist/index.html
+          cp -r hub-site/. dist/
           printf '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n' > dist/_headers
       - name: Create the Pages project (first time only)
+        if: steps.cf.outputs.ready == 'yes'
         run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || echo "Project already exists."
       - name: Deploy
+        if: steps.cf.outputs.ready == 'yes'
         run: npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
       - name: Live address
+        if: steps.cf.outputs.ready == 'yes'
         run: echo "Live at https://$PROJECT.pages.dev"
