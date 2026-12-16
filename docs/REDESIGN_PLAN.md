@@ -722,3 +722,10 @@ Owner agreed (after talking it through): no real bank transfers (needs a paid ba
 - Order details window: "WhatsApp the customer" buttons (confirmed: Ready for pickup, On the way, Accepted; completed: Collected, Delivered).
 - Done screen of a completed website order: "Tell customer: collected or delivered".
 - Back closes the sheet first (BURHAN_ORDER_WA_BACK at the top of appBack). Sheet z-index above the order window (10090).
+- Owner asked to fix the done screen: "Tell customer" is now a full-width green outline button with space before New sale.
+
+## 30. Smaller cloud backups (idea 3, no APK yet)
+- Cloud backups (`makePayload` in the cloud-backup block of index.html) leave out a product's photos when the phone has finished its first cloud sync for this business and that product has nothing waiting to upload. Photos still waiting stay inside. The phone's own records are not changed. Payload gets `photosInCloud: <count>`. Test: 3.0 MB → 0.6 MB.
+- Local file backups (download / safety copy) are unchanged and still hold every photo.
+- Restore (cloud and file): after saving, re-reads photos from the phone's photo store (`burhanHydrateProductPhotos`), then `BURHAN_RECORD_SYNC.restorePhotos()` fetches the photos of any product still without photos from the cloud products table. Old backups with photos restore as before.
+- **Daily backup on staff phones: NOT done.** The cloud lets only the owner write backups (RLS on business_backups and the backups bucket), and a staff phone does not hold the owner-only records (Money Lent, product money, funds held, suppliers), so a staff backup would not protect them, and restoring it would wipe them. Owner told.

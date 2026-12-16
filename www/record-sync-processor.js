@@ -1261,7 +1261,22 @@
       actions.append(localBtn,cloudBtn);card.append(title,reason,actions);list.appendChild(card);
     });
   }
-  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,getState:()=>QUEUE()?.getState?.()||null});
+  // After restoring a cloud backup without photos: fetch the photos of products that
+  // have none on this phone from the cloud product photos.
+  async function restorePhotos(){
+    const a=access(),c=client(),d=localDB();if(!a?.businessId||!c||!d)return 0;
+    const missing=(d.products||[]).filter(p=>{const pics=typeof window.getPhotos==='function'?window.getPhotos(p):[];return !pics.length;});
+    if(!missing.length)return 0;
+    let got=0;const ids=missing.map(p=>String(p.id));
+    for(let i=0;i<ids.length;i+=100){
+      const {data,error}=await c.from('products').select('id,photo_path,photos,legacy_data').eq('business_id',a.businessId).in('id',ids.slice(i,i+100));
+      if(error)throw error;
+      for(const row of (data||[]))got+=await hydrateProductPhotos(c,d,row);
+    }
+    if(got&&typeof window.save==='function')window.save();
+    return got;
+  }
+  window.BURHAN_RECORD_SYNC=Object.freeze({preview,run,resolveConflict,restorePhotos,getState:()=>QUEUE()?.getState?.()||null});
   let autoSyncTimer=null,autoSyncPollTimer=null,realtimeChannel=null,realtimeBusinessId=null;
   function installRealtimeWakeup(){
     const a=access(),c=client();

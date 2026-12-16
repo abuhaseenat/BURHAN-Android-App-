@@ -2701,7 +2701,9 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done b{font-size:21p
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done small{font-size:13.5px!important;font-weight:700!important;color:var(--bz-muted)!important}
 
 /* WhatsApp the customer about a website order (burhan-orderwa.js) */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-owa{width:100%!important;margin:0 0 9px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDone .bzx-owa{display:flex!important;box-sizing:border-box!important;width:100%!important;margin:0 0 14px!important;padding:12px 14px!important;border-radius:13px!important;border:1.5px solid #178A55!important;background:transparent!important;color:#3BCB8B!important;font-size:14.5px!important;font-weight:800!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bzDone .bzx-owa{color:#127247!important;background:#EAF7F0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDone .bzx-owa .bzi{width:18px!important;height:18px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzow textarea{min-height:170px!important;font-size:15px!important;line-height:1.45!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzow .bza-chips button.on{background:var(--bz-action-grad)!important;color:#fff!important;border-color:transparent!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-wabtns{display:flex!important;flex-wrap:wrap!important;gap:8px!important}

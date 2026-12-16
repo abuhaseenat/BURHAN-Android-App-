@@ -7327,6 +7327,7 @@ window.BURHAN_V3_NAV={history:function(){
    db=next;let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(e){saved=false;}
    if(!saved){db=previous;try{if(typeof save==='function')save();}catch(_){}toastMsg('Restore failed. Your previous saved records have been retained.');return;}
    try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}catch(e){console.warn('Some screens will refresh when reopened.',e);}
+   try{if(typeof burhanHydrateProductPhotos==='function')await burhanHydrateProductPhotos();await window.BURHAN_RECORD_SYNC?.restorePhotos?.();window.renderAll?.();}catch(e){console.warn('Some product photos will come back on the next sync.',e);}
    toastMsg('Backup restored. Verify products, sales, debts and reports before continuing.');
   };
   reader.readAsText(file);
@@ -7821,7 +7822,14 @@ window.BURHAN_V3_NAV={history:function(){
  const client=()=>window.BURHAN_SUPABASE;
  const safeName=()=>new Date().toISOString().replace(/[:.]/g,'-');
  const recordCounts=data=>{const out={};['products','categories','history','sales','debts','expenses','posRecords','chargingRecords','suppliers'].forEach(k=>{out[k]=Array.isArray(data?.[k])?data[k].length:0;});return out;};
- const makePayload=kind=>({app:'BURHAN Business',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),backupType:kind,data:db});
+ // Cloud backups leave out product photos that are already safe in the cloud product
+ // photos (synced, nothing waiting). A restore gets them back from this phone's photo
+ // store or from the cloud on the next sync. Photos not yet in the cloud stay inside.
+ // Old backups that still contain photos restore exactly as before.
+ const photoSafeInCloud=()=>{try{const q=window.BURHAN_SYNC_QUEUE?.getState?.(),a=window.BURHAN_ACCESS;if(!q||!a?.businessId||q.bootstrappedBusinessId!==a.businessId||q.bootstrapIncomplete)return null;const waiting=new Set((q.operations||[]).filter(o=>o.table_name==='products'&&o.state!=='acknowledged').map(o=>String(o.record_id)));return id=>!waiting.has(String(id));}catch(_){return null;}};
+ const slimData=()=>{const safe=photoSafeInCloud();if(!safe)return {data:db,left:0};let left=0;const data={...db,products:(db.products||[]).map(p=>{if(!p||!safe(p.id)||!(p.photo||(Array.isArray(p.photos)&&p.photos.length)||(Array.isArray(p.photosOriginal)&&p.photosOriginal.length)))return p;const c={...p};delete c.photo;delete c.photos;delete c.photosOriginal;left++;return c;})};return {data,left};};
+ const makePayload=kind=>{const slim=slimData();return {app:'BURHAN Business',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),backupType:kind,...(slim.left?{photosInCloud:slim.left}:{}),data:slim.data};};
+ window.BURHAN_CLOUD_BACKUP={makePayload};
  const digest=async text=>{try{if(!crypto?.subtle)return null;const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(_){return null;}};
  const fmt=value=>{try{return new Date(value).toLocaleString();}catch(_){return String(value||'Unknown date');}};
  async function fetchAllRows(){
@@ -7919,6 +7927,7 @@ window.BURHAN_V3_NAV={history:function(){
   db=next;let saved=false;try{saved=typeof save==='function'&&save()!==false;}catch(_){saved=false;}
   if(!saved){db=previous;try{if(typeof save==='function')save();}catch(_){}throw new Error('Restore could not be saved locally. The previous records have been put back; the cloud safety backup is available.');}
   try{window.refreshSupplierOptions?.();window.ML?.render?.();window.renderPhase5?.();window.BURHAN_renderProductFinance?.();window.renderGeneralActivity?.();window.BURHAN_LUX?.refresh?.();window.renderAll?.();}catch(e){console.warn('Some screens will refresh when reopened.',e);}
+  try{if(typeof burhanHydrateProductPhotos==='function')await burhanHydrateProductPhotos();await window.BURHAN_RECORD_SYNC?.restorePhotos?.();window.renderAll?.();}catch(e){console.warn('Some product photos will come back on the next sync.',e);}
   status('Cloud restore completed. Check products, sales, debts and reports before continuing.');
  }
  async function refresh(){try{if(!owner()){status('Sign in with the business owner account to use cloud backups.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=true;return;}if(!client())throw new Error('Secure cloud connection is unavailable.');status('Loading private cloud backup history…');await fetchRows();status('Cloud backup connection is ready.');if(el('burhanCloudBackupNow'))el('burhanCloudBackupNow').disabled=false;}catch(e){status('Could not load cloud backups: '+(e.message||'Unknown error'),true);}}
