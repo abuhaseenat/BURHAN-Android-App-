@@ -33,6 +33,7 @@
   const data=[].concat(!st?[row('health','check','Health check','Find mistakes in stock, POS, credit and more'),row('changes','edit','Change log','Old and new value of every edit and delete'),row('lock','history','Month lock','Stop changes to months you have checked')]:[]).concat(!st?[row('backup','backup','Backup & restore','Cloud backup and a copy on this phone'),row('storage','storage','Storage','Space used by records and photos')]:[]);
   return `<div class="bzu-head"><b>Settings</b><button type="button" class="bzu-x" data-mact="close" aria-label="Close menu">${ic('close')}</button></div>
    <button type="button" class="bzu-acc" data-mact="account"><span class="bzu-av">${esc((String(a?.displayName||a?.email||'B').trim()[0]||'B').toUpperCase())}</span><span class="bzu-tx"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bzu-role ${!a?'off':''}">${role}</span></button>
+   ${a?`<button type="button" class="bzu-row bzu-namerow" data-mact="myName"><span class="bzu-ic">${ic('edit')}</span><span class="bzu-tx"><b>Your name</b><small>${a.displayName?esc(a.displayName)+' · tap to change':'Not set · tap to add your name'}</small></span>${ic('chev')}</button>`:''}
    <div class="bzu-label">Appearance</div>
    <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
@@ -46,6 +47,32 @@
   const menu=$('burhanTopMenu');if(!menu||menu.hidden)return;
   let box=$('bzMenu');if(!box){box=document.createElement('div');box.id='bzMenu';menu.prepend(box);menu.classList.add('bzu-on');}
   box.innerHTML=menuHTML();
+ }
+ // ---- your name (shown on Home and on staff changes) -----------------------------------
+ function openMyName(){
+  const a=acc();if(!a)return;
+  document.getElementById('bzMyName')?.remove();
+  const el=document.createElement('div');el.id='bzMyName';el.className='bzk-back';
+  el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-labelledby="bzMyNameT"><div class="bzd-grab"></div><div class="bzd-head"><div><small>Your account</small><b id="bzMyNameT">Your name</b></div><button type="button" class="bzd-x" data-n="close" aria-label="Close">✕</button></div>
+   <div class="bzk-body"><p class="bzk-intro">This name shows on Home and on the changes your staff see. It is saved with your account, so it shows on every phone you sign in to.</p>
+   <label class="bzsu-f">Full name<input id="bzMyNameIn" maxlength="60" autocomplete="name" placeholder="e.g. Abdulsalim Khalifa" value="${esc(a.displayName||'')}"></label>
+   <small class="bzk-note" id="bzMyNameMsg"></small></div>
+   <div class="bzd-quick"><button type="button" class="bzt-save" data-n="save">${ic('check')}Save name</button></div></div>`;
+  const shut=()=>{el.classList.add('closing');setTimeout(()=>el.remove(),180);};
+  el.addEventListener('click',async e=>{
+   if(e.target===el||e.target.closest('[data-n="close"]'))return shut();
+   if(!e.target.closest('[data-n="save"]'))return;
+   const v=String($('bzMyNameIn').value||'').replace(/\s+/g,' ').trim(),msg=$('bzMyNameMsg'),btn=e.target.closest('button');
+   if(v.length<2){msg.textContent='Please type your name.';return;}
+   const c=window.BURHAN_SUPABASE;if(!c?.auth?.updateUser){msg.textContent='Sign in first, then try again.';return;}
+   btn.disabled=true;msg.textContent='Saving…';
+   try{const {error}=await c.auth.updateUser({data:{display_name:v}});if(error)throw error;
+    if(window.BURHAN_ACCESS)window.BURHAN_ACCESS.displayName=v;
+    try{window.BURHAN_HOME?.render?.();}catch(_){}
+    if(typeof window.toast==='function')window.toast('Name saved');shut();
+   }catch(err){btn.disabled=false;msg.textContent=navigator.onLine?'Could not save. Please try again.':'You are offline. Connect to the internet and try again.';}
+  });
+  document.body.appendChild(el);setTimeout(()=>$('bzMyNameIn')?.focus(),250);
  }
  const MACT={
   close:()=>closeMenu(),
@@ -63,6 +90,7 @@
   backup:()=>{closeMenu();go('backup');},
   storage:()=>{closeMenu();go('storageManager');},
   website:()=>{closeMenu();if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');},
+  myName:()=>{closeMenu();openMyName();},
   notify:()=>{const n=window.BURHAN_NOTIFY;if(!n)return;n.setOff(!n.isOff());renderMenu();},
   signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
