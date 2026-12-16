@@ -125,7 +125,7 @@
  // One page: product balance and its money (was a separate "Product Funds" tab),
  // sales and profit, stock, and recent money movements.
  function prHTML(){
-  if(staff())return '';
+  if(staff())return staffPr();
   const T=ymd(new Date()),M=T.slice(0,7);
   const sales=arr('sales').filter(x=>!x.cancelled);
   const sumSales=rows=>rows.reduce((a,x)=>a+n(x.total),0);
@@ -164,6 +164,24 @@
    <section class="bz3-card"><div class="bz3-head"><h3>Money movements</h3>${moves.length>5?`<button type="button" class="bz3-link" data-bz3="prMoves">${allMoves?'Show less':'See all'} ${ic('chev')}</button>`:''}</div>
     ${shown.length?`<div class="bz3-list">${shown.map(x=>`<div class="bz3-row"><span><b>${esc(x.note)}</b><small>${nice(x.date)} · ${esc(x.kind)}</small></span><b class="bz3-amt ${x.amount>=0?'gain':'loss'}">${x.amount>=0?'+':'−'}${cash(Math.abs(x.amount))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No money movements yet. Tap Add money to record money put into the product business.</p>`}
    </section>
+  </div>`;
+ }
+ // staff: no money figures, only what they may use
+ function staffPr(){
+  const can=k=>acc().permissions?.[k]===true;
+  const products=arr('products').filter(x=>x.productType!=='supplier');
+  const units=products.reduce((a,p)=>a+n(p.qty),0);
+  const low=products.filter(p=>n(p.qty)>0&&n(p.qty)<=n(p.threshold)).length,out=products.filter(p=>n(p.qty)<=0).length;
+  const sell=can('sales.create'),see=can('products.read')||can('products.write')||sell;
+  return `<div id="bz3Pr" class="bz3">
+   <section class="bz3-hero">
+    <div class="bz3-hero-top"><span class="bz3-kicker">PRODUCTS</span>${glossy('products')}</div>
+    <strong class="bz3-big">${products.length} products</strong>
+    <small class="bz3-sub">What the shop has to sell</small>
+    <div class="bz3-split"><span><small>Units</small><b class="zero">${units.toLocaleString('en-NG')}</b></span><span><small>Low stock</small><b class="${low?'loss':'zero'}">${low}</b></span><span><small>Out of stock</small><b class="${out?'loss':'zero'}">${out}</b></span></div>
+   </section>
+   ${sell?`<section class="bz3-card bz3-pract"><button type="button" class="bzx-main" data-bz3="prSell">${ic('cart')}Record a sale</button></section>`:''}
+   ${see?`<section class="bz3-card"><div class="bz3-head"><h3>Stock</h3><button type="button" class="bz3-link" data-bz3="prStock">See stock ${ic('chev')}</button></div><p class="bz3-empty">${low+out?`${low} low · ${out} out of stock. Tell the owner what needs buying.`:'All products have stock.'}</p></section>`:''}
   </div>`;
  }
  window.BURHAN_PRODUCT_OVERVIEW_HTML=prHTML;
