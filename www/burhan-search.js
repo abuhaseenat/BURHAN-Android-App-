@@ -58,7 +58,8 @@
   ['staff accounts permissions','Staff accounts','staff',()=>{close();window.BURHAN_STAFF_MODAL?.open?.();},()=>!staff()],
   ['backup restore','Backup & restore','backup',()=>go('backup'),()=>!staff()],
   ['storage space photos','Storage','storage',()=>go('storageManager'),()=>!staff()],
-  ['website cloud sync online store','Website & cloud','cloud',()=>go('websiteCloud'),()=>!staff()],
+  ['website cloud sync online store backup','Online store','cloud',()=>{close();window.BURHAN_STORE?window.BURHAN_STORE.openStore():go('websiteCloud');},()=>!staff()],
+  ['orders online orders customers website','Orders','cart',()=>{close();window.BURHAN_STORE?.openOrders?.('all');},()=>!staff()],
   ['categories groups','Categories','tag',()=>go('categories'),()=>can('products.write')],
   ['health check mistakes problems errors','Health check','check',()=>{close();window.BURHAN_HEALTH?.open?.();},()=>!staff()],
   ['history activity','Activity history','history',()=>{close();window.BURHAN_V3_NAV?.history?.();}]

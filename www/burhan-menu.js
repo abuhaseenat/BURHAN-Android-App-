@@ -138,7 +138,7 @@
   try{const r=await api.getPendingOrderNotifications();if(Array.isArray(r))window.BURHAN_PENDING_ORDERS=r;}catch(e){loadErr='Could not check orders. Check your internet and try again.';}
   loading=false;drawOrders();
  }
- function openOrders(){go('bzOrders');loadOrders();}
+ function openOrders(){if(window.BURHAN_STORE)return window.BURHAN_STORE.openOrders('Pending');go('bzOrders');loadOrders();}
 
  // ---- Staff window: explain an empty window ---------------------------------------------
  function staffNote(){
