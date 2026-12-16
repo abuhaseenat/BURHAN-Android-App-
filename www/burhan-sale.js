@@ -311,9 +311,11 @@
    <div class="bzx-receipt">${logo?`<img src="${logo}" alt="BURHAN">`:''}<small>BURHAN Business Store</small><strong>${cash(s.total)}</strong><span class="bzx-ok">${ic('check')}Successful</span>
     <div class="bzx-rlines"><div><span>Payment</span><b>${esc(s.method)}</b></div><div><span>Amount paid</span><b>${cash(s.paid)}</b></div>${n(s.balance)>0?`<div><span>Balance owed</span><b class="loss">${cash(s.balance)}</b></div>`:''}<div><span>Customer</span><b>${esc(s.customer||'Walk-in')}</b></div><div><span>Reference</span><b>${esc(s.receiptNo||s.id)}</b></div><div><span>Date</span><b>${whenTxt}</b></div>${s.source==='Website Order'?`<div><span>Online order</span><b>${esc(s.orderNumber||'—')}</b></div>`:''}</div></div>
    <div class="bzx-dbtns"><button type="button" class="bzx-btn ghost" data-d="view">${ic('receipt')}View</button><button type="button" class="bzx-btn wa" data-d="wa">${ic('whatsapp')}WhatsApp</button></div>
+   ${s.source==='Website Order'&&window.BURHAN_ORDER_WA?`<button type="button" class="bzx-btn wa bzx-owa" data-d="owa">${ic('whatsapp')}Tell customer: collected or delivered</button>`:''}
    <button type="button" class="bzx-main" data-d="new">${ic('plus')}New sale</button></div>`;
   el.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
    if(a==='view'){el.remove();window.showReceiptModal?.(s.id);}
+   else if(a==='owa'){window.BURHAN_ORDER_WA?.afterComplete(s);}
    else if(a==='wa'){
     const num=typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(s.phone):'';
     if(num||typeof window.receiptText!=='function'){window.shareReceipt?.(s.id);return;}

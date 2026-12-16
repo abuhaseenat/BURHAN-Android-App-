@@ -445,6 +445,7 @@
   const vis=el=>!!el&&el.isConnected&&el.offsetParent!==null;
   const click=sel=>{const b=document.querySelector(sel);if(b&&vis(b)){b.click();return true;}return false;};
   if(window.BURHAN_DATE_BACK?.())return true;
+  if(window.BURHAN_ORDER_WA_BACK?.())return true;
   if($('bzPhotoView')){$('bzPhotoView').remove();return true;}
   if($('bzlRec')){$('bzlRec').remove();return true;}
   { const sm=$('burhanStaffManagementModal'); if(sm&&!sm.hidden){ window.BURHAN_STAFF_MODAL?.close?.(); return true; } }

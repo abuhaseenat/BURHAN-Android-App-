@@ -715,3 +715,10 @@ Owner agreed (after talking it through): no real bank transfers (needs a paid ba
 - **Statement** by day / month with opening, money in/out, closing, running balance per row; **Share as PDF** (canvas pages → JPEG → tiny PDF writer, no library). Android: new `BURHAN_ANDROID_SHARE_BINARY` in android-shell.js. Owner said the PDF is optional ("leave the statement inside the app"); it works and was kept.
 - CI source check updated: the opening animation fallback is now `setTimeout(finish,4500)` (the check still wanted 6500 and failed before this work).
 - Tests: money math for every move type, cancel, closed POS day, no POS record today, PDF (pdfinfo: 2 pages A4), Back closes one sheet, contrast 0 (night/day/staff), 4 check scripts, source check.
+
+## 29. WhatsApp to the customer for website orders (idea 2, no APK yet)
+`www/burhan-orderwa.js`: a "Tell the customer" sheet with ready messages (Accepted · Ready for pickup · On the way · Collected · Delivered), editable number and text, Send on WhatsApp (wa.me). It changes no order status (the online_orders statuses stay pending / confirmed / completed / rejected).
+- Opens by itself right after **Accept** (index.html orderAction, accept branch).
+- Order details window: "WhatsApp the customer" buttons (confirmed: Ready for pickup, On the way, Accepted; completed: Collected, Delivered).
+- Done screen of a completed website order: "Tell customer: collected or delivered".
+- Back closes the sheet first (BURHAN_ORDER_WA_BACK at the top of appBack). Sheet z-index above the order window (10090).

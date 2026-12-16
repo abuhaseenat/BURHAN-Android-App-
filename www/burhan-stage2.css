@@ -2699,3 +2699,13 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done span{display:gr
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done span .bzi{width:34px!important;height:34px!important;stroke-width:2.6!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done b{font-size:21px!important;font-weight:900!important;color:var(--bz-text)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-done small{font-size:13.5px!important;font-weight:700!important;color:var(--bz-muted)!important}
+
+/* WhatsApp the customer about a website order (burhan-orderwa.js) */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-owa{width:100%!important;margin:0 0 9px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzow textarea{min-height:170px!important;font-size:15px!important;line-height:1.45!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzow .bza-chips button.on{background:var(--bz-action-grad)!important;color:#fff!important;border-color:transparent!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-wabtns{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-wabtns button{flex:1 1 30%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:42px!important;margin:0!important;padding:8px 10px!important;border-radius:12px!important;border:0!important;background:#178A55!important;color:#fff!important;font-size:13px!important;font-weight:850!important;box-shadow:none!important;text-transform:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-wabtns .bzi{width:17px!important;height:17px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzOrderWa{z-index:10090!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzow .bza-chips{margin:0 0 14px!important}
