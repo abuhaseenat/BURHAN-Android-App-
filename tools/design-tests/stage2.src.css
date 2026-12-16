@@ -2610,3 +2610,9 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-ba
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-svg circle:last-of-type{animation:bzBarGlow2 2.6s ease-in-out infinite}
 
 @media (prefers-reduced-motion:reduce){html body :is(.bzh-hero,.bz3-hero,.bzw-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before,html body :is(.bzh-hero,.bz3-hero,.bzw-hero)::after,html body .bzh-bars2 i,html body .bz3-bars i{animation:none!important}}
+/* Home amounts counting: steady digits, a soft brighten while they move */
+@P #bzHome .bzh-money{font-variant-numeric:tabular-nums}
+@P #bzHome .bz-num-run{transition:filter .25s ease}
+@P #bzHome .bz-num-up{filter:brightness(1.22) saturate(1.15)}
+@P #bzHome .bz-num-down{filter:brightness(.9)}
+@P #bzHome .bzh-big.bz-num-up{filter:brightness(1.18) drop-shadow(0 0 10px rgba(242,194,91,.45))}
