@@ -102,7 +102,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_MENU_V3?window.BURHAN_MENU_V3.openOrders():window.BURHAN_TOP?.reviewOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
   funds:()=>product('funds')
@@ -235,7 +235,11 @@
   if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month',mo.exp?'loss':'']);
   if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history','']);
   const cards=rows.map(([a,k,t,v,s2,amt])=>`<button type="button" class="bzh-card bzm-card acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><b class="bzh-ct">${t}</b><small class="bzh-cl">${s2}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt}">${v}</strong><span class="bzh-go">${ic('chev')}</span></span></button>`).join('');
-  const rep=''; // Reports now has its own place in the bottom bar
+  const cust=can('sales.read')?(window.BURHAN_SEARCH?.customers?.()||[]):[];
+  const ppl=[];
+  if(can('sales.read'))ppl.push(['customers','lending','Customers',`${cust.length} customer${cust.length===1?'':'s'} · who bought what`]);
+  if(!staff)ppl.push(['suppliers','cart','Suppliers','Who you buy from · what to reorder']);
+  const rep=ppl.length?`<h3 class="bzm-sub">People</h3><div class="bzm-people">${ppl.map(([a,k,t,s2])=>`<button type="button" class="bzm-prow" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span><b>${t}</b><small>${s2}</small></span><span class="bzm-chev">›</span></button>`).join('')}</div>`:'';
   sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div>${cards||rep?`<div class="bzm-grid${rows.length===1?' one':''}">${cards}</div>${rep}`:'<div class="empty">You do not have access to money records.</div>'}`;
  }
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
@@ -372,6 +376,6 @@
   // workspace tab changes inside Product should update the bottom bar
   document.addEventListener('click',()=>setTimeout(navState,60),true);
  }
- window.BURHAN_HOME={refresh,render,showMoney,openSell,openStock,product,go,glossy,_test:{daily,sum,periodRange,dayOf}};
+ window.BURHAN_HOME={_record:record,refresh,render,showMoney,openSell,openStock,product,go,glossy,_test:{daily,sum,periodRange,dayOf}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

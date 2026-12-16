@@ -57,7 +57,7 @@
    body.innerHTML=`<p class="bzk-intro">Type what you count on the shelf. Leave a box empty if you have not counted it. Your counting is saved as you go.</p>
     <label class="bzq-box bzsc-search">${ic('search')}<input id="bzscSearch" type="search" placeholder="Find a product" value="${esc(qq)}" autocomplete="off"></label>
     <div class="bzq-chips bzsc-cats"><button type="button" data-cat="" class="${!cat?'on':''}">All</button>${cats.map(k=>`<button type="button" data-cat="${esc(k)}" class="${cat===k?'on':''}">${esc(k)}</button>`).join('')}</div>
-    ${[...byP.values()].map(ls=>{const p=ls[0].p;return `<section class="bzsc-prod"><div class="bzsc-ph">${p.photo?`<img src="${esc(p.photo)}" alt="">`:ic('products')}</div><div class="bzsc-main"><b>${esc(p.name)}</b>${ls.map(l=>{const v=state.counts[l.key];const has=v!==undefined&&v!=='';const d=has?n(v)-l.expected:0;
+    ${[...byP.values()].map(ls=>{const p=ls[0].p;return `<section class="bzsc-prod">${p.photo?`<button type="button" class="bzsc-ph" data-sc="photo" data-src="${esc(p.photo)}" aria-label="View photo of ${esc(p.name)}"><img src="${esc(p.photo)}" alt=""></button>`:`<div class="bzsc-ph">${ic('products')}</div>`}<div class="bzsc-main"><b>${esc(p.name)}</b>${ls.map(l=>{const v=state.counts[l.key];const has=v!==undefined&&v!=='';const d=has?n(v)-l.expected:0;
       return `<div class="bzsc-line"><span>${l.label?esc(l.label):'Quantity'}<small>expected ${l.expected}</small></span><em class="${has?(d===0?'ok':d>0?'up':'down'):''}">${has?(d===0?'✓':(d>0?'+':'')+d):''}</em><input inputmode="numeric" data-key="${esc(l.key)}" value="${has?esc(v):''}" placeholder="?" aria-label="Counted ${esc(p.name)} ${esc(l.label)}"><button type="button" class="bzsc-same" data-same="${esc(l.key)}" aria-label="Same as expected">=</button></div>`;}).join('')}</div></section>`;}).join('')||'<div class="bzq-empty">No products here.</div>'}`;
    if(keepFocus){const i=$('bzscSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length);}
    bar.innerHTML=`<button type="button" class="ghost" data-sc="reset">Start again</button><button type="button" class="main" data-sc="review" ${c?'':'disabled'}>Review ${ds.length?`· ${ds.length} difference${ds.length===1?'':'s'}`:''}</button>`;
@@ -105,7 +105,13 @@
   if(a==='review'){view='review';return draw();}
   if(a==='back'){view='count';return draw();}
   if(a==='finish'){localStorage.removeItem(KEY);return close();}
-  if(a==='reset'){if(!counted()||confirm('Clear everything you counted and start again?')){state={started:new Date().toISOString(),counts:{}};store();draw();}return;}
+  if(a==='photo'){photo(e.target.closest('[data-sc]').dataset.src);return;}
+  if(a==='reset'){
+   const go=()=>{state={started:new Date().toISOString(),counts:{}};store();draw();};
+   if(!counted())return go();
+   const ask=typeof window.burhanConfirm==='function'?window.burhanConfirm({title:'Start the count again?',message:`You have counted ${counted()} item${counted()===1?'':'s'}. Starting again clears them. Your stock does not change.`,confirmText:'Clear and start again',danger:true}):Promise.resolve(confirm('Clear everything you counted and start again?'));
+   Promise.resolve(ask).then(ok=>{if(ok)go();});return;
+  }
   if(a==='apply')return apply();
  }
  let t=null;
@@ -119,5 +125,10 @@
   $('bzscSub').textContent=`${counted()} of ${lines().length} counted`;
  }
  window.BURHAN_STOCKCOUNT={open,_test:{diffs:()=>diffs(),state:()=>state}};
- window.BURHAN_STOCKCOUNT_BACK=()=>{if(!$('bzCount'))return false;if(view==='review'){view='count';draw();}else close();return true;};
+ function photo(src){
+  $('bzPhotoView')?.remove();const v=document.createElement('div');v.id='bzPhotoView';v.setAttribute('role','dialog');v.setAttribute('aria-label','Photo');
+  v.innerHTML=`<img src="${esc(src)}" alt=""><button type="button" aria-label="Close">✕</button>`;
+  v.addEventListener('click',()=>v.remove());document.body.appendChild(v);
+ }
+ window.BURHAN_STOCKCOUNT_BACK=()=>{if($('bzPhotoView')){$('bzPhotoView').remove();return true;}if(!$('bzCount'))return false;if(view==='review'){view='count';draw();}else close();return true;};
 })();

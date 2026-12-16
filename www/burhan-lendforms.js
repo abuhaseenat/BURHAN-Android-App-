@@ -57,7 +57,7 @@
   if(kind==='loan')autoFill('mlLoanAmount','#mlFundingRows');
   if(kind==='held')autoFill('mlHeldAmount','#mlHeldRows');
   if(kind==='detail')person(card);
-  if(kind==='repay'){const pv=$('mlRepayPreview');if(pv)new MutationObserver(repayChips).observe(pv,{childList:true});}
+  if(kind==='repay'){const pv=$('mlRepayPreview');if(pv)new MutationObserver(repayChips).observe(pv,{childList:true,subtree:true,characterData:true});$('mlRepayLoan')?.addEventListener('change',()=>setTimeout(repayChips,0));setTimeout(repayChips,0);setTimeout(repayChips,300);}
   drag(back,card);
  }
  function chipsFor(kind){
@@ -76,7 +76,7 @@
  function repayChips(){
   const box=$('bzlfRepayChips'),sel=$('mlRepayLoan');if(!box||!sel)return;
   const due=n((sel.selectedOptions[0]?.textContent||'').split('outstanding').pop().replace(/[^0-9.]/g,''));
-  box.innerHTML=due?`<button type="button" data-lf-set="${due}">Full ${cash(due)}</button>${due>=2000?`<button type="button" data-lf-set="${Math.round(due/2)}">Half ${cash(Math.round(due/2))}</button>`:''}`:'';
+  box.innerHTML=due?`<button type="button" data-lf-set="${due}">Full ${cash(due)}</button>${due>=2000?`<button type="button" data-lf-set="${Math.round(due/2)}">Half ${cash(Math.round(due/2))}</button>`:''}`:`<span class="bzlf-hint">Choose who is paying below, then tap Full or Half.</span>`;
  }
  function person(card){
   // a person's page: call and WhatsApp buttons when a phone is saved

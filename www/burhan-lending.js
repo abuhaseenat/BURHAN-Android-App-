@@ -96,14 +96,40 @@
  function history(){
   const mm=M(),name=id=>mm.borrowers.find(b=>b.id===id)?.name||'Person';
   return [
-   ...mm.loans.map(x=>({d:x.date,k:'loan',t:'Lent to '+name(x.borrowerId),a:-n(x.amount),s:(x.funding||[]).map(f=>srcName(f.sourceKey)).join(', '),note:x.note})),
-   ...mm.repayments.map(x=>({d:x.date,k:'in',t:name(x.borrowerId)+' paid back',a:n(x.received),s:'',note:x.note})),
-   ...mm.creditCollections.map(x=>({d:x.date,k:'in',t:'Credit collected · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
-   ...mm.creditApplications.map(x=>({d:x.date,k:'in',t:'Credit used for loan · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
-   ...mm.fundsHeld.map(x=>({d:x.date,k:'held',t:'Keeping money for '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note}))
+   ...mm.loans.map(x=>({x,type:'loan',d:x.date,k:'loan',t:'Lent to '+name(x.borrowerId),a:-n(x.amount),s:(x.funding||[]).map(f=>srcName(f.sourceKey)).join(', '),note:x.note})),
+   ...mm.repayments.map(x=>({x,type:'repay',d:x.date,k:'in',t:name(x.borrowerId)+' paid back',a:n(x.received),s:'',note:x.note})),
+   ...mm.creditCollections.map(x=>({x,type:'collect',d:x.date,k:'in',t:'Credit collected · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
+   ...mm.creditApplications.map(x=>({x,type:'apply',d:x.date,k:'in',t:'Credit used for loan · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
+   ...mm.fundsHeld.map(x=>({x,type:'held',d:x.date,k:'held',t:'Keeping money for '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note}))
   ].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
  }
- function histRow(r){return `<div class="bz3-row"><span class="bzl-hic ${r.k}">${ic(r.k==='loan'?'back':r.k==='held'?'lending':'check')}</span><span><b>${esc(r.t)}</b><small>${nice(r.d)}${r.s?' · from '+esc(r.s):''}${r.note?' · '+esc(r.note):''}</small></span><b class="bz3-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</b></div>`;}
+ let HIST=[];
+ function histRow(r){HIST.push(r);return `<div class="bz3-row bzl-hrow" role="button" tabindex="0" data-hi="${HIST.length-1}"><span class="bzl-hic ${r.k}">${ic(r.k==='loan'?'back':r.k==='held'?'lending':'check')}</span><span><b>${esc(r.t)}</b><small>${nice(r.d)}${r.s?' · from '+esc(r.s):''}${r.note?' · '+esc(r.note):''}</small></span><b class="bz3-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</b></div>`;}
+ // one history record, in full
+ function detail(r){
+  const x=r.x||{},mm=M(),b=mm.borrowers.find(p=>p.id===x.borrowerId);
+  const title={loan:'Money lent',repay:'Money paid back',collect:'Credit collected',apply:'Credit used for a loan',held:'Money kept for someone'}[r.type]||'Record';
+  const line=(k,v)=>v===''||v==null?'':`<div class="bzk-row"><div><small>${k}</small></div><strong>${v}</strong></div>`;
+  const split=(arr,label)=>arr&&arr.length?`<h4 class="bzq-h4">${label}</h4>${arr.map(f=>line(esc(srcName(f.sourceKey)),cash(f.amount))).join('')}`:'';
+  let extra='';
+  if(r.type==='loan'){const loan=mm.loans.find(l=>l.id===x.id)||x;const left=out(loan);const paid=mm.repayments.filter(p=>p.loanId===x.id);
+   extra=line('Still owed',`<span class="${left>0?'owe':'gain'}">${cash(left)}</span>`)+line('Paid back so far',cash(n(x.amount)-left))+split(x.funding,'Paid out from')+(paid.length?`<h4 class="bzq-h4">Repayments</h4>${paid.map(p=>line(nice(p.date),cash(p.received))).join('')}`:'');}
+  if(r.type==='repay'){const loan=mm.loans.find(l=>l.id===x.loanId);extra=(loan?line('For the loan of',`${cash(loan.amount)} · ${nice(loan.date)}`)+line('Still owed on it',cash(out(loan))):'')+(n(x.received)!==n(x.applied)&&x.applied!=null?line('Used on the loan',cash(x.applied)):'')+split(x.allocations,'Went back to');}
+  if(r.type==='held')extra=line('Still with you',cash(x.remaining??x.amount))+(x.sourceKey?line('Kept in',esc(srcName(x.sourceKey))):'');
+  const by=x.performedBy||x.createdBy||'';
+  $('bzlRec')?.remove();
+  const el=document.createElement('div');el.id='bzlRec';el.className='bzk-back';
+  el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bzd-grab"></div><div class="bzd-head"><div><small>${nice(r.d)}</small><b>${esc(title)}</b></div><button type="button" class="bzd-x" aria-label="Close">✕</button></div><div class="bzk-body">
+   <div class="bzl-rec-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</div>
+   ${b?`<button type="button" class="bzk-row bzl-rec-person" data-bid="${esc(b.id)}"><div><small>Person</small><b>${esc(b.name)}</b></div><strong>Open ›</strong></button>`:''}
+   ${line('Date',nice(r.d))}${extra}${x.note?`<h4 class="bzq-h4">Note</h4><p class="bzk-intro">${esc(x.note)}</p>`:''}${by?line('Recorded by',esc(by)):''}
+  </div></div>`;
+  el.addEventListener('click',e=>{
+   if(e.target===el||e.target.closest('.bzd-x'))return el.remove();
+   const pb=e.target.closest('.bzl-rec-person');if(pb){el.remove();window.ML?.borrowerDetail?.(pb.dataset.bid);}
+  });
+  document.body.appendChild(el);
+ }
  function historyTab(){
   const rows=history();
   if(!rows.length)return `<div class="bzl-top"><div><h3>History</h3></div></div><p class="bz3-empty bzl-emptycard">No lending records yet.</p>`;
@@ -114,7 +140,7 @@
 
  // ---- mount over the app's own panel ------------------------------------
  let drawing=false;
- function draw(){
+ function draw(){HIST=[];
   const panel=$('mlPanel'),root=$('moneyLentRoot');if(!panel||!root)return;
   const active=root.querySelector('[data-mltab].active')?.dataset.mltab||'overview';tab=active;
   // remember a source filter the app may have applied (Funds held · source)
@@ -136,6 +162,7 @@
  function filter(){q=$('bzlSearch')?.value||'';const s=q.toLowerCase();document.querySelectorAll('#mlPanel .bzl-person').forEach(x=>{x.style.display=!s||String(x.dataset.name||'').includes(s)?'':'none';});}
  function onClick(e){
   if(!e.target.closest('#moneyLent'))return;
+  const h=e.target.closest('.bzl-hrow');if(h){const r=HIST[+h.dataset.hi];if(r)detail(r);return;}
   const p=e.target.closest('.bzl-person');if(p){window.ML?.borrowerDetail?.(p.dataset.bid);return;}
   const t=e.target.closest('[data-ml-tab]');if(t){const b=document.querySelector(`#moneyLentRoot [data-mltab="${t.dataset.mlTab}"]`);if(b)window.ML?.tab?.(t.dataset.mlTab,b);return;}
   const s=e.target.closest('[data-src]');if(s){window.ML?.editSource?.(s.dataset.src);return;}
