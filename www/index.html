@@ -7827,8 +7827,8 @@ window.BURHAN_V3_NAV={history:function(){
  // store or from the cloud on the next sync. Photos not yet in the cloud stay inside.
  // Old backups that still contain photos restore exactly as before.
  const photoSafeInCloud=()=>{try{const q=window.BURHAN_SYNC_QUEUE?.getState?.(),a=window.BURHAN_ACCESS;if(!q||!a?.businessId||q.bootstrappedBusinessId!==a.businessId||q.bootstrapIncomplete)return null;const waiting=new Set((q.operations||[]).filter(o=>o.table_name==='products'&&o.state!=='acknowledged').map(o=>String(o.record_id)));return id=>!waiting.has(String(id));}catch(_){return null;}};
- const slimData=()=>{const safe=photoSafeInCloud();if(!safe)return {data:db,left:0};let left=0;const data={...db,products:(db.products||[]).map(p=>{if(!p||!safe(p.id)||!(p.photo||(Array.isArray(p.photos)&&p.photos.length)||(Array.isArray(p.photosOriginal)&&p.photosOriginal.length)))return p;const c={...p};delete c.photo;delete c.photos;delete c.photosOriginal;left++;return c;})};return {data,left};};
- const makePayload=kind=>{const slim=slimData();return {app:'BURHAN Business',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),backupType:kind,...(slim.left?{photosInCloud:slim.left}:{}),data:slim.data};};
+ const slimData=cloudIds=>{const ok=photoSafeInCloud();if(!ok||!(cloudIds instanceof Set)||!cloudIds.size)return {data:db,left:0};const safe=id=>ok(id)&&cloudIds.has(String(id));let left=0;const data={...db,products:(db.products||[]).map(p=>{if(!p||!safe(p.id)||!(p.photo||(Array.isArray(p.photos)&&p.photos.length)||(Array.isArray(p.photosOriginal)&&p.photosOriginal.length)))return p;const c={...p};delete c.photo;delete c.photos;delete c.photosOriginal;left++;return c;})};return {data,left};};
+ const makePayload=(kind,cloudIds)=>{const slim=slimData(cloudIds);return {app:'BURHAN Business',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),backupType:kind,...(slim.left?{photosInCloud:slim.left}:{}),data:slim.data};};
  window.BURHAN_CLOUD_BACKUP={makePayload};
  const digest=async text=>{try{if(!crypto?.subtle)return null;const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(_){return null;}};
  const fmt=value=>{try{return new Date(value).toLocaleString();}catch(_){return String(value||'Unknown date');}};
@@ -7871,6 +7871,8 @@ window.BURHAN_V3_NAV={history:function(){
  function renderRows(){const box=el('burhanCloudBackupList');if(!box)return;if(!lastRows.length){box.innerHTML='<p class="meta">No cloud backups have been created yet.</p>';return;}
   box.innerHTML='<h4 style="margin:0 0 8px">Recent cloud backups</h4>'+lastRows.map(row=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(120,130,145,.2)"><div style="min-width:0;flex:1"><b>${row.backup_kind==='automatic'?'Automatic':row.backup_kind==='pre_restore'?'Pre-restore safety':'Manual'} backup</b><div class="meta">${fmt(row.created_at)} · ${formatBytes(row.file_size_bytes)}</div></div><button class="btn danger" type="button" data-cloud-restore="${row.id}" style="padding:7px 10px">Restore</button></div>`).join('');
  }
+ // Products whose photo is confirmed in cloud storage (only these may be left out of a cloud backup).
+ async function cloudPhotoIds(c){try{const a=window.BURHAN_ACCESS;if(!a?.businessId)return null;const ids=new Set();for(let from=0;from<20000;from+=1000){const {data,error}=await c.from('products').select('id,photo_path,photos').eq('business_id',a.businessId).range(from,from+999);if(error)return null;(data||[]).forEach(r=>{if(r.photo_path||(Array.isArray(r.photos)&&r.photos.length))ids.add(String(r.id));});if(!data||data.length<1000)break;}return ids;}catch(_){return null;}}
  async function createBackup(kind='manual',quiet=false){
   if(busy)throw new Error('A cloud backup operation is already in progress.');
   if(!owner())throw new Error('Only the business owner can create cloud backups.');
@@ -7878,7 +7880,7 @@ window.BURHAN_V3_NAV={history:function(){
   busy=true;const btn=el('burhanCloudBackupNow');if(btn){btn.disabled=true;btn.textContent='Backing up…';}
   let path=null,uploaded=false;
   try{
-   const payload=makePayload(kind),json=JSON.stringify(payload),blob=new Blob([json],{type:'application/json'});
+   const cloudIds=await cloudPhotoIds(c),payload=makePayload(kind,cloudIds),json=JSON.stringify(payload),blob=new Blob([json],{type:'application/json'});
    if(blob.size>MAX_BYTES)throw new Error('This backup is larger than the 50 MB cloud backup limit.');
    const a=window.BURHAN_ACCESS,stamp=safeName(),fileName=`${stamp}_${crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)}.json`;path=`${a.businessId}/${fileName}`;
    const {error:upError}=await c.storage.from(BUCKET).upload(path,blob,{contentType:'application/json',upsert:false});if(upError)throw upError;uploaded=true;
