@@ -757,3 +757,11 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - **LIVE (16 Dec 2026):** the owner uploaded `BURHAN_Style_Hub_site.zip` (hub-site/index.html + _headers) by hand in Cloudflare Pages (Direct Upload). Address: https://burhan-style-hub.pages.dev
 - Updates for now: send the owner a new zip to upload the same way (Workers & Pages → burhan-style-hub → Create deployment). The deploy-hub.yml job stays ready; it works once the two Cloudflare secrets are added.
 - Note: the live Hub uses the BURHAN testing Supabase project (sfpaxlsarbnemzpzwylt).
+
+## 35. Going live: clean the test project (owner's decision, 16 Dec 2026)
+- No move to another Supabase project. The owner keeps using "BURHAN testing" (sfpaxlsarbnemzpzwylt) as the real shop, starting fresh (no old real data).
+- Trigger: the owner says "clean the project". Before deleting: list everything, ask (1) keep or remove test staff accounts, (2) are Hub shop name / WhatsApp / delivery info right; wait for OK.
+- Delete: all business records (products, categories, sales, debts, expenses, pos/charging records, activity history, sync change feed/queues), online orders + items, product photos and backups in storage, reset online order numbering to start at 1.
+- Keep: owner auth user + business row + membership, online_store_settings, schema, RLS, functions, edge functions, buckets.
+- Phones (owner + staff) must Clear data at the same time, or old test records upload again.
+- Still never touch pfczgroysskauzdttusw.
