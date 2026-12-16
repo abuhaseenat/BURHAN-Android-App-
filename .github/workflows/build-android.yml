@@ -544,5 +544,5 @@ jobs:
             --notes "Signed APK (version 1.0.${{ github.run_number }}) and Style Hub HTML built from $BRANCH at ${{ github.sha }}. Test on a real device before sharing."
           # Keep only the 5 newest APK build releases.
           gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("apk-build-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+            --jq '[.[] | select(.tagName | test("^apk-build-[0-9]+$"))] | sort_by(.tagName | ltrimstr("apk-build-") | tonumber) | reverse | .[5:] | .[].tagName' |
             while read -r old; do gh release delete "$old" --repo "${{ github.repository }}" --yes --cleanup-tag; done
