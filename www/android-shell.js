@@ -21,33 +21,53 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
   const style = document.createElement('style');
   style.id = 'burhanAndroidRevealStyles';
+  style.dataset.bzSkip = ''; // keep the design layer from recolouring the opening
   style.textContent = `
-    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 44%,#17475a 0%,#0b2a3d 38%,#061827 72%,#020a13 100%);opacity:1;transition:opacity .55s cubic-bezier(.22,.61,.36,1)}
-    #burhanAndroidReveal:before{content:"";position:absolute;inset:-25%;z-index:-1;background:radial-gradient(ellipse at 50% 50%,rgba(255,167,65,.16),transparent 38%);animation:burhanCorePulse 3.8s ease-in-out both}
-    #burhanAndroidReveal:after{content:"";position:absolute;width:min(74vw,340px);aspect-ratio:1;border:1px solid rgba(255,190,105,.52);border-radius:50%;box-shadow:0 0 22px #ffb34c44,inset 0 0 32px #ff9c3030;opacity:0;animation:burhanSealRing 1.8s .55s cubic-bezier(.16,1,.3,1) forwards}
-    #burhanAndroidReveal .burhan-reveal-orbit{position:absolute;width:min(94vw,430px);aspect-ratio:1;border:1px solid rgba(76,210,220,.2);border-radius:50%;box-shadow:0 0 70px rgba(30,196,214,.1);opacity:0;animation:burhanOrbitIn 1.7s .2s ease-out forwards}
-    #burhanAndroidReveal .burhan-reveal-orbit:before,#burhanAndroidReveal .burhan-reveal-orbit:after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,187,104,.14);border-radius:50%;transform:rotate(35deg) scaleY(.62)}
-    #burhanAndroidReveal .burhan-reveal-orbit:after{transform:rotate(-35deg) scaleY(.62)}
-    #burhanAndroidReveal .burhan-reveal-beam{position:absolute;z-index:1;left:-160vw;top:47%;width:150vw;height:3px;transform:rotate(-23deg);background:linear-gradient(90deg,transparent,#f58b2b 24%,#fff0bd 49%,#ffb34e 60%,transparent);filter:drop-shadow(0 0 10px #ff9b37) drop-shadow(0 0 24px #ff8c2b);animation:burhanBeamSweep 1.35s .12s cubic-bezier(.2,.7,.2,1) forwards}
-    #burhanAndroidReveal .burhan-reveal-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-    #burhanAndroidReveal .burhan-reveal-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff8d9 0%,#ffc15b 48%,#e77a1b 100%);box-shadow:0 0 10px 2px rgba(255,166,64,.72);opacity:0;animation:burhanSparkGather var(--duration) var(--delay) cubic-bezier(.16,.75,.25,1) both}
-    #burhanAndroidReveal .burhan-reveal-seal{position:relative;z-index:2;width:clamp(142px,42vw,190px);height:clamp(142px,42vw,190px);display:grid;place-items:center;opacity:0;transform:scale(.35) rotate(-18deg);animation:burhanEmblemForm 1.45s .55s cubic-bezier(.16,1,.3,1) forwards}
-    #burhanAndroidReveal .burhan-reveal-monogram{display:grid;place-items:center;width:100%;height:100%;border:2px solid #ffd27e;border-radius:50%;background:radial-gradient(circle,#f7e7bd 0 37%,#b77a25 38% 43%,#082a42 44% 100%);color:#a46a1b;font:900 clamp(72px,21vw,105px)/1 Georgia,serif;text-shadow:0 2px 5px #fff8,0 5px 15px #5d351b66;box-shadow:0 0 32px #ffad4566,inset 0 0 20px #ffdf9b66}
-    #burhanAndroidReveal .burhan-reveal-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;visibility:hidden;filter:drop-shadow(0 8px 24px #ff9b3c66);transition:opacity .35s ease}
-    #burhanAndroidReveal .burhan-reveal-logo.is-ready{opacity:1;visibility:visible}
-    #burhanAndroidReveal .burhan-reveal-seal.has-logo .burhan-reveal-monogram{opacity:0;transition:opacity .35s ease}
-    #burhanAndroidReveal .burhan-reveal-name{position:relative;z-index:2;margin-top:19px;color:#fff;font:950 clamp(29px,8vw,38px)/1 system-ui;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000b;opacity:0;transform:translateY(13px);animation:burhanBrandText .65s 1.85s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-subtitle{position:relative;z-index:2;margin-top:12px;color:#ffd18a;font:800 11px/1 system-ui;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 18px #ff9c3b66;opacity:0;animation:burhanBrandText .6s 2.1s ease-out both}
-    #burhanAndroidReveal .burhan-reveal-tagline{position:relative;z-index:2;margin-top:25px;color:#8edbe0;font:700 10px/1 system-ui;letter-spacing:.24em;text-indent:.24em;opacity:0;animation:burhanBrandText .65s 2.35s ease-out both}
+    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal .bzv-glow{position:absolute;left:50%;top:42%;width:150vw;height:150vw;max-width:760px;max-height:760px;margin:-75vw 0 0 -75vw;border-radius:50%;background:radial-gradient(circle,rgba(255,170,70,.16) 0%,rgba(255,150,50,.05) 32%,transparent 60%);opacity:0;transform:scale(.6);animation:bzvGlow 2.2s .1s cubic-bezier(.22,.9,.25,1) forwards}
+    @media(min-width:507px){#burhanAndroidReveal .bzv-glow{margin:-380px 0 0 -380px}}
+    #burhanAndroidReveal .bzv-sparks{position:absolute;inset:0;pointer-events:none}
+    #burhanAndroidReveal .bzv-sparks i{position:absolute;left:var(--x);bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff6d6 0,#ffc260 55%,rgba(255,150,40,0) 100%);opacity:0;animation:bzvSpark var(--t) var(--d) linear infinite}
+    #burhanAndroidReveal .bzv-mark{position:relative;width:176px;height:176px;margin-top:-6vh}
+    #burhanAndroidReveal .bzv-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    #burhanAndroidReveal .bzv-ring .track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1.5}
+    #burhanAndroidReveal .bzv-ring .draw{fill:none;stroke:url(#bzvGold);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:540;stroke-dashoffset:540;transform:rotate(-90deg);transform-origin:50% 50%;animation:bzvDraw 1.05s .15s cubic-bezier(.65,0,.35,1) forwards}
+    #burhanAndroidReveal .bzv-comet{position:absolute;inset:0;opacity:0;animation:bzvComet 1.05s .15s cubic-bezier(.65,0,.35,1) forwards}
+    #burhanAndroidReveal .bzv-comet:before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff7dc;box-shadow:0 0 10px 3px #ffc867,0 0 26px 8px rgba(255,150,40,.55)}
+    #burhanAndroidReveal .bzv-pulse{position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(255,200,110,.55);opacity:0;animation:bzvPulse 1.1s 1.05s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal .bzv-logo{position:absolute;inset:14px;border-radius:50%;overflow:hidden;opacity:0;transform:scale(.82);animation:bzvLogo .9s .8s cubic-bezier(.22,1,.36,1) forwards}
+    #burhanAndroidReveal .bzv-logo img{width:100%;height:100%;object-fit:contain;display:block}
+    #burhanAndroidReveal .bzv-logo .mono{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#f7e7bd 0 37%,#b77a25 38% 43%,#082a42 44% 100%);color:#a46a1b;font:900 84px/1 Georgia,serif}
+    #burhanAndroidReveal .bzv-logo.has-img .mono{display:none}
+    #burhanAndroidReveal .bzv-logo:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-12deg);animation:bzvSheen .85s 1.45s ease-in-out forwards}
+    #burhanAndroidReveal .bzv-name{display:flex;gap:.02em;margin-top:30px;font-size:clamp(30px,8.4vw,40px);font-weight:900;letter-spacing:.2em;text-indent:.2em;line-height:1.15}
+    #burhanAndroidReveal .bzv-name span{display:inline-block;overflow:hidden;height:1.15em}
+    #burhanAndroidReveal .bzv-name b{display:block;font-weight:inherit;background:linear-gradient(180deg,#ffffff 0%,#ffe9bf 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(110%);animation:bzvRoll .62s var(--d) cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal .bzv-sub{margin-top:12px;color:#ffcf86;font-size:11.5px;font-weight:800;letter-spacing:.62em;text-indent:.62em;opacity:0;animation:bzvSub .8s 1.75s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal .bzv-line{width:0;height:2px;margin-top:16px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb54a,#fff0c8,#ffb54a,transparent);animation:bzvLine .7s 1.95s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal .bzv-tag{margin-top:14px;color:#8fd6dc;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-indent:.3em;opacity:0;animation:bzvTag .6s 2.2s ease-out forwards}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
-    @keyframes burhanBeamSweep{to{left:160vw}}
-    @keyframes burhanCorePulse{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.05)}100%{opacity:.65;transform:scale(1.25)}}
-    @keyframes burhanSealRing{0%{opacity:0;transform:scale(.45) rotate(-35deg)}45%{opacity:1}100%{opacity:.72;transform:scale(1) rotate(0)}}
-    @keyframes burhanOrbitIn{from{opacity:0;transform:scale(.72) rotate(-28deg)}to{opacity:1;transform:scale(1) rotate(0)}}
-    @keyframes burhanSparkGather{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.25)}20%{opacity:1}78%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(.15)}}
-    @keyframes burhanEmblemForm{0%{opacity:0;transform:scale(.35) rotate(-18deg);filter:drop-shadow(0 0 0 #ffb449)}65%{opacity:1;transform:scale(1.07) rotate(2deg);filter:drop-shadow(0 0 32px #ffad45aa)}100%{opacity:1;transform:scale(1) rotate(0);filter:drop-shadow(0 8px 26px #ff9b3c66)}}
-    @keyframes burhanBrandText{to{opacity:1;transform:translateY(0)}}
-    @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}  `;
+    #burhanAndroidReveal.burhan-reveal-out .bzv-mark,#burhanAndroidReveal.burhan-reveal-out .bzv-name{transform:translateY(-14px) scale(.96);transition:transform .5s cubic-bezier(.22,.61,.36,1)}
+    @keyframes bzvGlow{to{opacity:1;transform:scale(1)}}
+    @keyframes bzvDraw{to{stroke-dashoffset:0}}
+    @keyframes bzvComet{0%{opacity:0;transform:rotate(0)}12%{opacity:1}88%{opacity:1}100%{opacity:0;transform:rotate(360deg)}}
+    @keyframes bzvPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
+    @keyframes bzvLogo{to{opacity:1;transform:scale(1)}}
+    @keyframes bzvSheen{to{transform:translateX(330%) skewX(-12deg)}}
+    @keyframes bzvRoll{to{transform:translateY(0)}}
+    @keyframes bzvSub{from{opacity:0;letter-spacing:.95em;text-indent:.95em}to{opacity:1;letter-spacing:.62em;text-indent:.62em}}
+    @keyframes bzvLine{to{width:150px}}
+    @keyframes bzvTag{to{opacity:1}}
+    @keyframes bzvSpark{0%{opacity:0;transform:translateY(0)}15%{opacity:var(--o)}85%{opacity:var(--o)}100%{opacity:0;transform:translateY(-62vh)}}
+    @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}
+    /* lock screen: ease in after the opening, and fade away into Home after unlocking */
+    body.burhan-reveal-complete #burhanAndroidLock .lock-card{animation:bzvLockIn .6s cubic-bezier(.22,.9,.25,1) both}
+    @keyframes bzvLockIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+    #burhanAndroidLockOut{transition:opacity .45s cubic-bezier(.22,.61,.36,1);pointer-events:none}
+    #burhanAndroidLockOut .lock-card{transition:transform .45s cubic-bezier(.22,.61,.36,1),opacity .3s ease}
+    #burhanAndroidLockOut.is-out{opacity:0}
+    #burhanAndroidLockOut.is-out .lock-card{transform:translateY(-22px) scale(.97);opacity:0}
+    @media(prefers-reduced-motion:reduce){#burhanAndroidLockOut,#burhanAndroidLockOut .lock-card,body.burhan-reveal-complete #burhanAndroidLock .lock-card{transition:none!important;animation:none!important}}`;
   document.head.appendChild(style);
 
   // Premium Option C: form the real BURHAN emblem from a gold particle field.
@@ -56,32 +76,28 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const layer=existing||document.createElement('div');
     layer.removeAttribute('style');
     layer.id='burhanAndroidReveal';
-    layer.innerHTML='<div class="burhan-reveal-orbit"></div><div class="burhan-reveal-beam"></div><div class="burhan-reveal-particles" aria-hidden="true"></div><div class="burhan-reveal-seal"><span class="burhan-reveal-monogram">B</span><img class="burhan-reveal-logo" alt="BURHAN Business Store"></div><div class="burhan-reveal-name">BURHAN</div><div class="burhan-reveal-subtitle">BUSINESS STORE</div><div class="burhan-reveal-tagline">BUILT ON TRUST</div>';
+    const letters=[...'BURHAN'].map((c,k)=>`<span><b style="--d:${(1.18+k*.07).toFixed(2)}s">${c}</b></span>`).join('');
+    layer.innerHTML='<div class="bzv-glow"></div><div class="bzv-sparks" aria-hidden="true"></div><div class="bzv-mark"><svg class="bzv-ring" viewBox="0 0 176 176" aria-hidden="true"><defs><linearGradient id="bzvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e8791c"/></linearGradient></defs><circle class="track" cx="88" cy="88" r="85"/><circle class="draw" cx="88" cy="88" r="85"/></svg><div class="bzv-comet"></div><div class="bzv-pulse"></div><div class="bzv-logo"><span class="mono">B</span><img alt="BURHAN Business Store"></div></div><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div>';
     const attachLogo=()=>{
-      const source=document.querySelector('.burhan-brand-center img.brand-logo, img.brand-logo, #burhanTopHeader img');
-      const image=layer.querySelector('.burhan-reveal-logo');
-      if(!source?.src||image.classList.contains('is-ready'))return;
-      image.onload=()=>{image.classList.add('is-ready');layer.querySelector('.burhan-reveal-seal').classList.add('has-logo');};
-      image.onerror=()=>{image.removeAttribute('src');};
-      image.src=source.currentSrc||source.src;
-      if(image.complete&&image.naturalWidth){image.classList.add('is-ready');layer.querySelector('.burhan-reveal-seal').classList.add('has-logo');}
+      const box=layer.querySelector('.bzv-logo'),image=box?.querySelector('img');
+      if(!image||box.classList.contains('has-img'))return;
+      const src=(typeof BURHAN_LOGO!=='undefined'&&BURHAN_LOGO)||document.querySelector('img.brand-logo')?.src;
+      if(!src)return;
+      image.onload=()=>box.classList.add('has-img');
+      image.onerror=()=>image.removeAttribute('src');
+      image.src=src;
+      if(image.complete&&image.naturalWidth)box.classList.add('has-img');
     };
     document.addEventListener('DOMContentLoaded',attachLogo,{once:true});
     if(document.body)attachLogo();
-    const field=layer.querySelector('.burhan-reveal-particles');
-    for(let i=0;i<120;i++){
+    const field=layer.querySelector('.bzv-sparks');
+    for(let i=0;i<14;i++){
       const p=document.createElement('i');
-      const angle=(i/120)*Math.PI*2;
-      const radius=18+(i%11)*5.7;
-      p.style.setProperty('--x',(50+Math.cos(angle)*radius)+'%');
-      p.style.setProperty('--y',(47+Math.sin(angle)*radius)+'%');
-      p.style.setProperty('--sx',(Math.cos(angle)*((i%5)*27+48))+'px');
-      p.style.setProperty('--sy',(Math.sin(angle)*((i%6)*24+42))+'px');
-      p.style.setProperty('--ex',(Math.cos(angle+1.4)*28)+'px');
-      p.style.setProperty('--ey',(Math.sin(angle+1.4)*28)+'px');
-      p.style.setProperty('--size',(2+(i%4))+'px');
-      p.style.setProperty('--delay',(.06+(i%20)*.045)+'s');
-      p.style.setProperty('--duration',(2+(i%6)*.14)+'s');
+      p.style.setProperty('--x',(6+((i*37)%88))+'%');
+      p.style.setProperty('--s',(2+(i%3))+'px');
+      p.style.setProperty('--o',(.35+(i%4)*.15).toFixed(2));
+      p.style.setProperty('--t',(4.2+(i%5)*.7).toFixed(1)+'s');
+      p.style.setProperty('--d',(-(i*.53)).toFixed(2)+'s');
       field.appendChild(p);
     }
     // Attach to <html>, not <body>, so the animation can start before the
@@ -109,10 +125,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
           resolve();
         };
         const onAnimationEnd=event=>{
-          if(event.target===tagline&&event.animationName==='burhanBrandText')finish();
+          if(event.target===tagline&&event.animationName==='bzvTag')setTimeout(finish,250);
         };
         tagline?.addEventListener('animationend',onAnimationEnd);
-        fallbackTimer=window.setTimeout(finish,6500);
+        fallbackTimer=window.setTimeout(finish,4500);
       });
     }
     await new Promise(resolve=>window.setTimeout(resolve,120));
@@ -702,33 +718,33 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       #burhanExitDialog .burhan-exit-leave{border:1px solid #ffe0a0;background:linear-gradient(180deg,#ffd16b,#ff941d);color:#172638;box-shadow:0 8px 22px #ff9e3038}
       @keyframes burhanExitFade{from{opacity:0}to{opacity:1}}
       @keyframes burhanExitRise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-      #burhanAndroidLock{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(26px,env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 23%,#16445a 0%,#0b2b40 39%,#061a2a 72%,#03111e 100%);color:#f5fbff;overflow-y:auto;opacity:1;visibility:visible;isolation:isolate}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut){position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(26px,env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 23%,#16445a 0%,#0b2b40 39%,#061a2a 72%,#03111e 100%);color:#f5fbff;overflow-y:auto;opacity:1;visibility:visible;isolation:isolate}
       body.burhan-lock-active> :not(#burhanAndroidLock):not(#burhanAndroidReveal){visibility:hidden!important}
-      #burhanAndroidLock:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 28%,rgba(255,179,83,.14),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(255,125,29,.14),transparent 38%),radial-gradient(ellipse at 100% 100%,rgba(255,179,83,.12),transparent 34%)}
-      #burhanAndroidLock:after{content:"";position:absolute;left:-18%;right:-18%;bottom:-90px;height:230px;pointer-events:none;background:linear-gradient(165deg,transparent 0 27%,rgba(255,132,31,.18) 27.4%,rgba(255,182,72,.78) 28%,#ff8c1c 38%,#e95b13 61%,#08283d 61.5%);border-radius:50% 50% 0 0/30% 30% 0 0;transform:rotate(-3deg);filter:drop-shadow(0 -8px 28px rgba(255,137,37,.16))}
-      #burhanAndroidLock .lock-ornament{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.72}
-      #burhanAndroidLock .lock-card{position:relative;z-index:1;width:min(100%,430px);padding:22px 4px 44px;text-align:center}
-      #burhanAndroidLock .lock-logo-wrap{position:relative;width:126px;height:126px;margin:0 auto 14px;display:grid;place-items:center}
-      #burhanAndroidLock .lock-logo-wrap:before{content:"";position:absolute;inset:0;border:1px solid rgba(255,194,111,.58);border-radius:50%;box-shadow:0 0 28px rgba(255,163,61,.2),inset 0 0 25px rgba(255,172,66,.12);animation:burhanLockHalo 4s ease-in-out infinite}
-      #burhanAndroidLock .lock-logo-wrap:after{content:"";position:absolute;inset:9px;border:1px solid rgba(92,211,218,.22);border-radius:50%;transform:rotate(24deg) scaleY(.72)}
-      #burhanAndroidLock .lock-logo{position:relative;z-index:1;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(255,166,67,.38))}
-      #burhanAndroidLock .lock-brand{margin:0 0 28px;color:#ffd18a;font:850 10px/1.4 system-ui;letter-spacing:.27em;text-shadow:0 0 16px #ff9c3b33}
-      #burhanAndroidLock h2{margin:0 0 9px;color:#fff;font-size:29px;font-weight:950;letter-spacing:-.7px;text-shadow:0 3px 22px #0006}
-      #burhanAndroidLock .lock-description{margin:0 0 17px;color:#c0d7e1;font-size:14px;line-height:1.55}
-      #burhanAndroidLock .lock-account{margin:0 0 21px;color:#8edbe0;font-size:13px;font-weight:800;overflow-wrap:anywhere}
-      #burhanAndroidLock .lock-password-wrap{position:relative;display:flex;align-items:center;margin:0 0 13px}
-      #burhanAndroidLock input{box-sizing:border-box;width:100%;min-height:58px;border-radius:15px;border:1px solid rgba(130,195,209,.58);background:rgba(3,24,39,.86);color:#fff;padding:14px 54px 14px 16px;font-size:16px;outline:none;box-shadow:inset 0 2px 12px #0003}
-      #burhanAndroidLock input:focus{border-color:#ffc66a;box-shadow:0 0 0 3px #ffb84b25,inset 0 2px 12px #0003}
-      #burhanAndroidLock .lock-eye{position:absolute;right:8px;top:7px;width:44px;height:44px;border:0;border-radius:11px;background:transparent;color:#b9d1db;font-size:18px}
-      #burhanAndroidLock button{width:100%;min-height:56px;border-radius:15px;font-weight:900;font-size:15px}
-      #burhanAndroidLock button:disabled{opacity:.62}
-      #burhanAndroidLock button.lock-password{border:1px solid #ffe0a0;background:linear-gradient(180deg,#ffd16b 0%,#ff941d 100%);color:#172638;box-shadow:0 9px 25px #ff9e3038,inset 0 1px #fff9}
-      #burhanAndroidLock button.lock-fingerprint{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:1px solid rgba(255,194,111,.72);background:rgba(12,49,67,.82);color:#ffe0a6;box-shadow:inset 0 1px #ffffff14}
-      #burhanAndroidLock .lock-fingerprint svg{width:25px;height:25px;flex:0 0 25px;stroke:currentColor}
-      #burhanAndroidLock .lock-forgot{display:inline-flex;width:auto;min-height:42px;margin-top:9px;padding:4px 14px;border:0;background:transparent;color:#ffc16d;font-size:13px;font-weight:850}
-      #burhanAndroidLock .lock-error{min-height:19px;margin-top:11px;color:#ffb4a9;font-size:12px;line-height:1.45}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut):before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 28%,rgba(255,179,83,.14),transparent 34%),radial-gradient(ellipse at 0% 100%,rgba(255,125,29,.14),transparent 38%),radial-gradient(ellipse at 100% 100%,rgba(255,179,83,.12),transparent 34%)}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut):after{content:"";position:absolute;left:-18%;right:-18%;bottom:-90px;height:230px;pointer-events:none;background:linear-gradient(165deg,transparent 0 27%,rgba(255,132,31,.18) 27.4%,rgba(255,182,72,.78) 28%,#ff8c1c 38%,#e95b13 61%,#08283d 61.5%);border-radius:50% 50% 0 0/30% 30% 0 0;transform:rotate(-3deg);filter:drop-shadow(0 -8px 28px rgba(255,137,37,.16))}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-ornament{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.72}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-card{position:relative;z-index:1;width:min(100%,430px);padding:22px 4px 44px;text-align:center}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo-wrap{position:relative;width:126px;height:126px;margin:0 auto 14px;display:grid;place-items:center}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo-wrap:before{content:"";position:absolute;inset:0;border:1px solid rgba(255,194,111,.58);border-radius:50%;box-shadow:0 0 28px rgba(255,163,61,.2),inset 0 0 25px rgba(255,172,66,.12);animation:burhanLockHalo 4s ease-in-out infinite}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo-wrap:after{content:"";position:absolute;inset:9px;border:1px solid rgba(92,211,218,.22);border-radius:50%;transform:rotate(24deg) scaleY(.72)}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo{position:relative;z-index:1;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(255,166,67,.38))}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-brand{margin:0 0 28px;color:#ffd18a;font:850 10px/1.4 system-ui;letter-spacing:.27em;text-shadow:0 0 16px #ff9c3b33}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) h2{margin:0 0 9px;color:#fff;font-size:29px;font-weight:950;letter-spacing:-.7px;text-shadow:0 3px 22px #0006}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-description{margin:0 0 17px;color:#c0d7e1;font-size:14px;line-height:1.55}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-account{margin:0 0 21px;color:#8edbe0;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-password-wrap{position:relative;display:flex;align-items:center;margin:0 0 13px}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) input{box-sizing:border-box;width:100%;min-height:58px;border-radius:15px;border:1px solid rgba(130,195,209,.58);background:rgba(3,24,39,.86);color:#fff;padding:14px 54px 14px 16px;font-size:16px;outline:none;box-shadow:inset 0 2px 12px #0003}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) input:focus{border-color:#ffc66a;box-shadow:0 0 0 3px #ffb84b25,inset 0 2px 12px #0003}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-eye{position:absolute;right:8px;top:7px;width:44px;height:44px;border:0;border-radius:11px;background:transparent;color:#b9d1db;font-size:18px}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) button{width:100%;min-height:56px;border-radius:15px;font-weight:900;font-size:15px}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) button:disabled{opacity:.62}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) button.lock-password{border:1px solid #ffe0a0;background:linear-gradient(180deg,#ffd16b 0%,#ff941d 100%);color:#172638;box-shadow:0 9px 25px #ff9e3038,inset 0 1px #fff9}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) button.lock-fingerprint{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:1px solid rgba(255,194,111,.72);background:rgba(12,49,67,.82);color:#ffe0a6;box-shadow:inset 0 1px #ffffff14}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-fingerprint svg{width:25px;height:25px;flex:0 0 25px;stroke:currentColor}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-forgot{display:inline-flex;width:auto;min-height:42px;margin-top:9px;padding:4px 14px;border:0;background:transparent;color:#ffc16d;font-size:13px;font-weight:850}
+      :is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-error{min-height:19px;margin-top:11px;color:#ffb4a9;font-size:12px;line-height:1.45}
       @keyframes burhanLockHalo{0%,100%{transform:scale(.96);opacity:.65}50%{transform:scale(1.04);opacity:1}}
-      @media(max-height:700px){#burhanAndroidLock .lock-card{padding:8px 4px 24px}#burhanAndroidLock .lock-logo-wrap{width:94px;height:94px;margin-bottom:8px}#burhanAndroidLock .lock-logo{width:78px;height:78px}#burhanAndroidLock .lock-brand{margin-bottom:17px}#burhanAndroidLock h2{font-size:25px}}
+      @media(max-height:700px){:is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-card{padding:8px 4px 24px}:is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo-wrap{width:94px;height:94px;margin-bottom:8px}:is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-logo{width:78px;height:78px}:is(#burhanAndroidLock,#burhanAndroidLockOut) .lock-brand{margin-bottom:17px}:is(#burhanAndroidLock,#burhanAndroidLockOut) h2{font-size:25px}}
     `;
     document.head.appendChild(el);
   }
@@ -1009,7 +1025,13 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       locked=false;
       currentRoute=restoredRoute;
       history.length=0;
-      document.getElementById('burhanAndroidLock')?.remove();
+      const leaving=document.getElementById('burhanAndroidLock');
+      if(leaving){
+        // fade the lock away so Home (and its rolling amounts) shows through
+        leaving.id='burhanAndroidLockOut';
+        requestAnimationFrame(()=>leaving.classList.add('is-out'));
+        setTimeout(()=>leaving.remove(),520);
+      }
     }catch(error){
       // A failed render must leave the user securely locked.
       document.body.classList.add('burhan-lock-active');

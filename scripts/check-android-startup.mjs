@@ -90,7 +90,7 @@ const unlock = blockAfter(shell, 'async function unlockApp(userId){', 'async fun
 assert.ok(unlock.indexOf('await waitForBusinessAccess') < unlock.indexOf('await restoreRouteBeforeUnlock'), 'Business access must be verified before route restoration.');
 assert.ok(unlock.indexOf('await restoreRouteBeforeUnlock') < unlock.indexOf("document.body.classList.remove('burhan-lock-active')"), 'The intended route must be selected before releasing the body visibility gate.');
 assert.ok(unlock.indexOf("document.body.classList.remove('burhan-lock-active')") < unlock.indexOf('await waitForRouteRendered'), 'The dashboard must be measurable after the lock visibility gate is released.');
-assert.ok(unlock.indexOf('await waitForRouteRendered') < unlock.indexOf("document.getElementById('burhanAndroidLock')?.remove()"), 'The lock overlay must remain mounted until dashboard rendering succeeds.');
+assert.ok(unlock.indexOf('await waitForRouteRendered') < unlock.indexOf("const leaving=document.getElementById('burhanAndroidLock')"), 'The lock overlay must remain mounted until dashboard rendering succeeds (it then fades out).');
 assert.match(unlock, /catch\(error\)[\s\S]*document\.body\.classList\.add\('burhan-lock-active'\)/, 'A failed dashboard render must restore the secure lock visibility gate.');
 assert.match(shell, /function waitForRouteSelection\(/, 'Unlock must wait for the destination route to be selected.');
 
@@ -137,8 +137,8 @@ assert.match(overlayCloser, /top\.id === 'burhanClearCartDialog'[\s\S]*top\.remo
 
 const reveal = blockAfter(shell, 'async function showBrandReveal() {', 'const brandRevealPromise=');
 assert.match(reveal, /addEventListener\('animationend',onAnimationEnd\)/, 'The branded reveal must wait for its final animation event.');
-assert.match(reveal, /event\.animationName==='burhanBrandText'/, 'Only the final brand-text animation may complete the reveal.');
-assert.match(reveal, /setTimeout\(finish,6500\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
+assert.match(reveal, /event\.animationName==='bzvTag'/, 'Only the final brand-text animation may complete the reveal.');
+assert.match(reveal, /setTimeout\(finish,4500\)/, 'A bounded fallback must prevent a stuck reveal if WebView skips animationend.');
 assert.match(reveal, /if\(reducedMotion\)/, 'Reduced-motion preference must have a short completion path.');
 assert.doesNotMatch(reveal, /setTimeout\(resolve,reducedMotion\?950:5200\)/, 'Do not impose the old fixed reveal delay.');
 
@@ -148,7 +148,7 @@ assert.match(shell, /function waitForRouteRendered\(/, 'Unlock must wait for the
 assert.match(shell, /brandRevealPromise\.then\(layer=>/, 'The branded reveal must complete independently of DOMContentLoaded, authentication and workspace startup.');
 assert.match(html, /prelude\.id="burhanAndroidReveal"/, 'The branded reveal cover must be created before the large app document finishes parsing.');
 assert.match(reveal, /const layer=existing\|\|document\.createElement\('div'\)/, 'The shell must upgrade the immediate first-frame cover rather than creating a second overlay.');
-assert.match(shell, /animation:burhanBrandText \.65s 2\.35s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
+assert.match(shell, /animation:bzvTag \.6s 2\.2s/, 'The startup reveal must complete on a shorter, smoother animation timeline.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
 assert.ok(startupGate, 'The Android first-frame visibility gate must exist in the document head.');
 const hiddenSelector = startupGate.match(/(html\.burhan-android-app body>[^{]+)\{visibility:hidden!important\}/)?.[1] || '';
