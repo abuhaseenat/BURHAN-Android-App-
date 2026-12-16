@@ -50,7 +50,7 @@
 @P #bzHome .bzh-bar.empty i{background:rgba(255,255,255,.10)}
 @P #bzHome .bzh-bar em{font-style:normal;font-size:9.5px;font-weight:700;color:#9FB2C3;line-height:1}
 @P #bzHome .bzh-split{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
-@P #bzHome .bzh-split span{display:block;padding:8px 9px;border-radius:12px;background:rgba(255,255,255,.07);min-width:0}
+@P #bzHome .bzh-split>span{display:block;padding:8px 9px;border-radius:12px;background:rgba(255,255,255,.07);min-width:0}
 @P #bzHome .bzh-split small{margin:0;font-size:11px;color:#C9D6E2}
 @P #bzHome .bzh-split b{display:block;font-size:15px;font-weight:850;color:#EEF3F7;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @P #bzHome .bzh-split b.neg{color:#FF9A9A}
@@ -409,27 +409,20 @@ html.bzx-lock,html.bzx-lock body{overflow:hidden}
 
 /* rich cards with a colour glow and a light sweep */
 @P #bzHome .bzh-card,@P #bzHome .bzh-mini,@P #bzMoney .bzm-row,@P #bzHome .bzh-qa button{position:relative;overflow:hidden;background:radial-gradient(130% 100% at 0% 0%,rgba(var(--acc,224,150,58),.20),transparent 58%),linear-gradient(160deg,#1B3249 0%,#132639 55%,#0F2031 100%);border:1px solid rgba(var(--acc,224,150,58),.42);box-shadow:0 10px 24px rgba(0,0,0,.34),0 0 20px rgba(var(--acc,224,150,58),.10),inset 0 1px 0 rgba(255,255,255,.07)}
-@P #bzHome .bzh-card::after,@P #bzHome .bzh-mini::after,@P #bzMoney .bzm-row::after,@P #bzStock .bzs-card::after,@P .bzx-prod::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.10) 50%,transparent);transform:skewX(-18deg);pointer-events:none;animation:bzShine 7s ease-in-out infinite}
-@P #bzHome .bzh-card:nth-child(2)::after{animation-delay:1.6s}
-@P #bzHome .bzh-card:nth-child(3)::after{animation-delay:3.2s}
-@P #bzHome .bzh-card:nth-child(4)::after{animation-delay:4.8s}
-@P #bzHome .bzh-mini:nth-child(2)::after,@P #bzMoney .bzm-row:nth-child(even)::after,@P #bzStock .bzs-card:nth-child(even)::after,@P .bzx-prod:nth-child(even)::after{animation-delay:2.4s}
 @keyframes bzShine{0%,62%{left:-60%}100%{left:130%}}
 @P #bzHome .bzh-card-copy strong,@P #bzHome .bzh-mini b,@P #bzMoney .bzm-row strong{background:linear-gradient(180deg,#FFE29A,#F2C25B 55%,#E0A43A);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 @P[data-bz-theme="day"] #bzHome .bzh-card,@P[data-bz-theme="day"] #bzHome .bzh-mini,@P[data-bz-theme="day"] #bzMoney .bzm-row,@P[data-bz-theme="day"] #bzHome .bzh-qa button{background:radial-gradient(130% 100% at 0% 0%,rgba(var(--acc,224,150,58),.13),transparent 60%),linear-gradient(170deg,#FFFFFF,#F7F9FC);border-color:rgba(var(--acc,224,150,58),.38);box-shadow:0 8px 20px rgba(14,33,51,.08),0 2px 6px rgba(var(--acc,224,150,58),.10)}
-@P[data-bz-theme="day"] #bzHome .bzh-card::after,@P[data-bz-theme="day"] #bzHome .bzh-mini::after,@P[data-bz-theme="day"] #bzMoney .bzm-row::after,@P[data-bz-theme="day"] #bzStock .bzs-card::after,@P[data-bz-theme="day"] .bzx-prod::after{background:linear-gradient(105deg,transparent,rgba(255,255,255,.75) 50%,transparent)}
 @P[data-bz-theme="day"] #bzHome .bzh-card-copy strong,@P[data-bz-theme="day"] #bzHome .bzh-mini b,@P[data-bz-theme="day"] #bzMoney .bzm-row strong{background:linear-gradient(180deg,#C07A14,#9A5E08);-webkit-background-clip:text;background-clip:text}
 
 /* hero: deep navy with a gold glow, gold edge and sweep */
 @P #bzHome .bzh-hero{position:relative;overflow:hidden;background:radial-gradient(90% 80% at 100% 0%,rgba(242,194,91,.22),transparent 55%),radial-gradient(70% 70% at 0% 100%,rgba(74,179,224,.16),transparent 60%),linear-gradient(150deg,#1E3A57 0%,#132B44 50%,#0D1F33 100%);border:1px solid rgba(242,194,91,.48);box-shadow:0 14px 34px rgba(0,0,0,.40),0 0 26px rgba(242,194,91,.14),inset 0 1px 0 rgba(255,255,255,.10)}
-@P #bzHome .bzh-hero::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,236,190,.13) 50%,transparent);transform:skewX(-18deg);pointer-events:none;animation:bzShine 6s ease-in-out infinite}
 @P #bzHome .bzh-hero>*{position:relative;z-index:1}
 @P #bzHome .bzh-big{background:linear-gradient(180deg,#FFE7A8 0%,#F2C25B 50%,#D9952C 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 10px rgba(242,194,91,.25))}
 @P #bzHome .bzh-big.neg{background:linear-gradient(180deg,#FFB3B3,#F26D6D);-webkit-background-clip:text;background-clip:text}
 @P #bzHome .bzh-bar i{background:linear-gradient(180deg,rgba(242,194,91,.55),rgba(242,194,91,.22))}
 @P #bzHome .bzh-bar.cur i{background:linear-gradient(180deg,#FFE29A,#E0A43A);box-shadow:0 0 12px rgba(242,194,91,.6)}
 @P #bzHome .bzh-bar.neg i{background:linear-gradient(180deg,#FF9A9A,rgba(242,109,109,.45))}
-@P #bzHome .bzh-split span{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08)}
+@P #bzHome .bzh-split>span{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08)}
 @P #bzHome .bzh-kicker{color:#E8C98A}
 
 /* period picker and buttons glow */
@@ -520,8 +513,6 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 
 /* cards: icon, title, label, amount pill and a round arrow */
 @P #bzHome .bzh-card,@P #bzMoney .bzm-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:13px 12px 12px;border-radius:20px;text-align:left}
-@P #bzHome .bzh-card::before,@P #bzMoney .bzm-card::before{content:"";position:absolute;top:-30px;right:-30px;width:110px;height:90px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--acc,224,150,58),.18),transparent);pointer-events:none}
-@P[data-bz-theme="day"] #bzHome .bzh-card::before,@P[data-bz-theme="day"] #bzMoney .bzm-card::before{background:radial-gradient(closest-side,rgba(var(--acc,224,150,58),.30),transparent)}
 @P #bzHome .bzh-card .bzh-card-ico,@P #bzMoney .bzm-card .bzh-card-ico{width:46px;height:46px;flex:0 0 auto;margin-bottom:7px}
 @P #bzHome .bzh-ct,@P #bzMoney .bzh-ct{font-size:14.5px;font-weight:850;line-height:1.25;color:var(--bz-text)}
 @P #bzHome .bzh-cl,@P #bzMoney .bzh-cl{font-size:11.5px;line-height:1.3;color:var(--bz-text2)}
@@ -561,7 +552,6 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #bzMoney .bzm-reports .bzh-go{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);box-shadow:none}
 
 /* =========== v4 calm-down: one card style in both modes, effects only where they matter =========== */
-@P #bzHome .bzh-card::after,@P #bzHome .bzh-mini::after,@P #bzMoney .bzm-row::after,@P #bzStock .bzs-card::after,@P .bzx-prod::after{display:none}
 @P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzMoney .bzm-card{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.17) 0%,#142739 58%);border:1px solid rgba(var(--acc,224,150,58),.26);box-shadow:0 8px 20px rgba(0,0,0,.30)}
 @P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzHome .bzh-qa button{background:linear-gradient(160deg,rgba(var(--acc,224,150,58),.12) 0%,#142739 60%);border:1px solid rgba(var(--acc,224,150,58),.22);box-shadow:0 6px 16px rgba(0,0,0,.26)}
 @P #bzHome .bzh-card,@P #bzMoney .bzm-card{padding:12px 11px 11px}
@@ -707,7 +697,6 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 
 /* =========== v5 owner clean-up: sharp cards, calm numbers, flat Sell, full photos, tap feedback =========== */
 /* cards: no colour fog, no corner blob, crisp edge */
-@P #bzHome .bzh-card::before,@P #bzMoney .bzm-card::before{display:none}
 @P[data-bz-theme="day"] #bzHome .bzh-card,@P[data-bz-theme="day"] #bzMoney .bzm-card,@P[data-bz-theme="day"] #bzHome .bzh-mini,@P[data-bz-theme="day"] #bzMoney .bzm-row,@P[data-bz-theme="day"] #bzHome .bzh-qa button{background:#FFFFFF;border:1px solid #E2E8F0;border-top:3px solid rgba(var(--acc,224,150,58),.85);box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
 @P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzMoney .bzm-card,@P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzMoney .bzm-row,@P[data-bz-theme="night"] #bzHome .bzh-qa button{background:#152A3E;border:1px solid rgba(255,255,255,.08);border-top:3px solid rgba(var(--acc,224,150,58),.85);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @P[data-bz-theme="day"] #bzStock .bzs-card,@P[data-bz-theme="day"] #bzSale .bzx-prod,@P[data-bz-theme="day"] #bzAdd .bzx-card,@P[data-bz-theme="day"] #bzSale .bzx-card{background:#FFFFFF;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(14,33,51,.06),0 4px 12px rgba(14,33,51,.05)}
@@ -2563,53 +2552,68 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzw-env{color:#8
    The look stays as it is. Adds: a soft moving light inside the big summary
    cards (dark and light mode), a light that runs around the card edges in each
    card's own colour, gently moving chart bars. Cards easing in: burhan-motion.js. */
-@property --bzOrbit{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes bzOrbitSpin{to{--bzOrbit:360deg}}
 @keyframes bzDrift{0%{transform:translate(-8%,-6%) scale(1)}50%{transform:translate(6%,4%) scale(1.08)}100%{transform:translate(-3%,7%) scale(.96)}}
-@keyframes bzBreathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9)}}
-@keyframes bzBarGlow2{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25) drop-shadow(0 0 6px rgba(242,194,91,.55))}}
+@keyframes bzBreathe{0%,100%{scale:1 1}50%{scale:1 .9}}
 
-/* 1. moving light inside the summary cards (Home, page tops, Store) */
+/* 1. moving light inside the summary cards. Only transform moves, so the
+   phone's graphics part does the work (cheap, smooth). */
 @P #bzHome .bzh-hero,@P .bz3-hero,@P .bzw-hero{isolation:isolate}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-hero::after{content:"";display:block;position:absolute;top:-35%;left:-35%;right:-35%;bottom:-35%;width:auto;height:auto;z-index:-1;pointer-events:none;
+@P #bzHome .bzh-fx{display:none}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-fx{display:block;position:absolute;top:-35%;left:-35%;right:-35%;bottom:-35%;z-index:-1;pointer-events:none;
  background:radial-gradient(28% 30% at 32% 38%,rgba(255,214,140,.22),transparent 70%),radial-gradient(26% 26% at 72% 66%,rgba(93,184,227,.18),transparent 70%);
- transform:none;animation:bzDrift 12s ease-in-out infinite alternate}
+ will-change:transform;animation:bzDrift 12s ease-in-out infinite alternate}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzw-hero::after{content:"";display:block;position:absolute;top:-35%;left:-35%;right:-35%;bottom:-35%;width:auto;height:auto;z-index:-1;pointer-events:none;
+ background:radial-gradient(28% 30% at 32% 38%,rgba(255,214,140,.22),transparent 70%),radial-gradient(26% 26% at 72% 66%,rgba(93,184,227,.18),transparent 70%);
+ transform:none;will-change:transform;animation:bzDrift 12s ease-in-out infinite alternate}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero{animation:none}
 
-/* 2. a light running around the edge, in the card's own colour */
-@P #bzHome .bzh-hero,@P #bzHome .bzh-card,@P #bzHome .bzh-mini,@P #bzStock .bzs-card,@P .bzx-prod,@P #bzMoney .bzm-row,@P #bzMoney .bzm-card,@P .bz3-card,@P .bz3-hero{position:relative}
+/* 2. a light running around the edge, in the card's own colour.
+   A coloured beam spins behind the card (::before, transform only); a copy of
+   the card's own background (::after) covers all but a thin edge. */
+@P #bzHome .bzh-hero,@P :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card){position:relative}
 @P #bzStock .bzs-card,@P .bzx-prod{--acc:224,150,58;border-color:rgba(224,150,58,.30)}
 @P .bz3-card{border-color:rgba(var(--acc,224,150,58),.22)}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-row::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::before{
- content:"";display:block;position:absolute;top:0;left:0;right:0;bottom:0;width:auto;height:auto;margin:0;border-radius:inherit;padding:1.5px;box-sizing:border-box;pointer-events:none;z-index:3;opacity:1;filter:none;transform:none;
- background:conic-gradient(from var(--bzOrbit),transparent 0deg 245deg,rgba(var(--acc,224,150,58),0) 250deg,rgba(var(--acc,224,150,58),.85) 320deg,rgba(255,244,220,.95) 340deg,rgba(var(--acc,224,150,58),.0) 358deg);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
- animation:bzOrbitSpin 7s linear infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::before{--acc:242,194,91;padding:2px;animation-duration:9s}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::before{--acc:242,194,91;padding:2px;animation-duration:9s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card){isolation:isolate;overflow:hidden}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{
+ content:"";display:block;position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:280%;height:auto;aspect-ratio:1;margin:0;border:0;border-radius:0;padding:0;
+ pointer-events:none;z-index:-3;opacity:1;filter:none;
+ background:conic-gradient(from 0deg,transparent 0deg 250deg,rgba(var(--acc,224,150,58),.85) 322deg,rgba(255,244,220,.95) 342deg,transparent 360deg);
+ -webkit-mask:none;mask:none;will-change:transform;transition:none;animation:bzSpin 7s linear infinite}
+/* (no fixed transform here: an "important" transform would stop the phone's graphics part from running the spin) */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::after{
+ content:"";display:block;position:absolute;top:1.5px;left:1.5px;right:1.5px;bottom:1.5px;width:auto;height:auto;margin:0;border:0;border-radius:inherit;
+ pointer-events:none;z-index:-2;opacity:1;filter:none;transform:none;transition:none;animation:none;background:inherit;box-shadow:none}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::before{--acc:242,194,91;animation-duration:9s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::after{top:2px;left:2px;right:2px;bottom:2px}
+@keyframes bzSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 /* not all cards in step: each starts at a different point */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-2.3s}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-4.6s}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-5.8s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-2.3s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-4.6s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-5.8s}
 @P[data-bz-theme="day"] :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{opacity:.75}
 
-/* 3. charts: bars rise one by one, then breathe slowly; today's bar glows */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(1) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(1) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(2) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(2) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(3) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(3) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(4) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(4) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(5) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(5) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(6) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(6) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(7) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(7) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-svg circle:last-of-type{animation:bzBarGlow2 2.6s ease-in-out infinite}
+/* LIVE dot: a ring that grows and fades (transform + opacity only) */
+@P #bzHome .bzh-live i{position:relative;animation:none;box-shadow:none}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-live i::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(59,203,139,.75);will-change:transform,opacity;animation:bzLiveRing 1.8s ease-out infinite}
+@keyframes bzLiveRing{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
 
-@media (prefers-reduced-motion:reduce){html body :is(.bzh-hero,.bz3-hero,.bzw-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before,html body :is(.bzh-hero,.bz3-hero,.bzw-hero)::after,html body .bzh-bars2 i,html body .bz3-bars i{animation:none!important}}
+/* 3. charts: bars rise one by one, then breathe slowly; today's bar glows */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(1) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(1) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(2) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(2) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(3) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(3) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(4) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(4) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(5) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(5) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(6) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(6) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span:nth-child(7) i{transform-origin:bottom;will-change:transform,scale;transition:none;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-bars2 span.cur:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-bars span.cur:nth-child(7) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite}
+
+@media (prefers-reduced-motion:reduce){html body :is(.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{display:none!important}html body #bzHome .bzh-fx,html body .bzh-live i::after,html body :is(.bzh-hero,.bz3-hero,.bzw-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before,html body :is(.bzh-hero,.bz3-hero,.bzw-hero)::after,html body .bzh-bars2 i,html body .bz3-bars i{animation:none!important}}
 /* Home amounts counting: steady digits, a soft brighten while they move */
 @P #bzHome .bzh-money{font-variant-numeric:tabular-nums}
 @P #bzHome .bz-num-run{transition:filter .25s ease}
@@ -2617,9 +2621,9 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-svg circle
 @P #bzHome .bz-num-down{filter:brightness(.9)}
 @P #bzHome .bzh-big.bz-num-up{filter:brightness(1.18) drop-shadow(0 0 10px rgba(242,194,91,.45))}
 /* rolling digits on Home amounts */
-@P #bzHome .bzr-w{display:inline-block;overflow:hidden;vertical-align:top;position:relative}
-@P #bzHome .bzr-c{display:block;will-change:transform}
-@P #bzHome .bzr-c>span{display:block;text-align:center}
+@P #bzHome .bzr-w{display:inline-block;overflow:hidden;vertical-align:top;position:relative;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;min-width:0;width:auto}
+@P #bzHome .bzr-c{display:block;will-change:transform;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+@P #bzHome .bzr-c>span{display:block;text-align:center;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 @P #bzHome .bzr-c.up{animation:bzRollUp .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both}
 @P #bzHome .bzr-c.down{animation:bzRollDown .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both}
 @keyframes bzRollUp{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--h)))}}

@@ -10,7 +10,16 @@
  function enter(view){
   if(!view)return;view.classList.remove('bz-enter');void view.offsetWidth;view.classList.add('bz-enter');
   const done=new Set();let i=0;
-  const pass=()=>view.querySelectorAll(CARD).forEach(el=>{if(done.has(el)||!el.offsetParent||el.closest('.bz-stagger-done'))return;const r=el.getBoundingClientRect();if(r.top>window.innerHeight*1.2)return;done.add(el);el.style.setProperty('--bz-d',Math.min(i++,10)*45+'ms');el.classList.remove('bz-in');void el.offsetWidth;el.classList.add('bz-in');});
+  // read every position first, then change classes in one go: no layout per card
+  const pass=()=>{
+   const vh=window.innerHeight*1.2,list=[];
+   view.querySelectorAll(CARD).forEach(el=>{if(done.has(el))return;done.add(el);list.push(el);});
+   const keep=list.filter(el=>el.offsetParent&&!el.closest('.bz-stagger-done')&&el.getBoundingClientRect().top<=vh);
+   if(!keep.length)return;
+   keep.forEach(el=>{el.style.setProperty('--bz-d',Math.min(i++,10)*45+'ms');el.classList.remove('bz-in');});
+   void view.offsetWidth;
+   keep.forEach(el=>el.classList.add('bz-in'));
+  };
   pass();
   // some pages draw their cards a moment after they open (Stock, Store…):
   // catch them as soon as they are added, before they are shown
@@ -56,7 +65,7 @@
   // to the new one, left to right. Up when the amount grows, down when it falls.
   const esc=c=>c===' '?' ':c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   function run(el,key,from,to,parts){
-   const [pre,sign,post]=parts;running.set(key,el);last.set(key,to);
+   const [pre,sign,post]=parts;running.set(key,el);last.set(key,to);const tok=el.__bzrTok=(el.__bzrTok||0)+1;
    const up=to>=from,signTo=sign==='+'?'+':(to<0?'−':'');
    const a=Math.round(Math.abs(from)).toLocaleString('en-US'),b=Math.round(Math.abs(to)).toLocaleString('en-US');
    const n=Math.max(a.length,b.length),A=a.padStart(n,' '),B=b.padStart(n,' ');
@@ -74,7 +83,7 @@
    el.classList.add('bz-num-run','bz-roll',up?'bz-num-up':'bz-num-down');
    el.innerHTML=esc(pre).replace(/ /g,' ')+signTo+'₦'+html+esc(post).replace(/ /g,' ');
    const total=Math.max(0,k-1)*45+560;
-   setTimeout(()=>{if(running.get(key)!==el)return;el.textContent=parts.final;running.delete(key);el.classList.remove('bz-roll');setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),200);},total+40);
+   setTimeout(()=>{if(el.__bzrTok!==tok)return;el.textContent=parts.final;if(running.get(key)===el)running.delete(key);el.classList.remove('bz-roll');setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),200);},total+40);
   }
   // wait while the lock screen or the opening reveal is in front of Home
   const blocked=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock')||!!document.getElementById('burhanAndroidReveal');
