@@ -539,3 +539,35 @@ Done: 1, 2, 3, 4, 5, 6, 14, 16, 24, plus best sellers (part of 11). Everything e
 - **Orders page**: All / Pending / Confirmed / Completed (/ Rejected), search, product photo, date, total and status pill; tapping opens the app's own order window (confirm, payment, reject). `BURHAN_ONLINE_STORE` now also exposes `state`, `showOrderDetails`, `orderAction` (read only + existing actions).
 - **Activity history page** (`www/burhan-activity.js`): type filter, date range, count tiles, search, coloured rows that open the receipt / expense / day / person / product. Taken out of the ☰ data group; opened from Home "Recent activity → See all", search, and staff window.
 - **Staff accounts** (`www/burhan-staff.js`): same cloud actions, new look — Invite staff card that opens, staff cards with initials and Active / Switched off, permissions as switches.
+
+## 21. Owner test of APK 384 → HANDOFF to a new session (16 Dec 2026)
+
+APK 384 = commit c4b3973. Nothing below is done yet. Do these first, test in the simulator after each, then build ONE APK and give the owner a short test list.
+
+Owner's screenshots: `docs/design/feedback-apk384/`. Owner's ChatGPT reference designs (Website & Cloud, Orders, Activity History, **Money Overview**, Expenses, Staff Accounts) plus their phone screenshots from APK 383: `docs/design/refs-apk383/ref-1..11` (look at them to find which is which).
+
+### A. Fixes the owner asked for after APK 384
+1. **Back button still wrong** (owner's video): one press must undo ONE step (close the top sheet/tab/page), never close several pages and never jump to the exit dialog. Test every page, every sheet (Money Lent person page, repayment form, funds-held collection, customer sheet, stock count, sale steps, orders detail, calendar). Code: `www/android-shell.js` `navigateBack` → `closeTopmostOverlay()` → `window.BURHAN_BACK` (appBack in `www/burhan-home.js`). Likely cause: sheets that are not in appBack/closeTopmostOverlay fall through to route history. Make one ordered stack: every sheet/page that opens registers itself, back pops the top one.
+2. **Money Lent sheets open under the app header** (screens 1–2): person page and Record repayment show their title cut off behind the fixed header (z 10010). Sheets must sit above the header or start below it, fully visible.
+3. **Repayment Full/Half**: only "Full" shows; add **Half**, and make chips work in every repayment entry point (person page "Record repayment", Money Lent main button). Funds-held collection has "Everything held" – fine. Code: `www/burhan-lendforms.js` repayChips.
+4. **Customers page redesign with tabs**: All · Owing you · Regulars (loyal). Regulars = automatic (e.g. ≥3 visits or top spenders in 90 days) + manual star/unstar by owner (store the manual list locally). Code: customer book in `www/burhan-search.js`/customers layer (`#bzCust`).
+5. **Activity history**: owner did NOT want a separate page. Replace Home's "Recent activity" with the activity history itself (inline list with filters/search, tap opens details). Remove the separate `bzActivity` route or keep it only as the "See all" of the same component. Code: `www/burhan-activity.js`, `www/burhan-home.js`.
+6. **Money page redesign** to match the owner's **Money Overview** reference image (in refs-apk383). Real rebuild of `bzMoney` (in `www/burhan-home.js`), not a recolour.
+7. **Health check drill-down**: tapping an issue must open a filtered list showing ONLY the records with that issue (e.g. the 2 products with the same name, the sales with missing cost), each tappable to open/fix. Not the whole stock list. Code: `www/burhan-health.js` (items already carry `[label, openFn]` lists – show them in a sheet).
+8. **Staff activity button does nothing**: it must open the activity history filtered to that staff member; tapping a row opens details. Code: `www/burhan-staff.js` + `burhan-activity.js` (needs a `by`/staff filter).
+9. **Orders: Confirm → Complete flow**: owner can confirm but cannot complete. Add "Mark completed" (and maybe "Ready"/"Delivered") on confirmed orders so the Hub's **Track my order** shows the right status. Check the Hub's tracking statuses in the hub code and the `online_orders` table status values (Supabase project sfpaxlsarbnemzpzwylt only) before writing. Code: online store module in `www/index.html` (~8050–8555, `orderAction`, `showOrderDetails`) and `www/burhan-store.js`.
+
+### B. Then: polish + animation round (owner wants this before going live)
+- Smooth page/sheet transitions everywhere, tap feedback on every button, number count-up, sale success celebration, skeleton loading. Respect `prefers-reduced-motion`. Keep it light (old phones).
+- Remaining design gaps: Expenses vs the owner's Expenses reference; any page still in old style.
+
+### C. Remaining Stage 4 features (after A and B, ask owner the order)
+Staff daily report · owner approval for staff edits (+ month lock on staff phones) · push notifications (FCM, free) · product bank account · Moniepoint/OPay-style receipts · backup slimming · Hub orders in one tap with WhatsApp to customer.
+
+### D. How to work (unchanged rules)
+- Owner is non-technical, Android only, uses text-to-speech: short simple sentences, no jargon. No APK on every small change – build only after a batch, or when asked.
+- Never remove/hide working functions without telling the owner. No offline sales. Unavailable stock never passes checkout. Supabase: only "BURHAN testing" (sfpaxlsarbnemzpzwylt); never touch pfczgroysskauzdttusw. Hub not live on Cloudflare until owner says. No secrets in chat. No model names in commits. Push only to the session's branch; no PR unless asked.
+- Never commit `www/android-shell.bundle.js` (add it to `.git/info/exclude`).
+- CSS: edit `tools/design-tests/stage2.src.css`, then `python3 tools/design-tests/build-stage2-css.py tools/design-tests/stage2.src.css www/burhan-stage2.css`. `@P` = high-specificity prefix, `!important` added automatically.
+- Simulator: `tools/design-tests/sim/shot.js <abs index.html> out.png night|day owner|staff "js||WAIT||js" [full]` (Playwright, 390×844; seeds `seedml/seedcr/seedex/seedrec.js` paste into the js arg). Back-button test: bundle `www/android-shell.js` with esbuild using `tools/design-tests/sim/stubs.js` (stub `@capacitor/*`; `App.addListener` saves `window.__nativeBack`), run with `shotua.js` and an Android WebView UA, call `window.__nativeBack()`.
+- Before any APK: `node tools/design-tests/contrast.js <index.html> night` and `day`, `contrast-staff.js`, `views.js`, all `node scripts/check-*.mjs`, and the python source-check block from `.github/workflows/build-android.yml`. Build: `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=<branch>`; the APK appears as release `apk-build-N` → link `.../releases/download/apk-build-N/BURHAN_Business_Store_Update.apk`.
