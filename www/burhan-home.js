@@ -385,7 +385,7 @@
   document.body.appendChild(b);applyHidden();placeEye();setInterval(placeEye,400);
  }
  // shown on pages with money on them, hidden when a window is open over the page
- const EYE_PAGES=['home','bzMoney','summary','posOverview','chargingOverview','productOverview','creditOverview','moneyLent','expenses'];
+ const EYE_PAGES=['home']; // Home only, so it never covers anything on the other pages
  const EYE_COVER='.bzk-back:not(.closing):not(.bzh2-away),[role="dialog"]:not([hidden]),.modal-backdrop,#burhanTopMenu.open,#burhanTopMenu.is-open,#burhanExitDialog,#burhanAndroidLock,#burhanAndroidReveal,.bzq-open,#bzQ:not(.hidden),#burhanTopNotifications.open';
  function placeEye(){
   const b=$('bzEye');if(!b)return;const nav=$('bzNav');

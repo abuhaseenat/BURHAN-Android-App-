@@ -2642,5 +2642,5 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock b{fon
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock em{font-style:normal!important;font-size:11.5px!important;font-weight:700!important;color:var(--bz-text2)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn{background:rgba(242,179,61,.12)!important;box-shadow:inset 0 0 0 1px rgba(242,179,61,.45)!important}
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn{background:#FDF3E1!important;box-shadow:inset 0 0 0 1px #F0C27A!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#C98A14!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#8A5208!important}
 html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#F2C25B!important}
