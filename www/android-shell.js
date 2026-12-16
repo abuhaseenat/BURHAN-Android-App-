@@ -171,6 +171,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   let suppressProductTabHistory = false;
   let suspendedProductTab = 'overview';
   let lastProductTab = 'overview';
+  let productArrivedAt = 0;
   let observedProductWorkspace = window.BURHAN_PRODUCT_WORKSPACE_V4;
   let currentRoute = '';
   let exitPromptOpen = false;
@@ -182,7 +183,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       const result=originalActivate(key,...args);
       const after=workspace.activeTab||before;
       lastProductTab=after;
-      if(!suppressProductTabHistory&&after!==before&&productTabHistory[productTabHistory.length-1]!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
+      // a tab chosen as the page opens (Stock from the bottom bar) is the page's starting tab
+      if(after!==before&&Date.now()-productArrivedAt<700)productTabHistory.length=0;
+      else if(!suppressProductTabHistory&&after!==before&&productTabHistory[productTabHistory.length-1]!==before){productTabHistory.push(before);if(productTabHistory.length>30)productTabHistory.shift();}
       return result;
     };
     wrappedActivate.__burhanBackStack=true;
@@ -371,7 +374,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const layer=overlayRoot(t.bar);
     const route=layer?.id||visibleRoute();if(!route||!document.getElementById(route)?.contains(t.bar))return;
     const index=t.kids.findIndex(isActiveTab);if(index<0)return;
-    history.push({tab:true,route,key:tabBarKey(route,t.bar),index});
+    // Back returns to the tab you started on, in one press (not every tab visited):
+    // keep only the first tab entry for this tab bar.
+    const key=tabBarKey(route,t.bar);
+    for(let i=history.length-1;i>=0&&history[i]?.tab&&history[i].route===route;i--){if(history[i].key===key)return;}
+    history.push({tab:true,route,key,index});
     if(history.length>40)history.shift();
   },true);
   function popLayerTab(id){
@@ -464,7 +471,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(activeRoute==='moneyLent'){
       const activeMoneyTab=window.ML?.activeTab||document.querySelector('#moneyLentRoot [data-mltab].active')?.dataset.mltab||'overview';
       if(activeMoneyTab!=='overview'){
-        const previousMoneyTab=moneyTabHistory.pop()||'overview';
+        const previousMoneyTab='overview';moneyTabHistory.length=0; // one press back to Overview
         if(typeof window.ML?.tab==='function'){
           suppressRouteHistory=true;
           try{window.ML.tab(previousMoneyTab);}finally{suppressRouteHistory=false;}
@@ -481,9 +488,14 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
           try{goToRoute('more');}finally{suppressRouteHistory=false;}
           currentRoute=visibleRoute()||'more';return;
         }
-        let previousProductTab=productTabHistory.pop();
+        // One press goes back to the tab the page was opened on (usually Overview), not
+        // through every tab visited. Editing a product (Add tab opened from a list) returns to that list.
+        const lastTab=productTabHistory[productTabHistory.length-1];
+        let previousProductTab=null;
+        if(activeProductTab==='add'&&lastTab&&lastTab!=='overview'&&lastTab!=='add'){productTabHistory.pop();previousProductTab=lastTab;}
+        else if(productTabHistory.length){previousProductTab=productTabHistory[0];productTabHistory.length=0;}
+        if(previousProductTab===activeProductTab)previousProductTab=null;
         // the Overview tab was only the starting point (e.g. Stock opened from the bottom bar): go back to the page before instead
-        if(previousProductTab==='overview'&&!productTabHistory.length&&history.length)previousProductTab=null;
         if(previousProductTab&&workspace?.activate){
           suppressProductTabHistory=true;
           try{workspace.activate(previousProductTab);}finally{suppressProductTabHistory=false;}
@@ -548,6 +560,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         const after=visibleRoute()||(routeIds.has(id)?id:before);
         if(before==='productOverview'&&after!=='productOverview'&&suspendedProductTab==='overview')suspendedProductTab=tabBefore;
         if(after==='productOverview'&&before!=='productOverview'){
+          productArrivedAt=Date.now();
           if(suppressRouteHistory&&suspendedProductTab!=='overview'&&window.BURHAN_PRODUCT_WORKSPACE_V4?.activate){
             suppressProductTabHistory=true;
             try{window.BURHAN_PRODUCT_WORKSPACE_V4.activate(suspendedProductTab);}finally{suppressProductTabHistory=false;}
@@ -608,6 +621,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         if(before==='productOverview'&&tab!=='productOverview')suspendedProductTab=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';
         const result = originalShowTab.apply(this, arguments);
         const after = visibleRoute() || tab;
+        if(after==='productOverview'&&before!=='productOverview')productArrivedAt=Date.now();
         if(after==='home'){
           history.length=0;
         }else if(!suppressShowTabHistory&&!suppressRouteHistory&&before!==after){
