@@ -209,7 +209,7 @@
   b.addEventListener('click',e=>{e.stopPropagation();open();});g.insertBefore(b,g.firstChild);
  }
  function start(){button();const t=setInterval(()=>{button();if($('bzSearchBtn'))clearInterval(t);},500);}
- window.BURHAN_SEARCH={open,openCustomers,customers,_test:{results}};
+ window.BURHAN_SEARCH={open,openCustomers,customers,openCustomer:key=>{const c=markRegulars(customers()).find(x=>x.key===key);if(c)customer(c);return !!c;},_test:{results}};
  window.BURHAN_SEARCH_BACK=()=>{if($('bzCust')){$('bzCust').remove();return true;}if($('bzQ')){close();return true;}return false;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

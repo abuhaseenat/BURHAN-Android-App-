@@ -2264,3 +2264,66 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{co
 @P .bzst-who{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--bz-line);background:transparent;color:var(--bz-text);font:inherit;font-size:14px;font-weight:800;text-align:left;box-shadow:none;text-transform:none;letter-spacing:normal}
 @P .bzst-who .bzi{width:17px;height:17px;color:var(--bz-gold)}
 @P .bzst-who span{flex:1}
+/* ---- Money Overview (APK 385, owner's reference) ---- */
+@P #bzMoney .bzm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+@P #bzMoney .bzm-tiles.n2{grid-template-columns:1fr 1fr}
+@P #bzMoney .bzm-tiles.n1{grid-template-columns:1fr}
+@P #bzMoney .bzm-tile{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;min-height:0;padding:12px 6px 11px;border-radius:18px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font:inherit;text-align:center;box-shadow:none;text-transform:none;letter-spacing:normal;transition:transform .14s ease,border-color .2s ease,box-shadow .2s ease}
+@P #bzMoney .bzm-tile:active{transform:scale(.96)}
+@P #bzMoney .bzm-tic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px}
+@P #bzMoney .bzm-tic .bzi{width:20px;height:20px}
+@P #bzMoney .bzm-tile small{font-size:11.5px;font-weight:800;color:var(--bz-muted)}
+@P #bzMoney .bzm-tile b{font-size:clamp(14px,4.3vw,17px);font-weight:950;letter-spacing:-.02em;white-space:nowrap}
+@P #bzMoney .bzm-tile.t-loans .bzm-tic{background:rgba(74,140,224,.16);color:#3E86D8}
+@P #bzMoney .bzm-tile.t-held .bzm-tic{background:rgba(242,163,58,.16);color:#E0963A}
+@P #bzMoney .bzm-tile.t-credit .bzm-tic{background:rgba(156,136,242,.16);color:#8A73E8}
+@P #bzMoney .bzm-tile.t-loans{background:linear-gradient(180deg,rgba(74,140,224,.10),transparent 70%),var(--bz-card)}
+@P #bzMoney .bzm-tile.t-held{background:linear-gradient(180deg,rgba(242,163,58,.10),transparent 70%),var(--bz-card)}
+@P #bzMoney .bzm-tile.t-credit{background:linear-gradient(180deg,rgba(156,136,242,.10),transparent 70%),var(--bz-card)}
+@P #bzMoney .bzm-tile.on{border-color:color-mix(in srgb,var(--bz-gold) 60%,transparent);box-shadow:0 6px 18px rgba(194,122,34,.16)}
+@P #bzMoney .bzm-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 12px;padding:4px;border-radius:16px;background:var(--bz-card);border:1px solid var(--bz-line)}
+@P #bzMoney .bzm-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;min-height:42px;padding:0 4px;border:0;border-radius:12px;background:transparent;color:var(--bz-muted);font:inherit;font-size:14px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal;white-space:nowrap;transition:background .2s ease,color .2s ease,transform .12s ease}
+@P #bzMoney .bzm-tabs button span{min-width:22px;padding:1px 7px;border-radius:99px;background:var(--bz-bg);font-size:11.5px;font-weight:900}
+@P #bzMoney .bzm-tabs button.on{background:var(--bz-action-grad);color:#fff;box-shadow:0 6px 16px rgba(194,122,34,.28)}
+@P #bzMoney .bzm-tabs button.on span{background:rgba(255,255,255,.22);color:#fff}
+@P #bzMoney .bzm-tabs button:active{transform:scale(.96)}
+@P #bzMoney .bzm-list{display:flex;flex-direction:column;gap:0;overflow:hidden;border-radius:20px;border:1px solid var(--bz-line);background:var(--bz-card)}
+@P #bzMoney .bzm-list .bzm-row{position:relative;display:flex;align-items:center;gap:11px;margin:0;padding:13px 6px 13px 13px;border:0;border-top:1px solid var(--bz-line);border-radius:0;background:transparent;animation:bzxFadeIn .22s ease both;transition:background .15s ease}
+@P #bzMoney .bzm-list .bzm-row:first-child{border-top:0}
+@P #bzMoney .bzm-list .bzm-row:active{background:var(--bz-bg)}
+@P #bzMoney .bzm-av{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(160deg,#3E86D8,#2A5FA8);color:#fff;font-size:14.5px;font-weight:900}
+@P #bzMoney .bzm-av.held{background:linear-gradient(160deg,#F2A33A,#C27A22)}
+@P #bzMoney .bzm-av.cr{background:linear-gradient(160deg,#9C88F2,#6C55D0)}
+@P #bzMoney .bzm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+@P #bzMoney .bzm-who b{font-size:15px;font-weight:850;color:var(--bz-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P #bzMoney .bzm-who small{font-size:12.5px;color:var(--bz-muted)}
+@P #bzMoney .bzm-who small.ok,@P #bzMoney .bzm-amt small.ok{color:var(--bz-gain);font-weight:800}
+@P #bzMoney .bzm-amt{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+@P #bzMoney .bzm-amt b{font-size:15.5px;font-weight:900;color:var(--bz-text);white-space:nowrap}
+@P #bzMoney .bzm-amt small{font-size:11.5px;font-weight:750;color:var(--bz-muted);white-space:nowrap}
+@P #bzMoney .bzm-amt small.late{color:var(--bz-loss)}
+@P #bzMoney .bzm-dots{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:30px;height:40px;border-radius:10px}
+@P #bzMoney .bzm-dots i{width:4px;height:4px;border-radius:50%;background:var(--bz-muted)}
+@P #bzMoney .bzm-dots:active{background:var(--bz-bg)}
+@P #bzMoney .bzm-row.paid{opacity:.82}
+@P #bzMoney .bzm-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 18px;text-align:center;color:var(--bz-muted)}
+@P #bzMoney .bzm-empty .bzi{width:30px;height:30px;color:var(--bz-gold)}
+@P #bzMoney .bzm-empty b{font-size:15.5px;color:var(--bz-text)}
+@P #bzMoney .bzm-empty small{font-size:13px}
+@P #bzMoney .bzm-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 0;min-height:52px;border:0;border-radius:16px;background:var(--bz-action-grad);color:#fff;font:inherit;font-size:16px;font-weight:900;box-shadow:0 8px 20px rgba(194,122,34,.32);text-transform:none;letter-spacing:normal;transition:transform .12s ease}
+@P #bzMoney .bzm-cta .bzi{width:20px;height:20px}
+@P #bzMoney .bzm-cta:active{transform:scale(.97)}
+@P #bzMoney .bzm-prow>strong{flex:0 0 auto;font-size:14.5px;font-weight:900;color:var(--bz-text);white-space:nowrap}
+@P #bzMoney .bzm-prow>strong.loss{color:var(--bz-loss)}
+@P #bzMAct .bzm-shead{display:flex;align-items:center;gap:10px}
+@P #bzMAct .bzm-shead b{font-size:17px;font-weight:900;color:var(--bz-text)}
+@P #bzMAct .bzm-av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#3E86D8,#2A5FA8);color:#fff;font-size:13.5px;font-weight:900}
+@P #bzMAct .bzm-acts{display:flex;flex-direction:column;gap:8px;padding:4px 0 8px}
+@P #bzMAct .bzm-acts button{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;margin:0;min-height:0;padding:11px 12px;border-radius:15px;border:1px solid var(--bz-line);background:var(--bz-card);color:var(--bz-text);font:inherit;text-align:left;box-shadow:none;text-transform:none;letter-spacing:normal;transition:transform .12s ease}
+@P #bzMAct .bzm-acts button:active{transform:scale(.98)}
+@P #bzMAct .bzm-acts span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--bz-action-soft);color:var(--bz-gold)}
+@P #bzMAct .bzm-acts span .bzi{width:20px;height:20px}
+@P #bzMAct .bzm-acts b{font-size:15px;font-weight:850}
+@P #bzMAct .bzm-acts small{font-size:12.5px;color:var(--bz-muted)}
+@P #bzMoney .bzm-list .bzm-row.paid{padding-right:13px}
+@P #bzMAct .bzm-av.held{background:linear-gradient(160deg,#F2A33A,#C27A22)}

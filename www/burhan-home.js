@@ -226,21 +226,117 @@
   sec=document.createElement('section');sec.id='bzMoney';sec.className='view hidden';
   const main=document.querySelector('main'),foot=main?.querySelector(':scope>.foot');if(foot)main.insertBefore(sec,foot);else main?.appendChild(sec);return sec;
  }
+ /* Money Overview (owner's reference picture, APK 384): loans, money kept for
+  * others and customer credit in one place, each person with their balance. All
+  * numbers come from the app's own Money Lent and Credit records; every action
+  * opens the app's own window (ML.*, Credit page). */
+ let mtab=localStorage.getItem('burhan_money_tab')||'loans';
+ const fmtD=v=>{const d=new Date(String(v||'').length===10?v+'T12:00:00':v);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});};
+ const ageDays=v=>{const d=new Date(String(v||'').length===10?v+'T12:00:00':v);return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d)/864e5));};
+ const initials=nm=>esc(String(nm||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?');
+ function moneyData(){
+  const d=DB(),ml=d.moneyLent||{},T=window.ML?._test||{};
+  const out=k=>{try{return n(T.loanOutstanding?T.loanOutstanding(k):0);}catch(e){return 0;}};
+  const loans=[],held=[];
+  (ml.borrowers||[]).forEach(b=>{
+   const ls=(ml.loans||[]).filter(l=>l.borrowerId===b.id);
+   if(ls.length){
+    const open=ls.filter(l=>out(l)>0),bal=open.reduce((a,l)=>a+out(l),0);
+    const reps=(ml.repayments||[]).filter(r=>r.borrowerId===b.id).map(r=>String(r.date||'')).sort();
+    const lastPaid=reps[reps.length-1]||'';
+    const since=open.map(l=>String(l.date||'')).sort()[0]||'';
+    if(bal>0)loans.push({b,bal,lent:open.reduce((a,l)=>a+n(l.amount),0),since,paid:false});
+    else if(lastPaid&&ageDays(lastPaid)<=60)loans.push({b,bal:0,lent:ls.reduce((a,l)=>a+n(l.amount),0),since:'',paid:true,lastPaid});
+   }
+   const lots=(b.creditLots||[]).filter(x=>x.fundsHeldId&&n(x.remaining)>0),h=lots.reduce((a,x)=>a+n(x.remaining),0);
+   if(h>0){const recs=(ml.fundsHeld||[]).filter(f=>f.borrowerId===b.id).map(f=>String(f.date||'')).sort();held.push({b,amt:h,lots,since:recs[0]||''});}
+  });
+  loans.sort((a,b)=>(a.paid-b.paid)||(b.bal-a.bal));held.sort((a,b)=>b.amt-a.amt);
+  const credit=arr('debts').filter(x=>n(x.balance)>0).map(x=>({x,bal:n(x.balance),total:n(x.total||x.amount||x.balance),due:x.dueDate||'',late:!!x.dueDate&&x.dueDate<ymd(new Date())})).sort((a,b)=>(b.late-a.late)||String(a.due||'9').localeCompare(String(b.due||'9'))||(b.bal-a.bal));
+  return {loans,held,credit,lentTotal:loans.reduce((a,r)=>a+r.bal,0),heldTotal:held.reduce((a,r)=>a+r.amt,0),creditTotal:credit.reduce((a,r)=>a+r.bal,0)};
+ }
  function renderMoney(){
   const sec=ensureMoney();const staff=isStaff(),m=daily(),T=ymd(new Date()),mo=sum(m,T.slice(0,8)+'01',T);
+  const canLent=!staff,canCredit=can('debts.read','debts.write');
+  const D=moneyData();
+  const tabs=[];if(canLent){tabs.push(['loans','Loans',D.loans.filter(r=>!r.paid).length]);tabs.push(['held','Funds held',D.held.length]);}if(canCredit)tabs.push(['credit','Credit',D.credit.length]);
+  if(!tabs.some(t=>t[0]===mtab))mtab=tabs[0]?.[0]||'';
+  const tiles=[];
+  if(canLent)tiles.push(['loans','lending','Loans given',D.lentTotal]);
+  if(canLent)tiles.push(['held','storage','Funds held',D.heldTotal]);
+  if(canCredit)tiles.push(['credit','credit','Credit given',D.creditTotal]);
+  const tileHtml=tiles.length?`<div class="bzm-tiles n${tiles.length}">${tiles.map(([k,i,l,v])=>`<button type="button" class="bzm-tile t-${k} ${mtab===k?'on':''}" data-mt="${k}"><span class="bzm-tic">${ic(i)}</span><small>${l}</small><b class="bzh-money">${cash(v)}</b></button>`).join('')}</div>`:'';
+  const tabHtml=tabs.length>1?`<div class="bzm-tabs" role="tablist">${tabs.map(([k,l,c])=>`<button type="button" role="tab" data-mt="${k}" class="${mtab===k?'on':''}" aria-selected="${mtab===k}">${l} <span>${c}</span></button>`).join('')}</div>`:'';
+  const dots=`<span class="bzm-dots" data-mact aria-label="More actions">${'<i></i>'.repeat(3)}</span>`;
+  let list='',cta='';
+  if(mtab==='loans'){
+   list=D.loans.length?D.loans.map(r=>`<div class="bzm-row ${r.paid?'paid':''}" role="button" tabindex="0" data-mp="${esc(r.b.id)}"><span class="bzm-av">${initials(r.b.name)}</span><span class="bzm-who"><b>${esc(r.b.name)}</b>${r.paid?`<small class="ok">Fully paid</small>`:`<small>Balance: <span class="bzh-money">${cash(r.bal)}</span></small>`}</span><span class="bzm-amt"><b class="bzh-money">${cash(r.lent)}</b>${r.paid?`<small class="ok">✓ Paid on ${esc(fmtD(r.lastPaid))}</small>`:`<small class="${ageDays(r.since)>30?'late':''}">Since ${esc(fmtD(r.since))}</small>`}</span>${r.paid?'':dots}</div>`).join(''):`<div class="bzm-empty">${ic('lending')}<b>No money lent out</b><small>Loans you give appear here with what is still owed.</small></div>`;
+   cta=`<button type="button" class="bzm-cta" data-ma="newLoan">${ic('plus')}New loan</button>`;
+  }else if(mtab==='held'){
+   list=D.held.length?D.held.map(r=>`<div class="bzm-row" role="button" tabindex="0" data-mp="${esc(r.b.id)}"><span class="bzm-av held">${initials(r.b.name)}</span><span class="bzm-who"><b>${esc(r.b.name)}</b><small>Their money with you</small></span><span class="bzm-amt"><b class="bzh-money held">${cash(r.amt)}</b><small>Since ${esc(fmtD(r.since))}</small></span>${dots}</div>`).join(''):`<div class="bzm-empty">${ic('backup')}<b>No money kept for anyone</b><small>When someone leaves money with you to keep, it shows here.</small></div>`;
+   cta=`<button type="button" class="bzm-cta" data-ma="newHeld">${ic('plus')}Keep money for someone</button>`;
+  }else if(mtab==='credit'){
+   list=D.credit.length?D.credit.slice(0,30).map((r,i)=>`<div class="bzm-row" role="button" tabindex="0" data-mc="${i}"><span class="bzm-av cr">${initials(r.x.customer||'Customer')}</span><span class="bzm-who"><b>${esc(r.x.customer||'Customer')}</b><small>Balance: <span class="bzh-money">${cash(r.bal)}</span></small></span><span class="bzm-amt"><b class="bzh-money">${cash(r.total)}</b><small class="${r.late?'late':''}">${r.due?`${r.late?'Was due':'Due'}: ${esc(fmtD(r.due))}`:'No due date'}</small></span></div>`).join(''):`<div class="bzm-empty">${ic('credit')}<b>Nobody owes you</b><small>Sales on credit appear here until they are paid.</small></div>`;
+   cta=`<button type="button" class="bzm-cta" data-ma="credit">${ic('credit')}Open Credit given</button>`;
+  }
+  // everything else that lives under Money (all old shortcuts stay reachable)
   const rows=[];
-  if(!staff)rows.push(['lent','lending','Money Lent & Funds Held',cash(lentOutstanding()),'Outstanding loans · money kept for others','']);
-  if(can('debts.read','debts.write'))rows.push(['credit','credit','Credit Given',cash(creditOutstanding()),'Customers still owing','']);
   if(can('expenses.read','expenses.write'))rows.push(['expenses','expenses','Expenses',cash(mo.exp),'Spent this month',mo.exp?'loss':'']);
   if(!staff)rows.push(['funds','products','Product Funds',cash(productBalance()),'Product money: add, adjust, history','']);
-  const cards=rows.map(([a,k,t,v,s2,amt])=>`<button type="button" class="bzh-card bzm-card acc-${k}" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><b class="bzh-ct">${t}</b><small class="bzh-cl">${s2}</small><span class="bzh-crow"><strong class="bzh-money bzh-pill ${amt}">${v}</strong><span class="bzh-go">${ic('chev')}</span></span></button>`).join('');
+  if(!staff)rows.push(['lent','lending','Money Lent page',cash(lentOutstanding()),'Sources, people and full history','']);
+  if(canCredit)rows.push(['credit','credit','Credit page',cash(creditOutstanding()),'Payments, late customers, reports','']);
+  const more=rows.map(([a,k,t,v,s2,amt])=>`<button type="button" class="bzm-prow" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span><b>${t}</b><small>${s2}</small></span><strong class="bzh-money ${amt}">${v}</strong><span class="bzm-chev">›</span></button>`).join('');
   const cust=can('sales.read')?(window.BURHAN_SEARCH?.customers?.()||[]):[];
   const ppl=[];
   if(can('sales.read'))ppl.push(['customers','lending','Customers',`${cust.length} customer${cust.length===1?'':'s'} · who bought what`]);
   if(!staff)ppl.push(['suppliers','cart','Suppliers','Who you buy from · what to reorder']);
   const rep=ppl.length?`<h3 class="bzm-sub">People</h3><div class="bzm-people">${ppl.map(([a,k,t,s2])=>`<button type="button" class="bzm-prow" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span><b>${t}</b><small>${s2}</small></span><span class="bzm-chev">›</span></button>`).join('')}</div>`:'';
-  sec.innerHTML=`<div class="bzm-head"><h2>Money</h2><p>Loans, credit, expenses and reports in one place.</p></div>${cards||rep?`<div class="bzm-grid${rows.length===1?' one':''}">${cards}</div>${rep}`:'<div class="empty">You do not have access to money records.</div>'}`;
+  const html=`<div class="bzm-head"><h2>Money Overview</h2><p>${staff?'Credit and expenses in one place.':'Loans, funds held and credit in one place.'}</p></div>
+   ${tileHtml}${tabHtml}${mtab?`<div class="bzm-list">${list}</div>${cta}`:''}
+   ${more?`<h3 class="bzm-sub">More money</h3><div class="bzm-people">${more}</div>`:''}${rep}
+   ${!tiles.length&&!more&&!rep?'<div class="empty">You do not have access to money records.</div>':''}`;
+  if(sec.__html!==html){sec.innerHTML=html;sec.__html=html;}
+  sec.__data=D;
  }
+ function moneyAction(bid){
+  const D=$('bzMoney')?.__data,b=(DB().moneyLent?.borrowers||[]).find(x=>x.id===bid);if(!b)return;
+  const h=D?.held.find(r=>r.b.id===bid),l=D?.loans.find(r=>r.b.id===bid&&!r.paid);
+  const acts=[];
+  if(l)acts.push(['repay','check','Record repayment',`Still owes ${cash(l.bal)}`]);
+  if(h)acts.push(['collect','back','Give back kept money',`${cash(h.amt)} is theirs`]);
+  acts.push(['loan','plus','New loan','Lend more to '+b.name.split(' ')[0]]);
+  acts.push(['person','user','Open person','Loans, money kept, history']);
+  if(b.phone)acts.push(['call','user','Call',b.phone]);
+  $('bzMAct')?.remove();
+  const el=document.createElement('div');el.id='bzMAct';el.className='bzk-back';
+  el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="${esc(b.name)}"><div class="bzd-grab"></div><div class="bzd-head"><div class="bzm-shead"><span class="bzm-av${h&&!l?' held':''}">${initials(b.name)}</span><b>${esc(b.name)}</b></div><button type="button" class="bzd-x" data-x aria-label="Close">✕</button></div><div class="bzm-acts">${acts.map(([a,i,t,s2])=>`<button type="button" data-a="${a}"><span>${ic(i)}</span><b>${esc(t)}</b><small>${esc(s2)}</small></button>`).join('')}</div></div>`;
+  el.addEventListener('click',e=>{
+   if(e.target===el||e.target.closest('[data-x]')){el.remove();return;}
+   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;el.remove();
+   if(a==='repay')window.ML?.openRepaymentFor?.(bid);
+   if(a==='collect'){if(h&&h.lots.length===1)window.ML?.collectCredit?.(bid,h.lots[0].id);else window.ML?.borrowerDetail?.(bid);}
+   if(a==='loan')window.ML?.openLoan?.(bid);
+   if(a==='person')window.ML?.borrowerDetail?.(bid);
+   if(a==='call')window.location.href='tel:'+encodeURIComponent(b.phone);
+  });
+  document.body.appendChild(el);
+ }
+ document.addEventListener('click',e=>{
+  const sec=e.target.closest('#bzMoney');if(!sec)return;
+  const t=e.target.closest('[data-mt]');
+  // a summary tile selects its tab through the tab bar, so Back can undo it
+  if(t&&t.classList.contains('bzm-tile')){const tb=sec.querySelector(`.bzm-tabs [data-mt="${t.dataset.mt}"]`);if(tb&&!tb.classList.contains('on')){tb.click();return;}}
+  if(t){mtab=t.dataset.mt;try{localStorage.setItem('burhan_money_tab',mtab);}catch(err){}renderMoney();return;}
+  const dot=e.target.closest('[data-mact]');if(dot){e.stopPropagation();moneyAction(dot.closest('[data-mp]')?.dataset.mp);return;}
+  const p=e.target.closest('[data-mp]');if(p){window.ML?.borrowerDetail?.(p.dataset.mp);return;}
+  const c=e.target.closest('[data-mc]');if(c){const r=sec.__data?.credit[+c.dataset.mc];const nm=r?.x.customer||'';const cu=(window.BURHAN_SEARCH?.customers?.()||[]).find(k=>k.name===nm||(r?.x.phone&&String(k.phone).replace(/\D/g,'').slice(-10)===String(r.x.phone).replace(/\D/g,'').slice(-10)));if(cu&&window.BURHAN_SEARCH?.openCustomer)window.BURHAN_SEARCH.openCustomer(cu.key);else ACT.credit?.();return;}
+  const a=e.target.closest('[data-ma]')?.dataset.ma;
+  if(a==='newLoan')window.ML?.openLoan?.();
+  if(a==='newHeld')window.ML?.openFundsHeld?.();
+  if(a==='credit')ACT.credit?.();
+ });
+ // Money Lent / Credit windows change the numbers: redraw the page when they close
+ new MutationObserver(ms=>{if($('bzMoney')&&!$('bzMoney').classList.contains('hidden')&&ms.some(m=>[...m.removedNodes].some(x=>x.id==='mlModal')))renderMoney();}).observe(document.body,{childList:true});
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
 
  /* ---------- Bottom bar ---------- */
