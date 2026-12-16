@@ -2348,3 +2348,10 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{co
 @P .bzh2-fixed{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 10px;text-align:center;color:var(--bz-muted)}
 @P .bzh2-fixed .bzi{width:34px;height:34px;color:var(--bz-gain)}
 @P .bzh2-fixed b{font-size:17px;color:var(--bz-text)}
+/* ---- Online order: Accept → Complete (APK 385) ---- */
+@P .bos-od-flow{margin:14px 0 0;padding:11px 13px;border-radius:14px;border-left:4px solid var(--bz-gold);background:var(--bz-bg)}
+@P .bos-od-flow.ok{border-left-color:var(--bz-gain)}
+@P .bos-od-flow b{display:block;font-size:13.5px;font-weight:900;color:var(--bz-text)}
+@P .bos-od-flow small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--bz-muted)}
+@P .bos-od-actions button{font-size:14px;min-height:48px}
+@P .bos-od-now{display:block;width:100%;margin:8px 0 0;min-height:44px;border-radius:12px;border:1px dashed var(--bz-line);background:transparent;color:var(--bz-gold);font:inherit;font-size:13.5px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}

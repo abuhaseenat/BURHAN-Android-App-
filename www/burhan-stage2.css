@@ -2348,3 +2348,10 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzh2-page{display:block!
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzh2-fixed{display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important;padding:30px 10px!important;text-align:center!important;color:var(--bz-muted)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzh2-fixed .bzi{width:34px!important;height:34px!important;color:var(--bz-gain)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzh2-fixed b{font-size:17px!important;color:var(--bz-text)!important}
+/* ---- Online order: Accept → Complete (APK 385) ---- */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-flow{margin:14px 0 0!important;padding:11px 13px!important;border-radius:14px!important;border-left:4px solid var(--bz-gold)!important;background:var(--bz-bg)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-flow.ok{border-left-color:var(--bz-gain)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-flow b{display:block!important;font-size:13.5px!important;font-weight:900!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-flow small{display:block!important;margin-top:3px!important;font-size:12.5px!important;line-height:1.45!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-actions button{font-size:14px!important;min-height:48px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-now{display:block!important;width:100%!important;margin:8px 0 0!important;min-height:44px!important;border-radius:12px!important;border:1px dashed var(--bz-line)!important;background:transparent!important;color:var(--bz-gold)!important;font:inherit!important;font-size:13.5px!important;font-weight:850!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important}
