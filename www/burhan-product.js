@@ -187,7 +187,18 @@
    <div class="bza-rv-top">${w.photos[0]?`<img src="${esc(w.photos[0])}" alt="">`:`<span class="bza-rv-nop">${ic('products')}</span>`}<div><b>${esc(w.name)}</b><small>${esc(w.main)}${w.sub?' · '+esc(w.sub):''}${sup(w)?' · Supplier: '+esc(w.supplier):''}</small><small>${w.photos.length} photo${w.photos.length===1?'':'s'}</small></div>${edit(1)}</div>
   </section>
   ${sup(w)?'':`<section class="bzx-card"><h3>Stock ${edit(2)}</h3>${line('Total',t.toLocaleString('en-NG'))}${r.length?`<div class="bza-rv-chips">${r.map(x=>`<span>${esc([x.c,x.s].filter(Boolean).join(' / '))} <b>${x.qty}</b></span>`).join('')}</div>`:''}${line('Warn at',esc(w.threshold||0))}</section>`}
-  <section class="bzx-card"><h3>Price ${edit(3)}</h3>${sup(w)?'':line('You paid',cash(w.cost))}${line('Selling price',cash(w.price))}${!sup(w)&&seeProfit()?line('Profit on one',cash(each),each>0?'gain':each<0?'neg':''):''}${owner()?line('On the Hub',w.online?(w.featured?'Published · Featured':'Published'):'Hidden'):''}</section>`;
+  <section class="bzx-card"><h3>Price ${edit(3)}</h3>${sup(w)?'':line('You paid',cash(w.cost))}${line('Selling price',cash(w.price))}${!sup(w)&&seeProfit()?line('Profit on one',cash(each),each>0?'gain':each<0?'neg':''):''}${owner()?line('On the Hub',w.online?(w.featured?'Published · Featured':'Published'):'Hidden'):''}</section>
+  ${payHTML(w)}`;
+ }
+ // New product only: its stock cost can come out of product money (like a restock does).
+ const stockCost=w=>Math.round(total(w)*n(w.cost)*100)/100;
+ const canPay=w=>owner()&&!w.editId&&!sup(w)&&stockCost(w)>0&&!!window.BURHAN_BANK;
+ function payHTML(w){
+  if(!canPay(w))return '';
+  const amt=stockCost(w),on=w.payPf!==false,bal=typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
+  return `<section class="bzx-card"><h3>Product money</h3>
+   <label class="bza-switch"><span><b>Pay ${cash(amt)} from product money</b><small>${total(w)} × ${cash(w.cost)}. Turn off if this stock was already paid for.</small></span><input type="checkbox" data-k="payPf" ${on?'checked':''}><i></i></label>
+   ${on?`<div class="bzx-line"><span>Product money after</span><b class="${bal-amt<0?'neg':''}">${cash(bal-amt)}</b></div>`:''}</section>`;
  }
  function render(){
   const sec=$('add');if(!sec)return;
@@ -322,6 +333,7 @@
    await new Promise(r=>setTimeout(r,30));
    for(let i=0;i<600;i++){let b=false;try{b=productSaveBusy;}catch(e){}if(!b)break;await new Promise(r=>setTimeout(r,100));}
    const ok=!String($('pname')?.value||'').trim();
+   if(ok&&canPay(w)&&w.payPf!==false){try{window.BURHAN_BANK.payNewStock(w.name.trim(),stockCost(w),w.supplier.trim());}catch(e){console.warn('Product money payment skipped',e);}}
    if(ok){slot[slotName]=null;if(slotName==='edit')cur='new';store();shown={};}
   }catch(err){console.warn('BURHAN product wizard save failed',err);toast('Product could not be saved. What you typed is still here; please try again.');}
   finally{saving=false;if($('bzAdd')&&isOpen())render();}

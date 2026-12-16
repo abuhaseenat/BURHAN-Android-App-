@@ -1232,6 +1232,19 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     await Share.share({ title: payload.title || safeName, files: [saved.uri], dialogTitle: payload.title || 'Save the backup copy' });
     return true;
   };
+  // Binary file (e.g. the product statement PDF): base64 in, Android share sheet out.
+  window.BURHAN_ANDROID_SHARE_BINARY = async function(payload = {}) {
+    const safeName = String(payload.filename || 'BURHAN-File.pdf').replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
+    const path = 'burhan-files/' + safeName;
+    const saved = await Filesystem.writeFile({ path, data: String(payload.base64 || ''), directory: Directory.Cache, recursive: true });
+    if (!saved?.uri) throw new Error('Android could not prepare the file.');
+    try {
+      await Share.share({ title: payload.title || safeName, files: [saved.uri], dialogTitle: payload.title || 'Share' });
+    } finally {
+      window.setTimeout(() => { Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {}); }, 120000);
+    }
+    return true;
+  };
   window.BURHAN_ANDROID_SHARE_RECEIPT = async function(payload = {}) {
     const dataUrl = String(payload.dataUrl || '');
     const comma = dataUrl.indexOf(',');

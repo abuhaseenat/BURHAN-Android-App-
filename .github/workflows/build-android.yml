@@ -242,7 +242,7 @@ jobs:
           if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
               raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
 
-          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,6500)" not in shell:
+          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,4500)" not in shell:
               raise SystemExit("The branded reveal must finish on its final animation event with a bounded fallback.")
           if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
               raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")

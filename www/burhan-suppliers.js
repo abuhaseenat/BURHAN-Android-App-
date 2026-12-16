@@ -29,6 +29,11 @@
    const t=Date.parse(h.date)||0,v=n(h.qty)*n(h.cost);
    x.spent+=v;if(t>=since)x.spent30+=v;x.last=Math.max(x.last,t);x.restocks.push(h);
   });
+  // money paid from the product account (Pay supplier, new product stock)
+  ((d.productFinance&&d.productFinance.movements)||[]).forEach(m=>{
+   if(!m||!m.supplier||(m.type!=='supplier_pay'&&m.type!=='new_stock'))return;const x=get(m.supplier);if(!x)return;
+   const t=Date.parse(m.date)||0;x.payments=x.payments||[];x.payments.push(m);x.paid=(x.paid||0)+Math.abs(n(m.amount));x.last=Math.max(x.last,t);
+  });
   const buy=window.BURHAN_STOCKTOOLS?.buyList?.()||[];
   Object.values(map).forEach(x=>{const ids=new Set(x.products.map(p=>p.id));x.reorder=buy.filter(b=>ids.has(b.p.id));});
   return Object.values(map).sort((a,b)=>b.reorder.length-a.reorder.length||b.last-a.last||a.name.localeCompare(b.name));
@@ -62,11 +67,12 @@
   const recent=x.restocks.slice().sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,8);
   const body=`
    <div class="bzq-stats"><div><small>Spent, 30 days</small><b>${cash(x.spent30)}</b></div><div><small>Spent, all time</small><b>${cash(x.spent)}</b></div><div><small>Stock value</small><b>${cash(stockVal)}</b></div></div>
-   <div class="bzq-cbtns">${ph?`<a href="tel:${encodeURIComponent(ph)}">${ic('user')}Call</a>`:''}${x.reorder.length?`<button type="button" data-su="order">${ic('whatsapp')}Send order</button>`:''}<button type="button" data-su="edit">${ic('edit')}${ph?'Edit details':'Add phone'}</button></div>
+   <div class="bzq-cbtns">${ph?`<a href="tel:${encodeURIComponent(ph)}">${ic('user')}Call</a>`:''}${x.reorder.length?`<button type="button" data-su="order">${ic('whatsapp')}Send order</button>`:''}${owner()&&window.BURHAN_BANK?`<button type="button" data-su="pay">${ic('restock')}Pay</button>`:''}<button type="button" data-su="edit">${ic('edit')}${ph?'Edit details':'Add phone'}</button></div>
    ${note?`<p class="bzk-intro">${esc(note)}</p>`:''}
    ${x.reorder.length?`<h4 class="bzq-h4">To reorder</h4>${x.reorder.map(r=>`<div class="bzk-row"><div><b>${esc(r.p.name)}</b><small>${r.qty<=0?'<em class="out">None left</em>':`<em class="low">${r.qty} left</em>`} · ${r.rate} sold in 30 days</small></div><strong>× ${r.suggest}</strong></div>`).join('')}`:''}
    <h4 class="bzq-h4">Items from ${esc(x.name)}</h4>
    ${x.products.length?x.products.map(p=>`<button type="button" class="bzk-row" data-su="prod" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><small>${p.productType==='supplier'?'Supplier item':n(p.qty)+' in stock'} · cost ${cash(p.cost)}</small></div><strong>${cash(window.activePrice?window.activePrice(p):p.price)}</strong></button>`).join(''):'<div class="bzq-empty">No items yet.</div>'}
+   ${(x.payments||[]).length?`<h4 class="bzq-h4">Paid from product money · ${cash(x.paid)}</h4>${x.payments.slice().sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,8).map(m=>`<div class="bzk-row"><div><b>${esc(m.type==='new_stock'?String(m.note||'').replace(/ · from .*$/,''):m.note||'Payment')}</b><small>${when(m.date)}${m.type==='new_stock'?' · new product stock':''}</small></div><strong>${cash(Math.abs(n(m.amount)))}</strong></div>`).join('')}`:''}
    <h4 class="bzq-h4">Recent restocks</h4>
    ${recent.length?recent.map(h=>`<div class="bzk-row"><div><b>${esc(h.product)}</b><small>${when(h.date)} · ${n(h.qty)} × ${cash(h.cost)}</small></div><strong>${cash(n(h.qty)*n(h.cost))}</strong></div>`).join(''):'<div class="bzq-empty">No restocks recorded yet.</div>'}`;
   shell('bzSupOne',`<div class="bzq-chead">${av(x.name)}<div><b>${esc(x.name)}</b><small>${esc(ph||'No phone saved')}</small></div></div>`,body,'');
@@ -104,6 +110,7 @@
   if(a==='close')return close(el);
   if(a==='one')return one(b.dataset.key);
   if(a==='edit')return edit();
+  if(a==='pay'){const name=current&&current.name;window.BURHAN_BANK?.openPay(name);return;}
   if(a==='save')return saveDetails();
   if(a==='order'){const ph=current&&current.rec&&current.rec.phone;const intl=ph&&typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):'';window.location.href=`https://wa.me/${intl||''}?text=`+encodeURIComponent(orderText());return;}
   if(a==='prod'){['bzSupEdit','bzSupOne','bzSup'].forEach(id=>$(id)?.remove());setTimeout(()=>window.openItemInfo?.(b.dataset.id,'details'),60);}

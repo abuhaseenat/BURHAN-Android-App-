@@ -154,15 +154,16 @@
    </section>
    <section class="bz3-card bz3-pract">
     <button type="button" class="bzx-main" data-bz3="prSell">${ic('cart')}Record a sale</button>
-    <div class="bz3-prbtns"><button type="button" data-bz3="prAdd">${ic('plus')}Add money</button><button type="button" data-bz3="prAdjust">${ic('edit')}Adjust balance</button></div>
+    <div class="bz3-prbtns"><button type="button" data-bz3="bkIn">${ic('plus')}Put money in</button><button type="button" data-bz3="bkOut">${ic('minus')}Take money out</button><button type="button" data-bz3="bkMove">${ic('pos')}Move money</button><button type="button" data-bz3="bkPay">${ic('restock')}Pay supplier</button></div>
+    <div class="bz3-prlinks"><button type="button" data-bz3="bkSt">${ic('history')}Statement</button><button type="button" data-bz3="prAdjust">${ic('adjust')}Adjust balance</button></div>
    </section>
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Sales each day</small></div>${bars(week(k=>{const v=sumSales(onDay(k));return v||null;}))}</section>
    <section class="bz3-pair"><div class="bz3-mini"><small>Sales this month</small><b class="${sumSales(mRows)>0?'gain':'zero'}">${cash(sumSales(mRows))}</b></div><div class="bz3-mini"><small>Profit this month</small><b class="${tone(mProfit)}">${signed(mProfit)}</b></div></section>
    <section class="bz3-card"><div class="bz3-head"><h3>Stock</h3><button type="button" class="bz3-link" data-bz3="prStock">Manage stock ${ic('chev')}</button></div>
     <div class="bz3-prstock"><div><small>Products</small><b>${products.length}</b></div><div><small>Units</small><b>${units.toLocaleString('en-NG')}</b></div><div><small>Stock value</small><b>${cash(value)}</b></div><div class="${low+out?'warn':''}"><small>Needs attention</small><b>${low+out}</b><em>${low} low · ${out} out</em></div></div>
    </section>
-   <section class="bz3-card"><div class="bz3-head"><h3>Money movements</h3>${moves.length>5?`<button type="button" class="bz3-link" data-bz3="prMoves">${allMoves?'Show less':'See all'} ${ic('chev')}</button>`:''}</div>
-    ${shown.length?`<div class="bz3-list">${shown.map(x=>`<div class="bz3-row"><span><b>${esc(x.note)}</b><small>${nice(x.date)} · ${esc(x.kind)}</small></span><b class="bz3-amt ${x.amount>=0?'gain':'loss'}">${x.amount>=0?'+':'−'}${cash(Math.abs(x.amount))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No money movements yet. Tap Add money to record money put into the product business.</p>`}
+   <section class="bz3-card"><div class="bz3-head"><h3>Money movements</h3>${moves.length?`<button type="button" class="bz3-link" data-bz3="bkSt">Statement ${ic('chev')}</button>`:''}</div>
+    ${shown.length?`<div class="bz3-list">${shown.map(x=>`<div class="bz3-row"><span><b>${esc(x.note)}</b><small>${nice(x.date)} · ${esc(x.kind)}</small></span><b class="bz3-amt ${x.amount>=0?'gain':'loss'}">${x.amount>=0?'+':'−'}${cash(Math.abs(x.amount))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No money movements yet. Tap Put money in to record money put into the product business.</p>`}${moves.length>5?`<button type="button" class="bz3-link bz3-more" data-bz3="prMoves">${allMoves?'Show less':'Show more'}</button>`:''}
    </section>
   </div>`;
  }
@@ -196,6 +197,11 @@
   const a=b.dataset.bz3;e.preventDefault();e.stopPropagation();
   if(a==='prSell'){if(window.BURHAN_HOME?.openSell)return window.BURHAN_HOME.openSell();return window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.('sale');}
   if(a==='prAdd')return window.BURHAN_openProductMoneyModal?.('add');
+  if(a==='bkIn')return window.BURHAN_BANK?.open('in');
+  if(a==='bkOut')return window.BURHAN_BANK?.open('out');
+  if(a==='bkMove')return window.BURHAN_BANK?.open('move');
+  if(a==='bkPay')return window.BURHAN_BANK?.openPay();
+  if(a==='bkSt')return window.BURHAN_BANK?.openStatement();
   if(a==='prAdjust')return window.BURHAN_openProductMoneyModal?.('adjust');
   if(a==='prStock')return window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.('stock');
   if(a==='prMoves'){prHTML.all=!prHTML.all;const box=$('bz3Pr');if(box)box.outerHTML=prHTML();}
