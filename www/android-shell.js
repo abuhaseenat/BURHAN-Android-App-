@@ -372,8 +372,51 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     restoringTab=true;try{btn.click();}finally{restoringTab=false;}
     return true;
   }
+  // Settings menu (☰) behaves like a page: anything opened from it returns to it on Back.
+  // The note is kept apart from the route list because reaching Home clears that list.
+  let menuMarker=null;
+  function openSettingsMenu(){try{if(window.BURHAN_TOP?.toggleMenu)window.BURHAN_TOP.toggleMenu(true);}catch(e){}}
+  function menuIsOpen(){const m=document.getElementById('burhanTopMenu');return !!m&&!m.hidden&&isShown(m);}
+  function markMenuReturn(){
+    const mk={route:visibleRoute()||currentRoute||'home',el:null,page:null};menuMarker=mk;
+    setTimeout(()=>{if(menuMarker!==mk)return;const hit=hitTestOverlay();
+      if(hit&&hit.id!=='burhanTopMenu'&&hit.id!=='burhanExitDialog'&&!hit.closest?.('#burhanTopMenu'))mk.el=hit;
+      else{const r=visibleRoute();if(r&&r!==mk.route)mk.page=r;}
+    },650);
+  }
+  window.BURHAN_NAV_MENU_MARK=markMenuReturn;
+  const layerOpen=el=>!!(el&&el.isConnected&&isShown(el)&&!el.classList.contains('closing')&&!el.classList.contains('bz-leaving')&&!el.classList.contains('hidden')&&!el.hidden);
+  function menuBefore(){
+    const mk=menuMarker;if(!mk)return null;
+    if(menuIsOpen()){menuMarker=null;return null;}
+    const elShown=layerOpen(mk.el);
+    if(mk.el&&!elShown){menuMarker=null;return null;} // closed some other way earlier
+    return {mk,elShown,route:visibleRoute()};
+  }
+  function menuAfter(b){
+    if(!b)return;
+    setTimeout(()=>{
+      const mk=b.mk;if(menuMarker!==mk)return;
+      const now=visibleRoute();
+      if(mk.el){
+        if(layerOpen(mk.el))return; // went back one step inside it
+        menuMarker=null;const other=hitTestOverlay();if(!menuIsOpen()&&(!other||other===mk.el||!layerOpen(other))&&now===mk.route)openSettingsMenu();return;
+      }
+      if(mk.page&&now!==b.route&&now===mk.route){menuMarker=null;if(b.route===mk.page&&!menuIsOpen())openSettingsMenu();}
+    },280);
+  }
   function navigateBack() {
     if (document.getElementById('burhanAndroidLock')) return;
+    if (document.getElementById('bzAccGuard')) return;
+    const now0=Date.now();if(now0-lastBackAt<220)return;
+    const mb=menuBefore();
+    navigateBackStep();
+    menuAfter(mb);
+  }
+  function navigateBackStep() {
+    if (document.getElementById('burhanAndroidLock')) return;
+    // the used-phone choice (burhan-account.js) must be answered; Back does not close it
+    if (document.getElementById('bzAccGuard')) return;
     // one press = one step, even if Android delivers the press twice
     const now=Date.now();if(now-lastBackAt<220)return;lastBackAt=now;
     // pages that change because of Back slide in from the left (burhan-polish)
@@ -461,7 +504,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
 
   window.BURHAN_NAV_BACK = () => navigateBack();
-  window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice() };
+  window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice(), marker: () => menuMarker };
   // A page that sends you to Home to show something there (e.g. Activity
   // filtered for a staff member) can ask Back to return to where you were.
   window.BURHAN_NAV_REMEMBER = route => { if (route && route !== 'home' && routeIds.has(route)) { history.push(route); if (history.length > 40) history.shift(); } };
@@ -765,6 +808,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     layer.innerHTML='<svg class="lock-ornament" viewBox="0 0 420 900" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="burhanGoldWave" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a0" stop-opacity=".06"/><stop offset=".55" stop-color="#ff9b2f" stop-opacity=".42"/><stop offset="1" stop-color="#ff6b1a" stop-opacity=".05"/></linearGradient></defs><circle cx="210" cy="235" r="150" fill="none" stroke="url(#burhanGoldWave)" stroke-width="1"/><circle cx="210" cy="235" r="178" fill="none" stroke="#53c8d4" stroke-opacity=".13"/><path d="M-20 710 Q115 620 220 700 T450 685" fill="none" stroke="#ffc16d" stroke-opacity=".28" stroke-width="2"/><path d="M-20 745 Q115 655 220 735 T450 720" fill="none" stroke="#ff8b25" stroke-opacity=".42" stroke-width="3"/></svg><main class="lock-card"><div class="lock-logo-wrap"><img class="lock-logo" alt="BURHAN Business Store"></div><div class="lock-brand">BURHAN BUSINESS STORE</div><h2>Welcome back</h2><p class="lock-description">Sign in securely to continue to your business.</p><div class="lock-account"></div><div class="lock-password-wrap"><input id="burhanUnlockPassword" type="password" autocomplete="current-password" placeholder="Account password"><button class="lock-eye" type="button" id="burhanUnlockShowPassword" aria-label="Show password">◉</button></div><button class="lock-password" id="burhanUnlockWithPassword">Unlock with password</button><button class="lock-fingerprint" id="burhanUnlockFingerprint"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-4-1a4 4 0 0 1 8 0c0 4-1 6-2 8M6 12a6 6 0 0 1 12 0c0 2-.2 3.8-.8 5.3M3.5 12a8.5 8.5 0 0 1 17 0c0 1.2-.1 2.4-.3 3.5M9 16c-.2 1.6-.6 2.8-1.3 4M12 16c0 1.4-.2 2.7-.6 4"/></svg><span>Use Fingerprint</span></button><button class="lock-forgot" id="burhanUnlockForgot">Forgot password?</button><div class="lock-error" id="burhanUnlockError" role="status" aria-live="polite"></div></main>';
     if(logo?.src)layer.querySelector('.lock-logo').src=logo.src;
     layer.querySelector('.lock-account').textContent=email||'Your secured BURHAN account';
+    const pw=layer.querySelector('#burhanUnlockPassword');if(pw&&email){const u=document.createElement('input');u.type='email';u.name='email';u.autocomplete='username';u.value=email;u.readOnly=true;u.tabIndex=-1;u.setAttribute('aria-hidden','true');u.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';pw.name='password';pw.before(u);}
     document.body.classList.add('burhan-lock-active');
     document.body.appendChild(layer);
     const err=layer.querySelector('#burhanUnlockError');
@@ -1028,6 +1072,46 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     });
   }
 
+  // After a sign-in, offer fingerprint unlock once per account on this phone.
+  // Only a "yes" plus a real fingerprint check turns it on; "Not now" is remembered.
+  let biometricOfferBusy=false;
+  async function offerBiometric(){
+    if(biometricOfferBusy)return;
+    const access=window.BURHAN_ACCESS;if(!access?.userId)return;
+    const offeredKey='burhan_biometric_offered_'+access.userId;
+    try{
+      const pref=await Preferences.get({key:biometricKey});if(pref.value==='true')return;
+      const offered=await Preferences.get({key:offeredKey});if(offered.value)return;
+      const info=await BiometricAuth.checkBiometry();if(!info?.strongBiometryIsAvailable)return;
+    }catch(e){return;}
+    biometricOfferBusy=true;
+    // wait until the lock screen and the sign-in window are gone
+    for(let i=0;i<40;i++){
+      const lock=document.body.classList.contains('burhan-lock-active')||document.getElementById('burhanAndroidLock');
+      const modal=document.getElementById('burhanSignInModal');
+      if(!lock&&(!modal||modal.hidden))break;
+      await new Promise(r=>setTimeout(r,500));
+    }
+    document.getElementById('burhanFingerOffer')?.remove();
+    const box=document.createElement('div');box.id='burhanFingerOffer';
+    box.innerHTML='<div class="bfo-card" role="dialog" aria-modal="true" aria-labelledby="bfoTitle"><div class="bfo-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v2m-5-2a5 5 0 0 1 10 0c0 4-1 6-2 8M4 11a8 8 0 0 1 16 0c0 2-.2 4-.7 5.5M9 16c-.2 1.5-.6 2.8-1.2 4M12 16c0 1.4-.2 2.8-.6 4"/></svg></div><h2 id="bfoTitle">Open BURHAN with your fingerprint?</h2><p>Next time, touch the sensor instead of typing your password. You can turn it off any time in your account.</p><p class="bfo-err" role="status"></p><div class="bfo-acts"><button type="button" class="bfo-no">Not now</button><button type="button" class="bfo-yes">Turn on</button></div></div>';
+    const st=document.createElement('style');st.textContent='#burhanFingerOffer{position:fixed;inset:0;z-index:2147482700;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,12,22,.62);animation:burhanExitFade .2s ease both}#burhanFingerOffer .bfo-card{width:min(100%,480px);box-sizing:border-box;padding:24px 20px calc(22px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--bz-card,#102536);color:var(--bz-text,#fff);text-align:center;box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:burhanExitRise .26s ease both}#burhanFingerOffer .bfo-ic{width:64px;height:64px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;background:rgba(242,163,58,.16);color:#E0963A}#burhanFingerOffer .bfo-ic svg{width:34px;height:34px}#burhanFingerOffer h2{margin:0 0 8px;font-size:21px;font-weight:900;color:inherit}#burhanFingerOffer p{margin:0 0 16px;font-size:14px;line-height:1.5;opacity:.8}#burhanFingerOffer .bfo-err{color:#E5533D;opacity:1;margin:0 0 10px;font-weight:700}#burhanFingerOffer .bfo-err:empty{display:none}#burhanFingerOffer .bfo-acts{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}#burhanFingerOffer button{min-height:52px;margin:0;border-radius:15px;font:inherit;font-size:15.5px;font-weight:850}#burhanFingerOffer .bfo-no{border:1px solid rgba(127,140,160,.45);background:transparent;color:inherit}#burhanFingerOffer .bfo-yes{border:0;background:linear-gradient(135deg,#F2A33A,#C27A22);color:#fff}';
+    box.appendChild(st);document.body.appendChild(box);
+    const done=async()=>{try{await Preferences.set({key:offeredKey,value:new Date().toISOString()});}catch(e){}box.remove();biometricOfferBusy=false;};
+    box.querySelector('.bfo-no').addEventListener('click',done);
+    box.addEventListener('click',e=>{if(e.target===box)done();});
+    box.querySelector('.bfo-yes').addEventListener('click',async()=>{
+      const yes=box.querySelector('.bfo-yes'),err=box.querySelector('.bfo-err');yes.disabled=true;yes.textContent='Touch the sensor…';
+      try{
+        await BiometricAuth.authenticate({reason:'Enable fingerprint unlock for BURHAN',cancelTitle:'Cancel',allowDeviceCredential:false,androidTitle:'Turn on fingerprint',androidSubtitle:'Confirm your fingerprint'});
+        await Preferences.set({key:biometricKey,value:'true'});
+        const b=document.getElementById('burhanBiometricSetting');if(b)b.textContent='Disable fingerprint unlock';
+        await done();window.toast?.('Fingerprint unlock is on');
+      }catch(e){err.textContent='Fingerprint was not confirmed. Try again or tap Not now.';yes.disabled=false;yes.textContent='Turn on';}
+    });
+  }
+  window.BURHAN_OFFER_BIOMETRIC=offerBiometric;
+
   let securityInstalled = false;
   let securityReadyPromise = null;
   function installSecurity(){
@@ -1071,6 +1155,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     addRecoveryEntry();
     addBiometricSetting();
     if(pendingRecoveryUrl)handleRecoveryUrl(pendingRecoveryUrl);
+    setTimeout(()=>offerBiometric().catch(()=>{}),1200);
   }
   window.addEventListener('burhan-owner-ready', onAccountReady);
   window.addEventListener('burhan-staff-access-ready', onAccountReady);
@@ -1094,6 +1179,15 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   // Android WhatsApp receipt handoff. The native plugin uses WhatsApp's
   // recipient JID hint with a FileProvider URI. WhatsApp may ignore the hint
   // when no existing chat exists; in that case it opens its own contact picker.
+  // Save a text file (a backup copy) and open Android's share sheet so the owner can keep it
+  // in Google Drive, WhatsApp to themselves, or Files.
+  window.BURHAN_ANDROID_SHARE_FILE = async function(payload = {}) {
+    const safeName = String(payload.filename || 'BURHAN-Backup.json').replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
+    const saved = await Filesystem.writeFile({ path: 'burhan-backups/' + safeName, data: String(payload.text || ''), directory: Directory.Cache, recursive: true, encoding: 'utf8' });
+    if (!saved?.uri) throw new Error('Android could not prepare the file.');
+    await Share.share({ title: payload.title || safeName, files: [saved.uri], dialogTitle: payload.title || 'Save the backup copy' });
+    return true;
+  };
   window.BURHAN_ANDROID_SHARE_RECEIPT = async function(payload = {}) {
     const dataUrl = String(payload.dataUrl || '');
     const comma = dataUrl.indexOf(',');

@@ -156,7 +156,7 @@
   const t=e.target;
   if(t.closest('#bzMenu')){
    const th=t.closest('[data-theme]');if(th){window.BURHAN_DESIGN?.setMode?.(th.dataset.theme);renderMenu();return;}
-   const a=t.closest('[data-mact]');if(a&&MACT[a.dataset.mact])MACT[a.dataset.mact]();return;
+   const a=t.closest('[data-mact]');if(a&&MACT[a.dataset.mact]){if(!['close','signout'].includes(a.dataset.mact))window.BURHAN_NAV_MENU_MARK?.();MACT[a.dataset.mact]();}return;
   }
   if(t.closest('#bzBiz [data-bact="save"]')){saveBiz();return;}
   const o=t.closest('#bzOrders [data-oact]');if(o){const k=o.dataset.oact;

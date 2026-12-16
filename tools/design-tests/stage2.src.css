@@ -2539,3 +2539,22 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzw-env{color:#8
 @P #burhanSignInModal #burhanAuthBadge{display:inline-block;width:auto;flex:0 0 auto;max-width:100%;padding:4px 12px;border-radius:99px;border:0;font-size:12px;font-weight:850;line-height:1.4;background:var(--bz-action-soft);color:var(--bz-gold)}
 @P #burhanSignInModal .bzw-sihint{margin:8px 0 14px;font-size:13.5px;line-height:1.45;text-align:center;color:var(--bz-muted)}
 @P #burhanSignInModal #burhanAuthSignOut{border:1px solid color-mix(in srgb,var(--bz-loss) 55%,transparent);background:transparent;color:var(--bz-loss);box-shadow:none}
+/* ===== sign-in on new and used phones ===== */
+@P #bzAccGuard{position:fixed;inset:0;z-index:2147482600;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,12,22,.82);animation:bzxFadeIn .2s ease both}
+@P #bzAccGuard .bzag-card{width:min(100%,420px);box-sizing:border-box;padding:24px 20px 20px;border-radius:24px;background:var(--bz-card);border:1px solid var(--bz-line);color:var(--bz-text);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+@P #bzAccGuard .bzag-ic{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:rgba(242,163,58,.18);color:#D9822B;font-size:30px;font-weight:900}
+@P #bzAccGuard h2{margin:0 0 10px;font-size:21px;font-weight:900;line-height:1.25;color:var(--bz-text)}
+@P #bzAccGuard p{margin:0 0 10px;font-size:14.5px;line-height:1.5;color:var(--bz-muted)}
+@P #bzAccGuard p b{color:var(--bz-text)}
+@P #bzAccGuard .bzag-main,@P #bzAccGuard .bzag-sec{display:block;width:100%;margin:10px 0 0;min-height:52px;padding:0 12px;border-radius:15px;font:inherit;font-size:15.5px;font-weight:850;box-shadow:none;text-transform:none;letter-spacing:normal}
+@P #bzAccGuard .bzag-main{border:0;background:var(--bz-action-grad);color:#fff}
+@P #bzAccGuard .bzag-sec{border:1px solid var(--bz-line);background:transparent;color:var(--bz-text)}
+@P #bzAccGuard .bzag-main:disabled{opacity:.6}
+@P #bzAccGuard .bzag-msg{display:block;margin-top:10px;font-size:13px;color:var(--bz-muted)}
+@P #bzAccGuard .bzag-msg:empty{display:none}
+@P #bzAccBanner{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:10040;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--bz-card);border:1px solid var(--bz-line);color:var(--bz-text);box-shadow:0 10px 30px rgba(0,0,0,.3);animation:bzxFadeIn .25s ease both}
+@P #bzAccBanner b{display:block;font-size:14.5px;font-weight:900}
+@P #bzAccBanner small{display:block;font-size:12.5px;color:var(--bz-muted)}
+@P #bzAccBanner .bzab-spin{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--bz-gold) 25%,transparent);border-top-color:var(--bz-gold);animation:bzabSpin .8s linear infinite}
+@P #bzAccBanner .bzab-ok{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bz-gain);color:#fff;font-weight:900}
+@keyframes bzabSpin{to{transform:rotate(360deg)}}

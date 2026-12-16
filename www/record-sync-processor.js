@@ -757,6 +757,8 @@
   }
   async function preview() {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    // Used phone: records of another business are still here. Never upload or merge them.
+    if(window.BURHAN_DEVICE_GUARD?.blocked?.())throw new Error('This phone still holds another business\'s records. Choose what to do on the message shown, then sync again.');
     const state=q.getState();
     const boot=await c.rpc('burhan_sync_bootstrap',{p_business_id:a.businessId});
     if(boot.error)throw boot.error;
@@ -874,6 +876,8 @@
   let activeRun=null;
   async function performRun(options={}) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
+    // Used phone: records of another business are still here. Never upload or merge them.
+    if(window.BURHAN_DEVICE_GUARD?.blocked?.())throw new Error('This phone still holds another business\'s records. Choose what to do on the message shown, then sync again.');
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const checkoutSaleId=idText(options.checkoutSaleId||'');
     if(!checkoutSaleId)await rebaseLegacyProductConflicts(a,c,q);

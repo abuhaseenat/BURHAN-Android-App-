@@ -3,7 +3,7 @@ export const App={addListener:(n,f)=>{if(n==='backButton')window.__nativeBack=f;
 export const SplashScreen={hide:noop};
 export const Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',isPluginAvailable:()=>false};
 export const registerPlugin=()=>new Proxy({},{get:()=>noop});
-export const BiometricAuth={checkBiometry:async()=>({isAvailable:false}),authenticate:noop};
+export const BiometricAuth={checkBiometry:async()=>({isAvailable:!!window.__bioOK,strongBiometryIsAvailable:!!window.__bioOK}),authenticate:noop};
 export const AndroidBiometryStrength={weak:0};
 export const Preferences={get:async()=>({value:null}),set:noop,remove:noop};
 export const Network={getStatus:async()=>({connected:true}),addListener:async()=>({remove(){}})};
