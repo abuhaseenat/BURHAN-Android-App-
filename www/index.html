@@ -8766,6 +8766,15 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
   return false;
  }
  function back(e){
+  // The Android shell owns Back (one ordered stack). Capacitor fires both its
+  // App 'backButton' listener and this document 'backbutton' event for the
+  // same press, so running both closed two layers (or jumped Home and then
+  // offered to exit). When the shell is installed, hand over to it once.
+  if(window.__burhanAndroidBackInstalled&&typeof window.BURHAN_NAV_BACK==='function'){
+   if(e){e.preventDefault?.();e.stopPropagation?.();e.stopImmediatePropagation?.();}
+   if(!e||e.type!=='backbutton')window.BURHAN_NAV_BACK();
+   return;
+  }
   if(handling)return;
   if(e){e.preventDefault?.();e.stopPropagation?.();e.stopImmediatePropagation?.();}
   handling=true;
@@ -8785,7 +8794,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
  document.addEventListener('deviceready',()=>{
   try{
    const app=window.Capacitor?.Plugins?.App;
-   if(app?.addListener)app.addListener('backButton',back);
+   if(app?.addListener&&!window.__burhanAndroidBackInstalled)app.addListener('backButton',back);
   }catch(e){}
  },{once:true});
 })();

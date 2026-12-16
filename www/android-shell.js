@@ -213,8 +213,12 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
         const css = getComputedStyle(el);
         return css.display !== 'none' && css.visibility !== 'hidden' &&
           el.getAttribute('aria-hidden') !== 'true';
-      })
-      .sort((a,b) => (Number(getComputedStyle(a).zIndex)||0) - (Number(getComputedStyle(b).zIndex)||0));
+      });
+    // Any other window or sheet actually on screen (old .modal windows, new
+    // bottom sheets, pages drawn over the app…) is found by what is on top.
+    const hit = hitTestOverlay();
+    if (hit && !visible.some(v => v === hit || v.contains(hit) || hit.contains(v))) visible.push(hit);
+    visible.sort((a,b) => layerZ(a) - layerZ(b));
     const top = visible[visible.length - 1];
     if (!top) return false;
     if (top.id === 'inventoryModalRoot' && typeof window.closeInventoryModal === 'function') {
@@ -234,6 +238,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       window.BURHAN_STAGE36_RECORDS.closeModal(); return true;
     }
     if (top.id === 'mlModal' && typeof window.ML?.closeModal === 'function') {
+      if (window.BURHAN_ML_BACK?.()) return true;
       window.ML.closeModal(); return true;
     }
     const closeButton = top.querySelector(
@@ -244,7 +249,55 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if (top.id === 'saleConfirmModal' || top.id === 'burhanClearCartDialog') {
       top.remove(); return true;
     }
-    return false;
+    return dismissLayer(top);
+  }
+
+  // ---- Generic layer handling (one press = one layer) ----
+  const CHROME = '#burhanAndroidLock,#burhanRevealLayer,.burhan-reveal-layer,#burhanTopBar,.burhan-top-bar,header,#bzNav,.bzn-nav,nav,.toast,#toast,.burhan-toast,.bzx-cartbar,.bzx-paybar';
+  function layerZ(el){
+    let z=0;for(let n=el;n&&n!==document.body;n=n.parentElement){const v=Number(getComputedStyle(n).zIndex);if(v)z=Math.max(z,v);}
+    return z;
+  }
+  function overlayRoot(el){
+    let root=null;
+    for(let n=el;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
+      const css=getComputedStyle(n);
+      if(css.position==='fixed'||(n.tagName==='DIALOG'&&n.open))root=n;
+    }
+    if(!root)return null;
+    if(root.classList.contains('view')||root.matches(CHROME)||root.closest('main .view')===root)return null;
+    const r=root.getBoundingClientRect();
+    if(r.width<innerWidth*0.5||r.height<innerHeight*0.25)return null;
+    if(root.classList.contains('closing')||root.classList.contains('hidden')||root.hidden)return null;
+    return root;
+  }
+  function hitTestOverlay(){
+    for(const [fx,fy] of [[0.5,0.5],[0.5,0.72],[0.5,0.32]]){
+      const el=document.elementFromPoint(innerWidth*fx,innerHeight*fy);
+      const root=el&&overlayRoot(el);
+      if(root)return root;
+    }
+    return null;
+  }
+  const isShown=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&!el.disabled;
+  function dismissLayer(top){
+    // 1. its own close / cancel / back control (never a confirm/save/delete)
+    const sel='[data-close],[data-s="close"],[data-a="close"],.bzd-x,button[aria-label*="close" i],button[aria-label*="back" i],button[title*="close" i],.close,.modal-close,.btn-close,.sheet-close,.rs-close,.ml-modal-head button,.cancel,[data-action="cancel"]';
+    let btn=[...top.querySelectorAll(sel)].find(isShown);
+    if(!btn)btn=[...top.querySelectorAll('button,[role="button"]')].filter(isShown).find(b=>/^(close|cancel|back|not now|no|stay|×|✕|✖|‹|←)(\s*[×✕])?$/i.test((b.textContent||'').trim())||/^(×|✕|✖)$/.test((b.getAttribute('aria-label')||'').trim()));
+    if(btn){btn.click();return true;}
+    // 2. the redesign layers' own Back rule
+    if(typeof window.BURHAN_BACK==='function'&&window.BURHAN_BACK())return true;
+    // 3. tap on its backdrop
+    const r=top.getBoundingClientRect();
+    top.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:r.left+4,clientY:r.top+4}));
+    if(!top.isConnected||!isShown(top))return true;
+    // 4. Escape key, then hide it as a last resort
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    if(!top.isConnected||!isShown(top))return true;
+    if(top.classList.contains('modal')||top.classList.contains('modal-backdrop'))top.classList.add('hidden');
+    else top.remove();
+    return true;
   }
 
   function goToRoute(id) {
@@ -275,8 +328,45 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
 
   let suppressRouteHistory=false;
+  let lastBackAt=0;
+  // In-page tab bars (Overview / Records / Reports …). Money Lent and the
+  // Product workspace have their own tab stacks below.
+  const TAB_BAR='.lux-tabs,.bze-tabs,.bos-tabs,[role="tablist"],[class*="-tabs"]';
+  const OWN_TAB_BARS='.ml-workspace-tabs';
+  function tabBarOf(btn){
+    const bar=btn?.parentElement;
+    if(!bar||!bar.matches(TAB_BAR)||bar.matches(OWN_TAB_BARS))return null;
+    const kids=[...bar.children].filter(c=>c.tagName==='BUTTON'||c.getAttribute('role')==='tab');
+    return kids.length>=2&&kids.length<=8?{bar,kids}:null;
+  }
+  const isActiveTab=c=>/\b(active|on|is-active|selected)\b/.test(c.className)||c.getAttribute('aria-selected')==='true';
+  function tabBarKey(route,bar){
+    const view=document.getElementById(route);if(!view)return -1;
+    return [...view.querySelectorAll(TAB_BAR)].filter(b=>!b.matches(OWN_TAB_BARS)).indexOf(bar);
+  }
+  let restoringTab=false;
+  document.addEventListener('click',e=>{
+    if(restoringTab)return;
+    const btn=e.target.closest?.('button,[role="tab"]');const t=tabBarOf(btn);
+    if(!t||isActiveTab(btn))return;
+    const route=visibleRoute();if(!route||!document.getElementById(route)?.contains(t.bar))return;
+    const index=t.kids.findIndex(isActiveTab);if(index<0)return;
+    history.push({tab:true,route,key:tabBarKey(route,t.bar),index});
+    if(history.length>40)history.shift();
+  },true);
+  function restoreTab(entry){
+    const view=document.getElementById(entry.route);if(!view)return false;
+    const bar=[...view.querySelectorAll(TAB_BAR)].filter(b=>!b.matches(OWN_TAB_BARS))[entry.key];
+    const t=bar&&tabBarOf(bar.children[0]);const btn=t?.kids[entry.index];
+    if(!btn||!isShown(btn)||isActiveTab(btn))return false;
+    restoringTab=true;try{btn.click();}finally{restoringTab=false;}
+    return true;
+  }
   function navigateBack() {
     if (document.getElementById('burhanAndroidLock')) return;
+    // one press = one step, even if Android delivers the press twice
+    const now=Date.now();if(now-lastBackAt<220)return;lastBackAt=now;
+    if (window.BURHAN_CLOSE_CUSTOM_SELECT){try{if(window.BURHAN_CLOSE_CUSTOM_SELECT())return;}catch(e){}}
     if (closeTopmostOverlay()) return;
     // Sheets and steps from the redesign layers (search, calendar, Sell steps…)
     if (typeof window.BURHAN_BACK === 'function' && window.BURHAN_BACK()) return;
@@ -329,6 +419,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     }
     while(history.length){
       const previous=history.pop();
+      if(previous&&previous.tab){
+        if(previous.route===activeRoute&&restoreTab(previous))return;
+        continue;
+      }
       if(!routeIds.has(previous)||previous===activeRoute)continue;
       suppressRouteHistory=true;
       try{goToRoute(previous);}finally{suppressRouteHistory=false;}
@@ -355,6 +449,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
 
   window.BURHAN_NAV_BACK = () => navigateBack();
+  window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice() };
   function installNavigation() {
     let suppressShowTabHistory=false;
     const wrapLuxRouter=(lux)=>{

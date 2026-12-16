@@ -265,7 +265,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-btn .bzi{width:19px!
 
 /* sheet */
 html.bzx-lock,html.bzx-lock body{overflow:hidden!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheet{position:fixed!important;inset:0!important;z-index:1200!important;background:rgba(5,10,16,.62)!important;display:flex!important;align-items:flex-end!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheet{position:fixed!important;inset:0!important;z-index:10020!important;background:rgba(5,10,16,.62)!important;display:flex!important;align-items:flex-end!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-sheet{width:100%!important;max-height:92vh!important;overflow-y:auto!important;border-radius:24px 24px 0 0!important;background:var(--bz-card)!important;color:var(--bz-text)!important;padding:8px 0 calc(16px + env(safe-area-inset-bottom,0px))!important;animation:bzxUp .26s cubic-bezier(.2,.8,.2,1)!important}
 @keyframes bzxUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-grab{width:44px!important;height:5px!important;border-radius:9px!important;background:var(--bz-line2)!important;margin:2px auto 8px!important}
@@ -366,7 +366,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-paybar .bzx-main.bus
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSale:has(.bzx-paybar){padding-bottom:150px!important}
 
 /* done */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDone{position:fixed!important;inset:0!important;z-index:1300!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:rgba(5,10,16,.7)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDone{position:fixed!important;inset:0!important;z-index:10022!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:rgba(5,10,16,.7)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-done{width:100%!important;max-width:400px!important;max-height:94vh!important;overflow-y:auto!important;padding:16px!important;border-radius:24px!important;background:var(--bz-card)!important;color:var(--bz-text)!important;text-align:center!important;animation:bzxUp .3s cubic-bezier(.2,.8,.2,1)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-done h2{margin:6px 0 12px!important;font-size:21px!important;font-weight:850!important;color:var(--bz-text)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-tick{width:78px!important;height:78px!important;margin:4px auto 0!important}
@@ -1595,7 +1595,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSale.bzx-in-l>*:not(.b
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSale.bzx-in-r .bzx-paybar,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSale.bzx-in-l .bzx-paybar{animation:bzxUp .3s cubic-bezier(.2,.8,.2,1) both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheet{animation:bzxFadeIn .2s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheet.bzx-re{animation:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheetClosing{position:fixed!important;inset:0!important;z-index:1200!important;display:flex!important;align-items:flex-end!important;background:rgba(5,10,16,0)!important;transition:background .22s ease!important;pointer-events:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheetClosing{position:fixed!important;inset:0!important;z-index:10020!important;display:flex!important;align-items:flex-end!important;background:rgba(5,10,16,0)!important;transition:background .22s ease!important;pointer-events:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzSheetClosing .bzx-sheet{width:100%!important;max-height:92vh!important;overflow:hidden!important;border-radius:24px 24px 0 0!important;background:var(--bz-card)!important;animation:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-grab{width:48px!important;height:5px!important;margin:4px auto 10px!important;cursor:grab!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-strip{display:flex!important;width:100%!important;height:100%!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important}
@@ -1645,7 +1645,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzd-btn:disabled{opacity
 @keyframes bzdIn{from{transform:translateY(100%)}to{transform:none}}
 @keyframes bzdR{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @keyframes bzdL{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate{position:fixed!important;inset:0!important;z-index:2600!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate{position:fixed!important;inset:0!important;z-index:10085!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate.closing{opacity:0!important;transition:opacity .18s ease!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate.closing .bzd-sheet{transform:translateY(40%)!important;transition:transform .18s ease-in!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzd-sheet{width:100%!important;max-width:480px!important;box-sizing:border-box!important;padding:6px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;border-radius:26px 26px 0 0!important;background:var(--bz-card)!important;color:var(--bz-text)!important;box-shadow:0 -10px 40px rgba(0,0,0,.35)!important;animation:bzdIn .26s cubic-bezier(.2,.8,.2,1) both!important}
@@ -1679,7 +1679,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzd-quick button.ghost{c
 @media (prefers-reduced-motion:reduce){html body:not(#bz1):not(#bz2):not(#bz3) .bzd-sheet,html body:not(#bz1):not(#bz2):not(#bz3) .bzd-grid{animation:none!important}}
 
 /* =========== Money Lent forms, modernised =========== */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #mlModal.bzlf{position:fixed!important;inset:0!important;z-index:1500!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:rgba(5,10,16,.62)!important;animation:bzxFadeIn .18s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #mlModal.bzlf{position:fixed!important;inset:0!important;z-index:10024!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:rgba(5,10,16,.62)!important;animation:bzxFadeIn .18s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #mlModal .bzlf-card{width:100%!important;max-width:520px!important;max-height:92vh!important;overflow-y:auto!important;box-sizing:border-box!important;margin:0!important;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;border-radius:26px 26px 0 0!important;border:0!important;border-top:1px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;box-shadow:0 -12px 40px rgba(0,0,0,.35)!important;animation:bzdIn .28s cubic-bezier(.2,.8,.2,1) both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #mlModal .bzlf-grab{width:46px!important;height:5px!important;margin:6px auto 8px!important;border-radius:9px!important;background:var(--bz-line2)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #mlModal .ml-modal-head{position:sticky!important;top:-4px!important;z-index:3!important;display:flex!important;align-items:center!important;gap:12px!important;margin:0 -16px 12px!important;padding:6px 16px 12px!important;background:var(--bz-card)!important;border:0!important;border-bottom:1px solid var(--bz-line)!important}
@@ -1757,7 +1757,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-tg-bar em{po
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-tg-note{font-size:13px!important;font-weight:800!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-tg-note.gain{color:var(--bz-gain)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-tg-note.wait{color:var(--bz-gold)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzTarget{position:fixed!important;inset:0!important;z-index:2500!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzTarget{position:fixed!important;inset:0!important;z-index:10032!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzTarget .bzd-head b{font-size:17px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzTarget .bzt-amt{display:flex!important;flex-direction:column!important;gap:6px!important;margin:4px 0 10px!important;padding:14px!important;border-radius:18px!important;background:var(--bz-hero)!important;color:#fff!important;font-size:13px!important;font-weight:800!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzTarget .bzt-amt input{width:100%!important;box-sizing:border-box!important;min-height:54px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-bottom:2px solid rgba(255,255,255,.25)!important;border-radius:0!important;background:transparent!important;color:#fff!important;font-size:30px!important;font-weight:900!important}
@@ -1774,7 +1774,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-tools{displ
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-tools button{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;margin:0!important;padding:10px 6px!important;border-radius:14px!important;border:1px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;font-size:14px!important;font-weight:800!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-tools .bzi{width:18px!important;height:18px!important;color:var(--bz-gold)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-tools em{min-width:20px!important;padding:1px 6px!important;border-radius:99px!important;background:#C0392B!important;color:#fff!important;font-style:normal!important;font-size:11.5px!important;font-weight:900!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzk-back{position:fixed!important;inset:0!important;z-index:2400!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzk-back{position:fixed!important;inset:0!important;z-index:10030!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzk-back.closing{opacity:0!important;transition:opacity .18s ease!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzk-sheet{display:flex!important;flex-direction:column!important;max-height:88vh!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzk-body{flex:1!important;min-height:0!important;overflow-y:auto!important;margin:0 -16px!important;padding:0 16px 4px!important}

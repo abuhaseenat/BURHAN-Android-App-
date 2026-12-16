@@ -76,7 +76,7 @@
  function repayChips(){
   const box=$('bzlfRepayChips'),sel=$('mlRepayLoan');if(!box||!sel)return;
   const due=n((sel.selectedOptions[0]?.textContent||'').split('outstanding').pop().replace(/[^0-9.]/g,''));
-  box.innerHTML=due?`<button type="button" data-lf-set="${due}">Full ${cash(due)}</button>${due>=2000?`<button type="button" data-lf-set="${Math.round(due/2)}">Half ${cash(Math.round(due/2))}</button>`:''}`:`<span class="bzlf-hint">Choose who is paying below, then tap Full or Half.</span>`;
+  box.innerHTML=due?`<button type="button" data-lf-set="${due}">Full ${cash(due)}</button>${due>=2?`<button type="button" data-lf-set="${Math.round(due/2)}">Half ${cash(Math.round(due/2))}</button>`:''}`:`<span class="bzlf-hint">Choose who is paying below, then tap Full or Half.</span>`;
  }
  function person(card){
   // a person's page: call and WhatsApp buttons when a phone is saved
@@ -107,8 +107,36 @@
   try{navigator.vibrate?.(6);}catch(err){}
  });
  document.addEventListener('change',e=>{if(e.target.id==='mlRepayLoan')repayChips();});
+ // Back goes one window at a time: a repayment opened from a person's page
+ // returns to that page instead of closing everything.
+ const ORIG={};let stack=[],cur=null,closedAt=0,closedCur=null;
+ function wrapML(){
+  const ML=window.ML;if(!ML||ML.__bzlfStack)return;ML.__bzlfStack=true;
+  const oc=ML.closeModal;
+  if(typeof oc==='function')ML.closeModal=function(){if($('mlModal')){closedAt=Date.now();closedCur=cur;}return oc.apply(this,arguments);};
+  ['borrowerDetail','openLoan','openRepayment','openRepaymentFor','openFundsHeld','collectCredit','openBorrower','editSource'].forEach(k=>{
+   const f=ML[k];if(typeof f!=='function')return;ORIG[k]=f;
+   ML[k]=function(...a){
+    const open=!!$('mlModal');
+    if(open&&cur)stack.push(cur);
+    else if(!open&&closedCur&&Date.now()-closedAt<500)stack.push(closedCur);
+    else if(!open)stack=[];
+    cur={k,a};closedCur=null;
+    return f.apply(this,a);
+   };
+  });
+ }
+ window.BURHAN_ML_BACK=()=>{
+  if(!$('mlModal'))return false;
+  const prev=stack.pop();
+  if(!prev||!ORIG[prev.k]){stack=[];cur=null;closedCur=null;window.ML?.closeModal?.();closedCur=null;return true;}
+  $('mlModal')?.remove();cur=prev;closedCur=null;
+  try{ORIG[prev.k].apply(window.ML,prev.a);}catch(e){console.warn('BURHAN Money Lent back failed',e);}
+  return true;
+ };
  function start(){
-  new MutationObserver(rs=>{for(const r of rs)r.addedNodes.forEach(x=>{if(x.id==='mlModal'){dress(x);repayChips();}});}).observe(document.body,{childList:true});
+  wrapML();
+  new MutationObserver(rs=>{for(const r of rs)r.addedNodes.forEach(x=>{if(x.id==='mlModal'){wrapML();dress(x);repayChips();}});}).observe(document.body,{childList:true});
   const m=$('mlModal');if(m){dress(m);repayChips();}
  }
  window.BURHAN_LENDFORMS={dress};
