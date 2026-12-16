@@ -373,6 +373,8 @@
   ['burhan-orders-updated','burhan-owner-ready','burhan-staff-access-ready','online','offline','focus','burhan-stock-updated'].forEach(ev=>window.addEventListener(ev,refresh));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   setInterval(()=>{if(!document.hidden&&!$('home')?.classList.contains('hidden'))refresh();},30000);
+  // tap feedback everywhere: the pressed button dips for a moment, even on a quick tap
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button:not(:disabled),[role=button],a.bz-btn,.bzx-cartbar');if(!b)return;b.classList.add('bz-press');const off=()=>setTimeout(()=>b.classList.remove('bz-press'),140);b.addEventListener('pointerup',off,{once:true});b.addEventListener('pointercancel',off,{once:true});setTimeout(()=>b.classList.remove('bz-press'),700);},{capture:true,passive:true});
   // workspace tab changes inside Product should update the bottom bar
   document.addEventListener('click',()=>setTimeout(navState,60),true);
  }

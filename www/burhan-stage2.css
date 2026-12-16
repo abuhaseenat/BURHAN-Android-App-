@@ -2035,3 +2035,15 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-prow>span:n
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-prow b{display:block!important;font-size:15.5px!important;font-weight:850!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-prow small{display:block!important;font-size:12.5px!important;color:var(--bz-muted)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-chev{font-size:22px!important;color:var(--bz-muted)!important}
+
+/* =========== Sell polish 2: cart dock, steppers, tap feedback =========== */
+html:not(.bzx-pick) #bzxCartBar{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzxCartBar .bzx-cartbar{position:fixed!important;left:14px!important;right:14px!important;bottom:calc(92px + env(safe-area-inset-bottom,0px))!important;z-index:9000!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-step{display:inline-flex!important;align-items:center!important;gap:2px!important;padding:3px!important;border-radius:14px!important;background:var(--bz-action-grad)!important;box-shadow:0 6px 16px rgba(194,122,34,.35)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-step button{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;margin:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:11px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;box-shadow:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-step button .bzi{width:18px!important;height:18px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-step b{min-width:22px!important;text-align:center!important;color:#fff!important;font-size:15px!important;font-weight:900!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-press{transform:scale(.95)!important;filter:brightness(1.12)!important;transition:transform .08s ease,filter .08s ease!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) button,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) [role=button]{transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s ease,background-color .16s ease!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod .bzx-ph.bz-press,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-pinfo.bz-press{transform:scale(.98)!important}
+@media (prefers-reduced-motion:reduce){html body:not(#bz1):not(#bz2):not(#bz3) .bz-press{transform:none!important}}

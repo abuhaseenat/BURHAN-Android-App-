@@ -47,7 +47,7 @@
   }
   lastStep=to;coMode();
  }
- function coMode(){const on=step==='checkout'&&!!$('bzSale')&&!$('bzSale').classList.contains('hidden');document.documentElement.classList.toggle('bzx-co',on);}
+ function coMode(){const vis=!!$('bzSale')&&!$('bzSale').classList.contains('hidden');document.documentElement.classList.toggle('bzx-co',vis&&step==='checkout');document.documentElement.classList.toggle('bzx-pick',vis&&step!=='checkout'&&tab!=='held');}
  function bestSellers(){
   const since=Date.now()-60*864e5,m={};
   (DB().sales||[]).forEach(s=>{if(s.cancelled||Date.parse(s.date)<since)return;(s.items||[]).forEach(x=>{m[x.productId]=(m[x.productId]||0)+n(x.qty);});});
@@ -76,7 +76,7 @@
    <label class="bzx-search">${ic('search')}<input id="bzxSearch" type="search" placeholder="Search product, colour, size…" value="${esc(q)}" autocomplete="off"></label>
    <div class="bzx-chips"><button type="button" data-cat="" class="${!cat?'on':''}">All</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
    <div id="bzxGrid" class="bzx-grid"></div>`}
-   <div id="bzxCartBar"></div>`;
+   `;
   if(tab==='held')renderHeld();else grid();
   cartBar();slide(sec,'pick');
  }
@@ -89,12 +89,12 @@
    const sup=p.productType==='supplier',ph=photos(p)[0];
    const stock=sup?'Supplier order':a?`${n(p.qty).toLocaleString('en-NG')} left`:(price(p)>0?'Sold out':'Price missing');
    return `<div class="bzx-prod ${a?'':'off'}" data-id="${esc(p.id)}"><button type="button" class="bzx-ph" data-a="sheet">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" decoding="async">`:`<span>${ic('products')}</span>`}${b>=2&&a?'<em class="bzx-hot">Best seller</em>':''}${inCart[p.id]?`<em class="bzx-incart">${inCart[p.id]} in cart</em>`:''}</button>
-    <div class="bzx-pinfo" data-a="sheet"><b>${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong><button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button></div></div></div>`;
+    <div class="bzx-pinfo" data-a="sheet"><b>${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong>${inCart[p.id]?`<span class="bzx-step"><button type="button" data-a="cminus" aria-label="One less ${esc(p.name)}">${ic('minus')}</button><b>${inCart[p.id]}</b><button type="button" data-a="quick" ${a?'':'disabled'} aria-label="One more ${esc(p.name)}">${ic('plus')}</button></span>`:`<button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button>`}</div></div></div>`;
   }).join(''):'<div class="bzx-empty">No products found.</div>';
  }
  let lastCount=0;
  function cartBar(){
-  const bar=$('bzxCartBar');if(!bar)return;const c=cartCount();const grew=c>lastCount&&lastCount>0;lastCount=c;
+  let bar=$('bzxCartBar');if(!bar){bar=document.createElement('div');bar.id='bzxCartBar';bar.addEventListener('click',e=>{if(e.target.closest('[data-a=checkout]')){step='checkout';receivedTouched=false;renderCheckout();}});document.body.appendChild(bar);}coMode();const c=cartCount();const grew=c>lastCount&&lastCount>0;lastCount=c;
   bar.innerHTML=c?`<button type="button" class="bzx-cartbar" data-a="checkout"><span class="bzx-cb-ico">${ic('cart')}<i>${c}</i></span><span>${c} item${c===1?'':'s'} · <b>${cash(total())}</b></span><span class="bzx-cb-go">Checkout ›</span></button>`:'';
   if(grew)bar.firstElementChild?.classList.add('bump');
  }
@@ -344,6 +344,7 @@
   if(a==='recent')return window.BURHAN_HOME?.product('sales');
   if(a==='checkout'){step='checkout';receivedTouched=false;return renderCheckout();}
   if(a==='sheet'&&prod)return openSheet(prod);
+  if(a==='cminus'&&prod){const c=CART();let i=-1;for(let k=c.length-1;k>=0;k--)if(String(c[k].productId)===String(prod)){i=k;break;}if(i>=0){window.changeCartQty?.(i,-1);refresh();}return;}
   if(a==='quick'&&prod){const pr=(DB().products||[]).find(x=>String(x.id)===String(prod));if(!pr)return;if((pr.variants||[]).length)return openSheet(prod);if(addToCart(pr.id,null,1)!==false){refresh();}return;}
   if(a==='resume'){if(typeof window.resumeHeldSale==='function'){window.resumeHeldSale(b.dataset.hid);if(CART().length){step='checkout';tab='sell';receivedTouched=true;received=null;renderCheckout();const paid=n(field('salePaid')?.value);if($('bzxReceived')){$('bzxReceived').value=F(paid||total());syncPay();}}}return;}
   if(a==='delheld'){Promise.resolve(window.deleteHeldSale?.(b.dataset.hid)).then(()=>renderPick());return;}
