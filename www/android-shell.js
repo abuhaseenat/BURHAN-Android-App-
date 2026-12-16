@@ -24,40 +24,61 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   style.id = 'burhanAndroidRevealStyles';
   style.dataset.bzSkip = ''; // keep the design layer from recolouring the opening
   style.textContent = `
-    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s cubic-bezier(.22,.61,.36,1)}
-    #burhanAndroidReveal .bzv-glow{position:absolute;left:50%;top:42%;width:150vw;height:150vw;max-width:760px;max-height:760px;margin:-75vw 0 0 -75vw;border-radius:50%;background:radial-gradient(circle,rgba(255,170,70,.16) 0%,rgba(255,150,50,.05) 32%,transparent 60%);opacity:0;transform:scale(.6);animation:bzvGlow 2.2s .1s cubic-bezier(.22,.9,.25,1) forwards}
-    @media(min-width:507px){#burhanAndroidReveal .bzv-glow{margin:-380px 0 0 -380px}}
-    #burhanAndroidReveal .bzv-sparks{position:absolute;inset:0;pointer-events:none}
-    #burhanAndroidReveal .bzv-sparks i{position:absolute;left:var(--x);bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff6d6 0,#ffc260 55%,rgba(255,150,40,0) 100%);opacity:0;animation:bzvSpark var(--t) var(--d) linear infinite}
-    #burhanAndroidReveal .bzv-mark{position:relative;width:176px;height:176px;margin-top:-6vh}
-    #burhanAndroidReveal .bzv-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    #burhanAndroidReveal{position:fixed;inset:0;z-index:2147483000;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .55s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal *{box-sizing:border-box}
+    /* the logo sits in one fixed place from the very first frame (same place as the page's first paint) */
+    #burhanAndroidReveal .bzv-mark{position:absolute;left:50%;top:38%;width:184px;height:184px;margin:-92px 0 0 -92px;perspective:700px}
+    #burhanAndroidReveal .bzv-coin{position:absolute;inset:12px;border-radius:50%;transform-style:preserve-3d;will-change:transform}
+    #burhanAndroidReveal .bzv-coin img{width:100%;height:100%;object-fit:contain;display:block;border-radius:50%;filter:drop-shadow(0 10px 26px rgba(255,166,67,.35))}
+    #burhanAndroidReveal .bzv-shine{position:absolute;inset:12px;border-radius:50%;overflow:hidden;pointer-events:none}
+    #burhanAndroidReveal .bzv-shine:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-170%) skewX(-14deg)}
+    #burhanAndroidReveal .bzv-ring{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;opacity:0}
     #burhanAndroidReveal .bzv-ring .track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1.5}
-    #burhanAndroidReveal .bzv-ring .draw{fill:none;stroke:url(#bzvGold);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:540;stroke-dashoffset:540;transform:rotate(-90deg);transform-origin:50% 50%;animation:bzvDraw 1.05s .15s cubic-bezier(.65,0,.35,1) forwards}
-    #burhanAndroidReveal .bzv-comet{position:absolute;inset:0;opacity:0;animation:bzvComet 1.05s .15s cubic-bezier(.65,0,.35,1) forwards}
+    #burhanAndroidReveal .bzv-ring .draw{fill:none;stroke:url(#bzvGold);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:600;stroke-dashoffset:600;transform:rotate(-90deg);transform-origin:50% 50%}
+    #burhanAndroidReveal .bzv-comet{position:absolute;inset:-6px;opacity:0}
     #burhanAndroidReveal .bzv-comet:before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff7dc;box-shadow:0 0 10px 3px #ffc867,0 0 26px 8px rgba(255,150,40,.55)}
-    #burhanAndroidReveal .bzv-pulse{position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(255,200,110,.55);opacity:0;animation:bzvPulse 1.1s 1.05s cubic-bezier(.22,.9,.25,1) forwards}
-    #burhanAndroidReveal .bzv-logo{position:absolute;inset:14px;border-radius:50%;overflow:hidden;opacity:0;transform:scale(.82);animation:bzvLogo .9s .8s cubic-bezier(.22,1,.36,1) forwards}
-    #burhanAndroidReveal .bzv-logo img{width:100%;height:100%;object-fit:contain;display:block}
-    #burhanAndroidReveal .bzv-logo .mono{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#f7e7bd 0 37%,#b77a25 38% 43%,#082a42 44% 100%);color:#a46a1b;font:900 84px/1 Georgia,serif}
-    #burhanAndroidReveal .bzv-logo.has-img .mono{display:none}
-    #burhanAndroidReveal .bzv-logo:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-12deg);animation:bzvSheen .85s 1.45s ease-in-out forwards}
-    #burhanAndroidReveal .bzv-name{display:flex;gap:.02em;margin-top:30px;font-size:clamp(30px,8.4vw,40px);font-weight:900;letter-spacing:.2em;text-indent:.2em;line-height:1.15}
+    #burhanAndroidReveal .bzv-pulse{position:absolute;inset:4px;border-radius:50%;border:2px solid rgba(255,200,110,.6);opacity:0}
+    #burhanAndroidReveal .bzv-rays{position:absolute;left:50%;top:38%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;opacity:0;pointer-events:none;
+      background:repeating-conic-gradient(from 0deg,rgba(255,196,110,.10) 0deg 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 22%,transparent 52%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 22%,transparent 52%);will-change:transform}
+    #burhanAndroidReveal .bzv-glow{position:absolute;left:50%;top:38%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,rgba(255,170,70,.22) 0%,rgba(255,150,50,.06) 34%,transparent 62%);opacity:0;transform:scale(.6)}
+    #burhanAndroidReveal .bzv-sparks{position:absolute;inset:0;pointer-events:none}
+    #burhanAndroidReveal .bzv-sparks i{position:absolute;left:var(--x);bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fff6d6 0,#ffc260 55%,rgba(255,150,40,0) 100%);opacity:0}
+    #burhanAndroidReveal .bzv-text{position:absolute;left:0;right:0;top:calc(38% + 116px);display:flex;flex-direction:column;align-items:center}
+    #burhanAndroidReveal .bzv-name{display:flex;gap:.02em;font-size:clamp(30px,8.4vw,40px);font-weight:900;letter-spacing:.2em;text-indent:.2em;line-height:1.15}
     #burhanAndroidReveal .bzv-name span{display:inline-block;overflow:hidden;height:1.15em}
-    #burhanAndroidReveal .bzv-name b{display:block;font-weight:inherit;background:linear-gradient(180deg,#ffffff 0%,#ffe9bf 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(110%);animation:bzvRoll .62s var(--d) cubic-bezier(.22,.9,.25,1) forwards}
-    #burhanAndroidReveal .bzv-sub{margin-top:12px;color:#ffcf86;font-size:11.5px;font-weight:800;letter-spacing:.62em;text-indent:.62em;opacity:0;animation:bzvSub .8s 1.75s cubic-bezier(.22,.9,.25,1) forwards}
-    #burhanAndroidReveal .bzv-line{width:0;height:2px;margin-top:16px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb54a,#fff0c8,#ffb54a,transparent);animation:bzvLine .7s 1.95s cubic-bezier(.22,.9,.25,1) forwards}
-    #burhanAndroidReveal .bzv-tag{margin-top:14px;color:#8fd6dc;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-indent:.3em;opacity:0;animation:bzvTag .6s 2.2s ease-out forwards}
+    #burhanAndroidReveal .bzv-name b{display:block;font-weight:inherit;background:linear-gradient(180deg,#ffffff 0%,#ffe2a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(110%)}
+    #burhanAndroidReveal .bzv-sub{margin-top:10px;color:#ffcf86;font-size:11.5px;font-weight:800;letter-spacing:.62em;text-indent:.62em;opacity:0}
+    #burhanAndroidReveal .bzv-line{width:150px;height:2px;margin-top:15px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb54a,#fff0c8,#ffb54a,transparent);transform:scaleX(0)}
+    #burhanAndroidReveal .bzv-tag{margin-top:13px;color:#8fd6dc;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-indent:.3em;opacity:0}
+    /* everything moves only after the page has loaded (.bzv-go), so nothing stutters */
+    #burhanAndroidReveal.bzv-go .bzv-coin{animation:bzvCoin 1.15s .05s cubic-bezier(.45,0,.2,1) both}
+    #burhanAndroidReveal.bzv-go .bzv-ring{animation:bzvShow .2s .35s ease-out forwards}
+    #burhanAndroidReveal.bzv-go .bzv-ring .draw{animation:bzvDraw 1s .35s cubic-bezier(.65,0,.35,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-comet{animation:bzvComet 1s .35s cubic-bezier(.65,0,.35,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-pulse{animation:bzvPulse 1s 1.3s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-shine:after{animation:bzvSheen .8s 1.35s ease-in-out forwards}
+    #burhanAndroidReveal.bzv-go .bzv-glow{animation:bzvGlow 1.6s .2s cubic-bezier(.22,1,.36,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-rays{animation:bzvRaysIn 1.2s 1.2s ease-out forwards,bzvSpin 40s 1.2s linear infinite}
+    #burhanAndroidReveal.bzv-go .bzv-sparks i{animation:bzvSpark var(--t) var(--d) linear infinite}
+    #burhanAndroidReveal.bzv-go .bzv-name b{animation:bzvRoll .6s var(--d) cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-sub{animation:bzvSub .8s 1.75s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-line{animation:bzvLine .7s 1.9s cubic-bezier(.22,.9,.25,1) forwards}
+    #burhanAndroidReveal.bzv-go .bzv-tag{animation:bzvTag .5s 2.15s ease-out forwards}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
-    #burhanAndroidReveal.burhan-reveal-out .bzv-mark,#burhanAndroidReveal.burhan-reveal-out .bzv-name{transform:translateY(-14px) scale(.96);transition:transform .5s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal.burhan-reveal-out .bzv-mark{transform:scale(1.06);transition:transform .55s cubic-bezier(.22,.61,.36,1)}
+    #burhanAndroidReveal.burhan-reveal-out .bzv-text{transform:translateY(10px);transition:transform .55s cubic-bezier(.22,.61,.36,1)}
+    @keyframes bzvCoin{0%{transform:rotateY(0)}70%{transform:rotateY(380deg)}100%{transform:rotateY(360deg)}}
+    @keyframes bzvShow{to{opacity:1}}
     @keyframes bzvGlow{to{opacity:1;transform:scale(1)}}
     @keyframes bzvDraw{to{stroke-dashoffset:0}}
     @keyframes bzvComet{0%{opacity:0;transform:rotate(0)}12%{opacity:1}88%{opacity:1}100%{opacity:0;transform:rotate(360deg)}}
-    @keyframes bzvPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
-    @keyframes bzvLogo{to{opacity:1;transform:scale(1)}}
-    @keyframes bzvSheen{to{transform:translateX(330%) skewX(-12deg)}}
+    @keyframes bzvPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+    @keyframes bzvSheen{to{transform:translateX(340%) skewX(-14deg)}}
+    @keyframes bzvRaysIn{to{opacity:1}}
+    @keyframes bzvSpin{to{transform:rotate(360deg)}}
     @keyframes bzvRoll{to{transform:translateY(0)}}
     @keyframes bzvSub{from{opacity:0;letter-spacing:.95em;text-indent:.95em}to{opacity:1;letter-spacing:.62em;text-indent:.62em}}
-    @keyframes bzvLine{to{width:150px}}
+    @keyframes bzvLine{to{transform:scaleX(1)}}
     @keyframes bzvTag{to{opacity:1}}
     @keyframes bzvSpark{0%{opacity:0;transform:translateY(0)}15%{opacity:var(--o)}85%{opacity:var(--o)}100%{opacity:0;transform:translateY(-62vh)}}
     @media(prefers-reduced-motion:reduce){#burhanAndroidReveal *{animation-duration:.01ms!important;animation-delay:0ms!important}}
@@ -77,20 +98,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const layer=existing||document.createElement('div');
     layer.removeAttribute('style');
     layer.id='burhanAndroidReveal';
-    const letters=[...'BURHAN'].map((c,k)=>`<span><b style="--d:${(1.18+k*.07).toFixed(2)}s">${c}</b></span>`).join('');
-    layer.innerHTML='<div class="bzv-glow"></div><div class="bzv-sparks" aria-hidden="true"></div><div class="bzv-mark"><svg class="bzv-ring" viewBox="0 0 176 176" aria-hidden="true"><defs><linearGradient id="bzvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e8791c"/></linearGradient></defs><circle class="track" cx="88" cy="88" r="85"/><circle class="draw" cx="88" cy="88" r="85"/></svg><div class="bzv-comet"></div><div class="bzv-pulse"></div><div class="bzv-logo"><span class="mono">B</span><img alt="BURHAN Business Store"></div></div><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div>';
-    const attachLogo=()=>{
-      const box=layer.querySelector('.bzv-logo'),image=box?.querySelector('img');
-      if(!image||box.classList.contains('has-img'))return;
-      const src=(typeof BURHAN_LOGO!=='undefined'&&BURHAN_LOGO)||document.querySelector('img.brand-logo')?.src;
-      if(!src)return;
-      image.onload=()=>box.classList.add('has-img');
-      image.onerror=()=>image.removeAttribute('src');
-      image.src=src;
-      if(image.complete&&image.naturalWidth)box.classList.add('has-img');
-    };
-    document.addEventListener('DOMContentLoaded',attachLogo,{once:true});
-    if(document.body)attachLogo();
+    const letters=[...'BURHAN'].map((c,k)=>`<span><b style="--d:${(1.25+k*.07).toFixed(2)}s">${c}</b></span>`).join('');
+    layer.innerHTML='<div class="bzv-glow"></div><div class="bzv-rays" aria-hidden="true"></div><div class="bzv-sparks" aria-hidden="true"></div><div class="bzv-mark"><svg class="bzv-ring" viewBox="0 0 196 196" aria-hidden="true"><defs><linearGradient id="bzvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e8791c"/></linearGradient></defs><circle class="track" cx="98" cy="98" r="95"/><circle class="draw" cx="98" cy="98" r="95"/></svg><div class="bzv-comet"></div><div class="bzv-pulse"></div><div class="bzv-coin"><img src="burhan-logo-reveal.webp" alt="BURHAN Business Store" decoding="sync"></div><div class="bzv-shine"></div></div><div class="bzv-text"><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div></div>';
     const field=layer.querySelector('.bzv-sparks');
     for(let i=0;i<14;i++){
       const p=document.createElement('i');
@@ -106,6 +115,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(!layer.isConnected)document.documentElement.appendChild(layer);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
+    await new Promise(resolve=>{
+      let done=false;const go=()=>{if(done)return;done=true;requestAnimationFrame(()=>requestAnimationFrame(resolve));};
+      if(document.readyState!=='loading')go();else{document.addEventListener('DOMContentLoaded',go,{once:true});window.setTimeout(go,2500);}
+    });
+    layer.classList.add('bzv-go');
     // End the reveal when its final brand-text animation actually completes.
     // Keep a generous fallback for WebViews that skip animationend (for example
     // when the app is backgrounded during startup), without imposing a fixed

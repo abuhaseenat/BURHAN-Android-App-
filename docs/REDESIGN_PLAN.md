@@ -765,3 +765,9 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - Keep: owner auth user + business row + membership, online_store_settings, schema, RLS, functions, edge functions, buckets.
 - Phones (owner + staff) must Clear data at the same time, or old test records upload again.
 - Still never touch pfczgroysskauzdttusw.
+
+## 36. Flicker and opening fixes (16 Dec 2026)
+- Edge light (bzSpin): only cards on screen spin it (`.bz-lit`, set by an IntersectionObserver in burhan-motion.js); beam layer 200% instead of 280%. Money lists: the light runs round the whole `.bzm-list` box, not each see-through row (that showed as big gold wedges).
+- Home numbers: count-up waits until the lock screen and its fade-out are gone (+250 ms), so the count is seen.
+- Opening: the real logo (`www/burhan-logo-reveal.webp`) is in the first frame (prelude script is now the first thing in <head>); no placeholder "B". The motion starts only after the page has loaded (max 2.5 s wait): coin spin, ring draw + comet, pulse, sheen, slow light rays, name, sub, line, tagline. The layer fades out (it used to vanish in one frame).
+- Build: the launch screen background is dark navy (#061D2B) instead of white.

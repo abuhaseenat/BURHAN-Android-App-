@@ -308,6 +308,25 @@ jobs:
           tree.write(p,encoding="utf-8",xml_declaration=True)
           print("Android manifest explicitly references the generated BURHAN launcher icons.")
           PY
+      - name: Dark launch screen (no white flash before the opening)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("android/app/src/main/res/values/styles.xml")
+          x=p.read_text()
+          m=re.search(r'<style name="AppTheme\.NoActionBarLaunch"[^>]*>', x)
+          if not m:
+              print("Launch theme not found; leaving the launch screen unchanged.")
+          elif "windowSplashScreenBackground" in x:
+              print("Launch screen colour already set.")
+          else:
+              add='\n        <item name="android:windowSplashScreenBackground">#061D2B</item>'
+              x=x[:m.end()]+add+x[m.end():]
+              p.write_text(x)
+              print("Launch screen is dark navy (#061D2B).")
+          print(p.read_text())
+          PY
       - name: Generate and verify BURHAN launcher icons
         run: |
           python -m pip install --quiet pillow

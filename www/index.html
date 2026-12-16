@@ -3,6 +3,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  var androidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /Version\/4\.0/i.test(ua));
+  if (androidWebView) {
+    document.documentElement.classList.add("burhan-android-app");
+    var prelude=document.createElement("div");
+    prelude.id="burhanAndroidReveal";
+    prelude.setAttribute("aria-hidden","true");
+    prelude.style.cssText="position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 40%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%)";
+    // the real logo, in the same place the opening animation starts from (no plain "B")
+    prelude.innerHTML='<div style="position:absolute;left:50%;top:38%;width:184px;height:184px;margin:-92px 0 0 -92px"><img src="burhan-logo-reveal.webp" alt="" style="position:absolute;inset:12px;width:160px;height:160px;object-fit:contain;border-radius:50%;filter:drop-shadow(0 10px 26px rgba(255,166,67,.35))"></div>';
+    document.documentElement.appendChild(prelude);
+  }
+})();
+</script>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="#e85d3f" name="theme-color"/>
 <title>BURHAN Business Store · V4.13.70 Orders Navigation & WhatsApp Receipts</title>
@@ -1996,20 +2012,7 @@ html.burhan-android-app {
   text-size-adjust: 100%;
 }
 </style>
-<script>
-(function () {
-  var ua = navigator.userAgent || "";
-  var androidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /Version\/4\.0/i.test(ua));
-  if (androidWebView) {
-    document.documentElement.classList.add("burhan-android-app");
-    var prelude=document.createElement("div");
-    prelude.id="burhanAndroidReveal";
-    prelude.setAttribute("aria-hidden","true");
-    prelude.style.cssText="position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 42%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%)";
-    document.documentElement.appendChild(prelude);
-  }
-})();
-</script>
+
 <style id="burhan-android-startup-gate">
 /* Native Android: paint the branded reveal before any dashboard pixels are exposed. */
 html.burhan-android-app,html.burhan-android-app body{background:#061D2B!important}

@@ -86,7 +86,10 @@
    setTimeout(()=>{if(el.__bzrTok!==tok)return;el.textContent=parts.final;if(running.get(key)===el)running.delete(key);el.classList.remove('bz-roll');setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),200);},total+40);
   }
   // wait while the lock screen or the opening reveal is in front of Home
-  const blocked=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock')||!!document.getElementById('burhanAndroidReveal');
+  let lastBlock=0;
+  const blockedNow=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock')||!!document.getElementById('burhanAndroidLockOut')||!!document.getElementById('burhanAndroidReveal');
+  // still "blocked" for a moment after the lock screen has gone, so the count is seen from the start
+  const blocked=()=>{if(blockedNow()){lastBlock=performance.now();return true;}return performance.now()-lastBlock<250;};
   let waitT=0,lastMut=performance.now(),firstTry=0;
   function scan(){
    const root=document.getElementById('bzHome');if(!root||!root.offsetParent)return;
@@ -120,9 +123,16 @@
  /* 3. Bottom bar: small bounce on the selected icon */
  document.addEventListener('click',e=>{const b=e.target.closest('#burhanLuxuryNav button');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);},true);
 
- function start(){watchViews();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
+ /* 4. Edge light: only cards on screen spin it (saves the phone's graphics; no flicker) */
+ const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';
+ const seenLit=new Set();let litT=0;
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>en.target.classList.toggle('bz-lit',en.isIntersecting));},{rootMargin:'40px 0px'}):null;
+ function watchLit(){if(!io)return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
+ window.BURHAN_MOTION_LIT=watchLit;
+
+ function start(){watchViews();watchLit();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
   // pages added later (Store, Products online…) are watched too
-  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);}).observe(document.body,{childList:true,subtree:true});
+  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});
   // switching a tab inside a page: its cards ease in too
   document.addEventListener('click',e=>{const t=e.target.closest?.('[role="tab"],[class*="-tabs"]>button,.bzh-period>button,[data-w="pf"]');if(!t)return;
    setTimeout(()=>{const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden')&&x.offsetParent!==null);if(v)enter(v);},90);},true);}

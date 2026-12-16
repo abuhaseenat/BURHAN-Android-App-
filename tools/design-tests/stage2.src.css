@@ -2570,27 +2570,27 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 /* 2. a light running around the edge, in the card's own colour.
    A coloured beam spins behind the card (::before, transform only); a copy of
    the card's own background (::after) covers all but a thin edge. */
-@P #bzHome .bzh-hero,@P :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card){position:relative}
+@P #bzHome .bzh-hero,@P :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card){position:relative}
 @P #bzStock .bzs-card,@P .bzx-prod{--acc:224,150,58;border-color:rgba(224,150,58,.30)}
 @P .bz3-card{border-color:rgba(var(--acc,224,150,58),.22)}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card){isolation:isolate;overflow:hidden}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{
- content:"";display:block;position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:280%;height:auto;aspect-ratio:1;margin:0;border:0;border-radius:0;padding:0;
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card){isolation:isolate;overflow:hidden}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero.bz-lit::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card).bz-lit::before{
+ content:"";display:block;position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:200%;height:auto;aspect-ratio:1;margin:0;border:0;border-radius:0;padding:0;
  pointer-events:none;z-index:-3;opacity:1;filter:none;
  background:conic-gradient(from 0deg,transparent 0deg 250deg,rgba(var(--acc,224,150,58),.85) 322deg,rgba(255,244,220,.95) 342deg,transparent 360deg);
  -webkit-mask:none;mask:none;will-change:transform;transition:none;animation:bzSpin 7s linear infinite}
 /* (no fixed transform here: an "important" transform would stop the phone's graphics part from running the spin) */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::after{
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::after{
  content:"";display:block;position:absolute;top:1.5px;left:1.5px;right:1.5px;bottom:1.5px;width:auto;height:auto;margin:0;border:0;border-radius:inherit;
  pointer-events:none;z-index:-2;opacity:1;filter:none;transform:none;transition:none;animation:none;background:inherit;box-shadow:none}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::before{--acc:242,194,91;animation-duration:9s}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::after{top:2px;left:2px;right:2px;bottom:2px}
 @keyframes bzSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 /* not all cards in step: each starts at a different point */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-2.3s}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-4.6s}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-5.8s}
-@P[data-bz-theme="day"] :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{opacity:.75}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-2.3s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-4.6s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-5.8s}
+@P[data-bz-theme="day"] :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{opacity:.75}
 
 /* LIVE dot: a ring that grows and fades (transform + opacity only) */
 @P #bzHome .bzh-live i{position:relative;animation:none;box-shadow:none}
