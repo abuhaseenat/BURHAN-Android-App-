@@ -795,3 +795,11 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - Checks before any APK: contrast.js night/day, contrast-staff.js, views.js, all `scripts/check-*.mjs`, and the python source-check block in build-android.yml.
 - Simulator: Playwright on `www/index.html` with seeds in `tools/design-tests/sim/` (seedrec.js, seedml.js). Android opening test: bundle `www/android-shell.js` with esbuild, aliasing every `@capacitor/*` and `@aparajita/*` import to `tools/design-tests/sim/stubs.js`, and load the page with an Android WebView user agent.
 - The Supabase project in use is "BURHAN testing" (sfpaxlsarbnemzpzwylt) — it becomes the real shop after cleaning. NEVER touch pfczgroysskauzdttusw.
+
+## 39. Owner test of APK 393 → smoother motion and a new opening hand-off (16 Dec 2026, no APK yet)
+Owner (video): "Better, but do more professional work." Money Lent edge light: keep as it is ("don't waste time there; the opening matters more").
+- **Page change flicker:** pages and cards no longer start invisible. Page: from 55% to full with a small slide (0.22 s). Cards: from 50% with an 8 px lift, short stagger (max 6 × 28 ms). A tab inside a page no longer re-animates the whole page, only new cards (`enter(view,tabOnly)` in burhan-motion.js).
+- **Home numbers:** the rolling digits showed gaps ("₦ , 0"). Replaced by a smooth count (ease-out, fixed-width digits) from the old amount to the new one; every frame is a real amount. Roll CSS removed.
+- **Opening wait:** while the big page loads, the logo settles in and a soft gold light breathes behind it (index.html prelude, `.bzv-wait`, compositor-only). The shell keeps that element so it does not restart.
+- **Opening end (hand-off):** the gold logo glides and shrinks into its place on the lock screen (or the Home header logo when there is no lock) while words, rays and background fade (`revealHandoff` in android-shell.js; `filter:opacity` so running animations fade too). Falls back to the old fade.
+- Tests: slowed-CPU Android simulator films (opening with a fake signed-in session, page switches), contrast night/day/staff 0, views, 4 check scripts, workflow source check.

@@ -65,6 +65,18 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     #burhanAndroidReveal.bzv-go .bzv-line{animation:bzvLine .7s 1.9s cubic-bezier(.22,.9,.25,1) forwards}
     #burhanAndroidReveal.bzv-go .bzv-tag{animation:bzvTag .5s 2.15s ease-out forwards}
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
+    /* hand-off: the background and words fade, the logo glides to its new place */
+    #burhanAndroidReveal.bzv-fly{background:none!important;pointer-events:none}
+    #burhanAndroidReveal .bzv-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);transition:opacity .62s cubic-bezier(.4,0,.2,1) .1s}
+    #burhanAndroidReveal.bzv-fly-go .bzv-bg{opacity:0}
+    #burhanAndroidReveal.bzv-fly .bzv-mark{transform-origin:50% 50%;transition:transform .78s cubic-bezier(.65,0,.25,1);will-change:transform}
+    /* filter:opacity fades even the parts that are still running their own opacity animation */
+    #burhanAndroidReveal.bzv-fly :is(.bzv-text,.bzv-rays,.bzv-glow,.bzv-sparks,.bzv-wait,.bzv-ring,.bzv-comet,.bzv-pulse){transition:filter .45s ease,transform .5s cubic-bezier(.4,0,.2,1)}
+    #burhanAndroidReveal.bzv-fly-go :is(.bzv-text,.bzv-rays,.bzv-glow,.bzv-sparks,.bzv-wait,.bzv-ring,.bzv-comet,.bzv-pulse){filter:opacity(0)}
+    #burhanAndroidReveal.bzv-fly-go .bzv-text{transform:translateY(14px)}
+    #burhanAndroidReveal.bzv-fly-done{opacity:0;transition:opacity .22s ease}
+    body.bzv-handoff .bzv-landing,body.bzv-handoff .burhan-brand-center img.brand-logo{visibility:hidden}
+    body.bzv-handoff #burhanAndroidLock .lock-logo-wrap{animation:none}
     #burhanAndroidReveal.burhan-reveal-out .bzv-mark{transform:scale(1.06);transition:transform .55s cubic-bezier(.22,.61,.36,1)}
     #burhanAndroidReveal.burhan-reveal-out .bzv-text{transform:translateY(10px);transition:transform .55s cubic-bezier(.22,.61,.36,1)}
     @keyframes bzvCoin{0%{transform:rotateY(0)}70%{transform:rotateY(380deg)}100%{transform:rotateY(360deg)}}
@@ -99,7 +111,12 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     layer.removeAttribute('style');
     layer.id='burhanAndroidReveal';
     const letters=[...'BURHAN'].map((c,k)=>`<span><b style="--d:${(1.25+k*.07).toFixed(2)}s">${c}</b></span>`).join('');
-    layer.innerHTML='<div class="bzv-glow"></div><div class="bzv-rays" aria-hidden="true"></div><div class="bzv-sparks" aria-hidden="true"></div><div class="bzv-mark"><svg class="bzv-ring" viewBox="0 0 196 196" aria-hidden="true"><defs><linearGradient id="bzvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e8791c"/></linearGradient></defs><circle class="track" cx="98" cy="98" r="95"/><circle class="draw" cx="98" cy="98" r="95"/></svg><div class="bzv-comet"></div><div class="bzv-pulse"></div><div class="bzv-coin"><img src="burhan-logo-reveal.webp" alt="BURHAN Business Store" decoding="sync"></div><div class="bzv-shine"></div></div><div class="bzv-text"><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div></div>';
+    // keep the breathing light from the first frame (index.html) so it does not restart
+    const wait=layer.querySelector('.bzv-wait');
+    const tmp=document.createElement('div');
+    tmp.innerHTML='<div class="bzv-glow"></div><div class="bzv-rays" aria-hidden="true"></div><div class="bzv-sparks" aria-hidden="true"></div><div class="bzv-mark"><svg class="bzv-ring" viewBox="0 0 196 196" aria-hidden="true"><defs><linearGradient id="bzvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e8791c"/></linearGradient></defs><circle class="track" cx="98" cy="98" r="95"/><circle class="draw" cx="98" cy="98" r="95"/></svg><div class="bzv-comet"></div><div class="bzv-pulse"></div><div class="bzv-coin"><img src="burhan-logo-reveal.webp" alt="BURHAN Business Store" decoding="sync"></div><div class="bzv-shine"></div></div><div class="bzv-text"><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div></div>';
+    [...layer.childNodes].forEach(c=>{if(c!==wait)c.remove();});
+    layer.append(...tmp.childNodes);
     const field=layer.querySelector('.bzv-sparks');
     for(let i=0;i<14;i++){
       const p=document.createElement('i');
@@ -156,12 +173,48 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   // Reveal completion is independent of DOMContentLoaded/auth startup. The
   // animation itself covers the page; business content must never be hidden
   // behind a separate visibility flag that can leave a blank WebView.
-  brandRevealPromise.then(layer=>{
-    document.body?.classList.add('burhan-reveal-complete');
-    if(layer){
-      layer.classList.add('burhan-reveal-out');
-      window.setTimeout(()=>layer.remove(),900);
+  // Hand-off: the gold logo glides from the opening into its place on the lock
+  // screen (or the Home header when there is no lock), while the rest fades.
+  // One continuous motion, no cut. Falls back to a plain fade.
+  async function revealHandoff(layer){
+    const coin=layer.querySelector('.bzv-coin img'),mark=layer.querySelector('.bzv-mark');
+    const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const visible=el=>{if(!el)return null;const r=el.getBoundingClientRect();return r.width>20&&r.height>20&&r.bottom>0&&r.top<innerHeight?r:null;};
+    let target=null;
+    for(let t=0;t<8&&!reduced;t++){ // the lock screen may still be on its way (cloud session check)
+      target=visible(document.querySelector('#burhanAndroidLock .lock-logo'));
+      if(target)break;
+      await new Promise(r=>setTimeout(r,90));
     }
+    const lockLogo=target?document.querySelector('#burhanAndroidLock .lock-logo-wrap'):null;
+    if(!target&&!reduced){const h=document.querySelector('.burhan-brand-center img.brand-logo')||document.querySelector('img.brand-logo');target=visible(h);}
+    const from=visible(coin);
+    if(!target||!from||!mark){
+      document.body?.classList.add('burhan-reveal-complete');
+      layer.classList.add('burhan-reveal-out');
+      setTimeout(()=>layer.remove(),900);
+      return;
+    }
+    const sc=target.width/from.width;
+    const dx=(target.left+target.width/2)-(from.left+from.width/2),dy=(target.top+target.height/2)-(from.top+from.height/2);
+    // the page's own logo stays hidden until the gold one lands on it
+    document.body.classList.add('bzv-handoff');
+    if(lockLogo)lockLogo.classList.add('bzv-landing');
+    document.body.classList.add('burhan-reveal-complete');
+    const bg=document.createElement('div');bg.className='bzv-bg';layer.insertBefore(bg,layer.firstChild);
+    layer.classList.add('bzv-fly');
+    void layer.offsetWidth;
+    mark.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+    layer.classList.add('bzv-fly-go');
+    await new Promise(r=>setTimeout(r,820));
+    if(lockLogo)lockLogo.classList.remove('bzv-landing');
+    document.body.classList.remove('bzv-handoff');
+    layer.classList.add('bzv-fly-done');
+    setTimeout(()=>layer.remove(),260);
+  }
+  brandRevealPromise.then(layer=>{
+    if(layer)revealHandoff(layer).catch(()=>{document.body?.classList.add('burhan-reveal-complete');layer.remove();});
+    else document.body?.classList.add('burhan-reveal-complete');
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
   }).catch(error=>{
     console.warn('BURHAN reveal cleanup failed:',error);

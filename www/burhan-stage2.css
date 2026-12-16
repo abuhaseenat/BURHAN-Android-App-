@@ -2347,14 +2347,14 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bos-od-now{display:block
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-restock{display:block!important;margin-top:10px!important;font-size:12.5px!important;color:#C9D6E2!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-restock b{color:#EEF3F7!important;font-weight:900!important}
 
-@keyframes bzPageFwd{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
-@keyframes bzPageBack{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes bzPageFwd{from{opacity:.55;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes bzPageBack{from{opacity:.55;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes bzLeaveFade{to{opacity:0}}
 @keyframes bzLeaveDown{to{transform:translateY(105%)}}
 @keyframes bzConf{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r));opacity:0}}
 @keyframes bzSkel{0%{background-position:-180px 0}100%{background-position:180px 0}}
-html.bz-polish.bz-motion body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageFwd .26s cubic-bezier(.2,.8,.2,1) both!important}
-html.bz-polish.bz-motion.bz-goback body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageBack .26s cubic-bezier(.2,.8,.2,1) both!important}
+html.bz-polish.bz-motion body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageFwd .22s cubic-bezier(.2,.8,.2,1) both!important}
+html.bz-polish.bz-motion.bz-goback body:not(#bz1):not(#bz2):not(#bz3) section.view.bz-enter{animation:bzPageBack .22s cubic-bezier(.2,.8,.2,1) both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving{pointer-events:none!important;animation:bzLeaveFade .19s ease forwards!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving :is(.bzd-sheet,.bzk-sheet,.ml-modal,.bzx-sheet){animation:bzLeaveDown .19s ease-in forwards!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving.bos-order-detail-backdrop>*,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-leaving#burhanTodayBreakdown>*{animation:bzLeaveFade .19s ease forwards!important}
@@ -2606,18 +2606,10 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @media (prefers-reduced-motion:reduce){html body :is(.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{display:none!important}html body #bzHome .bzh-fx,html body .bzh-live i::after,html body :is(.bzh-hero,.bz3-hero,.bzw-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before,html body :is(.bzh-hero,.bz3-hero,.bzw-hero)::after,html body .bzh-bars2 i,html body .bz3-bars i{animation:none!important}}
 /* Home amounts counting: steady digits, a soft brighten while they move */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-money{font-variant-numeric:tabular-nums!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bz-num-run{transition:filter .25s ease!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bz-num-run{font-variant-numeric:tabular-nums!important;transition:filter .25s ease!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bz-num-up{filter:brightness(1.22) saturate(1.15)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bz-num-down{filter:brightness(.9)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-big.bz-num-up{filter:brightness(1.18) drop-shadow(0 0 10px rgba(242,194,91,.45))!important}
-/* rolling digits on Home amounts */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzr-w{display:inline-block!important;overflow:hidden!important;vertical-align:top!important;position:relative!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;min-width:0!important;width:auto!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzr-c{display:block!important;will-change:transform!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzr-c>span{display:block!important;text-align:center!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzr-c.up{animation:bzRollUp .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzr-c.down{animation:bzRollDown .52s cubic-bezier(.22,.9,.25,1) var(--d,0ms) both!important}
-@keyframes bzRollUp{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--h)))}}
-@keyframes bzRollDown{from{transform:translateY(calc(-1 * var(--h)))}to{transform:translateY(0)}}
 
 /* Hide-amounts eye: round button above the bottom bar, by Reports (thumb reach) */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab{position:fixed!important;right:16px!important;bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;z-index:899!important;width:46px!important;height:46px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:linear-gradient(180deg,rgba(24,44,66,.9),rgba(11,22,34,.94))!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(217,162,74,.35)!important;box-shadow:0 8px 22px rgba(0,0,0,.38)!important;color:#F2C25B!important;opacity:1!important;transform:none!important;transition:opacity .2s ease,transform .2s ease!important}

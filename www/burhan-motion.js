@@ -7,16 +7,19 @@
 
  /* 1. Page enter: when a view becomes visible, its cards slide in one after another */
  const CARD='.panel,.stat,.item,.b2-finance-card,.b2-quick-action,.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero,.product-card,.record-history-row,.expense-history-row,.burhan-icon-tile,.burhan-v3-tool-link,.lux-report-card,.bc-card,.bc-stat,.bos-metric,.bzh-hero,.bzh-card,.bzh-mini,.bzh-att,.bzh-qa button,.bzm-row,.bzm-card,.bzh-target,.bzh-orders,.bza-row,.bzs-card,.bzs-strip>*,.bzs-tools>button,.bzx-prod,.bz3-hero,.bz3-card,.bz3-mini,.bzo-row,.bzw-hero,.bzw-card,.bzw-brand,.bzw-stats>*';
- function enter(view){
-  if(!view)return;view.classList.remove('bz-enter');void view.offsetWidth;view.classList.add('bz-enter');
+ const shown=new WeakSet(); // cards already on screen once
+ function enter(view,tabOnly){
+  if(!view)return;
+  // a tab inside the page: only the new cards ease in; the page itself stays still
+  if(!tabOnly){view.classList.remove('bz-enter');void view.offsetWidth;view.classList.add('bz-enter');}
   const done=new Set();let i=0;
   // read every position first, then change classes in one go: no layout per card
   const pass=()=>{
    const vh=window.innerHeight*1.2,list=[];
-   view.querySelectorAll(CARD).forEach(el=>{if(done.has(el))return;done.add(el);list.push(el);});
+   view.querySelectorAll(CARD).forEach(el=>{if(done.has(el))return;done.add(el);if(tabOnly&&shown.has(el))return;shown.add(el);list.push(el);});
    const keep=list.filter(el=>el.offsetParent&&!el.closest('.bz-stagger-done')&&el.getBoundingClientRect().top<=vh);
    if(!keep.length)return;
-   keep.forEach(el=>{el.style.setProperty('--bz-d',Math.min(i++,10)*45+'ms');el.classList.remove('bz-in');});
+   keep.forEach(el=>{el.style.setProperty('--bz-d',Math.min(i++,6)*28+'ms');el.classList.remove('bz-in');});
    void view.offsetWidth;
    keep.forEach(el=>el.classList.add('bz-in'));
   };
@@ -25,7 +28,7 @@
   // catch them as soon as they are added, before they are shown
   view._bzMO?.disconnect();const mo=new MutationObserver(pass);mo.observe(view,{childList:true,subtree:true});view._bzMO=mo;
   clearTimeout(view._bzT);view._bzT=setTimeout(()=>{mo.disconnect();view.classList.remove('bz-enter');view.querySelectorAll('.bz-in').forEach(el=>el.classList.remove('bz-in'));},1200);
-  if(view.id==='home')window.BURHAN_HOME_COUNT?.(); // back on Home: show what changed
+  if(view.id==='home'&&!tabOnly)window.BURHAN_HOME_COUNT?.(); // back on Home: show what changed
   countUp(view);
  }
  const vo=new MutationObserver(ms=>{for(const m of ms){const v=m.target;if(v.classList.contains('view')&&!v.classList.contains('hidden')&&m.oldValue&&/\bhidden\b/.test(m.oldValue))enter(v);}});
@@ -61,29 +64,18 @@
    let k='';for(let x=el;x&&x!==root;x=x.parentElement)k=(x.className&&typeof x.className==='string'?x.className.split(' ')[0]:x.tagName)+'>'+k;
    const n=(seen.get(k)||0);seen.set(k,n+1);return k+'#'+n;
   }
-  // Rolling digits (like a bank app): each digit slides from the old amount
-  // to the new one, left to right. Up when the amount grows, down when it falls.
-  const esc=c=>c===' '?' ':c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  // Smooth count (like a bank app): the amount runs from the old value to the
+  // new one with a soft ease-out. Fixed-width digits, so nothing jumps around,
+  // and every in-between frame is a real, well-formed amount (no empty gaps).
   function run(el,key,from,to,parts){
    const [pre,sign,post]=parts;running.set(key,el);last.set(key,to);const tok=el.__bzrTok=(el.__bzrTok||0)+1;
-   const up=to>=from,signTo=sign==='+'?'+':(to<0?'−':'');
-   const a=Math.round(Math.abs(from)).toLocaleString('en-US'),b=Math.round(Math.abs(to)).toLocaleString('en-US');
-   const n=Math.max(a.length,b.length),A=a.padStart(n,' '),B=b.padStart(n,' ');
-   const lh=Math.round(el.getBoundingClientRect().height)||Math.round(parseFloat(getComputedStyle(el).fontSize)*1.2);
-   // amounts drawn with a gold/green gradient: give each rolling digit the same gradient
-   const cs=getComputedStyle(el),grad=cs.backgroundImage!=='none'&&/rgba\(0, 0, 0, 0\)|transparent/.test(cs.webkitTextFillColor||cs.color)?`background:${cs.backgroundImage};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;`:'';
-   let html='',k=0;
-   for(let i=0;i<n;i++){
-    if(A[i]===B[i]){html+=esc(B[i]);continue;}
-    // commas and empty places do not roll: only digits do (keeps the spacing right)
-    if(!/\d/.test(A[i])||!/\d/.test(B[i])){if(!/\d/.test(B[i])){if(B[i]!==' ')html+=esc(B[i]);continue;}}
-    const a1=/\d/.test(A[i])?A[i]:' ',first=up?a1:B[i],second=up?B[i]:a1,d=k++*45;
-    html+=`<span class="bzr-w" style="height:${lh}px"><span class="bzr-c ${up?'up':'down'}" style="--h:${lh}px;--d:${d}ms"><span style="height:${lh}px;line-height:${lh}px;${grad}">${esc(first)}</span><span style="height:${lh}px;line-height:${lh}px;${grad}">${esc(second)}</span></span></span>`;
-   }
-   el.classList.add('bz-num-run','bz-roll',up?'bz-num-up':'bz-num-down');
-   el.innerHTML=esc(pre).replace(/ /g,' ')+signTo+'₦'+html+esc(post).replace(/ /g,' ');
-   const total=Math.max(0,k-1)*45+560;
-   setTimeout(()=>{if(el.__bzrTok!==tok)return;el.textContent=parts.final;if(running.get(key)===el)running.delete(key);el.classList.remove('bz-roll');setTimeout(()=>el.classList.remove('bz-num-run','bz-num-up','bz-num-down'),200);},total+40);
+   const dist=Math.abs(to-from),dur=dist<1?0:Math.min(1100,620+Math.log10(dist+1)*80),t0=performance.now();
+   const fmt=v=>{const r=Math.round(v);return pre+(sign==='+'?'+':(r<0?'−':''))+'₦'+Math.abs(r).toLocaleString('en-US')+post;};
+   el.classList.add('bz-num-run',to>=from?'bz-num-up':'bz-num-down');
+   const end=()=>{el.textContent=parts.final;if(running.get(key)===el)running.delete(key);setTimeout(()=>{if(el.__bzrTok===tok)el.classList.remove('bz-num-run','bz-num-up','bz-num-down');},200);};
+   const step=now=>{if(el.__bzrTok!==tok)return;const k=dur?Math.min(1,(now-t0)/dur):1;if(k>=1){end();return;}
+    const e=1-Math.pow(1-k,4);el.textContent=fmt(from+(to-from)*e);requestAnimationFrame(step);};
+   el.textContent=fmt(from);requestAnimationFrame(step);
   }
   // wait while the lock screen or the opening reveal is in front of Home
   let lastBlock=0;
@@ -135,6 +127,6 @@
   let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});
   // switching a tab inside a page: its cards ease in too
   document.addEventListener('click',e=>{const t=e.target.closest?.('[role="tab"],[class*="-tabs"]>button,.bzh-period>button,[data-w="pf"]');if(!t)return;
-   setTimeout(()=>{const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden')&&x.offsetParent!==null);if(v)enter(v);},90);},true);}
+   setTimeout(()=>{const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden')&&x.offsetParent!==null);if(v)enter(v,true);},90);},true);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
