@@ -2558,3 +2558,41 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzw-env{color:#8
 @P #bzAccBanner .bzab-spin{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--bz-gold) 25%,transparent);border-top-color:var(--bz-gold);animation:bzabSpin .8s linear infinite}
 @P #bzAccBanner .bzab-ok{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bz-gain);color:#fff;font-weight:900}
 @keyframes bzabSpin{to{transform:rotate(360deg)}}
+
+/* ===================== Glass look (night) – from the owner's old design =====================
+   Deep teal background, see-through cards tinted by section with a glowing edge,
+   and a slow moving light inside the summary card. Night theme only. */
+@P[data-bz-theme="night"]{--bz-bg:#061C25;--bz-bar:rgba(7,34,44,.82);--bz-card:rgba(16,58,72,.46);--bz-card2:rgba(20,68,84,.52);--bz-card3:rgba(26,80,98,.56);--bz-line:rgba(110,215,228,.16);--bz-line2:rgba(110,215,228,.28);--bz-hero:linear-gradient(150deg,rgba(18,84,98,.62) 0%,rgba(8,40,52,.72) 100%)}
+html[data-bz-theme="night"],html[data-bz-theme="night"] body{background:radial-gradient(120% 55% at 50% 0%,#0E4352 0%,rgba(14,67,82,0) 70%),linear-gradient(180deg,#08303B 0%,#061C25 45%,#05151D 100%) fixed!important}
+@P[data-bz-theme="night"] #burhanTopHeader{background:linear-gradient(180deg,rgba(9,48,60,.92),rgba(7,34,44,.86))!important;border-bottom:1px solid rgba(110,215,228,.18)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+@P[data-bz-theme="night"] #burhanTopHeader .burhan-header-control{background:rgba(16,64,78,.55)!important;border:1px solid rgba(110,215,228,.30)!important}
+
+/* the glass recipe, tinted by each card's colour (--acc) */
+@P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzHome .bzh-qa button,@P[data-bz-theme="night"] #bzMoney .bzm-card,@P[data-bz-theme="night"] #bzMoney .bzm-row,
+@P[data-bz-theme="night"] .bz3-card,@P[data-bz-theme="night"] .bz3-mini{
+ background:linear-gradient(150deg,rgba(var(--acc,94,214,224),.24) 0%,rgba(var(--acc,94,214,224),.07) 55%,rgba(var(--acc,94,214,224),.03) 100%),rgba(8,38,48,.62);
+ border:1px solid rgba(var(--acc,94,214,224),.55);border-top-width:1px;
+ box-shadow:0 0 16px rgba(var(--acc,94,214,224),.13),inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.28)}
+@P[data-bz-theme="night"] #bzHome .bzh-target,@P[data-bz-theme="night"] #bzHome .bzh-orders,@P[data-bz-theme="night"] #bzHome .bza-row,@P[data-bz-theme="night"] #bzHome .bzh-period,
+@P[data-bz-theme="night"] .lux-record-entry,@P[data-bz-theme="night"] .lux-report-card,@P[data-bz-theme="night"] .lux-report-panel,@P[data-bz-theme="night"] .lux-kpi,@P[data-bz-theme="night"] .bzo-row,@P[data-bz-theme="night"] .bzw-card{
+ background:linear-gradient(150deg,rgba(94,214,224,.10),rgba(94,214,224,.02) 60%),rgba(8,38,48,.58);border:1px solid rgba(110,215,228,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+
+/* summary card: cyan glass edge, gold glow corner, slow moving light */
+@P[data-bz-theme="night"] #bzHome .bzh-hero{background:radial-gradient(80% 90% at 100% 100%,rgba(242,170,60,.30),transparent 60%),linear-gradient(150deg,rgba(20,92,108,.70) 0%,rgba(8,44,56,.80) 100%);border:1.5px solid rgba(94,226,232,.75);box-shadow:0 0 22px rgba(94,226,232,.22),inset 0 1px 0 rgba(255,255,255,.10)}
+@P[data-bz-theme="night"] #bzHome .bzh-hero::before{content:"";position:absolute;inset:-40%;pointer-events:none;background:radial-gradient(35% 30% at 30% 35%,rgba(120,240,240,.16),transparent 70%),radial-gradient(30% 28% at 75% 70%,rgba(255,190,80,.16),transparent 70%);z-index:0}
+@P[data-bz-theme="night"] #bzHome .bzh-hero>*{position:relative;z-index:1}
+html.bz-motion[data-bz-theme="night"] body #bzHome .bzh-hero{animation:bzGlassEdge 5s ease-in-out infinite}
+html.bz-motion[data-bz-theme="night"] body #bzHome .bzh-hero::before{animation:bzGlassDrift 11s ease-in-out infinite alternate}
+@keyframes bzGlassDrift{0%{transform:translate(-6%,-4%) rotate(0deg)}50%{transform:translate(5%,3%) rotate(8deg)}100%{transform:translate(-2%,6%) rotate(-6deg)}}
+@keyframes bzGlassEdge{0%,100%{box-shadow:0 0 16px rgba(94,226,232,.16),inset 0 1px 0 rgba(255,255,255,.10)}50%{box-shadow:0 0 28px rgba(94,226,232,.32),inset 0 1px 0 rgba(255,255,255,.10)}}
+
+/* bottom bar: glass */
+@P[data-bz-theme="night"] #bzNav{background:rgba(7,36,46,.80);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(110,215,228,.24);box-shadow:0 -4px 20px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.06)}
+@media (prefers-reduced-motion:reduce){html body #bzHome .bzh-hero::before{animation:none!important}}
+
+/* glass for the remaining cards that still used the old navy */
+@P[data-bz-theme="night"] #bzStock .bzs-card,@P[data-bz-theme="night"] .bzx-prod,@P[data-bz-theme="night"] .bzx-item,@P[data-bz-theme="night"] .bzx-card,@P[data-bz-theme="night"] .bzx-hrow,@P[data-bz-theme="night"] #bzStock .bzs-strip>*,@P[data-bz-theme="night"] .ml-kpi,@P[data-bz-theme="night"] .ml-net,@P[data-bz-theme="night"] .bc-stat,@P[data-bz-theme="night"] .bc-card,@P[data-bz-theme="night"] #expenses .stat,@P[data-bz-theme="night"] .expense-overview,@P[data-bz-theme="night"] #bzMore .bzm-list,@P[data-bz-theme="night"] #summary .stat,@P[data-bz-theme="night"] #summary .record-section,@P[data-bz-theme="night"] #summary .v46-report-panel,@P[data-bz-theme="night"] .bzl-act,@P[data-bz-theme="night"] .bzl-list.card,@P[data-bz-theme="night"] .bzl-scard,@P[data-bz-theme="night"] .bzl-emptycard{background:linear-gradient(150deg,rgba(94,214,224,.11),rgba(94,214,224,.02) 60%),rgba(8,38,48,.62);border-color:rgba(110,215,228,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.24)}
+@P[data-bz-theme="night"] #bzStock .bzs-photo{background:#0A2B36}
+@P[data-bz-theme="night"] .bzc-rin{background:#0A2E39}
+@P[data-bz-theme="night"] .bzr-svg .ring{stroke:#0A2E39}
+@P[data-bz-theme="night"] .bzc-ring{background:radial-gradient(closest-side,#0A2E39 74%,transparent 75%),conic-gradient(#3BCB8B calc(var(--p)*1%),rgba(255,255,255,.08) 0)}
