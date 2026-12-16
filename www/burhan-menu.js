@@ -38,7 +38,7 @@
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
    ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
    <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
-   ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:''}
+   ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:`<button type="button" class="bzu-out bzu-in" data-mact="account">${ic('user')}Sign in</button>`}
    <p class="bzu-foot">BURHAN Business Store</p>`;
  }
  function renderMenu(){
@@ -61,8 +61,8 @@
   history:()=>{closeMenu();window.BURHAN_V3_NAV?.history?.();},
   backup:()=>{closeMenu();go('backup');},
   storage:()=>{closeMenu();go('storageManager');},
-  website:()=>{closeMenu();go('websiteCloud');},
-  signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();}
+  website:()=>{closeMenu();if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');},
+  signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
 
  // ---- page helpers --------------------------------------------------------------
@@ -162,8 +162,8 @@
   const o=t.closest('#bzOrders [data-oact]');if(o){const k=o.dataset.oact;
    if(k==='signin')window.BURHAN_SIGNIN_MODAL?.open?.();
    else if(k==='refresh')loadOrders();
-   else if(k==='store')go('websiteCloud');
-   else{go('websiteCloud');setTimeout(()=>window.BURHAN_ONLINE_STORE?.openOrders?.(),180);}
+   else if(k==='store'){if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');}
+   else{if(window.BURHAN_STORE)window.BURHAN_STORE.openOrders('all');else{go('websiteCloud');setTimeout(()=>window.BURHAN_ONLINE_STORE?.openOrders?.(),180);}}
   }
  }
  function hook(){

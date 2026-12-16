@@ -587,3 +587,13 @@ Staff daily report · owner approval for staff edits (+ month lock on staff phon
 
 ### B. Polish
 `www/burhan-polish.js` (new): page enter (forward/back direction), sheets fade out on close, number count-up, confetti on sale done, skeleton rows while orders load; all off with reduced motion. Expenses hero: Last month / This year / Today + restock line. Categories page has the shared icon header. Stage2 CSS builder fixed (comments before `@keyframes` no longer add `!important`).
+
+## 23. Online store round (16 Dec 2026, no APK yet – owner asked to wait)
+
+Owner's refs: `docs/design/refs-store/` (1 old Website & cloud page, 2 Store page, 3 Products online ref, 4 Backup history dropdown ref).
+- **Products online** (`bzProdOnline`, `www/burhan-store2.js`): All / Published / Unpublished, search, photo rows, on/off switch, ⋮ sheet (online price & description = the old dialog, publish/hide). Publishing without an online price opens the price dialog. New helper `BURHAN_ONLINE_STORE.setOnlineVisible` (same rule as the old dialog, also saves the phone copy).
+- **Website settings** now lives in the old `websiteCloud` route (so old links and the signed-out landing still work). Owner: brand card, numbers, Store details form (`saveStoreSettings`, same table/fields as before), Website tools (products, orders, "See what customers see", send products to website = old Sync local inventory, refresh), Account (sync details, staff, backup, sign out), "About the test website". Staff: account + sync. Signed out: a proper sign-in landing page. Old panels stay in the DOM, hidden (`#websiteCloud.bzw-on>:not(.bzw)`).
+- **Sync details** (`bzSync`): status, waiting / last sync / need-your-choice, Sync now, Check first (old Review & Sync button), conflict cards (Keep this phone / Use cloud version → `BURHAN_RECORD_SYNC.resolveConflict`), held sales, what syncs. The sync status, button and conflict panel are hidden inside the sign-in window.
+- **Sign-in window** tidied: one status pill, short line, "Email address", "Your account" title when signed in, Sync details / Website links, red Sign out.
+- **Bug fixed**: wrong password closed the sign-in window (it closed on any status containing "signed in", including "Not signed in"). Now it closes only on "verified", shows "Wrong email or password. Check them and try again." and puts the cursor back in the password box.
+- Menu shows **Sign in** at the bottom when signed out. Store page: Backup history opens a dropdown with the last 3 backups + View all.

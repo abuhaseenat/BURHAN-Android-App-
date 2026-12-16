@@ -21,7 +21,7 @@
  const when=t=>{const d=new Date(t);if(isNaN(d))return '';return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true});};
  const ago=t=>{const d=Date.parse(t);if(!d)return '';const m=Math.round((Date.now()-d)/6e4);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`;};
  const go=id=>{if(typeof window.showTab==='function')window.showTab(id);};
- let loading=false,loadErr='',open={site:true},filter='all',q='',backupInfo=null;
+ let loading=false,loadErr='',open={site:true},filter='all',q='',backupInfo=null,backupRows=null,bkOpen=false;
 
  function view(id){
   let sec=$(id);if(sec)return sec;
@@ -52,8 +52,8 @@
   return ['ok',s.lastSyncAt?`Last sync ${ago(s.lastSyncAt)}`:'Up to date',s.lastSyncAt?when(s.lastSyncAt):'Changes upload by themselves.',s];
  }
  async function readBackup(){
-  const c=window.BURHAN_SUPABASE;if(!c||!owner())return;
-  try{const {data,error}=await c.from('business_backups').select('created_at,file_size_bytes').eq('business_id',acc().businessId).order('created_at',{ascending:false}).limit(1);if(!error)backupInfo=(data||[])[0]||{none:true};}catch(e){}
+  const c=window.BURHAN_SUPABASE;if(!c||!owner()){if(backupRows==null)backupRows=[];backupInfo=backupInfo||null;return;}
+  try{const {data,error}=await c.from('business_backups').select('created_at,file_size_bytes,backup_kind').eq('business_id',acc().businessId).order('created_at',{ascending:false}).limit(8);if(!error){const rows=(data||[]).filter(r=>r.backup_kind!=='pre_restore');backupInfo=rows[0]||{none:true};backupRows=rows.slice(0,3);}}catch(e){}
  }
 
  /* ---------- Online store page ---------- */
@@ -61,7 +61,7 @@
   const [lvl,head,sub]=stat;const on=!!open[key];
   return `<section class="bzo-card ${on?'open':''}" data-card="${key}">
    <button type="button" class="bzo-head" data-o="toggle" data-k="${key}" aria-expanded="${on}"><span class="bzo-ic ${key}">${ic(icon)}</span><span class="bzo-ht"><b>${title}</b><em class="bzo-st ${lvl}">${esc(head)}</em><small>${esc(sub)}</small></span><span class="bzo-chev">${ic('chev')}</span></button>
-   <div class="bzo-rows">${rows.map(r=>`<button type="button" class="bzo-row" data-o="${r[0]}"><span>${ic(r[1])}</span><b>${r[2]}</b>${r[3]?`<em>${esc(r[3])}</em>`:''}<i>${ic('chev')}</i></button>`).join('')}</div>
+   <div class="bzo-rows">${rows.map(r=>`<button type="button" class="bzo-row${r[4]?' bzo-dd'+(r[4].open?' on':''):''}" data-o="${r[0]}" ${r[4]?`aria-expanded="${!!r[4].open}"`:''}><span>${ic(r[1])}</span><b>${r[2]}</b>${r[3]?`<em>${esc(r[3])}</em>`:''}<i>${ic('chev')}</i></button>${r[4]&&r[4].open?r[4].html:''}`).join('')}</div>
   </section>`;
  }
  function drawStore(){
@@ -73,7 +73,12 @@
    ${owner()?'':`<section class="bzo-note">${ic('user')}<div><b>Sign in as the owner</b><small>The online store, sync and cloud backup need the owner account.</small></div><button type="button" data-o="signin">Sign in</button></section>`}
    ${card('site','cloud','Website',site,[['orders','cart','Orders',pending?`${pending} waiting`:`${orders.length} total`],['products','products','Products online',s.loaded?`${(s.products||[]).filter(p=>p.online_visible).length} showing`:''],['settings','more','Website settings','']])}
    ${card('sync','history','Catalogue sync',sync,[['syncnow','history','Sync now',''],['syncdetails','check','Sync details','']])}
-   ${card('backup','backup','Cloud backup',bk,[['backupnow','backup','Back up now',''],['backups','storage','Backup history','']])}`;
+   ${card('backup','backup','Cloud backup',bk,[['backupnow','backup','Back up now',''],['backups','storage','Backup history','',{open:bkOpen,html:bkList()}]])}`;
+ }
+ function bkList(){
+  const rows=backupRows;
+  const body=!owner()?'<div class="bzo-bkempty">Sign in to see your backups.</div>':rows==null?'<div class="bzo-bkempty">Checking…</div>':!rows.length?`<div class="bzo-bkempty">${backupInfo&&backupInfo.none?'No cloud backup yet.':navigator.onLine&&window.BURHAN_SUPABASE?'No cloud backup yet.':'Could not check. Connect to the internet and try again.'}</div>`:rows.map(r=>`<div class="bzo-bk"><span>${ic('clock')}</span><div><b>${esc(when(r.created_at))}</b><small>${r.backup_kind==='automatic'?'Automatic backup':'Manual backup'}</small></div><em>${ic('check')}Saved</em></div>`).join('');
+  return `<div class="bzo-bklist">${body}<button type="button" class="bzo-bkall" data-o="backupsall">View all backups ${ic('chev')}</button></div>`;
  }
  async function refresh(){
   if(loading)return;loading=true;loadErr='';drawStore();
@@ -120,12 +125,13 @@
   const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
   if(a==='toggle'){const k=b.dataset.k;open[k]=!open[k];const c=b.closest('.bzo-card');c?.classList.toggle('open',!!open[k]);b.setAttribute('aria-expanded',!!open[k]);return;}
   if(a==='orders')return openOrders('all');
-  if(a==='products')return legacy('products');
-  if(a==='settings')return legacy('settings');
-  if(a==='syncdetails')return legacy('overview');
+  if(a==='products')return window.BURHAN_STORE2?window.BURHAN_STORE2.openProducts():legacy('products');
+  if(a==='settings')return go('websiteCloud');
+  if(a==='syncdetails')return window.BURHAN_STORE2?window.BURHAN_STORE2.openSync():legacy('overview');
   if(a==='syncnow'){const r=window.BURHAN_RECORD_SYNC;if(!r?.run){window.toast?.('Sync is not ready yet. Sign in first.');return;}b.classList.add('busy');Promise.resolve(r.run()).then(()=>window.toast?.('Sync finished')).catch(err=>window.toast?.('Sync stopped: '+(err?.message||'try again'))).finally(()=>{b.classList.remove('busy');drawStore();});return;}
   if(a==='backupnow'){go('backup');setTimeout(()=>{const x=$('burhanCloudBackupNow');if(x&&!x.disabled)x.click();else window.toast?.('Cloud backup is not ready. Sign in and connect to the internet.');},250);return;}
-  if(a==='backups'){go('backup');setTimeout(()=>$('burhanCloudBackupPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),250);return;}
+  if(a==='backups'){bkOpen=!bkOpen;drawStore();if(bkOpen&&backupRows==null)readBackup().then(()=>{if(!$('bzStore')?.classList.contains('hidden'))drawStore();});return;}
+  if(a==='backupsall'){go('backup');setTimeout(()=>$('burhanCloudBackupPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),250);return;}
   if(a==='signin'){window.BURHAN_SIGNIN_MODAL?.open?.();return;}
   if(a==='back'){if(typeof window.BURHAN_NAV_BACK==='function')window.BURHAN_NAV_BACK();else openStore();return;}
   if(a==='reload')return refresh();

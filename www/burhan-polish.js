@@ -22,7 +22,7 @@
  /* 2. closing animation. The element loses its id at once (so code that
   * removes and re-creates the same window keeps working) and leaves after the
   * animation. */
- const LEAVE='.bzk-back,#mlModal,#bzQ,#bzSheet,#bzMAct,#bzDone,#bzTarget,#bzDate,.bos-order-detail-backdrop,#burhanTodayBreakdown,#saleConfirmModal,#burhanClearCartDialog';
+ const LEAVE='.bzk-back,.bzw-sheet,#mlModal,#bzQ,#bzSheet,#bzMAct,#bzDone,#bzTarget,#bzDate,.bos-order-detail-backdrop,#burhanTodayBreakdown,#saleConfirmModal,#burhanClearCartDialog';
  const nativeRemove=Element.prototype.remove;
  Element.prototype.remove=function(){
   try{

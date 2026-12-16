@@ -24,7 +24,7 @@
   receipt:()=>window.BURHAN_RECEIPT_SETTINGS?.open?.(),
   account:()=>{if(window.BURHAN_SIGNIN_MODAL?.open)window.BURHAN_SIGNIN_MODAL.open();else go('websiteCloud');},
   staff:()=>{if(window.BURHAN_STAFF_MODAL?.open)window.BURHAN_STAFF_MODAL.open();else go('websiteCloud');},
-  backup:()=>go('backup'),storage:()=>go('storageManager'),cloud:()=>go('websiteCloud'),
+  backup:()=>go('backup'),storage:()=>go('storageManager'),cloud:()=>{if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');},
   signout:()=>$('burhanAuthSignOut')?.click()
  };
  function rows(){
