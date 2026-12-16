@@ -2625,3 +2625,22 @@ html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab{b
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab.off{opacity:0!important;transform:scale(.7)!important;pointer-events:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab:active{transform:scale(.92)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab svg.bzi{width:22px!important;height:22px!important}
+
+/* Product page: one overview (funds merged in); the separate Product Funds tab is gone */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #productOverview [data-lux-module="productOverview"][data-lux-tab="funds"]{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-pract{display:flex!important;flex-direction:column!important;gap:10px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prbtns{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prbtns button{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;margin:0!important;padding:12px 10px!important;border-radius:13px!important;border:1px solid var(--bz-line2)!important;background:var(--bz-card2)!important;color:var(--bz-text)!important;font-size:14.5px!important;font-weight:800!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prbtns button{background:#F4F7FA!important;border-color:#E2E8F0!important;color:#0E2133!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prbtns .bzi{width:18px!important;height:18px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div{display:flex!important;flex-direction:column!important;gap:3px!important;padding:11px 12px!important;border-radius:13px!important;background:var(--bz-card2)!important;min-width:0!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div{background:#F4F7FA!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div{background:rgba(255,255,255,.05)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock small{font-size:12px!important;font-weight:700!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock b{font-size:18px!important;font-weight:900!important;color:var(--bz-text)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock em{font-style:normal!important;font-size:11.5px!important;font-weight:700!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn{background:rgba(242,179,61,.12)!important;box-shadow:inset 0 0 0 1px rgba(242,179,61,.45)!important}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn{background:#FDF3E1!important;box-shadow:inset 0 0 0 1px #F0C27A!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#C98A14!important}
+html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) #bz3Pr .bz3-prstock>div.warn em{color:#F2C25B!important}

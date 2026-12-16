@@ -2635,3 +2635,22 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P #bzEye.bz-eye-fab.off{opacity:0;transform:scale(.7);pointer-events:none}
 @P #bzEye.bz-eye-fab:active{transform:scale(.92)}
 @P #bzEye.bz-eye-fab svg.bzi{width:22px;height:22px}
+
+/* Product page: one overview (funds merged in); the separate Product Funds tab is gone */
+@P #productOverview [data-lux-module="productOverview"][data-lux-tab="funds"]{display:none}
+@P #bz3Pr .bz3-pract{display:flex;flex-direction:column;gap:10px}
+@P #bz3Pr .bz3-prbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@P #bz3Pr .bz3-prbtns button{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;padding:12px 10px;border-radius:13px;border:1px solid var(--bz-line2);background:var(--bz-card2);color:var(--bz-text);font-size:14.5px;font-weight:800}
+@P[data-bz-theme="day"] #bz3Pr .bz3-prbtns button{background:#F4F7FA;border-color:#E2E8F0;color:#0E2133}
+@P #bz3Pr .bz3-prbtns .bzi{width:18px;height:18px}
+@P #bz3Pr .bz3-prstock{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@P #bz3Pr .bz3-prstock>div{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:13px;background:var(--bz-card2);min-width:0}
+@P[data-bz-theme="day"] #bz3Pr .bz3-prstock>div{background:#F4F7FA}
+@P[data-bz-theme="night"] #bz3Pr .bz3-prstock>div{background:rgba(255,255,255,.05)}
+@P #bz3Pr .bz3-prstock small{font-size:12px;font-weight:700;color:var(--bz-text2)}
+@P #bz3Pr .bz3-prstock b{font-size:18px;font-weight:900;color:var(--bz-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@P #bz3Pr .bz3-prstock em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--bz-text2)}
+@P #bz3Pr .bz3-prstock>div.warn{background:rgba(242,179,61,.12);box-shadow:inset 0 0 0 1px rgba(242,179,61,.45)}
+@P[data-bz-theme="day"] #bz3Pr .bz3-prstock>div.warn{background:#FDF3E1;box-shadow:inset 0 0 0 1px #F0C27A}
+@P #bz3Pr .bz3-prstock>div.warn em{color:#C98A14}
+@P[data-bz-theme="night"] #bz3Pr .bz3-prstock>div.warn em{color:#F2C25B}

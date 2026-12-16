@@ -121,6 +121,68 @@
   </div>`;
  }
 
+ // ---------------------------------------------------------------- PRODUCT
+ // One page: product balance and its money (was a separate "Product Funds" tab),
+ // sales and profit, stock, and recent money movements.
+ function prHTML(){
+  if(staff())return '';
+  const T=ymd(new Date()),M=T.slice(0,7);
+  const sales=arr('sales').filter(x=>!x.cancelled);
+  const sumSales=rows=>rows.reduce((a,x)=>a+n(x.total),0);
+  const profit=rows=>typeof window.salesProfit==='function'?n(window.salesProfit(rows)):rows.reduce((a,s)=>a+n(s.total)-(s.items||[]).reduce((z,i)=>z+n(i.qty)*n(i.unitCost),0),0);
+  const onDay=k=>sales.filter(x=>dayOf(x.date)===k);
+  const mRows=sales.filter(x=>dayOf(x.date).slice(0,7)===M);
+  const ex=arr('expenses').filter(x=>String(x.source||'').trim().toLowerCase()==='product');
+  const spentT=ex.filter(x=>dayOf(x.date)===T).reduce((a,x)=>a+n(x.amount),0);
+  const mProfit=profit(mRows)-ex.filter(x=>dayOf(x.date).slice(0,7)===M).reduce((a,x)=>a+n(x.amount),0);
+  const products=arr('products').filter(x=>x.productType!=='supplier');
+  const units=products.reduce((a,p)=>a+n(p.qty),0);
+  const value=products.reduce((a,p)=>a+n(p.qty)*n(p.cost),0);
+  const low=products.filter(p=>n(p.qty)>0&&n(p.qty)<=n(p.threshold)).length,out=products.filter(p=>n(p.qty)<=0).length;
+  const bal=typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
+  const moves=typeof window.BURHAN_productFinanceRows==='function'?window.BURHAN_productFinanceRows():[];
+  const allMoves=prHTML.all;
+  const shown=allMoves?moves.slice(0,40):moves.slice(0,5);
+  const sT=sumSales(onDay(T));
+  return `<div id="bz3Pr" class="bz3">
+   <section class="bz3-hero">
+    <div class="bz3-hero-top"><span class="bz3-kicker">PRODUCT BALANCE</span>${glossy('products')}</div>
+    <strong class="bz3-big">${cash(bal)}</strong>
+    <small class="bz3-sub">Money in the product business now</small>
+    ${held('product')}
+    <div class="bz3-split"><span><small>Sales today</small><b class="${sT>0?'gain':'zero'}">${sT>0?'+':''}${cash(sT)}</b></span><span><small>Spent today</small><b class="${spentT>0?'loss':'zero'}">${spentT>0?'−':''}${cash(spentT)}</b></span><span><small>Month profit</small><b class="${tone(mProfit)}">${signed(mProfit)}</b></span></div>
+   </section>
+   <section class="bz3-card bz3-pract">
+    <button type="button" class="bzx-main" data-bz3="prSell">${ic('cart')}Record a sale</button>
+    <div class="bz3-prbtns"><button type="button" data-bz3="prAdd">${ic('plus')}Add money</button><button type="button" data-bz3="prAdjust">${ic('edit')}Adjust balance</button></div>
+   </section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Sales each day</small></div>${bars(week(k=>{const v=sumSales(onDay(k));return v||null;}))}</section>
+   <section class="bz3-pair"><div class="bz3-mini"><small>Sales this month</small><b class="${sumSales(mRows)>0?'gain':'zero'}">${cash(sumSales(mRows))}</b></div><div class="bz3-mini"><small>Profit this month</small><b class="${tone(mProfit)}">${signed(mProfit)}</b></div></section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Stock</h3><button type="button" class="bz3-link" data-bz3="prStock">Manage stock ${ic('chev')}</button></div>
+    <div class="bz3-prstock"><div><small>Products</small><b>${products.length}</b></div><div><small>Units</small><b>${units.toLocaleString('en-NG')}</b></div><div><small>Stock value</small><b>${cash(value)}</b></div><div class="${low+out?'warn':''}"><small>Needs attention</small><b>${low+out}</b><em>${low} low · ${out} out</em></div></div>
+   </section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Money movements</h3>${moves.length>5?`<button type="button" class="bz3-link" data-bz3="prMoves">${allMoves?'Show less':'See all'} ${ic('chev')}</button>`:''}</div>
+    ${shown.length?`<div class="bz3-list">${shown.map(x=>`<div class="bz3-row"><span><b>${esc(x.note)}</b><small>${nice(x.date)} · ${esc(x.kind)}</small></span><b class="bz3-amt ${x.amount>=0?'gain':'loss'}">${x.amount>=0?'+':'−'}${cash(Math.abs(x.amount))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No money movements yet. Tap Add money to record money put into the product business.</p>`}
+   </section>
+  </div>`;
+ }
+ window.BURHAN_PRODUCT_OVERVIEW_HTML=prHTML;
+ // money added, adjusted, a sale or an expense: redraw the page if it is showing
+ function redrawPr(){const box=$('bz3Pr');if(box&&box.isConnected){try{box.outerHTML=prHTML()||box.outerHTML;}catch(e){}}}
+ let prT=0;const prSoon=()=>{clearTimeout(prT);prT=setTimeout(redrawPr,60);};
+ function hookPr(){const f=window.BURHAN_renderProductFinance;if(typeof f==='function'&&!f.__bz3pr){const w=function(){const r=f.apply(this,arguments);prSoon();return r;};w.__bz3pr=true;window.BURHAN_renderProductFinance=w;}
+  const sv=window.save;if(typeof sv==='function'&&!sv.__bz3pr){const w2=function(){const r=sv.apply(this,arguments);prSoon();return r;};w2.__bz3pr=true;window.save=w2;}}
+ hookPr();setTimeout(hookPr,1500);document.addEventListener('DOMContentLoaded',()=>setTimeout(hookPr,300));
+ document.addEventListener('click',e=>{
+  const b=e.target.closest?.('#bz3Pr [data-bz3]');if(!b)return;
+  const a=b.dataset.bz3;e.preventDefault();e.stopPropagation();
+  if(a==='prSell'){if(window.BURHAN_HOME?.openSell)return window.BURHAN_HOME.openSell();return window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.('sale');}
+  if(a==='prAdd')return window.BURHAN_openProductMoneyModal?.('add');
+  if(a==='prAdjust')return window.BURHAN_openProductMoneyModal?.('adjust');
+  if(a==='prStock')return window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.('stock');
+  if(a==='prMoves'){prHTML.all=!prHTML.all;const box=$('bz3Pr');if(box)box.outerHTML=prHTML();}
+ },true);
+
  // ---------------------------------------------------------------- mount
  const PAGES={posOverview:{html:posHTML,read:'pos.read'},chargingOverview:{html:chHTML,read:'charging.read'}};
  const TIDY=['creditOverview','moneyLent','expenses'];

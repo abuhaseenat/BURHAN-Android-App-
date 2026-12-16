@@ -105,7 +105,7 @@
   lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
-  funds:()=>product('funds')
+  funds:()=>product('overview')
  };
  function openSell(){if(typeof window.BURHAN_SALE?.open==='function')return window.BURHAN_SALE.open();product('sale');}
  function openStock(){if(typeof window.BURHAN_STOCK?.open==='function')return window.BURHAN_STOCK.open();product('stock');}

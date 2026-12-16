@@ -113,8 +113,8 @@ assert.ok(backHandler.indexOf('closeTopmostOverlay()') < backHandler.indexOf('ba
 assert.match(backHandler, /backToSaleCategories\(\);\s*return;/, 'Record Sale nested categories must be reversed before leaving Sales.');
 assert.match(backHandler, /while\(history\.length\)[\s\S]*goToRoute\(previous\)/, 'Back from a normal section must return to its previous screen.');
 assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must open the exit confirmation.');
-assert.match(shell, /activeRoute==='moneyLent'[\s\S]*moneyTabHistory\.pop\(\)[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must reverse Money Lent workspace tabs before leaving the section.');
-assert.match(shell, /activeRoute==='productOverview'[\s\S]*productTabHistory\.pop\(\)[\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must reverse Product workspace actions before leaving the section.');
+assert.match(shell, /activeRoute==='moneyLent'[\s\S]*previousMoneyTab='overview';moneyTabHistory\.length=0[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must return Money Lent to its Overview tab (one press) before leaving the section.');
+assert.match(shell, /activeRoute==='productOverview'[\s\S]*previousProductTab=productTabHistory\[0\][\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must return the Product workspace to its starting tab (one press) before leaving the section.');
 assert.match(shell, /wrappedLeave=function[\s\S]*suspendedProductTab=before/, 'Leaving Product must preserve the active nested tab for Back restoration.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('sale'\)/, 'More > New Sale must open the active Product workspace controller.');
 assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory must reveal Product before opening Stock.');

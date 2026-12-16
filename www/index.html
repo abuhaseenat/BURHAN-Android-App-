@@ -4472,6 +4472,10 @@ showTab=function(tab){
     if (tab === 'summary') return false; // Reports remain owner-only until domain-filtered report views are implemented.
     if (tab === 'dailyrecords') return allowed('pos.read') || allowed('pos.write') || allowed('charging.read') || allowed('charging.write');
     if (tab === 'websiteCloud' || tab === 'backup') return false;
+    // newer pages from the redesign
+    if (tab === 'bzSale') return allowed('sales.create');
+    if (tab === 'bzMoney') return allowed('debts.read') || allowed('expenses.read');
+    if (tab === 'bzOrders') return allowed('orders.read') || allowed('orders.update');
     const keys = tabRules[tab]; return keys ? keys.every(allowed) : false;
   }
   const baseShowTab = window.showTab;
@@ -5146,11 +5150,7 @@ window.BURHAN_financeBalance=function(key){
  return null;
 };
 function fmt(v){return money(num(v));}
-function renderProductFinance(){
- const balance=document.getElementById('productAvailableBalance');
- if(balance)balance.textContent=fmt(productBalance());
- const history=document.getElementById('productFinanceHistory');
- if(!history)return;
+function productFinanceRows(){
  const sourceKey=v=>String(v??'').trim().toLowerCase().replace(/[ _-]/g,'');
  const isProductSource=v=>['product','products','productfund','productfunds'].includes(sourceKey(v));
  const label={
@@ -5181,6 +5181,16 @@ function renderProductFinance(){
   kind:'Product expense',refId:x.id||'',type:'expense'
  }));
  rows.sort((a,b)=>(Date.parse(b.createdAt||b.date||'')||0)-(Date.parse(a.createdAt||a.date||'')||0));
+ return rows;
+}
+window.BURHAN_productFinanceRows=productFinanceRows;
+function renderProductFinance(){
+ const balance=document.getElementById('productAvailableBalance');
+ if(balance)balance.textContent=fmt(productBalance());
+ const history=document.getElementById('productFinanceHistory');
+ if(!history)return;
+ const rows=productFinanceRows();
+
  history.innerHTML=rows.map(x=>`<div class="pa-history-row"><span>${esc(x.note)} · ${esc(String(x.date).slice(0,10))}<small style="display:block;color:#9bb8c7">${esc(x.kind)}${x.refId?' · '+esc(x.refId):''}</small></span><b>${x.amount>=0?'+':'−'}${fmt(Math.abs(x.amount))}</b></div>`).join('')||'<div class="pa-history-row"><span>No Product financial movements recorded yet.</span><b>—</b></div>';
  // Refresh the shared Funds Held indicators after the Product finance panel is mounted or refreshed.
  if(window.ML&&typeof window.ML.render==='function')window.ML.render();
@@ -6514,6 +6524,7 @@ window.BURHAN_V3_NAV={history:function(){
  }
  function moneyText(v){return typeof window.money==='function'?window.money(Number(v)||0):'₦'+(Number(v)||0).toLocaleString('en-NG');}
  function overviewMarkup(){
+  if(typeof window.BURHAN_PRODUCT_OVERVIEW_HTML==='function'){try{const h=window.BURHAN_PRODUCT_OVERVIEW_HTML();if(h)return h;}catch(e){console.warn('Product overview',e);}}
   const d=(()=>{try{return typeof db!=='undefined'?db:(window.db||{});}catch(_){return window.db||{};}})();
   const day=typeof window.todayISO==='function'?window.todayISO():new Date().toISOString().slice(0,10);
   const sales=(Array.isArray(d.sales)?d.sales:[]).filter(x=>!x.cancelled);
@@ -6591,7 +6602,7 @@ window.BURHAN_V3_NAV={history:function(){
   const tab=e.target.closest?.('[data-lux-module="productOverview"][data-lux-tab]');
   if(tab){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();activate(tab.dataset.luxTab);return;}
   const go=e.target.closest?.('[data-p410-go]');
-  if(go){e.preventDefault();activate(go.dataset.p410Go);}
+  if(go){e.preventDefault();if(go.dataset.p410Go==='sale'&&window.BURHAN_HOME?.openSell){window.BURHAN_HOME.openSell();return;}activate(go.dataset.p410Go);}
  }
  function install(){
   if(installed||!section()||!body())return false;
