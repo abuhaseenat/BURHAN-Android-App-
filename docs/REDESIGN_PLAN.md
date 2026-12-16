@@ -754,3 +754,6 @@ Owner chose: staff edits and cancels happen at once; the owner gets a notice and
 - Fixed: footer made the page scroll sideways on phones; the order is checked again (address) right before sending; status "accepted" also shows as Accepted; "Ask store" button styled.
 - Live deploy: `.github/workflows/deploy-hub.yml` publishes `hub-site/` to Cloudflare Pages project `burhan-style-hub` (https://burhan-style-hub.pages.dev). Runs on push of hub-site to this branch or main.
 - Needs owner-added GitHub secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`. Then re-run the job.
+- **LIVE (16 Dec 2026):** the owner uploaded `BURHAN_Style_Hub_site.zip` (hub-site/index.html + _headers) by hand in Cloudflare Pages (Direct Upload). Address: https://burhan-style-hub.pages.dev
+- Updates for now: send the owner a new zip to upload the same way (Workers & Pages → burhan-style-hub → Create deployment). The deploy-hub.yml job stays ready; it works once the two Cloudflare secrets are added.
+- Note: the live Hub uses the BURHAN testing Supabase project (sfpaxlsarbnemzpzwylt).
