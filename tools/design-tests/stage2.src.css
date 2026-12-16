@@ -2559,40 +2559,54 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzw-env{color:#8
 @P #bzAccBanner .bzab-ok{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bz-gain);color:#fff;font-weight:900}
 @keyframes bzabSpin{to{transform:rotate(360deg)}}
 
-/* ===================== Glass look (night) – from the owner's old design =====================
-   Deep teal background, see-through cards tinted by section with a glowing edge,
-   and a slow moving light inside the summary card. Night theme only. */
-@P[data-bz-theme="night"]{--bz-bg:#061C25;--bz-bar:rgba(7,34,44,.82);--bz-card:rgba(16,58,72,.46);--bz-card2:rgba(20,68,84,.52);--bz-card3:rgba(26,80,98,.56);--bz-line:rgba(110,215,228,.16);--bz-line2:rgba(110,215,228,.28);--bz-hero:linear-gradient(150deg,rgba(18,84,98,.62) 0%,rgba(8,40,52,.72) 100%)}
-html[data-bz-theme="night"],html[data-bz-theme="night"] body{background:radial-gradient(120% 55% at 50% 0%,#0E4352 0%,rgba(14,67,82,0) 70%),linear-gradient(180deg,#08303B 0%,#061C25 45%,#05151D 100%) fixed!important}
-@P[data-bz-theme="night"] #burhanTopHeader{background:linear-gradient(180deg,rgba(9,48,60,.92),rgba(7,34,44,.86))!important;border-bottom:1px solid rgba(110,215,228,.18)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-@P[data-bz-theme="night"] #burhanTopHeader .burhan-header-control{background:rgba(16,64,78,.55)!important;border:1px solid rgba(110,215,228,.30)!important}
+/* ===================== Motion round 2 (owner's request) =====================
+   The look stays as it is. Adds: a soft moving light inside the big summary
+   cards (dark and light mode), a light that runs around the card edges in each
+   card's own colour, gently moving chart bars. Cards easing in: burhan-motion.js. */
+@property --bzOrbit{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes bzOrbitSpin{to{--bzOrbit:360deg}}
+@keyframes bzDrift{0%{transform:translate(-8%,-6%) scale(1)}50%{transform:translate(6%,4%) scale(1.08)}100%{transform:translate(-3%,7%) scale(.96)}}
+@keyframes bzBreathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9)}}
+@keyframes bzBarGlow2{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25) drop-shadow(0 0 6px rgba(242,194,91,.55))}}
 
-/* the glass recipe, tinted by each card's colour (--acc) */
-@P[data-bz-theme="night"] #bzHome .bzh-card,@P[data-bz-theme="night"] #bzHome .bzh-mini,@P[data-bz-theme="night"] #bzHome .bzh-qa button,@P[data-bz-theme="night"] #bzMoney .bzm-card,@P[data-bz-theme="night"] #bzMoney .bzm-row,
-@P[data-bz-theme="night"] .bz3-card,@P[data-bz-theme="night"] .bz3-mini{
- background:linear-gradient(150deg,rgba(var(--acc,94,214,224),.24) 0%,rgba(var(--acc,94,214,224),.07) 55%,rgba(var(--acc,94,214,224),.03) 100%),rgba(8,38,48,.62);
- border:1px solid rgba(var(--acc,94,214,224),.55);border-top-width:1px;
- box-shadow:0 0 16px rgba(var(--acc,94,214,224),.13),inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.28)}
-@P[data-bz-theme="night"] #bzHome .bzh-target,@P[data-bz-theme="night"] #bzHome .bzh-orders,@P[data-bz-theme="night"] #bzHome .bza-row,@P[data-bz-theme="night"] #bzHome .bzh-period,
-@P[data-bz-theme="night"] .lux-record-entry,@P[data-bz-theme="night"] .lux-report-card,@P[data-bz-theme="night"] .lux-report-panel,@P[data-bz-theme="night"] .lux-kpi,@P[data-bz-theme="night"] .bzo-row,@P[data-bz-theme="night"] .bzw-card{
- background:linear-gradient(150deg,rgba(94,214,224,.10),rgba(94,214,224,.02) 60%),rgba(8,38,48,.58);border:1px solid rgba(110,215,228,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+/* 1. moving light inside the summary cards (Home, page tops, Store) */
+@P #bzHome .bzh-hero,@P .bz3-hero,@P .bzw-hero{isolation:isolate}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-hero::after{content:"";display:block;position:absolute;top:-35%;left:-35%;right:-35%;bottom:-35%;width:auto;height:auto;z-index:-1;pointer-events:none;
+ background:radial-gradient(28% 30% at 32% 38%,rgba(255,214,140,.22),transparent 70%),radial-gradient(26% 26% at 72% 66%,rgba(93,184,227,.18),transparent 70%);
+ transform:none;animation:bzDrift 12s ease-in-out infinite alternate}
 
-/* summary card: cyan glass edge, gold glow corner, slow moving light */
-@P[data-bz-theme="night"] #bzHome .bzh-hero{background:radial-gradient(80% 90% at 100% 100%,rgba(242,170,60,.30),transparent 60%),linear-gradient(150deg,rgba(20,92,108,.70) 0%,rgba(8,44,56,.80) 100%);border:1.5px solid rgba(94,226,232,.75);box-shadow:0 0 22px rgba(94,226,232,.22),inset 0 1px 0 rgba(255,255,255,.10)}
-@P[data-bz-theme="night"] #bzHome .bzh-hero::before{content:"";position:absolute;inset:-40%;pointer-events:none;background:radial-gradient(35% 30% at 30% 35%,rgba(120,240,240,.16),transparent 70%),radial-gradient(30% 28% at 75% 70%,rgba(255,190,80,.16),transparent 70%);z-index:0}
-@P[data-bz-theme="night"] #bzHome .bzh-hero>*{position:relative;z-index:1}
-html.bz-motion[data-bz-theme="night"] body #bzHome .bzh-hero{animation:bzGlassEdge 5s ease-in-out infinite}
-html.bz-motion[data-bz-theme="night"] body #bzHome .bzh-hero::before{animation:bzGlassDrift 11s ease-in-out infinite alternate}
-@keyframes bzGlassDrift{0%{transform:translate(-6%,-4%) rotate(0deg)}50%{transform:translate(5%,3%) rotate(8deg)}100%{transform:translate(-2%,6%) rotate(-6deg)}}
-@keyframes bzGlassEdge{0%,100%{box-shadow:0 0 16px rgba(94,226,232,.16),inset 0 1px 0 rgba(255,255,255,.10)}50%{box-shadow:0 0 28px rgba(94,226,232,.32),inset 0 1px 0 rgba(255,255,255,.10)}}
+/* 2. a light running around the edge, in the card's own colour */
+@P #bzHome .bzh-hero,@P #bzHome .bzh-card,@P #bzHome .bzh-mini,@P #bzStock .bzs-card,@P .bzx-prod,@P #bzMoney .bzm-row,@P #bzMoney .bzm-card,@P .bz3-card,@P .bz3-hero{position:relative}
+@P #bzStock .bzs-card,@P .bzx-prod{--acc:224,150,58;border-color:rgba(224,150,58,.30)}
+@P .bz3-card{border-color:rgba(var(--acc,224,150,58),.22)}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStock .bzs-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzx-prod::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-row::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-card::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::before{
+ content:"";display:block;position:absolute;top:0;left:0;right:0;bottom:0;width:auto;height:auto;margin:0;border-radius:inherit;padding:1.5px;box-sizing:border-box;pointer-events:none;z-index:3;opacity:1;filter:none;transform:none;
+ background:conic-gradient(from var(--bzOrbit),transparent 0deg 245deg,rgba(var(--acc,224,150,58),0) 250deg,rgba(var(--acc,224,150,58),.85) 320deg,rgba(255,244,220,.95) 340deg,rgba(var(--acc,224,150,58),.0) 358deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+ animation:bzOrbitSpin 7s linear infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero::before{--acc:242,194,91;padding:2px;animation-duration:9s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero::before{--acc:242,194,91;padding:2px;animation-duration:9s}
+/* not all cards in step: each starts at a different point */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-2.3s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-4.6s}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-5.8s}
+@P[data-bz-theme="day"] :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before{opacity:.75}
 
-/* bottom bar: glass */
-@P[data-bz-theme="night"] #bzNav{background:rgba(7,36,46,.80);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(110,215,228,.24);box-shadow:0 -4px 20px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.06)}
-@media (prefers-reduced-motion:reduce){html body #bzHome .bzh-hero::before{animation:none!important}}
+/* 3. charts: bars rise one by one, then breathe slowly; today's bar glows */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(1) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(1) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(1) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 0ms both,bzBreathe 5.5s ease-in-out 0.8s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(2) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(2) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(2) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 70ms both,bzBreathe 5.5s ease-in-out 2.1s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(3) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(3) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(3) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 140ms both,bzBreathe 5.5s ease-in-out 3.4s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(4) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(4) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(4) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 210ms both,bzBreathe 5.5s ease-in-out 1.4s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(5) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(5) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(5) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 280ms both,bzBreathe 5.5s ease-in-out 2.7s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(6) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(6) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(6) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 350ms both,bzBreathe 5.5s ease-in-out 4.0s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span:nth-child(7) i{transform-origin:bottom;animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-bars2 span.cur:nth-child(7) i,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-bars span.cur:nth-child(7) i{animation:bzhGrow .8s cubic-bezier(.2,.8,.2,1) 420ms both,bzBreathe 5.5s ease-in-out 1.0s infinite,bzBarGlow2 2.6s ease-in-out 1s infinite}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-svg circle:last-of-type{animation:bzBarGlow2 2.6s ease-in-out infinite}
 
-/* glass for the remaining cards that still used the old navy */
-@P[data-bz-theme="night"] #bzStock .bzs-card,@P[data-bz-theme="night"] .bzx-prod,@P[data-bz-theme="night"] .bzx-item,@P[data-bz-theme="night"] .bzx-card,@P[data-bz-theme="night"] .bzx-hrow,@P[data-bz-theme="night"] #bzStock .bzs-strip>*,@P[data-bz-theme="night"] .ml-kpi,@P[data-bz-theme="night"] .ml-net,@P[data-bz-theme="night"] .bc-stat,@P[data-bz-theme="night"] .bc-card,@P[data-bz-theme="night"] #expenses .stat,@P[data-bz-theme="night"] .expense-overview,@P[data-bz-theme="night"] #bzMore .bzm-list,@P[data-bz-theme="night"] #summary .stat,@P[data-bz-theme="night"] #summary .record-section,@P[data-bz-theme="night"] #summary .v46-report-panel,@P[data-bz-theme="night"] .bzl-act,@P[data-bz-theme="night"] .bzl-list.card,@P[data-bz-theme="night"] .bzl-scard,@P[data-bz-theme="night"] .bzl-emptycard{background:linear-gradient(150deg,rgba(94,214,224,.11),rgba(94,214,224,.02) 60%),rgba(8,38,48,.62);border-color:rgba(110,215,228,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.24)}
-@P[data-bz-theme="night"] #bzStock .bzs-photo{background:#0A2B36}
-@P[data-bz-theme="night"] .bzc-rin{background:#0A2E39}
-@P[data-bz-theme="night"] .bzr-svg .ring{stroke:#0A2E39}
-@P[data-bz-theme="night"] .bzc-ring{background:radial-gradient(closest-side,#0A2E39 74%,transparent 75%),conic-gradient(#3BCB8B calc(var(--p)*1%),rgba(255,255,255,.08) 0)}
+@media (prefers-reduced-motion:reduce){html body :is(.bzh-hero,.bz3-hero,.bzw-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-row,.bzm-card,.bz3-card)::before,html body :is(.bzh-hero,.bz3-hero,.bzw-hero)::after,html body .bzh-bars2 i,html body .bz3-bars i{animation:none!important}}
