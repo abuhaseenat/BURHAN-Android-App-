@@ -460,6 +460,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
   window.BURHAN_NAV_BACK = () => navigateBack();
   window.BURHAN_BACK_DEBUG = { hitTestOverlay, history: () => history.slice() };
+  // A page that sends you to Home to show something there (e.g. Activity
+  // filtered for a staff member) can ask Back to return to where you were.
+  window.BURHAN_NAV_REMEMBER = route => { if (route && route !== 'home' && routeIds.has(route)) { history.push(route); if (history.length > 40) history.shift(); } };
   function installNavigation() {
     let suppressShowTabHistory=false;
     const wrapLuxRouter=(lux)=>{

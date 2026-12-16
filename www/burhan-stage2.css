@@ -4,8 +4,8 @@
 .bzi .f{fill:currentColor!important;fill-opacity:.22!important}
 
 /* old dashboard: keep only the activity history visible */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on>:not(#bzHome):not(#burhanLuxuryDashboard){display:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on #burhanLuxuryDashboard>:not(.b2-activity){display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on>:not(#bzHome):not(#bzAct){display:none!important}
+/* the old activity list (.b2-activity) is replaced by #bzAct (APK 385) */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on #burhanLuxuryDashboard{padding:0!important;gap:0!important;margin:0!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on #burhanLuxuryDashboard .b2-activity{margin-top:0!important}
 
@@ -2234,3 +2234,33 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzq-star{position:absolu
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzCust .bzq-starbtn{flex:0 0 auto!important;min-height:36px!important;margin-left:auto!important;margin-right:8px!important;padding:0 12px!important;border-radius:99px!important;border:1px solid var(--bz-line)!important;background:transparent!important;color:var(--bz-muted)!important;font-size:13px!important;font-weight:850!important;transition:transform .12s ease!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzq-starbtn.on{border-color:color-mix(in srgb,var(--bz-gold) 55%,transparent)!important;background:var(--bz-action-soft)!important;color:var(--bz-gold)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzq-starbtn:active{transform:scale(.94)!important}
+/* ---- Activity on Home (APK 385): replaces the separate page and the old panel ---- */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home .panel.bza-old{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct{margin:18px 0 8px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-hd{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 2px 10px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-hd h3{margin:0!important;font-size:16.5px!important;font-weight:850!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-datebtn{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;min-height:34px!important;padding:0 12px!important;border-radius:99px!important;border:1px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-muted)!important;font:inherit!important;font-size:13px!important;font-weight:800!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;transition:transform .12s ease!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-datebtn .bzi{width:15px!important;height:15px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-datebtn.on{color:var(--bz-gold)!important;border-color:color-mix(in srgb,var(--bz-gold) 45%,transparent)!important;background:var(--bz-action-soft)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tabs{display:flex!important;gap:6px!important;margin:0 -16px 10px!important;padding:2px 16px 4px!important;overflow-x:auto!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tabs::-webkit-scrollbar{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tabs button{flex:0 0 auto!important;margin:0!important;min-height:36px!important;padding:0 14px!important;border-radius:99px!important;border:1px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-muted)!important;font:inherit!important;font-size:13.5px!important;font-weight:800!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;white-space:nowrap!important;transition:background .2s ease,color .2s ease,transform .12s ease!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tabs button.on{border-color:transparent!important;background:var(--bz-action-grad)!important;color:#fff!important;box-shadow:0 5px 14px rgba(194,122,34,.26)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tabs button:active,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-datebtn:active{transform:scale(.95)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-dates{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0 0 10px!important;animation:bzxFadeIn .2s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-dates label{display:grid!important;gap:4px!important;margin:0!important;color:var(--bz-muted)!important;font-size:12px!important;font-weight:800!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tools{display:flex!important;align-items:center!important;gap:8px!important;margin:0 0 10px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-tools .bzo-search{flex:1!important;margin:0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-clear{flex:0 0 auto!important;margin:0!important;min-height:46px!important;padding:0 14px!important;border-radius:15px!important;border:1px solid var(--bz-line)!important;background:var(--bz-card)!important;color:var(--bz-gold)!important;font:inherit!important;font-size:14px!important;font-weight:850!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-by{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;margin:0 0 10px!important;min-height:42px!important;padding:0 14px!important;border-radius:14px!important;border:1px solid color-mix(in srgb,var(--bz-gold) 40%,transparent)!important;background:var(--bz-action-soft)!important;color:var(--bz-text)!important;font:inherit!important;font-size:14px!important;font-weight:700!important;text-align:left!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-by .bzi{width:17px!important;height:17px!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-by span{margin-left:auto!important;color:var(--bz-muted)!important;font-weight:900!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-day{margin:14px 4px 8px!important;font-size:12px!important;font-weight:900!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-list>.bza-day:first-child{margin-top:4px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-m small{display:block!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-row{animation:bzxFadeIn .22s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-row:active{transform:scale(.985)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzAct .bza-more{display:block!important;width:100%!important;margin:4px 0 0!important;min-height:46px!important;border-radius:15px!important;border:1px dashed var(--bz-line)!important;background:transparent!important;color:var(--bz-gold)!important;font:inherit!important;font-size:14px!important;font-weight:850!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzst-who{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;margin:10px 0 0!important;min-height:44px!important;padding:0 12px!important;border-radius:12px!important;border:1px solid var(--bz-line)!important;background:transparent!important;color:var(--bz-text)!important;font:inherit!important;font-size:14px!important;font-weight:800!important;text-align:left!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzst-who .bzi{width:17px!important;height:17px!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzst-who span{flex:1!important}

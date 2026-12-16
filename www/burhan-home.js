@@ -204,7 +204,6 @@
   if(can('charging.write'))qa.push(['recordCharging','charging','Record charging']);
   if(can('expenses.write'))qa.push(['addExpense','expenses','Add expense']);
   if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
-  html+=`<div class="bzh-sec-head bzh-activity-head"><h3>Recent activity</h3><button type="button" class="bzh-seeall" data-bzh="activity">See all ›</button></div>`;
   if(root._html!==html){root.innerHTML=html;root._html=html;}
  }
 
@@ -364,7 +363,7 @@
   return false;
  }
  window.BURHAN_BACK=appBack;
- let rq=false;function refresh(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;try{render();if(!$('bzMoney')?.classList.contains('hidden'))renderMoney();navState();buildEye();watchBell();}catch(err){console.warn('BURHAN home render failed',err);}});}
+ let rq=false;function refresh(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;try{render();window.BURHAN_ACTIVITY?.refresh?.();if(!$('bzMoney')?.classList.contains('hidden'))renderMoney();navState();buildEye();watchBell();}catch(err){console.warn('BURHAN home render failed',err);}});}
  function wrap(){
   const lux=window.BURHAN_LUX;
   if(lux&&typeof lux.refresh==='function'&&!lux.refresh.__bzh){const o=lux.refresh;const w=function(){const r=o.apply(this,arguments);refresh();return r;};w.__bzh=true;lux.refresh=w;}
