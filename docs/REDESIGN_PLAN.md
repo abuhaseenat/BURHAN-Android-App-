@@ -817,3 +817,20 @@ Owner video: "still flickers a lot from opening to inside; it used to be smoothe
 - **Black/empty gap before the opening:** after Android's launch screen the window was plain black/white until the page drew. Build step "Launch screen with the BURHAN logo": window background `burhan_launch_bg` (navy radial + 160 dp logo in the middle) for the launch theme and the app theme; Android 12+ splash icon = same logo (`burhan_splash_icon`, inset 64 dp). `capacitor.config.json`: `backgroundColor #00000000` (WebView see-through until it draws) and SplashScreen `launchAutoHide: true`. The opening's first frame starts the logo in the middle and lifts it to its place (`bzvPreIn`, translateY 12vh). Native part can only be checked on the owner's phone.
 - **Back on Credit / POS / Charging:** one press returns to the first tab (Overview), the next leaves the page (shell `navigateBack`, shared `.lux-tabs [data-lux-tab]`). Money Lent and Product unchanged.
 - Checks updated: `scripts/check-android-startup.mjs` and the workflow source check now check the first-frame opening.
+
+## 42. HANDOFF to the next session (17 Dec 2026)
+**Start here.** Branch `claude/sharp-noether-0w2et9` (all pushed; no PR). Read sections 1 (owner rules), 27–41. Talk in short, simple sentences. Wait for the owner's feedback on APK 395 before changing anything.
+
+**Where things stand**
+- Latest APK: **build 395** (release `apk-build-395`, commit a04f8f3). Verified: APK index.html = repo; capacitor config has `backgroundColor #00000000` and `launchAutoHide: true`; launch resources `burhan_launch_bg` / `burhan_splash_icon` are in the APK.
+- APK 395 contains sections 39–41: calm pages (no count-up / card fade on page open), opening on its own clock from the first lines of index.html, composited ring, logo lifts from the middle, glide into the lock screen, logo launch screen (native, untested on a phone), Back to Overview first on Credit / POS / Charging.
+- Hub is live at https://burhan-style-hub.pages.dev (unchanged this session).
+
+**Waiting on the owner**
+1. Phone test of APK 395: a video from tapping the app icon to inside the app. Check: (a) the start shows the BURHAN logo on navy, no black or white gap; (b) the logo moves after about 1 s; (c) ring draws smoothly, glide into the lock screen; (d) pages no longer flicker; (e) Back on Credit / POS / Charging.
+   - If the native launch screen looks wrong (logo size or place, or a white/black gap), the parts are: workflow step "Launch screen with the BURHAN logo" in `.github/workflows/build-android.yml`, `capacitor.config.json` (backgroundColor, launchAutoHide), and `bzvPreIn` (translateY 12vh) in the `#burhanRevealCss` block at the top of `www/index.html`.
+   - The black screen before Home after fingerprint is Android's own fingerprint window (not ours).
+2. Owner's question "is it storage?": answered no (records ≈ 12 KB). Proposed later (owner has not agreed yet): slim the old code in `www/index.html` (1.3 MB) so the app starts faster. Talk first; it is a big job.
+3. Still open from section 38: "clean the project" (section 35) when testing is finished; cloud push (Firebase) later.
+
+**Test tools made this session** (in the session scratchpad, not in the repo; easy to rebuild): Playwright films with a slowed CPU (`Emulation.setCPUThrottlingRate`), a fake signed-in Supabase client injected through the jsdelivr route so the lock screen appears in the simulator, frame strips with ffmpeg (`fps=…,tile=…`), tap-to-first-frame timing and Chrome traces. Bundle the shell for the simulator with esbuild, aliasing every `@capacitor/*` and `@aparajita/*` import to `tools/design-tests/sim/stubs.js` (see section 38). Never commit `www/android-shell.bundle.js`, `tools/design-tests/sim/package-lock.json`, APK files or preview videos.
