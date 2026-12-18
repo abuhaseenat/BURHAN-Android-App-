@@ -70,39 +70,41 @@
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const rr=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();};
   const T=(t,x,y,font,col,al='left',max)=>{g.font=font;g.fillStyle=col;g.textAlign=al;max?g.fillText(String(t??''),x,y,max):g.fillText(String(t??''),x,y);};
-  const navy='#0B1622',ink='#0E2133',muted='#66768A',line='#E6EBF1',gold='#A9680C',green='#14804A';
-  // background with soft brand band
-  g.fillStyle='#F2F4F7';g.fillRect(0,0,W,H);
-  const grad=g.createLinearGradient(0,0,W,0);grad.addColorStop(0,'#0B1622');grad.addColorStop(1,'#172A3D');g.fillStyle=grad;g.fillRect(0,0,W,360);
+  const ink='#0E2133',muted='#66768A',line='#E3E8EE',gold='#A9680C',green='#14804A';
+  // one clean white page: thin gold bar, header, then the receipt (no overlapping card, no torn edge)
+  g.fillStyle='#FFFFFF';g.fillRect(0,0,W,H);
+  const bar=g.createLinearGradient(0,0,W,0);bar.addColorStop(0,'#C9892A');bar.addColorStop(1,'#F2C25B');g.fillStyle=bar;g.fillRect(0,0,W,12);
   let logo=null;try{logo=new Image();logo.src=typeof BURHAN_LOGO!=='undefined'?BURHAN_LOGO:'';await new Promise((r,j)=>{logo.onload=r;logo.onerror=j;});}catch(e){logo=null;}
-  if(logo){g.save();g.beginPath();g.arc(P+48,110,48,0,Math.PI*2);g.clip();g.drawImage(logo,P,62,96,96);g.restore();}
-  T(store(),P+120,104,`800 38px ${F}`,'#F2C25B','left',W-P*2-130);
-  T(c.heading,P+120,146,`600 26px ${F}`,'#C9D5E1','left',W-P*2-130);
-  // paper card
-  const cx=40,cw=W-80;let y=210;rr(cx,y,cw,H-y-70,36,'#FFFFFF');
+  let y=70;
+  if(logo){g.save();g.beginPath();g.arc(P+46,y+46,46,0,Math.PI*2);g.clip();g.drawImage(logo,P,y,92,92);g.restore();}
+  const tx=logo?P+116:P;
+  T(store(),tx,y+42,`800 36px ${F}`,ink,'left',W-tx-P-260);
+  T(c.heading||'Sales receipt',tx,y+82,`600 25px ${F}`,muted,'left',W-tx-P-260);
+  T('RECEIPT',W-P,y+38,`800 22px ${F}`,gold,'right');
+  T(s.receiptNo||String(s.id||''),W-P,y+76,`700 25px ${F}`,ink,'right',250);
+  y+=140;
+  const rule=(yy,col=line,w=2)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(P,yy);g.lineTo(W-P,yy);g.stroke();};
+  rule(y);y+=78;
   // amount + status
-  y+=80;T('Amount',W/2,y,`600 28px ${F}`,muted,'center');y+=88;T(cash(s.total),W/2,y,`900 84px ${F}`,ink,'center');y+=40;
+  T('Amount',W/2,y,`600 27px ${F}`,muted,'center');y+=86;T(cash(s.total),W/2,y,`900 82px ${F}`,ink,'center');y+=38;
   const st=I.state,stc=st.k==='ok'?[green,'#E6F6EE']:st.k==='bad'?['#C0392B','#FBEAEA']:[gold,'#FFF3DC'];
-  g.font=`800 28px ${F}`;const sw=g.measureText(st.t).width+(st.k==='ok'?96:64);rr(W/2-sw/2,y,sw,58,29,stc[1]);
-  if(st.k==='ok'){g.strokeStyle=stc[0];g.lineWidth=5;g.lineCap='round';g.beginPath();const bx=W/2-sw/2+30;g.moveTo(bx,y+29);g.lineTo(bx+9,y+38);g.lineTo(bx+26,y+20);g.stroke();T(st.t,W/2+16,y+39,`800 28px ${F}`,stc[0],'center');}
-  else T(st.t,W/2,y+39,`800 28px ${F}`,stc[0],'center');
-  y+=104;T(stamp(s.date),W/2,y,`500 26px ${F}`,muted,'center');y+=50;
-  // dashed rule
-  const dash=yy=>{g.strokeStyle='#D5DDE6';g.lineWidth=3;g.setLineDash([12,10]);g.beginPath();g.moveTo(cx+40,yy);g.lineTo(cx+cw-40,yy);g.stroke();g.setLineDash([]);};
-  dash(y);y+=30;
-  const L=cx+56,R=cx+cw-56;
-  const row=(k,v,col=ink,font=`700 29px ${F}`)=>{y+=rowH-16;T(k,L,y,`500 28px ${F}`,muted);T(typeof v==='number'?cash(v):v,R,y,font,col,'right',cw*0.58);y+=16;};
+  g.font=`800 27px ${F}`;const sw=g.measureText(st.t).width+(st.k==='ok'?92:60);rr(W/2-sw/2,y,sw,56,28,stc[1]);
+  if(st.k==='ok'){g.strokeStyle=stc[0];g.lineWidth=5;g.lineCap='round';g.beginPath();const bx=W/2-sw/2+28;g.moveTo(bx,y+28);g.lineTo(bx+9,y+37);g.lineTo(bx+25,y+19);g.stroke();T(st.t,W/2+15,y+38,`800 27px ${F}`,stc[0],'center');}
+  else T(st.t,W/2,y+38,`800 27px ${F}`,stc[0],'center');
+  y+=100;T(stamp(s.date),W/2,y,`500 25px ${F}`,muted,'center');y+=46;
+  rule(y);y+=24;
+  const L=P,R=W-P,cw=W-2*P;
+  const row=(k,v,col=ink,font=`700 28px ${F}`)=>{y+=rowH-16;T(k,L,y,`500 27px ${F}`,muted);T(typeof v==='number'?cash(v):v,R,y,font,col,'right',cw*0.6);y+=16;};
   I.rows.forEach(([k,v])=>row(k,v));
-  y+=26;dash(y);y+=66;T(`Items · ${I.items.length}`,L,y,`800 30px ${F}`,ink);y+=10;
-  I.items.forEach(x=>{y+=itemH-40;T(x.name,L,y,`700 29px ${F}`,ink,'left',cw*0.6);T(cash(x.amt),R,y,`800 29px ${F}`,ink,'right');y+=36;T(`${x.q} × ${cash(x.u)}${x.dsc?` · ${cash(x.dsc)} off each`:''}`,L,y,`500 25px ${F}`,muted);y+=4;});
-  y+=30;dash(y);y+=14;
+  y+=24;rule(y);y+=62;T(`Items · ${I.items.length}`,L,y,`800 29px ${F}`,ink);y+=10;
+  I.items.forEach(x=>{y+=itemH-40;T(x.name,L,y,`700 28px ${F}`,ink,'left',cw*0.62);T(cash(x.amt),R,y,`800 28px ${F}`,ink,'right');y+=36;T(`${x.q} × ${cash(x.u)}${x.dsc?` · ${cash(x.dsc)} off each`:''}`,L,y,`500 24px ${F}`,muted);y+=4;});
+  y+=28;rule(y);y+=12;
   I.sums.forEach(([k,v])=>row(k,v,k==='Balance to pay'?'#C0392B':ink));
-  y+=12;rr(L-20,y,R-L+40,80,18,'#F2F4F7');T('Total',L,y+52,`800 32px ${F}`,ink);T(cash(s.total),R,y+52,`900 36px ${F}`,gold,'right');y+=130;
-  wrap(c.footer,W-2*P-80,`600 30px ${F}`).forEach(ln=>{T(ln,W/2,y,`600 30px ${F}`,ink,'center');y+=42;});
-  if(c.phone||c.address){T([c.phone,c.address].filter(Boolean).join(' · '),W/2,y+4,`500 25px ${F}`,muted,'center',cw-80);y+=50;}
-  // zig-zag bottom edge of the paper
-  const ey=H-70;g.fillStyle='#F2F4F7';g.beginPath();g.moveTo(cx,ey+2);for(let x=cx;x<=cx+cw;x+=30){g.lineTo(x+15,ey-14);g.lineTo(x+30,ey+2);}g.lineTo(cx+cw,H);g.lineTo(cx,H);g.closePath();g.fill();
-  T('BURHAN · '+(s.receiptNo||s.id),W/2,H-24,`600 22px ${F}`,'#8A97A6','center');
+  y+=14;rule(y,ink,3);y+=56;T('Total',L,y,`800 32px ${F}`,ink);T(cash(s.total),R,y,`900 38px ${F}`,gold,'right');y+=30;rule(y,ink,3);y+=78;
+  wrap(c.footer,W-2*P,`600 29px ${F}`).forEach(ln=>{T(ln,W/2,y,`600 29px ${F}`,ink,'center');y+=42;});
+  if(c.phone||c.address){T([c.phone,c.address].filter(Boolean).join(' · '),W/2,y+4,`500 24px ${F}`,muted,'center',cw);y+=50;}
+  g.fillStyle='#F6F8FA';g.fillRect(0,H-64,W,64);
+  T(`${store()} · ${s.receiptNo||s.id}`,W/2,H-24,`600 21px ${F}`,'#8A97A6','center',W-2*P);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
  }
 
