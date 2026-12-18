@@ -182,6 +182,7 @@
    <label class="bza-switch"><span><b>Publish to Hub</b><small>Customers can see it in your online shop.</small></span><input type="checkbox" data-k="online" ${w.online?'checked':''}><i></i></label>
    <label class="bza-switch"><span><b>Featured</b><small>Show it in the featured section.</small></span><input type="checkbox" data-k="featured" ${w.featured?'checked':''}><i></i></label>
    ${field('onlinePrice','Online price (₦) <small>optional</small>',`<input data-k="onlinePrice" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(w.onlinePrice??'')}" placeholder="Same as selling price">`)}
+   ${w.editId?(window.BURHAN_STORE2?.promoRows?.(w.editId,true)||''):'<small class="bza-hint">Banner ad and discount price: open the product after you save it.</small>'}
   </section>`:''}`;
  }
  function step4(w){

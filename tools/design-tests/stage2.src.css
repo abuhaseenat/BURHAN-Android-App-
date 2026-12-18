@@ -2410,6 +2410,7 @@ html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3) .bzst-pill.off{co
 @P .bzw-acts span .bzi{width:20px;height:20px}
 @P .bzw-acts b{font-size:15px;font-weight:850}
 @P .bzw-acts small{font-size:12.5px;color:var(--bz-muted)}
+@P .bzw-promo{margin:10px 0 4px;padding:0}
 /* hero, stats, buttons */
 @P .bzw-hero{display:flex;align-items:center;gap:13px;margin:0 0 12px;padding:16px 14px;border-radius:20px;border:1px solid var(--bz-line);background:var(--bz-card)}
 @P .bzw-hero>div{flex:1;min-width:0}

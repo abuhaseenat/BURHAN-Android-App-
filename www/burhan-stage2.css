@@ -2831,3 +2831,4 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzw-btns.bzw-o
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-av.mv{background:linear-gradient(160deg,#4AB3E0,#2a7fae)!important;font-size:18px!important;font-weight:900!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-day{margin:12px 4px 6px!important;font-size:12.5px!important;font-weight:850!important;letter-spacing:.04em!important;text-transform:uppercase!important;color:var(--bz-muted)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-personal{width:100%!important;margin:0 0 6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-promo{margin:10px 0 4px!important;padding:0!important}

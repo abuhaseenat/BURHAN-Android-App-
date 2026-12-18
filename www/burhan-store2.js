@@ -112,6 +112,16 @@
  const niceDay=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
  const onlinePrice=p=>n(p.online_price??p.price);
  function dealLive(lp,price){const w=n(lp?.wasPrice);return w>price&&price>0&&(!lp.wasUntil||lagosDay()<=lp.wasUntil);}
+ // Works for any product: the website copy when there is one, else this phone's product
+ // (new products that have not uploaded yet, or the Online store list not loaded yet).
+ function asP(x){
+  const id=String(x&&typeof x==='object'?x.id:x);
+  const cloud=(st().products||[]).find(c=>String(c.id)===id);if(cloud)return cloud;
+  if(x&&typeof x==='object'&&'online_visible' in x)return x;
+  const lp=localProduct(id);if(!lp)return null;
+  return {id:lp.id,name:lp.name,online_price:n(lp.onlinePrice)>0?n(lp.onlinePrice):n(lp.price),price:n(lp.price),qty:n(lp.qty),online_visible:!!lp.onlineVisible,local:true};
+ }
+ const editAny=id=>{const api=API();if(api?.editProduct&&(st().products||[]).some(c=>String(c.id)===String(id)))return api.editProduct(id);window.editProduct?.(id);};
  function adText(p){const lp=localProduct(p.id);const l=lp?.hubAd?.label;return AD_LABELS[l]?`On · ${AD_LABELS[l]}`:'Off · Show it in the top banner';}
  function dealText(p){const lp=localProduct(p.id),price=onlinePrice(p);
   if(!lp||!n(lp.wasPrice))return 'No discount';
@@ -121,10 +131,13 @@
   if(!owner()){toast('Only the owner can change the website.');return false;}
   apply();
   if(typeof window.save==='function'&&window.save()===false){undo();toast('Not saved. Try again.');return false;}
-  toast(msg);if(visible('bzProdOnline'))prodList();return true;
+  toast(msg);if(visible('bzProdOnline'))prodList();
+  try{if(document.querySelector(`[data-bzpromo="${CSS.escape(String(lp.id))}"]`))window.openItemInfo?.(lp.id,'details');}catch(e){}
+  try{if(document.querySelector('#bzAdd [data-bzpromo-edit]'))window.BURHAN_PRODUCT_WIZARD?.render?.();}catch(e){}
+  return true;
  }
- function adSheet(p){
-  const lp=localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
+ function adSheet(x){
+  const p=asP(x);const lp=p&&localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
   const cur=lp.hubAd?.label;let pick=AD_LABELS[cur]?cur:(dealLive(lp,onlinePrice(p))?'hot':'new');
   const others=(DB().products||[]).filter(x=>x!==lp&&AD_LABELS[x.hubAd?.label]).length;
   const draw=()=>`<div class="bzw-adsh"><p class="bzw-adp">Your product shows as a slide in the top banner of the website, after your main banner.</p>
@@ -141,10 +154,10 @@
    if(saveLocal(lp,()=>{lp.hubAd={label:pick,at};},()=>{if(before)lp.hubAd=before;else delete lp.hubAd;},'Saved. The ad shows on the website after sync.'))el.remove();
   });
  }
- function dealSheet(p){
-  const lp=localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
+ function dealSheet(x){
+  const p=asP(x);const lp=p&&localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
   const price=onlinePrice(p);
-  if(price<=0){toast('Set an online price first.');API()?.editProduct?.(p.id);return;}
+  if(price<=0){toast('Set a price first.');editAny(p.id);return;}
   const has=n(lp.wasPrice)>0;
   let until=has?String(lp.wasUntil||''):lagosDay(7),choice=has?(lp.wasUntil?'date':'none'):'7';
   const opts=[['3','3 days'],['7','1 week'],['14','2 weeks'],['30','1 month'],['none','No end date'],['date','Pick a date']];
@@ -175,6 +188,22 @@
    box.innerHTML=r.err?'':`Customers see <b>${cash(price)}</b> <s>${cash(r.w)}</s> · <b>${Math.round((1-price/r.w)*100)}% off</b>${r.u?`, until the end of ${niceDay(r.u)}`:', until you remove it'}.`;};
   el.addEventListener('input',say);el.addEventListener('change',say);say();
  }
+ // The two rows shown inside a product (its page and its Edit screen). Owner only.
+ function promoRows(id,edit){
+  if(!owner())return '';const p=asP(id);if(!p||!localProduct(p.id))return '';
+  return `<div class="bzw-acts bzw-promo" ${edit?'data-bzpromo-edit="1"':''} data-bzpromo="${esc(p.id)}">
+   <button type="button" data-promo="ad" data-id="${esc(p.id)}"><span>${ic('star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
+   <button type="button" data-promo="deal" data-id="${esc(p.id)}"><span>${ic('tag')}</span><b>Discount price</b><small>${dealText(p)}</small></button>
+  </div>`;
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-promo]');if(!b)return;e.preventDefault();e.stopPropagation();(b.dataset.promo==='ad'?adSheet:dealSheet)(b.dataset.id);},true);
+ // product page (Item information → Details): add the rows above Restock / Adjust
+ function wrapDetails(){
+  const f=window.itemDetailsContent;if(typeof f!=='function'||f.__promo)return;
+  const w=function(p){const html=f.apply(this,arguments);try{const rows=promoRows(p?.id,false);if(!rows)return html;const at=html.indexOf('<div class="row">');return at<0?html+rows:html.slice(0,at)+rows+html.slice(at);}catch(e){return html;}};
+  w.__promo=true;window.itemDetailsContent=w;
+ }
+ wrapDetails();setTimeout(wrapDetails,1500);
  function openProducts(){drawProducts();go('bzProdOnline');window.scrollTo({top:0,behavior:'instant'});if(owner()&&navigator.onLine)API()?.load?.();}
 
  /* ======================= Sync details ======================= */
@@ -365,6 +394,6 @@
  }
  window.addEventListener('burhan-online-store-loaded',()=>{if(visible('bzProdOnline'))drawProducts();updateWeb();});
  ['burhan-owner-ready','burhan-staff-access-ready'].forEach(ev=>window.addEventListener(ev,()=>{signinExtras();if(visible('websiteCloud'))drawWeb();}));
- window.BURHAN_STORE2={openProducts,openSync,drawWeb,_test:{prodList,syncHTML}};
+ window.BURHAN_STORE2={openProducts,openSync,drawWeb,adSheet,dealSheet,promoRows,_test:{prodList,syncHTML}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
