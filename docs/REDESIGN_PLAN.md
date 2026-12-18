@@ -910,3 +910,6 @@ top hero banner (no new section), warm cream look, photos shown whole (no backgr
   at the end of the 7th day. Live preview line. Saves `wasPrice`, `wasUntil`; Remove clears both.
 - Product edit keeps these fields (it edits the same object). New `star` icon in `burhan-icons.js`.
 - Needs a new APK for the app part. The Hub part needs the owner to upload the new zip.
+- Update: "Offer ends" is a live countdown (`offerClockHtml`, ticks every second, days/h/m/s, turns red in
+  the last 24 h, "This offer has ended" at zero). End = 23:59:59 Lagos time of `offer_ends`. Shown on
+  the product page and on discounted banner ads (name clamps to one line there to make room).

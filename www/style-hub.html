@@ -2102,7 +2102,20 @@ body>.catalogue-sort-menu button.is-active:after{content:'✓';float:right;font-
 .price-row{flex-wrap:wrap}
 .detail-price .was-price{margin-left:8px;font-size:.6em;font-weight:700;color:#8a8f99}
 .detail-off{margin-left:8px;display:inline-block;vertical-align:middle;padding:2px 8px;border-radius:999px;background:#ffe7e3;color:#c4321f;font-size:12px;font-weight:900}
-.detail-price .offer-ends{display:block;margin:2px 0 0;color:#b4570c;font-size:12px;font-weight:750;line-height:1.3}
+.offer-clock{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 0;font-size:12px;font-weight:800;line-height:1.2;color:#b4570c;font-style:normal;-webkit-text-fill-color:currentColor}
+.offer-clock .oc-time{display:inline-flex;align-items:baseline;gap:2px}
+.offer-clock .oc-time b{display:inline-block;min-width:1.9em;padding:3px 4px;border-radius:6px;background:#0d2f45;color:#fff;-webkit-text-fill-color:#fff;font-size:13px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.offer-clock .oc-time i{font-style:normal;font-size:10px;font-weight:800;color:#6b7680;-webkit-text-fill-color:#6b7680;margin:0 3px 0 1px}
+.offer-clock.oc-soon{color:#c4321f}
+.offer-clock.oc-soon .oc-time b{background:linear-gradient(180deg,#ff6b5a,#d9362a)}
+.detail-price .offer-clock{font-size:12.5px}
+.hb-ad .offer-clock.oc-ad{margin:-2px 0 7px;gap:3px 6px;font-size:clamp(8px,2.2cqw,15px)}
+.hb-ad .offer-clock.oc-ad .oc-label{display:none}
+.hb-ad.hb-clock h3{-webkit-line-clamp:1;font-size:clamp(14px,4.2cqw,40px)}
+.hb-ad.hb-clock .hb-rule{margin-top:1.1cqw;margin-bottom:.8cqw}
+.hb-ad.hb-clock .hb-price{margin-bottom:1.2cqw}
+.hb-ad .offer-clock.oc-ad .oc-time b{font-size:clamp(9px,2.5cqw,18px);padding:.2em .3em;min-width:1.8em;border-radius:5px}
+.hb-ad .offer-clock.oc-ad .oc-time i{font-size:clamp(7px,1.9cqw,13px)}
 </style>
 </head>
 <body>
@@ -2395,6 +2408,16 @@ function cardState(p){return JSON.stringify([p.name,p.category,p.price,p.availab
 function wasPrice(p){const w=Number(p&&p.was_price),n=Number(p&&p.price);return Number.isFinite(w)&&w>n&&n>0?w:0;}
 function offPercent(p){const w=wasPrice(p);return w?Math.round((1-Number(p.price)/w)*100):0;}
 function priceHtml(p){const w=wasPrice(p);return money(p.price)+(w?`<s class="was-price" aria-label="Old price ${esc(money(w))}">${money(w)}</s>`:'');}
+/* Live countdown to the end of the offer: the end day is the last full day in Lagos time (UTC+1). */
+function offerEndMs(day){const t=Date.parse(day+'T23:59:59+01:00');return Number.isFinite(t)?t:0;}
+function offerClockParts(ms){const left=Math.max(0,ms-Date.now()),sec=Math.floor(left/1000);return {left,d:Math.floor(sec/86400),h:Math.floor(sec%86400/3600),m:Math.floor(sec%3600/60),s:sec%60};}
+function offerClockInner(ms){
+ const c=offerClockParts(ms),two=v=>String(v).padStart(2,'0');
+ if(c.left<=0)return '<span class="oc-label">This offer has ended</span>';
+ return `<span class="oc-label">⏱ Offer ends in</span><span class="oc-time">${c.d>0?`<b>${c.d}</b><i>${c.d===1?'day':'days'}</i>`:''}<b>${two(c.h)}</b><i>h</i><b>${two(c.m)}</b><i>m</i><b>${two(c.s)}</b><i>s</i></span>`;
+}
+function offerClockHtml(day,cls=''){const ms=offerEndMs(day);if(!ms)return '';const c=offerClockParts(ms);return `<span class="offer-clock ${cls}${c.left<864e5?' oc-soon':''}" data-offer-end="${ms}" role="timer" aria-label="Offer ends ${esc(new Date(ms).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'}))}">${offerClockInner(ms)}</span>`;}
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-offer-end]').forEach(el=>{if(!el.isConnected||!el.getClientRects().length)return;const ms=Number(el.dataset.offerEnd);el.innerHTML=offerClockInner(ms);el.classList.toggle('oc-soon',ms-Date.now()<864e5);});},1000);
 function productCard(p,catalogue=false){
  const img=p.images?.[0]||p.photos?.[0]||p.image;
  const available=p.variants?.length?p.variants.reduce((n,v)=>n+Math.max(0,Number(v.available)||0),0):Math.max(0,Number(p.available)||0);
@@ -2470,7 +2493,7 @@ const HERO_AD_DECO='<svg class="hb-deco" viewBox="0 0 374 143" preserveAspectRat
 function renderHeroAds(){
  const track=$('heroTrack'),dots=$('heroDots');if(!track||!dots)return;
  const ads=heroAdPicks();
- const sig=JSON.stringify(ads.map(a=>[a.p.id,a.label,a.p.name,a.p.price,wasPrice(a.p),heroAdImage(a.p)]));
+ const sig=JSON.stringify(ads.map(a=>[a.p.id,a.label,a.p.name,a.p.price,wasPrice(a.p),a.p.offer_ends,heroAdImage(a.p)]));
  if(sig===heroAdSignature)return;
  heroAdSignature=sig;
  track.querySelectorAll('.hb-ad').forEach(el=>el.remove());
@@ -2478,9 +2501,9 @@ function renderHeroAds(){
  track.querySelector('.hb-hero')?.setAttribute('aria-label',`Slide 1 of ${total}`);
  ads.forEach((a,k)=>{
   const p=a.p,img=esc(heroAdImage(p)),w=wasPrice(p);
-  const slide=document.createElement('div');slide.className='hb-slide hb-ad';slide.dataset.heroAd=String(p.id);
+  const slide=document.createElement('div');slide.className='hb-slide hb-ad'+(w&&p.offer_ends?' hb-clock':'');slide.dataset.heroAd=String(p.id);
   slide.setAttribute('role','button');slide.tabIndex=0;slide.setAttribute('aria-label',`Slide ${k+2} of ${total}: ${p.name}, ${money(p.price)}. Shop now`);
-  slide.innerHTML=`<div class="hb-bleed"><img src="${img}" alt="" decoding="async"></div><div class="hb-ph"><img src="${img}" alt="" decoding="async"></div>${HERO_AD_DECO}<div class="hb-tx"><span class="hb-tag hb-${a.label}">${HERO_AD_LABELS[a.label]}</span><h3>${esc(p.name)}</h3><div class="hb-rule"><i></i></div><div class="hb-price">${money(p.price)}${w?`<s>${money(w)}</s>`:''}</div><span class="hb-btn">SHOP NOW →</span></div>`;
+  slide.innerHTML=`<div class="hb-bleed"><img src="${img}" alt="" decoding="async"></div><div class="hb-ph"><img src="${img}" alt="" decoding="async"></div>${HERO_AD_DECO}<div class="hb-tx"><span class="hb-tag hb-${a.label}">${HERO_AD_LABELS[a.label]}</span><h3>${esc(p.name)}</h3><div class="hb-rule"><i></i></div><div class="hb-price">${money(p.price)}${w?`<s>${money(w)}</s>`:''}</div>${w&&p.offer_ends?offerClockHtml(p.offer_ends,'oc-ad'):''}<span class="hb-btn">SHOP NOW →</span></div>`;
   track.appendChild(slide);
  });
  dots.hidden=ads.length===0;
@@ -2731,7 +2754,7 @@ function openProductDetails(id){
    <div id="detailGallery"></div>
    <div class="detail-product-heading"><span class="category">${esc(p.category||'BURHAN COLLECTION')}</span><h1 class="detail-title">${esc(p.name)}</h1></div>
    ${p.description?`<div class="detail-desc-wrap" data-open="0"><p class="detail-description">${esc(p.description)}</p><button type="button" class="detail-desc-more" onclick="const w=this.parentNode;w.dataset.open=w.dataset.open==='1'?'0':'1';this.textContent=w.dataset.open==='1'?'Less':'More'">More</button></div>`:''}
-   <div class="detail-price-stock"><strong class="detail-price">${priceHtml(p)}${offPercent(p)>0?`<span class="detail-off">−${offPercent(p)}%</span>`:''}${wasPrice(p)&&p.offer_ends?`<small class="offer-ends">Offer ends ${esc(new Date(p.offer_ends+'T12:00:00').toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}))}</small>`:''}</strong><span class="detail-stock" id="detailStock">${stockLabel}</span></div>
+   <div class="detail-price-stock"><strong class="detail-price">${priceHtml(p)}${offPercent(p)>0?`<span class="detail-off">−${offPercent(p)}%</span>`:''}${wasPrice(p)&&p.offer_ends?offerClockHtml(p.offer_ends):''}</strong><span class="detail-stock" id="detailStock">${stockLabel}</span></div>
    <div id="detailOptions">${renderDetailOptions(p)}</div>
    <div class="detail-quantity-row"><b>Quantity</b><div class="detail-quantity-control"><button type="button" id="detailQtyMinus" aria-label="Decrease quantity">−</button><output id="detailQty">1</output><button type="button" id="detailQtyPlus" aria-label="Increase quantity">+</button></div></div>
    <button class="detail-add" id="detailAddButton" data-detail-add="${esc(p.id)}" ${!canOrder?'disabled':''}>${canOrder?'🛒　ADD TO CART':'UNAVAILABLE'}</button>
