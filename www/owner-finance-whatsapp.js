@@ -64,8 +64,13 @@
     });
   }
   function receiptMessage(personLabel, person, reference, payment, remaining, settled) {
-    var dateValue = payment && (payment.date || payment.createdAt);
-    var dateText = dateValue ? new Date(dateValue).toLocaleString() : 'Not recorded';
+    // Use the real moment it was saved (createdAt) when the record only keeps a day.
+    var dayOnly = payment && /^\d{4}-\d{2}-\d{2}$/.test(String(payment.date || ''));
+    var dateValue = payment && (dayOnly && payment.createdAt ? payment.createdAt : (payment.date || payment.createdAt));
+    var d = dateValue ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue)) ? dateValue + 'T12:00:00' : dateValue) : null;
+    var dateText = d && !isNaN(d) ? (/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue))
+      ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })) : 'Not recorded';
     var method = payment && payment.method ? payment.method : '';
     return 'BURHAN BUSINESS STORE\nPAYMENT RECEIPT\n────────────────────\n' +
       personLabel + ': ' + (person || 'Customer') + '\n' +

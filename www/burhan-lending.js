@@ -20,6 +20,8 @@
  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const pad=x=>String(x).padStart(2,'0');
  const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ // time of day: from the saved moment, only when it is on the record's day
+ const tm=x=>{const c=String(x?.createdAt||x?.savedAt||'');if(!/T/.test(c))return '';const d=new Date(c);if(isNaN(d))return '';if(ymd(d)!==String(x?.date||'').slice(0,10))return '';let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'),ap=h<12?'AM':'PM';h=h%12||12;return `${h}:${m} ${ap}`;};
  const nice=s=>{const k=String(s||'').slice(0,10);const d=new Date(k+'T12:00:00');if(isNaN(d))return esc(s||'');const t=ymd(new Date()),y=ymd(new Date(Date.now()-864e5));return k===t?'Today':k===y?'Yesterday':`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;};
  const daysAgo=s=>{const d=new Date(String(s||'').slice(0,10)+'T12:00:00');if(isNaN(d))return null;return Math.max(0,Math.round((Date.now()-d)/864e5));};
  const initial=s=>esc((String(s||'?').trim().charAt(0)||'?').toUpperCase());
@@ -101,10 +103,10 @@
    ...mm.creditCollections.map(x=>({x,type:'collect',d:x.date,k:'in',t:'Credit collected · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
    ...mm.creditApplications.map(x=>({x,type:'apply',d:x.date,k:'in',t:'Credit used for loan · '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note})),
    ...mm.fundsHeld.map(x=>({x,type:'held',d:x.date,k:'held',t:'Keeping money for '+name(x.borrowerId),a:n(x.amount),s:'',note:x.note}))
-  ].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  ].sort((a,b)=>String(b.d).slice(0,10).localeCompare(String(a.d).slice(0,10))||String(b.x?.createdAt||'').localeCompare(String(a.x?.createdAt||'')));
  }
  let HIST=[];
- function histRow(r){HIST.push(r);return `<div class="bz3-row bzl-hrow" role="button" tabindex="0" data-hi="${HIST.length-1}"><span class="bzl-hic ${r.k}">${ic(r.k==='loan'?'back':r.k==='held'?'lending':'check')}</span><span><b>${esc(r.t)}</b><small>${nice(r.d)}${r.s?' · from '+esc(r.s):''}${r.note?' · '+esc(r.note):''}</small></span><b class="bz3-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</b></div>`;}
+ function histRow(r){HIST.push(r);return `<div class="bz3-row bzl-hrow" role="button" tabindex="0" data-hi="${HIST.length-1}"><span class="bzl-hic ${r.k}">${ic(r.k==='loan'?'back':r.k==='held'?'lending':'check')}</span><span><b>${esc(r.t)}</b><small>${nice(r.d)}${tm(r.x)?' · '+tm(r.x):''}${r.s?' · from '+esc(r.s):''}${r.note?' · '+esc(r.note):''}</small></span><b class="bz3-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</b></div>`;}
  // one history record, in full
  function detail(r){
   const x=r.x||{},mm=M(),b=mm.borrowers.find(p=>p.id===x.borrowerId);
@@ -122,7 +124,7 @@
   el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bzd-grab"></div><div class="bzd-head"><div><small>${nice(r.d)}</small><b>${esc(title)}</b></div><button type="button" class="bzd-x" aria-label="Close">✕</button></div><div class="bzk-body">
    <div class="bzl-rec-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</div>
    ${b?`<button type="button" class="bzk-row bzl-rec-person" data-bid="${esc(b.id)}"><div><small>Person</small><b>${esc(b.name)}</b></div><strong>Open ›</strong></button>`:''}
-   ${line('Date',nice(r.d))}${extra}${x.note?`<h4 class="bzq-h4">Note</h4><p class="bzk-intro">${esc(x.note)}</p>`:''}${by?line('Recorded by',esc(by)):''}
+   ${line('Date',nice(r.d)+(tm(x)?' · '+tm(x):''))}${extra}${x.note?`<h4 class="bzq-h4">Note</h4><p class="bzk-intro">${esc(x.note)}</p>`:''}${by?line('Recorded by',esc(by)):''}
   </div></div>`;
   el.addEventListener('click',e=>{
    if(e.target===el||e.target.closest('.bzd-x'))return el.remove();
