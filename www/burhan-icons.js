@@ -41,7 +41,8 @@ const G={
  whatsapp:'<path d="M4 20l1.2-3.9A8.5 8.5 0 1 1 8 19z"/><path d="M9 8.5c0 3.5 2.8 6.5 6.5 6.5l1-1.6-2-1-1 .9a5 5 0 0 1-2.8-2.8l.9-1-1-2z" class="f"/>',
  share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="m8.3 10.8 7-3.6M8.3 13.2l7 3.6"/>',
  tag:'<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.5" class="f"/>',
- clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ copy:'<rect x="8.5" y="8.5" width="11" height="12" rx="2.2"/><path d="M15.5 8.5V5.8a2 2 0 0 0-2-2H6.3a2 2 0 0 0-2 2v8.7a2 2 0 0 0 2 2h2.2"/>'
 };
 const C={dashboard:'#E0963A',pos:'#4AB3E0',charging:'#F2B33D',products:'#E0963A',lending:'#3BCB8B',more:'#F2B33D',inventory:'#F2B33D',reports:'#4AB3E0',expenses:'#F26D6D',credit:'#B48CF2',history:'#8DA1B4',sale:'#E0963A',receipt:'#F2B33D',user:'#4AB3E0',staff:'#3BCB8B',backup:'#4AB3E0',storage:'#B48CF2',cloud:'#4AB3E0',sun:'#F2B33D',moon:'#8DA1B4',auto:'#E0963A',bell:'#F2B33D',menu:'#8DA1B4',eye:'#8DA1B4',eyeOff:'#8DA1B4',cart:'#E0963A',search:'#8DA1B4',plus:'#E0963A',minus:'#8DA1B4',check:'#3BCB8B',close:'#8DA1B4',back:'#8DA1B4',chev:'#8DA1B4',edit:'#E0963A',adjust:'#4AB3E0',restock:'#3BCB8B',alert:'#F2B33D',whatsapp:'#3BCB8B',share:'#4AB3E0',tag:'#E0963A',clock:'#8DA1B4'};
 function svg(key,opt){opt=opt||{};const c=opt.color||C[key]||'#F2B33D',g=G[key]||G.more,tile=opt.tile!==false;

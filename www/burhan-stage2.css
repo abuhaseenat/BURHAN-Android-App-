@@ -2785,3 +2785,13 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .lux-record-entry.lux-day
 .lux-day-grid b{color:var(--bz-text)!important;font-size:15px!important;font-weight:850!important}
 .lux-day-note{margin:8px 0 0!important;color:var(--bz-text2)!important;font-size:13.5px!important;line-height:1.45!important}
 .lux-day-edit{display:block!important;width:100%!important;margin-top:10px!important;min-height:42px!important;border-radius:12px!important;border:1px solid var(--bz-line2)!important;background:transparent!important;color:var(--bz-text)!important;font-weight:800!important;font-size:14.5px!important}
+/* Add product: Paste button inside the description box */
+.bza-desc{position:relative!important}
+.bza-desc textarea{padding-bottom:46px!important}
+.bza-paste{position:absolute!important;right:8px!important;bottom:8px!important;display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:34px!important;padding:0 12px!important;border-radius:10px!important;border:1px solid var(--bz-line2)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;font-size:13px!important;font-weight:800!important}
+.bza-paste .bzi{width:15px!important;height:15px!important}
+/* Product page: description under the title, 3 lines then More */
+.bz-desc-clamp{margin:6px 0 10px!important}
+.bz-desc-clamp p{margin:0!important;color:var(--bz-text2,#b8c6d3)!important;font-size:14.5px!important;line-height:1.5!important;white-space:pre-line!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+.bz-desc-clamp[data-open="1"] p{display:block!important;-webkit-line-clamp:unset!important}
+.bz-desc-clamp button{margin-top:4px!important;padding:2px 0!important;border:0!important;background:none!important;color:#F2C25B!important;font-weight:800!important;font-size:14px!important;min-height:0!important;width:auto!important}

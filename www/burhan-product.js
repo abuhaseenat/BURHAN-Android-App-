@@ -24,14 +24,19 @@
  const LS='burhan_add_draft_v1';
  const MAINS=()=>Array.isArray(window.BURHAN_MAIN_CATEGORIES)?window.BURHAN_MAIN_CATEGORIES:['Shoes','Bags','Accessories','Other Products'];
  const SIZE_PRESETS={Shoes:['36','37','38','39','40','41','42','43','44','45','46'],Bags:['Small','Medium','Large'],Accessories:['S','M','L','XL'],'Other Products':['S','M','L','XL','XXL']};
- const COLOURS=['Black','White','Brown','Tan','Navy','Blue','Grey','Red','Green','Cream','Beige','Gold','Silver','Pink'];
+ const BASE_COLOURS=['Black','White','Brown','Tan','Navy','Blue','Grey','Red','Green','Cream','Beige','Gold','Silver','Pink'];
+ // sizes and colours the owner typed once are kept on this phone (and in backups) for next time
+ const custom=()=>{const d=DB();if(!d.customVariants||typeof d.customVariants!=='object')d.customVariants={sizes:{},colors:[]};if(!d.customVariants.sizes)d.customVariants.sizes={};if(!Array.isArray(d.customVariants.colors))d.customVariants.colors=[];return d.customVariants;};
+ const uniq=a=>{const m=new Map();a.forEach(x=>{const k=String(x).toLowerCase();if(!m.has(k))m.set(k,x);});return [...m.values()];};
+ const sizesFor=main=>uniq([...(SIZE_PRESETS[main]||SIZE_PRESETS['Other Products']),...((custom().sizes||{})[main]||[])]);
+ const COLOURS_LIST=()=>uniq([...BASE_COLOURS,...custom().colors]);
  const STEPS=['Basics','Sizes','Price','Save'];
  // swatch drawn as SVG so the theme colour mapper leaves the real colour alone
  const swatch=c=>typeof window.burhanVariantSwatch==='function'&&c?`<svg class="bza-sw" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.2" fill="${esc(window.burhanVariantSwatch(c))}" stroke="rgba(127,127,127,.6)" stroke-width="1.2"/></svg>`:'';
 
  // ---- state -------------------------------------------------------------
  const slot={new:null,edit:null};let cur='new';let busy=false,inEdit=false,saving=false,resetting=false,note='';
- const blank=()=>({labels:{},editId:'',name:'',main:'Shoes',sub:'',type:'regular',supplier:'',avail:'available',desc:'',hasVar:false,sizes:[],colors:[],q:{},ids:{},keep:[],qty:'',cost:'',price:'',threshold:'2',online:false,featured:false,onlinePrice:'',step:1,photos:[],orig:[],dirty:false,photoCount:0});
+ const blank=()=>({labels:{},editId:'',name:'',main:'Shoes',sub:'',type:'regular',supplier:'',avail:'available',desc:'',hasVar:false,sizes:[],colors:[],q:{},ids:{},keep:[],qty:'',cost:'',price:'',threshold:'',online:true,featured:false,onlinePrice:'',step:1,photos:[],orig:[],dirty:false,photoCount:0});
  const W=()=>slot[cur]||(slot[cur]=blank());
  const key=(c,s)=>JSON.stringify([String(c||'').trim().toLowerCase(),String(s||'').trim().toLowerCase()]);
  const sup=w=>w.type==='supplier';
@@ -66,7 +71,7 @@
    setVal('pMainCategory',w.main);if(typeof window.burhanUpdateSubcategoryPicker==='function')window.burhanUpdateSubcategoryPicker(w.sub||'');
    setVal('productType',w.type);if(typeof window.toggleSupplierProductFields==='function')window.toggleSupplierProductFields();
    setVal('supplierName',w.supplier);setVal('supplierAvailability',w.avail);
-   setVal('cost',sup(w)?'0':String(w.cost));setVal('price',String(w.price));setVal('qty',String(total(w)));setVal('threshold',String(w.threshold===''?2:w.threshold));
+   setVal('cost',sup(w)?'0':String(w.cost));setVal('price',String(w.price));setVal('qty',String(total(w)));setVal('threshold',String(w.threshold===''?0:w.threshold));
    const ev=$('enableVariants');if(ev)ev.checked=!sup(w)&&w.hasVar;
    const list=(!sup(w)&&w.hasVar)?rows(w).filter(r=>r.qty>0||r.id).map(r=>({id:r.id||(w.ids[r.k]=uidv()),color:String(r.c||'').trim(),size:String(r.s||'').trim(),qty:r.qty})):[];
    try{variantDraft=list;}catch(e){}
@@ -80,7 +85,7 @@
   const w=blank();
   w.editId=$('editId')?.value||'';w.name=$('pname')?.value||'';w.main=$('pMainCategory')?.value||'Shoes';w.sub=$('pcat')?.value||'';
   w.type=$('productType')?.value||'regular';w.supplier=$('supplierName')?.value||'';w.avail=$('supplierAvailability')?.value||'available';
-  w.cost=$('cost')?.value||'';w.price=$('price')?.value||'';w.qty=$('qty')?.value||'';w.threshold=$('threshold')?.value||'2';
+  w.cost=$('cost')?.value||'';w.price=$('price')?.value||'';w.qty=$('qty')?.value||'';w.threshold=$('threshold')?.value||'';
   w.online=!!$('onlineVisible')?.checked;w.featured=!!$('isFeatured')?.checked;w.onlinePrice=$('onlinePrice')?.value||'';w.desc=$('onlineDescription')?.value||'';
   let vd=[];try{vd=Array.isArray(variantDraft)?variantDraft:[];}catch(e){}
   w.hasVar=!!$('enableVariants')?.checked&&vd.length>0;w.labels={};
@@ -127,12 +132,12 @@
   return `${last&&!w.name&&!w.dirty?`<button type="button" class="bza-copy" data-act="copy">${ic('restock')}<span><b>Copy last product</b><small>${esc(last.name)}: same category, sizes, colours and prices</small></span></button>`:''}
   <section class="bzx-card"><h3>Photos <small>Up to 4. The first one is the cover.</small></h3>${photosHTML(w)}</section>
   <section class="bzx-card">
-   ${field('name','Product name',`<input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off">`,{required:true})}
+   ${field('name','Product title',`<input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off">`,{required:true})}
    <div class="bza-label">Category${req}</div>
    <div class="bza-chips" role="group" aria-label="Category">${MAINS().map(m=>`<button type="button" data-main="${esc(m)}" class="${w.main===m?'on':''}">${esc(m)}</button>`).join('')}</div>
    <div class="bza-label">Sub category <small>optional</small></div>
    <div class="bza-chips">${['',...subs].map(s=>`<button type="button" data-sub="${esc(s)}" class="${w.sub===s?'on':''}">${s?esc(s):'None'}</button>`).join('')}<button type="button" class="ghost" data-act="cats">${ic('plus')}Manage</button></div>
-   ${field('desc','Short description <small>optional, shown on the Hub</small>',`<textarea data-k="desc" maxlength="1000" rows="2" placeholder="Material, style, what makes it special">${esc(w.desc)}</textarea>`)}
+   ${field('desc','Description <small>optional · the first 2–3 lines show under the photos</small>',`<div class="bza-desc"><textarea data-k="desc" maxlength="1000" rows="3" placeholder="Material, style, what makes it special">${esc(w.desc)}</textarea><button type="button" class="bza-paste" data-act="paste">${ic('copy')}Paste</button></div>`)}
   </section>
   <section class="bzx-card">
    <label class="bza-switch"><span><b>Supplier product</b><small>Not in my shop. I order it from a supplier when a customer buys.</small></span><input type="checkbox" data-k="type" ${sup(w)?'checked':''}><i></i></label>
@@ -154,8 +159,8 @@
   return `<section class="bzx-card">
    <label class="bza-switch"><span><b>This product has sizes or colours</b><small>Turn off for items that come in one type only.</small></span><input type="checkbox" data-k="hasVar" ${w.hasVar?'checked':''}><i></i></label>
   </section>
-  ${w.hasVar?`<section class="bzx-card${shown.var?' bad':''}"><h3>Sizes</h3>${chipSet('size',w.sizes,SIZE_PRESETS[w.main]||SIZE_PRESETS['Other Products'],w)}
-   <h3 class="bza-h3b">Colours</h3>${chipSet('color',w.colors,COLOURS,w)}</section>
+  ${w.hasVar?`<section class="bzx-card${shown.var?' bad':''}"><h3>Sizes</h3>${chipSet('size',w.sizes,sizesFor(w.main),w)}
+   <h3 class="bza-h3b">Colours</h3>${chipSet('color',w.colors,COLOURS_LIST(),w)}</section>
    <section class="bzx-card${shown.var?' bad':''}"><h3>Stock for each <small>Leave 0 for ones you don't have</small></h3>${grid||'<p class="bza-empty">Tap the sizes and colours you have above. The list will appear here.</p>'}${shown.var?`<small class="bza-err">${ic('alert')}${esc(shown.var)}</small>`:''}</section>`
   :`<section class="bzx-card">${field('qty','How many do you have?',`<input data-k="qty" type="number" inputmode="numeric" min="0" step="1" value="${esc(w.qty)}" placeholder="0">`,{required:true})}</section>`}
   <div class="bza-total"><span>Total stock</span><b>${t.toLocaleString('en-NG')}</b></div>`;
@@ -172,7 +177,7 @@
    ${field('price','Selling price (₦)',`<input data-k="price" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(w.price)}" placeholder="0">`,{required:true,hint:w.hasVar&&!sup(w)?'One price for all sizes and colours.':''})}
    <div id="bzaProfit">${profitHTML(w)}</div>
   </section>
-  ${sup(w)?'':`<section class="bzx-card">${field('threshold','Warn me when stock is down to',`<input data-k="threshold" type="number" inputmode="numeric" min="0" step="1" value="${esc(w.threshold)}">`,{hint:'You will see it in Needs attention on Home.'})}</section>`}
+  ${sup(w)?'':`<section class="bzx-card">${field('threshold','Warn me when stock is down to',`<input data-k="threshold" type="number" inputmode="numeric" min="0" step="1" value="${esc(w.threshold)}" placeholder="e.g. 2">`,{hint:'You will see it in Needs attention on Home. Leave empty for no warning.'})}</section>`}
   ${owner()?`<section class="bzx-card"><h3>Online Hub</h3>
    <label class="bza-switch"><span><b>Publish to Hub</b><small>Customers can see it in your online shop.</small></span><input type="checkbox" data-k="online" ${w.online?'checked':''}><i></i></label>
    <label class="bza-switch"><span><b>Featured</b><small>Show it in the featured section.</small></span><input type="checkbox" data-k="featured" ${w.featured?'checked':''}><i></i></label>
@@ -186,7 +191,7 @@
   return `<section class="bza-review">
    <div class="bza-rv-top">${w.photos[0]?`<img src="${esc(w.photos[0])}" alt="">`:`<span class="bza-rv-nop">${ic('products')}</span>`}<div><b>${esc(w.name)}</b><small>${esc(w.main)}${w.sub?' · '+esc(w.sub):''}${sup(w)?' · Supplier: '+esc(w.supplier):''}</small><small>${w.photos.length} photo${w.photos.length===1?'':'s'}</small></div>${edit(1)}</div>
   </section>
-  ${sup(w)?'':`<section class="bzx-card"><h3>Stock ${edit(2)}</h3>${line('Total',t.toLocaleString('en-NG'))}${r.length?`<div class="bza-rv-chips">${r.map(x=>`<span>${esc([x.c,x.s].filter(Boolean).join(' / '))} <b>${x.qty}</b></span>`).join('')}</div>`:''}${line('Warn at',esc(w.threshold||0))}</section>`}
+  ${sup(w)?'':`<section class="bzx-card"><h3>Stock ${edit(2)}</h3>${line('Total',t.toLocaleString('en-NG'))}${r.length?`<div class="bza-rv-chips">${r.map(x=>`<span>${esc([x.c,x.s].filter(Boolean).join(' / '))} <b>${x.qty}</b></span>`).join('')}</div>`:''}${line('Warn at',w.threshold===''?'No warning':esc(w.threshold))}</section>`}
   <section class="bzx-card"><h3>Price ${edit(3)}</h3>${sup(w)?'':line('You paid',cash(w.cost))}${line('Selling price',cash(w.price))}${!sup(w)&&seeProfit()?line('Profit on one',cash(each),each>0?'gain':each<0?'neg':''):''}${owner()?line('On the Hub',w.online?(w.featured?'Published · Featured':'Published'):'Hidden'):''}</section>
   ${payHTML(w)}`;
  }
@@ -228,6 +233,7 @@
  function addChip(kind){
   const inp=$('bzAdd')?.querySelector(`[data-new="${kind}"]`);const v=String(inp?.value||'').trim();if(!v)return;
   const w=W(),list=kind==='size'?w.sizes:w.colors;if(!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v);
+  try{const c=custom();if(kind==='size'){const l=c.sizes[w.main]=c.sizes[w.main]||[];if(!sizesFor(w.main).some(x=>x.toLowerCase()===v.toLowerCase()))l.push(v);}else if(!COLOURS_LIST().some(x=>x.toLowerCase()===v.toLowerCase()))c.colors.push(v);if(typeof window.save==='function')window.save();}catch(e){}
   delete shown.var;changed();render();
  }
  function toggleChip(kind,v){

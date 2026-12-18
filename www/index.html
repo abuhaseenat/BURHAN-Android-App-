@@ -3160,7 +3160,8 @@ function openItemInfo(id,tab="details"){
  inventoryModal(content);if(tab==="history")renderItemHistory(id);
 }
 function itemDetailsContent(p,photo){
- return `${photo}<div class="info-panel"><h3 style="margin:5px 0;color:#e85d3f">${esc(p.name)}</h3><div class="meta">${esc(p.category)}</div><div style="margin-top:12px"><b>${p.qty} ${p.qty===1?'Item':'Items'} Available</b></div><div style="margin-top:8px">${variantOptions(p)}</div><div style="margin-top:8px;color:#e58400;font-weight:700">Selling price: ${money(p.price)}</div></div>
+ const descTxt=String(p.onlineDescription||'').trim();
+ return `${photo}<div class="info-panel"><h3 style="margin:5px 0;color:#e85d3f">${esc(p.name)}</h3>${descTxt?`<div class="bz-desc-clamp" data-open="0"><p>${esc(descTxt)}</p><button type="button" onclick="const b=this.parentNode;b.dataset.open=b.dataset.open==='1'?'0':'1';this.textContent=b.dataset.open==='1'?'Less':'More'">More</button></div>`:''}<div class="meta">${esc(p.category)}</div><div style="margin-top:12px"><b>${p.qty} ${p.qty===1?'Item':'Items'} Available</b></div><div style="margin-top:8px">${variantOptions(p)}</div><div style="margin-top:8px;color:#e58400;font-weight:700">Selling price: ${money(p.price)}</div></div>
  <div class="row"><button class="btn secondary" onclick="restock('${p.id}')">Restock</button><button class="btn secondary" onclick="adjust('${p.id}')">Adjust</button></div>
  <div class="row"><button class="btn secondary" onclick="historyView('${p.id}')">History</button><button class="btn secondary" onclick="editProduct('${p.id}')">Edit</button></div>
  <div class="info-panel product-delete-panel"><b>Discontinued product?</b><div class="meta">Delete this product from your inventory and cloud catalogue. Historical sales remain in your records.</div><button class="btn danger" style="width:100%;margin-top:10px" onclick="deleteProduct('${p.id}')">Delete product</button></div>`;
