@@ -856,6 +856,10 @@ Owner: opening is good now ("can be better"). Fixed in this round:
 - **Shared receipt picture**: one clean white page (gold top bar, logo + name, RECEIPT no., amount, rows, items, Total between rules, footer). No navy band, overlapping card or torn edge.
 - **Hub** (`hub-site/index.html`, owner uploads a zip): description right under the title (3 lines + More), "Product information" card removed, Pickup and delivery card; New arrivals include featured products (the newest one was featured, so the row looked broken); View all sorts Newest; cart "Complete your look" up to 16 (side scroll); **Home delivery: Coming soon** (disabled, pickup default); My orders asks for the phone number when the phone did not save it (no status call was being made → "Status unavailable"), phone saved at order time.
 
-## 44. HANDOFF (18 Dec 2026)
-- Branch `claude/sharp-noether-0w2et9`. APK **396** has section 43. Hub zip for upload: see the session message.
+## 44. HANDOFF to the next session (18 Dec 2026)
+**Start here.** Branch `claude/sharp-noether-0w2et9` (all pushed; no PR). Read section 1 (owner rules), then 42–44. Short, simple sentences.
+- **No APK yet for section 43.** The owner stopped the build (run 50290951883 cancelled) to move to a new session. Latest APK on the phone is still **395**. Next step: ask the owner, then start the build (`gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=claude/sharp-noether-0w2et9`) and send APK 396 (see section 38 for how to fetch and send it).
+- Checks already passed on the section 43 code: 4 `scripts/check-*.mjs`, workflow source check, contrast night/day/staff (0 problems), views.js (no errors).
+- Hub zip with section 43 Hub changes was sent to the owner (`BURHAN_Style_Hub_site.zip`, hub-site + _headers); they upload it in Cloudflare Pages by hand. Not confirmed uploaded yet.
+- Things to test on the phone with APK 396 (native parts not testable here): lock with data off + fingerprint; WhatsApp sends (new `shareTextAny` plugin method) and returning to the app; Add / Withdraw float; launch screen.
 - Still open: **push notifications** for new orders while the app is closed (needs the owner's free Firebase project; never ask for keys in chat); opening animation "can be better" (owner gave no detail); deeper look at restore + sync conflicts if "Sync needs a look" shows; slim index.html (talk first); "clean the project" (section 35) when testing ends.
