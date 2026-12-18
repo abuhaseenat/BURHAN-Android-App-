@@ -91,8 +91,12 @@
  function syncState(){
   if(!access().userId)return {cls:'off',txt:'Not signed in'};
   if(!navigator.onLine)return {cls:'loss',txt:'Offline'};
-  let q=0;try{q=(window.BURHAN_SYNC_QUEUE?.getState()?.operations||[]).length;}catch(e){}
-  return q?{cls:'wait',txt:'Syncing…'}:{cls:'ok',txt:'Synced'};
+  let ops=[],st={};try{st=window.BURHAN_SYNC_QUEUE?.getState()||{};ops=st.operations||[];}catch(e){}
+  // records that cannot sync by themselves (conflict, blocked, queue full): say so, so it never looks stuck
+  const stuck=ops.filter(o=>/^(conflict|blocked)/.test(String(o.state||''))).length;
+  if(st.status==='queue_limit'||st.needsRebase)return {cls:'loss',txt:'Sync needs a look',act:'sync'};
+  if(stuck&&stuck===ops.length)return {cls:'loss',txt:`Sync needs a look · ${stuck}`,act:'sync'};
+  return ops.length?{cls:'wait',txt:'Syncing…'}:{cls:'ok',txt:'Synced'};
  }
  function name(){const a=access();if(a.role==='staff')return a.displayName||'Staff';const d=String(a.displayName||'').trim();if(d&&!/^admin$/i.test(d)&&d!==a.businessName)return d;const e=String(a.email||'').split('@')[0];return e?e.charAt(0).toUpperCase()+e.slice(1):'Owner';}
 
@@ -104,7 +108,7 @@
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
   lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
-  sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),
+  sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),syncfix:()=>{if(window.BURHAN_STORE2?.openSync)window.BURHAN_STORE2.openSync();else window.BURHAN_SIGNIN_MODAL?.open?.();},
   funds:()=>product('overview'),staffWatch:()=>window.BURHAN_STAFFWATCH?.open?.()
  };
  function openSell(){if(typeof window.BURHAN_SALE?.open==='function')return window.BURHAN_SALE.open();product('sale');}
@@ -155,7 +159,7 @@
   const hr=now.getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   const role=staff?(access().roleLabel||'Staff'):'Owner';const sync=syncState();
   const dateTxt=`${WD[now.getDay()]}, ${now.getDate()} ${MON[now.getMonth()]} ${now.getFullYear()}`;
-  let html=`<section class="bzh-greet"><div><span class="bzh-hello">${greet},</span><div class="bzh-name"><b>${esc(name())}</b><span class="bzh-role">${esc(role)}</span></div></div><div class="bzh-greet-right"><button type="button" class="bzh-sync ${sync.cls}" data-bzh="signin"><i></i>${sync.txt}</button><span class="bzh-date">${dateTxt}</span></div></section>`;
+  let html=`<section class="bzh-greet"><div><span class="bzh-hello">${greet},</span><div class="bzh-name"><b>${esc(name())}</b><span class="bzh-role">${esc(role)}</span></div></div><div class="bzh-greet-right"><button type="button" class="bzh-sync ${sync.cls}" data-bzh="${sync.act==='sync'?'syncfix':'signin'}"><i></i>${sync.txt}</button><span class="bzh-date">${dateTxt}</span></div></section>`;
   if(!staff){
    const r=periodRange(period,now),cur=sum(m,r.from,r.to),prev=sum(m,r.prevFrom,r.prevTo);
    let badge='';if(prev.net!==0||cur.net!==0){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
