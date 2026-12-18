@@ -235,6 +235,7 @@
      <strong>${cash(n(x.qty)*net)}</strong>${n(x.discount)?`<small class="bzx-disc">${cash(x.unitPrice)} − ${cash(x.discount)} discount each</small>`:''}
      ${below?`<span class="bzx-warn">${ic('alert')}Selling ${cash(below)} below cost</span>`:''}</div>
     <div class="bzx-icol">${web?`<b class="bzx-qty">× ${x.qty}</b>`:`<button type="button" class="bzx-x" data-a="remove" aria-label="Remove">${ic('close')}</button><div class="bzx-step sm"><button type="button" data-a="qminus" aria-label="Less">${ic('minus')}</button><b>${x.qty}</b><button type="button" data-a="qplus" aria-label="More">${ic('plus')}</button></div>`}</div>
+    ${web&&x.isSupplierSourced?`<div class="bzx-supcost"><label>What you paid the supplier, per unit (₦) <em>*</em><input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label></div>`:''}
     ${web?'':`<details class="bzx-more"${n(x.discount)||x.isSupplierSourced?' open':''}><summary>Item discount${x.isSupplierSourced?' and supplier cost':''}</summary><div class="bzx-two"><label>Discount per unit (₦)<input class="bzx-idisc" inputmode="numeric" value="${n(x.discount)||''}" placeholder="0"></label>${x.isSupplierSourced?`<label>Supplier cost per unit (₦)<input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label>`:''}</div>${x.isSupplierSourced?`<label class="bzx-check"><input type="checkbox" class="bzx-iexp" ${x.recordPurchaseExpense?'checked':''}> Record purchase as expenditure</label>`:''}</details>`}</div>`;
   }).join('');
  }
@@ -294,6 +295,9 @@
   if(!canSell())return toast('Access restricted: you cannot record sales.');
   const name=$('bzxCust')?.value.trim()||'',phone=$('bzxPhone')?.value.trim()||'';
   setField('saleCustomer',name);setField('salePhone',phone);syncPay();
+  // a supplier item needs what you paid the supplier, or the profit is counted too high
+  const miss=CART().findIndex(x=>x.isSupplierSourced&&(x.unitCost===null||x.unitCost===undefined||x.unitCost===''||!(n(x.unitCost)>0)));
+  if(miss>=0){const row=document.querySelector(`#bzxItems .bzx-item[data-i="${miss}"]`);const d=row?.querySelector('details');if(d)d.open=true;const inp=row?.querySelector('.bzx-icost');if(inp){inp.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>inp.focus(),250);}toast(`Type what you paid the supplier for ${CART()[miss].name||'the supplier item'}.`);return;}
   if(typeof window.completeSale==='function')window.completeSale();
  }
 

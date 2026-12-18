@@ -2809,3 +2809,7 @@ img[data-bz-zoom]{cursor:zoom-in!important}
 .bos-od-how.pickup b{color:#40BE8C!important}
 .bzo-mode{display:inline-block!important;margin-top:3px!important;font-size:11px!important;font-weight:900!important;letter-spacing:.04em!important}
 .bzo-mode.pickup{color:#40BE8C!important}.bzo-mode.delivery{color:#F2C25B!important}
+.bzx-supcost{margin-top:8px!important}
+.bzx-supcost label{display:grid!important;gap:6px!important;font-size:13px!important;font-weight:800!important;color:var(--bz-text2)!important}
+.bzx-supcost em{color:#F04438!important;font-style:normal!important}
+.bzx-supcost input{min-height:44px!important;border-radius:12px!important;border:1.5px solid var(--bz-line2)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;padding:0 12px!important;font-size:16px!important;font-weight:800!important}
