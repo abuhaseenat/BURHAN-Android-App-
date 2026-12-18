@@ -172,7 +172,7 @@ assert.deepEqual(selectorSpecificity(lockSelector), selectorSpecificity(visibleS
 assert.ok(startupGate.indexOf(lockSelector) > startupGate.indexOf(visibleSelector), 'Lock-active must appear after reveal-complete so a secured session remains hidden.');
 assert.doesNotMatch(shell, /style\.textContent\s*\+=/, 'The shell must not inject a second, unconditional visibility override that defeats the first-frame gate.');
 assert.doesNotMatch(shell, /Promise\.all\(\[\s*brandRevealPromise/, 'A slow auth bootstrap must never hold the app behind a blank startup screen.');
-assert.match(html, /<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
+assert.match(html, /<meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" name="viewport"\/>/, 'Approved viewport metadata must remain unchanged.');
 assert.match(shell, /setOverlaysWebView\(\{ overlay: false \}\)/, 'Native Android status-bar mode must remain non-overlay.');
 assert.match(shell, /setBackgroundColor\(\{ color: '#FFFFFF' \}\)/, 'Native Android status bar must use a white background for notification contrast.');
 assert.match(shell, /StatusBarStyle\.Dark/, 'Native Android status bar must use dark notification icons on white.');

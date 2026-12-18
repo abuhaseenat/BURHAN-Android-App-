@@ -1634,7 +1634,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzd-btn:disabled{opacity
 @keyframes bzdIn{from{transform:translateY(100%)}to{transform:none}}
 @keyframes bzdR{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @keyframes bzdL{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate{position:fixed!important;inset:0!important;z-index:10085!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate{position:fixed!important;inset:0!important;z-index:12100!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(5,10,16,.6)!important;animation:bzxFadeIn .18s ease both!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate.closing{opacity:0!important;transition:opacity .18s ease!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDate.closing .bzd-sheet{transform:translateY(40%)!important;transition:transform .18s ease-in!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzd-sheet{width:100%!important;max-width:480px!important;box-sizing:border-box!important;padding:6px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;border-radius:26px 26px 0 0!important;background:var(--bz-card)!important;color:var(--bz-text)!important;box-shadow:0 -10px 40px rgba(0,0,0,.35)!important;animation:bzdIn .26s cubic-bezier(.2,.8,.2,1) both!important}
@@ -2766,3 +2766,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrc-btns button{display
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrc-btns .bzi{width:19px!important;height:19px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrc-share{background:var(--bz-action-grad)!important;color:#fff!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrc-wa{background:#178A55!important;color:#fff!important}
+/* Expenses amount: one box only. The focus ring goes on the outer box, never on the inner input. */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input:focus,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input:focus-visible{outline:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-width:0!important;flex:1 1 auto!important;width:100%!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-amt-in:focus-within{border-color:var(--bz-action)!important;box-shadow:0 0 0 3px var(--bz-action-soft)!important}

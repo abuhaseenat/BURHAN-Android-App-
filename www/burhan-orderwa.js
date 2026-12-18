@@ -12,6 +12,9 @@
  const ic=k=>`<svg class="bzi" viewBox="0 0 24 24" aria-hidden="true">${window.BURHAN_ICONS?.raw(k)||''}</svg>`;
  const toast=m=>typeof window.toast==='function'?window.toast(m):console.info(m);
  const store=()=>{try{const s=window.BURHAN_STORE_SETTINGS||{};return s.store_name||s.name||(window.BURHAN_ACCESS||{}).businessName||'BURHAN Business Store';}catch(e){return 'BURHAN Business Store';}};
+ // payment account and shop pickup hours (owner's details)
+ const PAY='Pay to:\nAbdulhalim Salihu\n5872203907\nMoniepoint MFB';
+ const HOURS='8am to 10pm';
  const KINDS=[['accepted','Accepted'],['ready','Ready for pickup'],['onway','On the way'],['collected','Collected'],['delivered','Delivered']];
  const first=name=>String(name||'').trim().split(/\s+/)[0]||'';
 
@@ -19,8 +22,8 @@
   const hi=`Hello${first(o.name)?' '+first(o.name):''},`,ref=o.number?` ${o.number}`:'',tot=n(o.total)>0?` (${cash(o.total)})`:'';
   const end=`\n\nThank you,\n${store()}`;
   switch(kind){
-   case 'accepted':return `${hi}\n\nYour order${ref}${tot} has been accepted. We are preparing it now. We will let you know when it is ready.${o.track?'\n\nYou can follow it on "Track my order" on our website.':''}${end}`;
-   case 'ready':return `${hi}\n\nGood news! Your order${ref} is ready for pickup.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} You can come to the shop any time during opening hours.${end}`;
+   case 'accepted':return `${hi}\n\nYour order${ref}${tot} has been accepted. We are preparing it now. We will let you know when it is ready.${n(o.due)>0?`\n\nAmount to pay: ${cash(o.due)}\n${PAY}`:''}${o.pickup?`\n\nShop pickup: ${HOURS}.`:''}${o.track?'\n\nYou can follow it on "Track my order" on our website.':''}${end}`;
+   case 'ready':return `${hi}\n\nGood news! Your order${ref} is ready for pickup.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} You can come to the shop any day from ${HOURS}.${n(o.due)>0?`\n\n${PAY}`:''}${end}`;
    case 'onway':return `${hi}\n\nYour order${ref} is on the way to you${o.address?` at ${o.address}`:''}.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} Please keep your phone close.${end}`;
    case 'collected':return `${hi}\n\nThank you for collecting your order${ref}${tot}. We hope you enjoy it! We would love to see you again.${end}`;
    case 'delivered':return `${hi}\n\nYour order${ref}${tot} has been delivered. Thank you for shopping with us. We hope you enjoy it!${end}`;
@@ -28,8 +31,8 @@
   return '';
  }
  // order from the cloud (online_orders row) or a completed website sale
- function fromOrder(r){return {name:r.customer_name,phone:r.customer_phone,number:r.order_number,total:r.total,due:n(r.total)-n(r.amount_paid||0),address:r.delivery_address,track:true};}
- function fromSale(s){return {name:s.customer,phone:s.phone,number:s.orderNumber,total:s.total,due:n(s.balance),address:s.deliveryAddress,track:true};}
+ function fromOrder(r){return {name:r.customer_name,phone:r.customer_phone,number:r.order_number,total:r.total,due:n(r.total)-n(r.amount_paid||0),address:r.delivery_address,pickup:/pickup/i.test(String(r.delivery_address||'')),track:true};}
+ function fromSale(s){return {name:s.customer,phone:s.phone,number:s.orderNumber,total:s.total,due:n(s.balance),address:s.deliveryAddress,pickup:/pickup/i.test(String(s.deliveryAddress||'')),track:true};}
 
  let cur=null,kind='accepted';
  function open(o,k){

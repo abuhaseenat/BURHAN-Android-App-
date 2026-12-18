@@ -43,7 +43,7 @@
  };
  const catKey=c=>{const s=String(c||'').toLowerCase();return /electric|light|power|fuel|diesel|gen/.test(s)?'electricity':/transport|transp|delivery|fare/.test(s)?'transportation':/mainten|repair/.test(s)?'maintenance':/pack/.test(s)?'packaging':/suppl/.test(s)?'supplies':/food/.test(s)?'food':/rent/.test(s)?'rent':/restock|stock/.test(s)?'restock':'other';};
  const catIc=(c,e)=>{const k=e&&isRestock(e)?'restock':catKey(c);return `<span class="bze-cat c-${k}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k]}</svg></span>`;};
- const cats=()=>{const s=$('expenseCategory');const o=s?[...s.options].map(x=>x.value||x.textContent):[];return o.length?o:['Electricity','Transportation','Shop maintenance','Packaging','Business supplies','Food','Rent','Other'];};
+ const cats=()=>{const s=$('expenseCategory');const o=s?[...s.options].map(x=>x.value||x.textContent):[];return o.length?o:['Food','Electricity','Transportation','Shop maintenance','Packaging','Business supplies','Rent','Other'];};
 
  let tab='overview',srcFilter='all',q='',busy=false,drawing=false;
  const blank=()=>({id:'',date:ymd(new Date()),name:'',cat:cats()[0],src:'POS',amt:'',desc:''});
