@@ -878,3 +878,35 @@ Owner: "run one last check, add a finger swipe between the tabs inside pages, th
 - **POS Back bounced** Reports ⇄ Overview forever (owner video). Cause: POS opened on Reports (last tab used), tapping Overview recorded "Reports" as the way back; Back then reopened Reports and the "Overview first" rule sent it back. Fix in android-shell.js: tabs pressed by Back are not recorded, and on the Overview-first pages (POS, Charging, Credit…) their remembered tab steps are dropped. Now: Back → Overview → leaves the page. Reproduced with the old code in the simulator, fixed with the new.
 - **Sync never finished after a restore (root cause):** cloud logs showed ~220 pulls and 113 category reads but no `burhan_sync_execute_batch` since 17 Dec 13:48. A restore is ONE local save with hundreds of records; the processor refused any save with more than 100 commands (the cloud's per-call limit), marked them failed and stopped (`break`) on every run, so nothing after it was sent either. Fix in record-sync-processor.js: big saves are sent in parts of at most 100 (`sendGroups`); a sale and its stock changes, and every change of one record, stay in one part; products/categories first, then sales, then the rest. Check added to `check-sync-atomic-rejection.mjs`. Needs a phone test: open Sync after installing APK 396 and watch "Waiting to upload" go to 0.
 - **Hub:** `www/style-hub.html` had missed the section 43 Hub changes; copied from `hub-site/index.html` (identical again). New zip `BURHAN_Style_Hub_site.zip` sent to the owner (not committed).
+
+## 46. Hub banner ads and discount prices (2026-12-18)
+
+Owner asked for product ads on the Hub and a "price cut" display. Agreed design: ads live inside the
+top hero banner (no new section), warm cream look, photos shown whole (no background removal).
+
+**Hub (`hub-site/index.html`, copied to `www/style-hub.html`)**
+- `#heroBanner` now holds `#heroTrack` (scroll-snap carousel). Slide 1 is the old banner image with
+  `#browseBtn`, unchanged. Then up to 3 ad slides (`.hb-ad`, `data-hero-ad=<product id>`), then
+  `#heroDots`. Hero stays ~5.2 s, ads ~4.2 s; pauses 7 s after a touch; no autoplay with reduced motion
+  or while the page is hidden / catalogue open. Tap an ad → `openProductDetails(id)`.
+- Picks: `heroAdPicks()` = storefront-available products with a photo; owner picks (`p.ad`) first,
+  newest pick first, then newest products fill to 3. Label = owner's label, else "HOT DEAL" when the
+  product has a live discount, else "NEW IN". No products → only the old banner, dots hidden.
+- Text sizes use container units (`cqw`) so phones and desktop look the same.
+- Discount: `wasPrice(p)`, `offPercent(p)`, `priceHtml(p)`. Cards show the crossed old price and a red
+  "−X%" badge at the photo's bottom-left (top-left is the in-cart badge, bottom-right the quick view).
+  Product page shows old price, "−X%" and "Offer ends …". Quick view shows the old price.
+
+**Cloud** – `public-store-catalogue` (deployed v11 on the testing project) now returns
+`was_price` (only when higher than the price, price > 0 and the end date has not passed, Lagos time),
+`offer_ends` and `ad {label: new|hot|pick, at}`. Read from `products.legacy_data`
+(`wasPrice`, `wasUntil` 'YYYY-MM-DD' or '', `hubAd`). No new table or column.
+
+**App (`www/burhan-store2.js`)** – Products online → ⋮ menu has two new rows:
+- "Banner ad on website": label chips (New in / Hot deal / Our pick), Show as ad / Save / Remove ad.
+  Saves `hubAd={label,at}` on the local product and calls `save()`; sync carries it in legacy_data.
+- "Discount price": old price (must be higher than the online price), duration chips 3 days / 1 week /
+  2 weeks / 1 month / No end date / Pick a date (app calendar). End day counts today, so "1 week" ends
+  at the end of the 7th day. Live preview line. Saves `wasPrice`, `wasUntil`; Remove clears both.
+- Product edit keeps these fields (it edits the same object). New `star` icon in `burhan-icons.js`.
+- Needs a new APK for the app part. The Hub part needs the owner to upload the new zip.

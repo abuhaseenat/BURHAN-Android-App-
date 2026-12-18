@@ -100,12 +100,24 @@ Deno.serve(async (req: Request) => {
         id: String(v?.id || ""), color: String(v?.color || ""), size: String(v?.size || ""),
         available: Math.max(0, Number(v?.qty) || 0),
       })).filter((v: any) => v.id) : [];
+      // Discount: an old (before discount) price, shown crossed out until its end date (Lagos time).
+      const price = Number(p.online_price ?? p.price ?? 0);
+      const wasRaw = Number(legacy.wasPrice);
+      const wasUntil = typeof legacy.wasUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(legacy.wasUntil) ? legacy.wasUntil : "";
+      const lagosToday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+      const wasPrice = Number.isFinite(wasRaw) && wasRaw > price && price > 0 && (!wasUntil || lagosToday <= wasUntil) ? wasRaw : null;
+      // Banner ad chosen by the owner in the app (up to 3 are shown, newest choice first).
+      const adRaw = legacy.hubAd && typeof legacy.hubAd === "object" ? legacy.hubAd : null;
+      const ad = adRaw && ["new", "hot", "pick"].includes(String(adRaw.label)) ? { label: String(adRaw.label), at: String(adRaw.at || "") } : null;
       const supplierAvailable = legacy.productType === "supplier" &&
         String(legacy.supplierAvailability || "").toLowerCase() === "available";
       return {
         id: p.id, name: p.name, category: p.category_name || "",
         description: p.online_description || "",
-        price: Number(p.online_price ?? p.price ?? 0),
+        price,
+        was_price: wasPrice,
+        offer_ends: wasPrice ? (wasUntil || null) : null,
+        ad,
         available: Math.max(0, Number(p.qty) || 0),
         supplier_available: supplierAvailable,
         is_featured: legacy.isFeatured === true,

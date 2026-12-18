@@ -98,8 +98,82 @@
    sheet('bzWAct',p.name,`<div class="bzw-acts">
      <button type="button" data-a="edit"><span>${ic('edit')}</span><b>Online price and description</b><small>Now ${n(p.online_price??p.price)>0?cash(p.online_price??p.price):'not set'}</small></button>
      <button type="button" data-a="vis"><span>${ic(on?'eyeOff':'eye')}</span><b>${on?'Hide from website':'Publish on website'}</b><small>${on?'Customers will not see it':'Customers can see and order it'}</small></button>
-    </div>`,(ev,el)=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;el.remove();if(a==='edit')API()?.editProduct?.(p.id);if(a==='vis')setVis(p.id,!on);});
+     <button type="button" data-a="ad"><span>${ic('star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
+     <button type="button" data-a="deal"><span>${ic('tag')}</span><b>Discount price</b><small>${dealText(p)}</small></button>
+    </div>`,(ev,el)=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;el.remove();if(a==='edit')API()?.editProduct?.(p.id);if(a==='vis')setVis(p.id,!on);if(a==='ad')adSheet(p);if(a==='deal')dealSheet(p);});
   }
+ }
+ /* ---- Banner ad and discount price. Saved on the product in the app; it reaches the website with the
+    next sync (inside the product's extra details), so no new cloud table is needed. ---- */
+ const AD_LABELS={new:'New in',hot:'Hot deal',pick:'Our pick'};
+ const DB=()=>{try{return typeof db!=='undefined'?db:(window.db||{});}catch(e){return window.db||{};}};
+ const localProduct=id=>(DB().products||[]).find(x=>String(x.id)===String(id))||null;
+ const lagosDay=(plus=0)=>new Date(Date.now()+3600000+plus*864e5).toISOString().slice(0,10);
+ const niceDay=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+ const onlinePrice=p=>n(p.online_price??p.price);
+ function dealLive(lp,price){const w=n(lp?.wasPrice);return w>price&&price>0&&(!lp.wasUntil||lagosDay()<=lp.wasUntil);}
+ function adText(p){const lp=localProduct(p.id);const l=lp?.hubAd?.label;return AD_LABELS[l]?`On · ${AD_LABELS[l]}`:'Off · Show it in the top banner';}
+ function dealText(p){const lp=localProduct(p.id),price=onlinePrice(p);
+  if(!lp||!n(lp.wasPrice))return 'No discount';
+  if(!dealLive(lp,price))return lp.wasUntil&&lagosDay()>lp.wasUntil?'Ended '+niceDay(lp.wasUntil):'Old price is not higher than the price now';
+  return `${cash(lp.wasPrice)} → ${cash(price)}${lp.wasUntil?' · ends '+niceDay(lp.wasUntil):''}`;}
+ function saveLocal(lp,apply,undo,msg){
+  if(!owner()){toast('Only the owner can change the website.');return false;}
+  apply();
+  if(typeof window.save==='function'&&window.save()===false){undo();toast('Not saved. Try again.');return false;}
+  toast(msg);if(visible('bzProdOnline'))prodList();return true;
+ }
+ function adSheet(p){
+  const lp=localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
+  const cur=lp.hubAd?.label;let pick=AD_LABELS[cur]?cur:(dealLive(lp,onlinePrice(p))?'hot':'new');
+  const others=(DB().products||[]).filter(x=>x!==lp&&AD_LABELS[x.hubAd?.label]).length;
+  const draw=()=>`<div class="bzw-adsh"><p class="bzw-adp">Your product shows as a slide in the top banner of the website, after your main banner.</p>
+   <b class="bzw-adl">Label</b>
+   <div class="bzo-chips">${Object.entries(AD_LABELS).map(([k,l])=>`<button type="button" data-l="${k}" class="${pick===k?'on':''}">${l}</button>`).join('')}</div>
+   <p class="bzw-adp">Up to 3 ads show. Your newest picks come first. If you pick fewer than 3, your newest products fill the rest.${others>=3&&!cur?' You already have 3 picks, so this one will replace the oldest pick in the banner.':''}</p>
+   ${onlinePrice(p)>0&&p.online_visible&&n(p.qty)>0?'':'<p class="bzw-adp warn">It shows only when it is published, has a price and is in stock.</p>'}
+   <div class="bzw-btns${cur?'':' bzw-one'}">${cur?'<button type="button" class="bzo-btn bzo-btn2" data-s="off">Remove ad</button>':''}<button type="button" class="bzo-btn" data-s="on">${cur?'Save':'Show as ad'}</button></div></div>`;
+  sheet('bzWAd','Banner ad · '+p.name,draw(),(ev,el)=>{
+   const c=ev.target.closest('[data-l]');if(c){pick=c.dataset.l;el.querySelector('.bzk-body').innerHTML=draw();return;}
+   const btn=ev.target.closest('[data-s]');if(!btn)return;const before=lp.hubAd;
+   if(btn.dataset.s==='off'){if(saveLocal(lp,()=>{delete lp.hubAd;},()=>{lp.hubAd=before;},'Ad removed from the website banner'))el.remove();return;}
+   const at=cur===pick&&before?.at?before.at:new Date().toISOString();
+   if(saveLocal(lp,()=>{lp.hubAd={label:pick,at};},()=>{if(before)lp.hubAd=before;else delete lp.hubAd;},'Saved. The ad shows on the website after sync.'))el.remove();
+  });
+ }
+ function dealSheet(p){
+  const lp=localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
+  const price=onlinePrice(p);
+  if(price<=0){toast('Set an online price first.');API()?.editProduct?.(p.id);return;}
+  const has=n(lp.wasPrice)>0;
+  let until=has?String(lp.wasUntil||''):lagosDay(7),choice=has?(lp.wasUntil?'date':'none'):'7';
+  const opts=[['3','3 days'],['7','1 week'],['14','2 weeks'],['30','1 month'],['none','No end date'],['date','Pick a date']];
+  const body=`<div class="bzw-adsh bzw-form"><p class="bzw-adp">Price now on the website: <b>${cash(price)}</b>. Customers see the old price crossed out next to it.</p>
+   <label>Old price (before discount)<input id="bzDealWas" type="text" inputmode="decimal" autocomplete="off" placeholder="Higher than ${esc(cash(price))}" value="${has?esc(String(lp.wasPrice)):''}"></label>
+   <b class="bzw-adl">How long</b>
+   <div class="bzo-chips">${opts.map(([k,l])=>`<button type="button" data-d="${k}" class="${choice===k?'on':''}">${l}</button>`).join('')}</div>
+   <label id="bzDealDateL" ${choice==='date'?'':'hidden'}>Last day of the offer<input id="bzDealDate" type="date" min="${lagosDay()}" value="${esc(until&&choice==='date'?until:lagosDay(7))}"></label>
+   <p class="bzw-adp" id="bzDealSay"></p>
+   <div class="bzw-btns${has?'':' bzw-one'}">${has?'<button type="button" class="bzo-btn bzo-btn2" data-s="off">Remove discount</button>':''}<button type="button" class="bzo-btn" data-s="on">Save discount</button></div></div>`;
+  const el=sheet('bzWDeal','Discount · '+p.name,body,(ev,el)=>{
+   const d=ev.target.closest('[data-d]');
+   if(d){choice=d.dataset.d;el.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',b===d));el.querySelector('#bzDealDateL').hidden=choice!=='date';say();return;}
+   const btn=ev.target.closest('[data-s]');if(!btn)return;
+   const before={w:lp.wasPrice,u:lp.wasUntil};const undo=()=>{if(before.w===undefined)delete lp.wasPrice;else lp.wasPrice=before.w;if(before.u===undefined)delete lp.wasUntil;else lp.wasUntil=before.u;};
+   if(btn.dataset.s==='off'){if(saveLocal(lp,()=>{delete lp.wasPrice;delete lp.wasUntil;},undo,'Discount removed'))el.remove();return;}
+   const r=read();if(r.err){toast(r.err);return;}
+   if(saveLocal(lp,()=>{lp.wasPrice=r.w;lp.wasUntil=r.u;},undo,'Saved. The discount shows on the website after sync.'))el.remove();
+  });
+  const read=()=>{
+   const w=Number(String(el.querySelector('#bzDealWas').value).replace(/[₦,\s]/g,''));
+   if(!Number.isFinite(w)||w<=price)return {err:`The old price must be higher than ${cash(price)}.`};
+   let u='';if(choice==='date'){u=el.querySelector('#bzDealDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(u)||u<lagosDay())return {err:'Pick a day from today on.'};}
+   else if(choice!=='none')u=lagosDay(Number(choice)-1);
+   return {w:Math.round(w*100)/100,u};
+  };
+  const say=()=>{const r=read(),box=el.querySelector('#bzDealSay');if(!box)return;
+   box.innerHTML=r.err?'':`Customers see <b>${cash(price)}</b> <s>${cash(r.w)}</s> · <b>${Math.round((1-price/r.w)*100)}% off</b>${r.u?`, until the end of ${niceDay(r.u)}`:', until you remove it'}.`;};
+  el.addEventListener('input',say);el.addEventListener('change',say);say();
  }
  function openProducts(){drawProducts();go('bzProdOnline');window.scrollTo({top:0,behavior:'instant'});if(owner()&&navigator.onLine)API()?.load?.();}
 

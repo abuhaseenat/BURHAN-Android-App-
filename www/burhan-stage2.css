@@ -2813,3 +2813,17 @@ img[data-bz-zoom]{cursor:zoom-in!important}
 .bzx-supcost label{display:grid!important;gap:6px!important;font-size:13px!important;font-weight:800!important;color:var(--bz-text2)!important}
 .bzx-supcost em{color:#F04438!important;font-style:normal!important}
 .bzx-supcost input{min-height:44px!important;border-radius:12px!important;border:1.5px solid var(--bz-line2)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;padding:0 12px!important;font-size:16px!important;font-weight:800!important}
+/* Banner ad and discount sheets (Products online) */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh{padding:2px 0 6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh.bzw-form{padding:2px 0 6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adp{margin:0 0 12px!important;font-size:14px!important;line-height:1.45!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adp b{color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adp s{color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adp.warn{color:var(--bz-warn,#d9822b)!important;font-weight:750!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adl{display:block!important;margin:0 0 8px!important;font-size:13px!important;font-weight:850!important;color:var(--bz-muted)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzo-chips{flex-wrap:wrap!important;overflow:visible!important;padding:0 0 12px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzw-btns{margin:4px 0 0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzo-btn{width:100%!important;min-height:48px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzo-btn.bzo-btn2{background:var(--bz-card)!important;color:var(--bz-loss,#e5484d)!important;border:1.5px solid var(--bz-line)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh label[hidden]{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-adsh .bzw-btns.bzw-one{grid-template-columns:1fr!important}
