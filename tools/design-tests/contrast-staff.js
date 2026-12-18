@@ -1,7 +1,7 @@
 // node contrast.js <html> <theme>  -> lists low-contrast text per view
 const {chromium}=require('playwright');const {db}=require('./seed.js');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
-await ctx.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
 await ctx.route(/supabase\.co/,r=>r.abort());
 await ctx.addInitScript(([d,t])=>{localStorage.setItem('burhan_business_build1',d);localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'o@e.com',displayName:'Abu',businessId:'1',role:'staff',permissions:{'pos.write':true,'charging.write':true,'sales.write':true,'products.read':true}};},[JSON.stringify(db),process.argv[3]]);
 const p=await ctx.newPage();await p.goto('file://'+process.argv[2]);await p.waitForTimeout(4500);

@@ -4217,7 +4217,7 @@ showTab=function(tab){
 })();
 </script>
 <!-- BURHAN Phase 8: authenticated connection bootstrap. No record sync or writes in this phase. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/supabase-2.120.1.js"></script>
 <script id="burhan-cloud-auth">
 (() => {
   'use strict';
@@ -4294,6 +4294,7 @@ showTab=function(tab){
   };
   const showSignedOut = () => {
     window.BURHAN_ACCESS = null;
+    try{localStorage.removeItem(ACCESS_CACHE);}catch(_){}
     byId('burhanAuthForm')?.classList.remove('hidden');
     byId('burhanAuthSession')?.classList.add('hidden');
     byId('burhanStaffPanel')?.classList.add('hidden');
@@ -4307,6 +4308,7 @@ showTab=function(tab){
     if (typeof showTab === 'function') showTab('websiteCloud');
   };
 
+  const ACCESS_CACHE='burhan_access_cache_v1';
   let verificationPromise = null;
   let lastVerifiedUserId = null;
   let pendingVerificationUser = null;
@@ -4357,6 +4359,7 @@ showTab=function(tab){
       .single();
     if (businessError) throw businessError;
     showSession(user, business.name || 'BURHAN Business Store', membership);
+    try{localStorage.setItem(ACCESS_CACHE,JSON.stringify({userId:user.id,businessName:business.name||'BURHAN Business Store',membership:{business_id:membership.business_id,role:membership.role,permissions:membership.permissions||{}},at:Date.now()}));}catch(_){}
     pendingVerificationUser = null;
     lastVerifiedUserId = user.id;
     if (retryButton) retryButton.classList.add('hidden');
@@ -4370,6 +4373,17 @@ showTab=function(tab){
         await verifyBusinessAccess(user);
         return true;
       } catch (e) {
+        // No internet: use the last verified access saved on this phone, so the
+        // lock screen (fingerprint) still works offline. Checked again when online.
+        const netErr=!navigator.onLine||/fetch|network|timeout|offline|load failed|connection/i.test(String(e?.message||e||''));
+        let cached=null;try{cached=JSON.parse(localStorage.getItem(ACCESS_CACHE)||'null');}catch(_){}
+        if(netErr&&cached&&cached.userId===user.id&&cached.membership&&(cached.membership.role==='owner'||cached.membership.role==='staff')){
+          showSession(user,cached.businessName||'BURHAN Business Store',cached.membership);
+          if(window.BURHAN_ACCESS)window.BURHAN_ACCESS.offline=true;
+          pendingVerificationUser=null;
+          window.addEventListener('online',()=>{setTimeout(()=>{verifyBusinessAccess(user).catch(()=>{});},1500);},{once:true});
+          return true;
+        }
         showAccessPending(user, e?.message || 'Business access could not be verified. Your sign-in session has been kept.');
         return false;
       } finally {
@@ -4462,6 +4476,20 @@ showTab=function(tab){
       setTimeout(() => {
         if (lastVerifiedUserId !== session.user.id || !window.BURHAN_ACCESS?.userId) {
           verifyWithoutDroppingSession(session.user);
+        }
+      }, 0);
+    } else if (event === 'INITIAL_SESSION' && !session?.user) {
+      // Offline with an expired token: the session is still saved on this phone.
+      // Use the last verified access so the lock screen can unlock by fingerprint.
+      setTimeout(() => {
+        if (window.BURHAN_ACCESS?.userId) return;
+        let cached=null,stored=null;
+        try{cached=JSON.parse(localStorage.getItem(ACCESS_CACHE)||'null');}catch(_){}
+        try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k||'')){const v=JSON.parse(localStorage.getItem(k)||'null');stored=v?.user||null;if(stored)break;}}}catch(_){}
+        if(cached&&stored&&cached.userId===stored.id&&cached.membership){
+          showSession(stored,cached.businessName||'BURHAN Business Store',cached.membership);
+          if(window.BURHAN_ACCESS)window.BURHAN_ACCESS.offline=true;
+          window.addEventListener('online',()=>{setTimeout(()=>{client.auth.getSession().then(({data})=>{if(data?.session?.user)verifyBusinessAccess(data.session.user).catch(()=>{});}).catch(()=>{});},1500);},{once:true});
         }
       }, 0);
     } else if (event === 'SIGNED_OUT') {
@@ -5739,8 +5767,9 @@ try{document.querySelectorAll('img[data-v3icon]').forEach(i=>{const v=BURHAN_V3_
    const host=$('#luxIndependentHistory');if(!host)return;
    const daily=sorted.map(r=>{
      const stamp=Date.parse(r.updatedAt||r.savedAt||r.date||'')||0;
-     if(isPos){const v=posResult(r),closed=v!==null;return {stamp,html:`<article class="lux-record-entry"><div class="row"><b>${esc(r.date||'—')}</b><strong class="${closed?amountClass(v):'record-neutral'}">${closed?(v>=0?'Gain ':'Loss ')+cash36(Math.abs(v)):'Closing pending'}</strong></div><small class="meta">Opening ${cash36(r.opening)} · Closing ${closed?cash36(r.closing):'Pending'}</small><small class="meta">Added ${cash36(r.added||0)} · Withdrawn ${cash36(r.withdrawn||0)}</small>${r.notes?`<p>${esc(r.notes)}</p>`:''}<div class="row"><button class="btn secondary small" onclick="editPOSRecord('${r.id}')">Edit</button></div></article>`};}
-     return {stamp,html:`<article class="lux-record-entry"><div class="row"><b>${esc(r.date||'—')}</b><strong class="record-positive">${cash36(r.income)}</strong></div><small class="meta">Charging income${r.performedBy?' · By '+esc(r.performedBy):''}</small>${r.notes?`<p>${esc(r.notes)}</p>`:''}<div class="row"><button class="btn secondary small" onclick="editChargingRecord('${r.id}')">Edit</button></div></article>`};
+     const dayTxt=d=>{const x=new Date(String(d||'').slice(0,10)+'T12:00:00');return isNaN(x)?esc(d||'—'):x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});};
+     if(isPos){const v=posResult(r),closed=v!==null;return {stamp,html:`<article class="lux-record-entry lux-day"><div class="lux-day-top"><b>${dayTxt(r.date)}</b><strong class="${closed?amountClass(v):'record-neutral'}">${closed?(v>=0?'Gain ':'Loss ')+cash36(Math.abs(v)):'Closing pending'}</strong></div><div class="lux-day-grid"><span><small>Opening</small><b>${cash36(r.opening)}</b></span><span><small>Closing</small><b>${closed?cash36(r.closing):'Pending'}</b></span><span><small>Float added</small><b>${cash36(r.added||0)}</b></span><span><small>Withdrawn</small><b>${cash36(r.withdrawn||0)}</b></span></div>${r.notes?`<p class="lux-day-note">${esc(r.notes)}</p>`:''}<button type="button" class="lux-day-edit" onclick="editPOSRecord('${r.id}')">Edit</button></article>`};}
+     return {stamp,html:`<article class="lux-record-entry lux-day"><div class="lux-day-top"><b>${dayTxt(r.date)}</b><strong class="record-positive">${cash36(r.income)}</strong></div><small class="meta">Charging income${r.performedBy?' · By '+esc(r.performedBy):''}</small>${r.notes?`<p class="lux-day-note">${esc(r.notes)}</p>`:''}<button type="button" class="lux-day-edit" onclick="editChargingRecord('${r.id}')">Edit</button></article>`};
    });
    const finance=financeFeedRows(kind).map(r=>({stamp:Date.parse(r.stamp||r.date||'')||0,html:`<article class="lux-record-entry lux-finance-record"><div class="row"><b>${esc(r.title)}</b><strong class="${r.amount>=0?'record-positive':'record-negative'}">${r.amount>=0?'+':'−'}${cash36(Math.abs(r.amount))}</strong></div><small class="meta">${esc(r.group)} · ${esc(r.date||'—')}${r.actor?' · By '+esc(r.actor):''}</small>${r.note?`<p>${esc(r.note)}</p>`:''}</article>`}));
    const all=[...daily,...finance].sort((a,b)=>b.stamp-a.stamp);

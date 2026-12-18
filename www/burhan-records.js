@@ -78,6 +78,7 @@
     <div class="bz3-steps">${step(!!today,'Morning opening',today?cash(today.opening):'Not recorded')}${step(closed,'Evening closing',closed?cash(today.closing):'Not recorded')}</div>
     ${yRec&&posResult(yRec)===null?`<div class="bz3-warn">${ic('alert')}Yesterday's closing is missing</div>`:''}
     <button type="button" class="bzx-main" data-bz3="posForm">${ic(closed?'edit':'plus')}${closed?'Edit today’s record':today?'Record closing':'Record opening'}</button>
+    ${!staff()&&window.BURHAN_BANK?`<div class="bz3-float"><button type="button" data-bz3="floatIn">${ic('plus')}Add float</button><button type="button" data-bz3="floatOut">${ic('minus')}Withdraw float</button></div><small class="bz3-float-note">Any time. The float goes up or down at once and the gain stays right.</small>`:''}
    </section>`:''}
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet))}</section>
    <section class="bz3-pair"><div class="bz3-mini"><small>Gains this month</small><b class="gain">${cash(gains)}</b></div><div class="bz3-mini"><small>Losses this month</small><b class="${losses<0?'loss':'zero'}">${cash(Math.abs(losses))}</b></div></section>
@@ -227,6 +228,8 @@
   if(b.dataset.held){window.ML?.openHeldForSource?.(b.dataset.held);return;}
   const a=b.dataset.bz3;
   if(a==='posForm')return openDay('pos');
+  if(a==='floatIn')return window.BURHAN_BANK?.open('floatIn');
+  if(a==='floatOut')return window.BURHAN_BANK?.open('floatOut');
   if(a==='chForm')return openDay('charging');
   if(a==='records')return tabBtn(sec,'records')?.click();
  }

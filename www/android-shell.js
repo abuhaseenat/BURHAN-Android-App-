@@ -1064,11 +1064,15 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(locked)return;
     if(lockCheckPromise)return lockCheckPromise;
     lockCheckPromise=(async()=>{
+      // Fail closed: a session saved on this phone always shows the lock, even
+      // with no internet (the cloud library or a token refresh can fail offline).
+      const storedUser=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k||'')){const v=JSON.parse(localStorage.getItem(k)||'null');const u=v?.user||v?.currentSession?.user;if(u&&u.id)return u;}}}catch(_){}return null;};
       const client=window.BURHAN_SUPABASE;
-      if(!client)return;
-      const {data,error}=await client.auth.getSession();
-      if(error)throw error;
-      const user=data?.session?.user;
+      let user=null;
+      if(client){
+        try{const {data,error}=await client.auth.getSession();if(!error)user=data?.session?.user||null;else user=storedUser();}
+        catch(_){user=storedUser();}
+      }else user=storedUser();
       if(!user)return;
       if(preserveRoute){
         const route=visibleRoute()||currentRoute;

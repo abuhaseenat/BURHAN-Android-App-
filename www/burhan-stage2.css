@@ -2769,3 +2769,19 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrc-wa{background:#178A
 /* Expenses amount: one box only. The focus ring goes on the outer box, never on the inner input. */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input:focus,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-f .bze-amt-in input:focus-visible{outline:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-width:0!important;flex:1 1 auto!important;width:100%!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bze-amt-in:focus-within{border-color:var(--bz-action)!important;box-shadow:0 0 0 3px var(--bz-action-soft)!important}
+/* POS: Add float / Withdraw float any time */
+.bz3-float{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin-top:10px!important}
+.bz3-float button{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:48px!important;border-radius:14px!important;border:1px solid var(--bz-line2)!important;background:var(--bz-card)!important;color:var(--bz-text)!important;font-size:15px!important;font-weight:800!important}
+.bz3-float button .bzi{width:18px!important;height:18px!important}
+.bz3-float-note{display:block!important;margin-top:6px!important;color:var(--bz-text2)!important;font-size:12.5px!important;text-align:center!important}
+/* POS / Charging saved day: clean card (was squeezed into a narrow column) */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .lux-record-entry.lux-day{display:block!important}
+.lux-day-top{display:flex!important;justify-content:space-between!important;align-items:baseline!important;gap:10px!important}
+.lux-day-top b{font-size:15.5px!important;color:var(--bz-text)!important}
+.lux-day-top strong{font-size:16px!important;font-weight:900!important;white-space:nowrap!important}
+.lux-day-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:10px 0 4px!important}
+.lux-day-grid span{display:flex!important;flex-direction:column!important;padding:8px 10px!important;border-radius:11px!important;background:var(--bz-card2,rgba(255,255,255,.04))!important;border:1px solid var(--bz-line)!important;min-width:0!important}
+.lux-day-grid small{color:var(--bz-text2)!important;font-size:12px!important}
+.lux-day-grid b{color:var(--bz-text)!important;font-size:15px!important;font-weight:850!important}
+.lux-day-note{margin:8px 0 0!important;color:var(--bz-text2)!important;font-size:13.5px!important;line-height:1.45!important}
+.lux-day-edit{display:block!important;width:100%!important;margin-top:10px!important;min-height:42px!important;border-radius:12px!important;border:1px solid var(--bz-line2)!important;background:transparent!important;color:var(--bz-text)!important;font-weight:800!important;font-size:14.5px!important}

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const {db}=require('./seed.js');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
-await ctx.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
 await ctx.route(/supabase\.co/,r=>r.abort());
 await ctx.addInitScript(([d])=>{localStorage.setItem('burhan_business_build1',d);localStorage.setItem('burhan_theme_mode','night');window.BURHAN_ACCESS={userId:'u1',email:'o@e.com',displayName:'Abu',businessId:'1',role:'owner',permissions:{}};},[JSON.stringify(db)]);
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+process.argv[2]);await p.waitForTimeout(3500);

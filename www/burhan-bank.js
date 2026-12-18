@@ -219,7 +219,7 @@
  }
  function openMove(preset){
   if(!owner())return;
-  form=preset==='in'?{from:'personal',to:'products',title:'Put money in'}:preset==='out'?{from:'products',to:'personal',title:'Take money out'}:{from:'pos',to:'products',title:'Move money'};
+  form=preset==='floatIn'?{from:'personal',to:'pos',title:'Add float'}:preset==='floatOut'?{from:'pos',to:'personal',title:'Withdraw float'}:preset==='in'?{from:'personal',to:'products',title:'Put money in'}:preset==='out'?{from:'products',to:'personal',title:'Take money out'}:{from:'pos',to:'products',title:'Move money'};
   drawMove();
  }
  function drawMove(keep){

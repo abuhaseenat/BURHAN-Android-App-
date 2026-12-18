@@ -14,7 +14,7 @@ const STATE=()=>{
  const at=[...document.querySelectorAll('.view:not(.hidden) [class*="tabs"] > .active, .view:not(.hidden) [class*="tabs"] > .on')].map(b=>b.textContent.trim().slice(0,10)).join('/');return {views:views.join(','),at,tab:ws?.activeTab,ml:window.ML?.activeTab,ov:ov.join(' '),exit:!!document.getElementById('burhanExitDialog')};
 };
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},userAgent:'Mozilla/5.0 (Linux; Android 13; SM-A135F Build/TP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36'});
-await ctx.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
 await ctx.route(/supabase\.co/,r=>r.abort());
 await ctx.addInitScript(([d,t,role])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abdulsalim',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:role||'owner',permissions:role==='staff'?{'sales.create':true,'products.read':true,'pos.write':true,'charging.write':true}:{}};},[JSON.stringify(db),THEME||'night',ROLE]);
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)));
