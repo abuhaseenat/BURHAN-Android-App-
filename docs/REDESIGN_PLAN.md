@@ -863,3 +863,9 @@ Owner: opening is good now ("can be better"). Fixed in this round:
 - Hub zip with section 43 Hub changes was sent to the owner (`BURHAN_Style_Hub_site.zip`, hub-site + _headers); they upload it in Cloudflare Pages by hand. Not confirmed uploaded yet.
 - Things to test on the phone with APK 396 (native parts not testable here): lock with data off + fingerprint; WhatsApp sends (new `shareTextAny` plugin method) and returning to the app; Add / Withdraw float; launch screen.
 - Still open: **push notifications** for new orders while the app is closed (needs the owner's free Firebase project; never ask for keys in chat); opening animation "can be better" (owner gave no detail); deeper look at restore + sync conflicts if "Sync needs a look" shows; slim index.html (talk first); "clean the project" (section 35) when testing ends.
+- **Not finished from the owner's list (tell the owner if asked):**
+  1. Push notifications for new orders while the app is closed: not done (needs the owner's free Firebase project; never ask for keys in chat).
+  2. Opening animation "can be better": not changed; ask the owner what to improve.
+  3. Slow sync after reset + restore: only made visible ("Sync needs a look" → sync page). Root cause not found; needs a phone test (likely old-backup records conflicting with newer cloud records).
+- Product title + short description: done as one description (first 2–3 lines under the photos, More for the rest), not a separate short-text field. Product cards unchanged (owner asked not to crowd them).
+- "Pay from product money" for new products: already existed on the last step (Save); the owner has now found it. No change needed.
