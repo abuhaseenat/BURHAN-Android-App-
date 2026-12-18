@@ -996,3 +996,31 @@ Owner's last requests, not done yet (do them in this order):
 After the work: run `scripts/check-*.mjs`, the simulator tests, commit, push, add section 50,
 build APK 401 and send it. Still open from before: owner phone checks (opening, tab swipe,
 POS Back), slimming `www/index.html` (talk first), cleaning test data when testing ends.
+
+## 50. Work after app 400 (2026-12-18, APK 401)
+
+- **Home "Syncing…" stuck:** some uploads were marked `conflict` with no open choice left (e.g. "waiting for an
+  earlier rejected save", or the choice was already made). The upload loop skips `conflict` ops, so they stayed
+  forever. New `releaseOrphanConflictOps(q)` in `record-sync-processor.js` runs at the start of each background run
+  and puts them back to `pending` (ops of an open choice, or listed in a held sale's `atomic_batch_operation_ids`,
+  stay held). Check added to `check-sync-atomic-rejection.mjs`.
+  One rule for both screens: `BURHAN_STORE.syncState()` (burhan-store.js) now covers queue limit and "N changes
+  waiting to upload"; Home's `syncState()` maps it (warn → "Sync needs a look", wait → "Syncing…", ok → "Synced").
+  The processor fires `burhan-sync-state` after each run and each conflict choice; Home redraws on it.
+  Change the owner was told about: tapping the Home sync pill now opens Sync details (before: the sign-in window).
+- **Banner ad and discount inside any product:** `BURHAN_STORE2.adSheet/dealSheet` take a product or id
+  (`asP()`: website copy, else the phone's own product with its online/selling price). `promoRows(id)` adds both rows
+  to the product page (wraps `itemDetailsContent`, above Restock/Adjust) and to the Edit screen (step 3, Online Hub).
+  A brand-new product shows a hint: open it after saving. Rows refresh after saving.
+- **Hub product page** (`hub-site/index.html` = `www/style-hub.html`): no option is pre-selected
+  (`renderDetailOptions`, `openProductDetails`); Add to cart with nothing picked → `detailNeedPick()` (red outline,
+  shake, "Please choose an option first.", scrolls to it). Description 2 lines, "More" only when there is more
+  (`detailDescMoreCheck`). Smaller title. Sticky bottom bar `#detailBuyBar` with price + Add to cart (style block
+  `#hubDetailBuyBar` before `</body>`). Tested at 390 px and 1280 px in a Hub simulator with fake catalogue data.
+  Hub zip + `BURHAN_Hub_TEST.html` rebuilt and sent; owner uploads by hand (no Cloudflare secrets, so pushing does
+  not deploy).
+- **Order edit (proposal only, not built):** sent the owner a short plan and estimate; build only if agreed.
+- Note: `www/burhan-stage2.css` no longer matches `tools/design-tests/stage2.src.css` + the build script
+  (hand edits since). Do not rebuild it from the source; add rules by hand to both.
+- Checks: contrast night/day/staff 0, views no errors, modals no errors, 4 `scripts/check-*.mjs`, workflow source
+  check, Hub script syntax + Hub workflow checks.
