@@ -33,7 +33,7 @@
       if (typeof window.BURHAN_ANDROID_WHATSAPP_TEXT === 'function') {
         await window.BURHAN_ANDROID_WHATSAPP_TEXT({ phone: cleanPhone, text: String(message || '') });
       } else {
-        window.location.href = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(String(message || ''));
+        window.burhanOpenWhatsApp(cleanPhone, String(message || ''));
       }
       return true;
     } catch (error) {

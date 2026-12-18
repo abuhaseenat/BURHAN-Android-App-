@@ -112,7 +112,7 @@
   if(a==='edit')return edit();
   if(a==='pay'){const name=current&&current.name;window.BURHAN_BANK?.openPay(name);return;}
   if(a==='save')return saveDetails();
-  if(a==='order'){const ph=current&&current.rec&&current.rec.phone;const intl=ph&&typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):'';window.location.href=`https://wa.me/${intl||''}?text=`+encodeURIComponent(orderText());return;}
+  if(a==='order'){const ph=current&&current.rec&&current.rec.phone;const intl=ph&&typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):'';window.burhanOpenWhatsApp(intl||'',orderText());return;}
   if(a==='prod'){['bzSupEdit','bzSupOne','bzSup'].forEach(id=>$(id)?.remove());setTimeout(()=>window.openItemInfo?.(b.dataset.id,'details'),60);}
  }
 

@@ -173,6 +173,28 @@ jobs:
               }
 
               @PluginMethod
+              public void shareTextAny(PluginCall call) {
+                  String message = call.getString("text", "");
+                  String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                  for (String target : packages) {
+                      Intent intent = new Intent(Intent.ACTION_SEND);
+                      intent.setType("text/plain");
+                      intent.putExtra(Intent.EXTRA_TEXT, message);
+                      intent.setPackage(target);
+                      try {
+                          getActivity().startActivity(intent);
+                          JSObject result = new JSObject();
+                          result.put("target", target);
+                          call.resolve(result);
+                          return;
+                      } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                          // Try the other installed WhatsApp client.
+                      }
+                  }
+                  call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+              }
+
+              @PluginMethod
               public void shareTextToChat(PluginCall call) {
                   String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
                   String message = call.getString("text", "");

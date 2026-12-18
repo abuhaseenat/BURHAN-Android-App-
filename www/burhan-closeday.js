@@ -149,7 +149,7 @@
   if(c==='back'){st.step=Math.max(0,st.step-1);return draw();}
   if(c==='savepos'){if(savePos()){try{navigator.vibrate?.(15);}catch(err){}next();}return;}
   if(c==='savech'){if(saveCh()){try{navigator.vibrate?.(15);}catch(err){}next();}return;}
-  if(c==='wa'){window.location.href='https://wa.me/?text='+encodeURIComponent(waText());}
+  if(c==='wa'){window.burhanOpenWhatsApp('',waText());}
  }
  // is today's closing still open? (used by Home and the bell)
  function pending(){

@@ -53,7 +53,7 @@
     const num=typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber($('bzowNum')?.value||''):'';
     if(!num){toast('Enter a valid phone number, like 0803 123 4567.');return;}
     const msg=$('bzowText')?.value||'';close(el);
-    window.location.href='https://wa.me/'+num+'?text='+encodeURIComponent(msg);
+    window.burhanOpenWhatsApp(num,msg);
    }
   });
   document.body.appendChild(el);

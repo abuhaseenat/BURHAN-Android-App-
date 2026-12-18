@@ -1226,8 +1226,22 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       return await WhatsAppReceipt.shareTextToChat({ phone, text: message });
     } catch (error) {
       console.warn('Native direct WhatsApp text handoff unavailable; opening the WhatsApp link.', error);
-      window.location.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+      try { await Share.share({ text: message, dialogTitle: 'Send with' }); }
+      catch (_) { window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_system'); }
       return { shared: false, fallback: true };
+    }
+  };
+
+  // Open WhatsApp with a ready text, with or without a number, without the app
+  // page leaving itself (a wa.me page load used to make the app start again).
+  window.BURHAN_ANDROID_WA_OPEN = async function(phone, text) {
+    const num = String(phone || '').replace(/\D/g, '');
+    if (num.length >= 10 && num.length <= 15) return window.BURHAN_ANDROID_WHATSAPP_TEXT({ phone: num, text });
+    try { return await WhatsAppReceipt.shareTextAny({ text: String(text || '') }); }
+    catch (error) {
+      console.warn('WhatsApp text share unavailable; using the share sheet.', error);
+      await Share.share({ text: String(text || ''), dialogTitle: 'Send with' });
+      return { shared: true, fallback: 'share' };
     }
   };
 

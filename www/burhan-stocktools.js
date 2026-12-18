@@ -94,7 +94,7 @@
  document.addEventListener('click',e=>{
   const k=e.target.closest('[data-k]');if(!k)return;
   if(k.dataset.k==='restock'){const id=k.dataset.id;close($('bzkGrid'));if(typeof window.restock==='function')window.restock(id);return;}
-  if(k.dataset.k==='wa'){window.location.href='https://wa.me/?text='+encodeURIComponent(buyText());}
+  if(k.dataset.k==='wa'){window.burhanOpenWhatsApp('',buyText());}
  });
  window.BURHAN_STOCKTOOLS={grid,buy,slow,buyList,_test:{soldSince,buyText}};
  window.BURHAN_STOCKTOOLS_BACK=()=>{const el=document.querySelector('.bzk-back:not(.closing):not(.bzh2-away)');if(el){close(el);return true;}return false;};
