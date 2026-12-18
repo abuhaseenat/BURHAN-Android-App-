@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { alertNewOrder } from "./fcm.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,6 +86,14 @@ Deno.serve(async (req: Request) => {
     if (error) {
       console.error("public-order error", error.message);
       return reply(400, { error: "The order could not be accepted. Please check availability and try again." });
+    }
+    // Ring the owner's phone (and staff who see orders). Runs after the reply; never blocks the order.
+    const orderId = String((data as Record<string, unknown>)?.order_id || "");
+    if (orderId) {
+      const job = alertNewOrder(admin, TEST_BUSINESS_ID, orderId);
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(job); else await job;
     }
     return reply(201, data as Record<string, unknown>);
   } catch (error) {

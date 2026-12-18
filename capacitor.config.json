@@ -22,6 +22,17 @@
       "backgroundColor": "#061D2B",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_burhan",
+      "iconColor": "#E8650E"
     }
   },
   "backgroundColor": "#00000000"

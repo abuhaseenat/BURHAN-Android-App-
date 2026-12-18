@@ -45,6 +45,50 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Order alerts (Firebase file, small alert icon, manifest)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          raw = (os.environ.get("GOOGLE_SERVICES_JSON") or "").strip()
+          enabled = False
+          if raw:
+              try:
+                  data = json.loads(raw)
+              except Exception:
+                  raise SystemExit("The GOOGLE_SERVICES_JSON secret is not valid JSON. Copy the whole google-services.json text again.")
+              names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+              if "com.burhan.businessstore" not in names:
+                  raise SystemExit("google-services.json is for " + ", ".join(map(str, names)) + ", not com.burhan.businessstore.")
+              Path("android/app/google-services.json").write_text(json.dumps(data))
+              enabled = True
+              print("Firebase file added for project " + str(data.get("project_info", {}).get("project_id")) + ".")
+          else:
+              print("::warning::GOOGLE_SERVICES_JSON secret is missing: this build has no order alerts.")
+          Path("www/burhan-push-config.js").write_text(
+              "/* Written by the Android build. */\nwindow.BURHAN_PUSH_CONFIG={enabled:%s};\n" % ("true" if enabled else "false"))
+          # White shopping-bag icon for the status bar (alerts and reminders)
+          res = Path("android/app/src/main/res/drawable"); res.mkdir(parents=True, exist_ok=True)
+          (res / "ic_stat_burhan.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n'
+              '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n'
+              '<path android:fillColor="#FFFFFFFF" android:pathData="M7,7V6a5,5 0,0 1,10 0v1h2.2a1,1 0,0 1,1 0.92l1,12.5A1.5,1.5 0,0 1,19.7 22H4.3a1.5,1.5 0,0 1,-1.5 -1.58l1,-12.5A1,1 0,0 1,4.8 7H7zM9,7h6V6a3,3 0,0 0,-6 0v1z"/>\n'
+              '</vector>\n')
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+          mp = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(mp); app = tree.getroot().find("application")
+          if app is None: raise SystemExit("Android application element not found.")
+          for name, attr, value in [
+              ("com.google.firebase.messaging.default_notification_icon", "resource", "@drawable/ic_stat_burhan"),
+              ("com.google.firebase.messaging.default_notification_channel_id", "value", "burhan-orders"),
+          ]:
+              el = ET.SubElement(app, "meta-data"); el.set("{%s}name" % ns, name); el.set("{%s}%s" % (ns, attr), value)
+          tree.write(mp, encoding="utf-8", xml_declaration=True)
+          print("Order alerts: " + ("ON" if enabled else "OFF") + "; status-bar icon and manifest set.")
+          PY
       - name: Normalize native WebView viewport and text scale
         run: |
           python - <<'PY'

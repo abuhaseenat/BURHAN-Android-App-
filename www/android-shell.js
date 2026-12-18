@@ -8,6 +8,7 @@ import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 
 const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
@@ -1299,6 +1300,92 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       window.setTimeout(() => { try { window.BURHAN_NOTIFY_OPEN?.(route); } catch (_) {} }, 600);
     });
   } catch (_) {}
+  // Order alerts from the cloud (Firebase Cloud Messaging). A new website order rings the
+  // phones of the owner and of staff who may see orders, even when the app is closed.
+  // Only builds made with the Firebase file have BURHAN_PUSH_CONFIG.enabled (set by the build).
+  const PUSH_OFF = 'burhan_push_off_v1', PUSH_ASKED = 'burhan_push_asked_v1';
+  let pushToken = '', pushListening = false, pushState = 'off', pushLinked = '';
+  const pushReady = () => !!(window.BURHAN_PUSH_CONFIG && window.BURHAN_PUSH_CONFIG.enabled);
+  const pushWanted = () => { const a = window.BURHAN_ACCESS; return !!(a && a.userId && a.businessId && (a.role === 'owner' || (a.permissions && a.permissions['orders.read'] === true))); };
+  const pushIsOff = () => { try { return localStorage.getItem(PUSH_OFF) === '1'; } catch (_) { return false; } };
+  const openOrders = () => window.setTimeout(() => { try { if (window.BURHAN_STORE && window.BURHAN_STORE.openOrders) window.BURHAN_STORE.openOrders('all'); } catch (_) {} }, 600);
+  async function pushLink() {
+    const client = window.BURHAN_SUPABASE, a = window.BURHAN_ACCESS;
+    if (!pushToken || !client || !a || !a.businessId || pushIsOff()) return false;
+    const key = a.businessId + '|' + a.userId + '|' + pushToken;
+    if (pushLinked === key) return true;
+    const { error } = await client.rpc('register_push_device', { p_business_id: a.businessId, p_token: pushToken });
+    if (error) { console.warn('Order alerts: phone not linked', error); pushState = 'error'; return false; }
+    pushLinked = key; pushState = 'on'; return true;
+  }
+  async function pushListen() {
+    if (pushListening) return; pushListening = true;
+    await PushNotifications.addListener('registration', t => { pushToken = t && t.value || ''; pushLink().catch(() => {}); });
+    await PushNotifications.addListener('registrationError', e => { console.warn('Order alerts: registration failed', e); pushState = 'error'; });
+    // App open: Android does not show cloud alerts by itself, so ring it here and refresh orders.
+    await PushNotifications.addListener('pushNotificationReceived', n => {
+      try {
+        LocalNotifications.schedule({ notifications: [{ id: 8000 + Math.floor(Math.random() * 999), title: String(n.title || 'New order'), body: String(n.body || ''), channelId: 'burhan-orders', extra: { route: (n.data && n.data.route) || 'orders' } }] }).catch(() => {});
+        window.dispatchEvent(new CustomEvent('burhan-order-alert', { detail: n.data || {} }));
+        if (window.BURHAN_ONLINE_STORE && window.BURHAN_ONLINE_STORE.load) window.BURHAN_ONLINE_STORE.load();
+      } catch (_) {}
+    });
+    await PushNotifications.addListener('pushNotificationActionPerformed', ev => {
+      const route = ev && ev.notification && ev.notification.data && ev.notification.data.route;
+      if (!route || route === 'orders') openOrders();
+    });
+  }
+  async function pushSetup(ask) {
+    if (!pushReady()) { pushState = 'unavailable'; return pushState; }
+    if (!pushWanted() || pushIsOff()) { pushState = 'off'; return pushState; }
+    try {
+      let perm = await PushNotifications.checkPermissions();
+      if (perm.receive !== 'granted' && ask) perm = await PushNotifications.requestPermissions();
+      if (perm.receive !== 'granted') { pushState = perm.receive === 'denied' ? 'denied' : 'off'; return pushState; }
+      try { await PushNotifications.createChannel({ id: 'burhan-orders', name: 'Website orders', description: 'Rings when a customer orders on your website', importance: 5, visibility: 0, vibration: true, lights: true, lightColor: '#E8650E' }); } catch (_) {}
+      await pushListen();
+      if (pushState !== 'on') pushState = 'linking';
+      await PushNotifications.register();
+      if (pushToken) await pushLink();
+    } catch (error) { console.warn('Order alerts could not start', error); pushState = 'error'; }
+    return pushState;
+  }
+  async function pushUnlink() {
+    const client = window.BURHAN_SUPABASE;
+    if (client && pushToken) { try { await client.rpc('unregister_push_device', { p_token: pushToken }); } catch (_) {} }
+    pushLinked = '';
+  }
+  window.BURHAN_PUSH = {
+    ready: () => pushReady() && pushWanted(),
+    state: () => pushState,
+    isOff: pushIsOff,
+    setup: pushSetup,
+    async setOff(off) {
+      try { localStorage.setItem(PUSH_OFF, off ? '1' : '0'); } catch (_) {}
+      if (off) { await pushUnlink(); pushState = 'off'; return pushState; }
+      return pushSetup(true);
+    },
+    async test() {
+      const client = window.BURHAN_SUPABASE;
+      if (!client) return { error: 'Sign in first.' };
+      if (pushState !== 'on') await pushSetup(true);
+      if (pushState !== 'on') return { state: pushState };
+      const { data, error } = await client.functions.invoke('push-test', { body: {} });
+      if (error) return { error: error.message || String(error) };
+      return data || {};
+    }
+  };
+  const pushAuto = () => {
+    let first = false;
+    try { first = !localStorage.getItem(PUSH_ASKED); if (first && pushReady() && pushWanted()) localStorage.setItem(PUSH_ASKED, '1'); } catch (_) {}
+    window.setTimeout(() => { pushSetup(first).catch(() => {}); }, 2500);
+  };
+  window.addEventListener('burhan-owner-ready', pushAuto);
+  window.addEventListener('burhan-staff-access-ready', pushAuto);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pushToken && pushState !== 'on' && !pushIsOff()) pushLink().catch(() => {}); });
+  // Signing out: this phone stops getting the business's order alerts.
+  document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#burhanAuthSignOut')) pushUnlink(); }, true);
+
   // Binary file (e.g. the product statement PDF): base64 in, Android share sheet out.
   window.BURHAN_ANDROID_SHARE_BINARY = async function(payload = {}) {
     const safeName = String(payload.filename || 'BURHAN-File.pdf').replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);

@@ -913,3 +913,29 @@ top hero banner (no new section), warm cream look, photos shown whole (no backgr
 - Update: "Offer ends" is a live countdown (`offerClockHtml`, ticks every second, days/h/m/s, turns red in
   the last 24 h, "This offer has ended" at zero). End = 23:59:59 Lagos time of `offer_ends`. Shown on
   the product page and on discounted banner ads (name clamps to one line there to make room).
+
+## 47. Order alerts (cloud push, Firebase) (2026-12-18)
+
+A new website order rings the phones of the owner and of active staff with `orders.read`,
+even when the app is closed.
+- **Owner's setup (done 2026-12-18):** Firebase project "BURHAN", Android app
+  `com.burhan.businessstore`. GitHub secret `GOOGLE_SERVICES_JSON` (google-services.json text).
+  Supabase (testing project) edge-function secret `FCM_SERVICE_ACCOUNT` (service-account JSON).
+- **Cloud:** table `push_devices` (token, business_id, user_id; RLS on, no policies) with RPCs
+  `register_push_device(p_business_id,p_token)` / `unregister_push_device(p_token)` (authenticated,
+  membership checked, max 5 phones per person). Migration `20261218150000_push_devices_for_order_alerts.sql`.
+  `public-order-create` v4 calls `alertNewOrder` (in `fcm.ts`) after the order is saved, via
+  `EdgeRuntime.waitUntil`; it can never fail an order. `push-test` (verify_jwt) sends a test alert to
+  the caller's own phones. FCM HTTP v1, OAuth JWT signed with WebCrypto, dead tokens removed
+  (UNREGISTERED / NOT_FOUND / SENDER_ID_MISMATCH). Android channel `burhan-orders`, icon `ic_stat_burhan`.
+- **Build:** step "Order alerts" writes `android/app/google-services.json` (checks the package name),
+  rewrites `www/burhan-push-config.js` (`enabled:true` only with the secret), adds the white bag
+  status-bar icon and the FCM default icon/channel meta-data. Without the secret the build still works,
+  with alerts off.
+- **App:** `@capacitor/push-notifications` 8.1.3. `window.BURHAN_PUSH` in `android-shell.js`: on
+  owner/staff ready it asks permission once, creates the channel, registers and links the token. App
+  open: the alert is shown with LocalNotifications and the orders list reloads. Tap → Orders page.
+  ☰ menu → Reminders: "Order alerts" (on/off, blocked help) and "Send a test alert". Sign out unlinks.
+  Phone reminders now use the same white status-bar icon (`LocalNotifications.smallIcon`).
+- Not testable from the build machine (Google is not reachable from it): the first real test is the
+  owner's "Send a test alert". Cloud logs show `test alert {...}` / `order alert {...}` lines.

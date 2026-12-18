@@ -62,6 +62,7 @@
  // tapping a reminder opens the right place
  window.BURHAN_NOTIFY_OPEN=route=>{
   const H=window.BURHAN_HOME;
+  if(route==='orders'&&window.BURHAN_STORE?.openOrders)return window.BURHAN_STORE.openOrders('all');
   if(route==='closeDay'&&window.BURHAN_CLOSEDAY?.open)return window.BURHAN_CLOSEDAY.open();
   if(route==='yesterday'&&H?._record){const y=new Date();y.setDate(y.getDate()-1);return H._record('pos',ymd(y));}
   H?.go?.('home');

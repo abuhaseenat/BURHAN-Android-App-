@@ -21,6 +21,7 @@
  const closeMenu=()=>window.BURHAN_TOP?.toggleMenu?.(false);
  const go=id=>{if(typeof window.showTab==='function')window.showTab(id);window.scrollTo(0,0);};
  const orders=()=>Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS:[];
+ const toast=t=>{if(typeof window.toast==='function')window.toast(t);};
 
  // ---- ☰ menu ----------------------------------------------------------------
  function menuHTML(){
@@ -38,7 +39,7 @@
    <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
    ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
-   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · close the day, night summary, missed day'}</small></span>${ic('chev')}</button></div>
+   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · close the day, night summary, missed day'}</small></span>${ic('chev')}</button>${pushRows()}</div>
    <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
    ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:`<button type="button" class="bzu-out bzu-in" data-mact="account">${ic('user')}Sign in</button>`}
    <p class="bzu-foot">BURHAN Business Store</p>`;
@@ -92,8 +93,41 @@
   website:()=>{closeMenu();if(window.BURHAN_STORE)window.BURHAN_STORE.openStore();else go('websiteCloud');},
   myName:()=>{closeMenu();openMyName();},
   notify:()=>{const n=window.BURHAN_NOTIFY;if(!n)return;n.setOff(!n.isOff());renderMenu();},
+  push:()=>{pushToggle();},
+  pushTest:()=>{pushTest();},
   signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
+
+ // Order alerts (cloud push): only in the Android app built with Firebase, for people who see orders.
+ function pushRows(){
+  const P=window.BURHAN_PUSH;if(!P?.ready?.())return '';
+  const st=P.isOff()?'off':P.state();
+  const sub={on:'On · new website orders ring this phone',linking:'Turning on…',denied:'Blocked in phone settings · tap for help',error:'Not working · tap to try again',off:'Off · tap to turn on'}[st]||'Off · tap to turn on';
+  return `<button type="button" class="bzu-row" data-mact="push"><span class="bzu-ic">${ic('cart')}</span><span class="bzu-tx"><b>Order alerts</b><small>${sub}</small></span>${ic('chev')}</button>`+
+   (st==='on'?`<button type="button" class="bzu-row" data-mact="pushTest"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Send a test alert</b><small>Rings this phone in a few seconds</small></span>${ic('chev')}</button>`:'');
+ }
+ async function pushToggle(){
+  const P=window.BURHAN_PUSH;if(!P)return;
+  const st=P.isOff()?'off':P.state();
+  if(st==='denied'){toast('Notifications are blocked. Open your phone Settings, then Apps, BURHAN Business Store, Notifications, and allow them.');await P.setup(true);renderMenu();return;}
+  if(st==='on'){await P.setOff(true);toast('Order alerts are off on this phone.');renderMenu();return;}
+  toast('Turning on order alerts…');const r=await P.setOff(false);renderMenu();
+  if(r==='on')toast('Order alerts are on. New website orders will ring this phone.');
+  else if(r==='denied')toast('Allow notifications for BURHAN to get order alerts.');
+  else if(r==='linking')setTimeout(renderMenu,3000);
+  else toast('Order alerts could not start. Check your internet and try again.');
+ }
+ async function pushTest(){
+  const P=window.BURHAN_PUSH;if(!P)return;
+  toast('Sending a test alert…');
+  const r=await P.test().catch(e=>({error:e?.message||String(e)}));
+  if(r?.sent>0)toast('Test alert sent. Your phone should ring in a few seconds.');
+  else if(r?.configured===false)toast('Alerts are not set up in the cloud yet. Tell Claude: the Firebase key in Supabase is missing.');
+  else if(r?.phones===0)toast('This phone is not linked yet. Turn Order alerts off and on, then try again.');
+  else if(r?.errors?.length)toast('Google did not send it: '+r.errors[0]);
+  else toast('Test alert not sent'+(r?.error?': '+r.error:'. Check your internet and try again.'));
+  renderMenu();
+ }
 
  // ---- page helpers --------------------------------------------------------------
  function page(id,icon,title,sub){
