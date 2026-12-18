@@ -2690,14 +2690,29 @@ function renderDetailOptions(p){
     available combination can be hidden behind a separate size or colour row. */
  const variants=detailVariantOptions(p);
  if(!variants.length)return '';
- const selected=variants.find(detailVariantInStock)||null;
+ const selected=null; // the customer must choose (owner's rule)
  const chips=variants.map((v,i)=>{
   const ok=detailVariantInStock(v),color=String(v.color??'').trim();
   const label=[v.color,v.size].map(x=>String(x??'').trim()).filter(Boolean).join(' / ')||'Option '+(i+1);
   const swatch=color?`<i class="detail-combo-swatch" style="--swatch:${esc(color)}"></i>`:'';
   return `<button type="button" class="detail-combo-chip ${ok?'':'unavailable'} ${v===selected?'selected':''}" data-variant-id="${esc(v.id)}" aria-disabled="${!ok}" ${ok?'':'disabled'} aria-pressed="${v===selected}">${swatch}<span>${esc(label)}</span>${ok?'':'<small>Sold out</small>'}</button>`;
  }).join('');
- return `<section class="detail-option-group"><div class="detail-option-heading"><b>Choose an option</b><span>${variants.filter(detailVariantInStock).length} of ${variants.length} available</span></div><div class="detail-option-row detail-combo-row" id="detailGenericOptions">${chips}</div></section>`;
+ return `<section class="detail-option-group" id="detailOptionGroup"><div class="detail-option-heading"><b>Choose an option</b><span>${variants.filter(detailVariantInStock).length} of ${variants.length} available</span></div><div class="detail-option-row detail-combo-row" id="detailGenericOptions">${chips}</div></section>`;
+}
+/* Description: about 2 lines; "More" only when there is more to read. */
+function detailDescMoreCheck(){
+ const wrap=document.querySelector('#productDetailContent .detail-desc-wrap');if(!wrap)return;
+ const text=wrap.querySelector('.detail-description'),btn=wrap.querySelector('.detail-desc-more');if(!text||!btn)return;
+ requestAnimationFrame(()=>{btn.hidden=wrap.dataset.open!=='1'&&text.scrollHeight<=text.clientHeight+2;});
+}
+/* Add to cart with no option chosen: say so and show the options. */
+function detailNeedPick(){
+ const g=$('detailOptionGroup');if(!g){showHubMessage('Please choose an available option.','Choose an option');return;}
+ let msg=g.querySelector('.detail-pick-msg');
+ if(!msg){msg=document.createElement('p');msg.className='detail-pick-msg';msg.setAttribute('role','alert');g.appendChild(msg);}
+ msg.textContent='Please choose an option first.';
+ g.classList.remove('need-pick');void g.offsetWidth;g.classList.add('need-pick');
+ g.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
 }
 let detailReturnScrollY=0;
 let detailRouteActive=false;
@@ -2733,14 +2748,15 @@ function openProductDetails(id){
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
  activeDetailProduct=p;activeDetailImages=getHubProductPhotos(p);activeDetailIndex=0;detailGalleryProductId=p.id;
  const variants=detailVariantOptions(p);
- activeDetailVariant=variants.find(detailVariantInStock)||null;
+ activeDetailVariant=null;
+ const anyVariantInStock=variants.some(detailVariantInStock);
  const available=Array.isArray(p.variants)&&p.variants.length
   ?p.variants.reduce((n,v)=>n+Math.max(0,Number(v.available)||0),0)
   :Math.max(0,Number(p.available)||0);
  const supplierReady=!!p.supplier_available;
- const canOrder=Array.isArray(p.variants)&&p.variants.length?!!activeDetailVariant:(available>0||supplierReady);
+ const canOrder=Array.isArray(p.variants)&&p.variants.length?anyVariantInStock:(available>0||supplierReady);
  const stockLabel=Array.isArray(p.variants)&&p.variants.length
-  ?(activeDetailVariant?`${Number(activeDetailVariant.available)||0} in stock`:'Out of stock')
+  ?(anyVariantInStock?`${available} in stock`:'Out of stock')
   :(supplierReady&&!available?'Available from supplier':available>0?`${available} in stock`:'Out of stock');
  const logo=$('catalogueBrandLogo')?.src||'';
  const favCount=$('catalogueFavouritesCount')?.textContent||'0';
@@ -2757,14 +2773,14 @@ function openProductDetails(id){
    <div class="detail-price-stock"><strong class="detail-price">${priceHtml(p)}${offPercent(p)>0?`<span class="detail-off">−${offPercent(p)}%</span>`:''}${wasPrice(p)&&p.offer_ends?offerClockHtml(p.offer_ends):''}</strong><span class="detail-stock" id="detailStock">${stockLabel}</span></div>
    <div id="detailOptions">${renderDetailOptions(p)}</div>
    <div class="detail-quantity-row"><b>Quantity</b><div class="detail-quantity-control"><button type="button" id="detailQtyMinus" aria-label="Decrease quantity">−</button><output id="detailQty">1</output><button type="button" id="detailQtyPlus" aria-label="Increase quantity">+</button></div></div>
-   <button class="detail-add" id="detailAddButton" data-detail-add="${esc(p.id)}" ${!canOrder?'disabled':''}>${canOrder?'🛒　ADD TO CART':'UNAVAILABLE'}</button>
    <section class="detail-info-card"><b>Pickup and delivery</b><p>Store pickup: open every day, 8am to 10pm. Home delivery is coming soon.</p></section>
+   <div class="detail-buybar" id="detailBuyBar"><div class="detail-buybar-price"><b>${money(p.price)}</b>${wasPrice(p)?`<s>${money(wasPrice(p))}</s>`:''}</div><button class="detail-add" id="detailAddButton" data-detail-add="${esc(p.id)}" ${!canOrder?'disabled':''}>${canOrder?'ADD TO CART':'UNAVAILABLE'}</button></div>
   </div>
  </div>`;
  enterProductDetailsRoute(id);
  $('detailQty').textContent='1';
  renderDetailGallery();
- if(variants.length && (uniqueDetailValues(variants,'size').length||uniqueDetailValues(variants,'color').length))detailSelectVariant();
+ detailDescMoreCheck();
  $('productDetailOverlay').scrollTop=0;
 }
 
@@ -2786,7 +2802,7 @@ $('productDetailContent').addEventListener('click',e=>{
  const size=e.target.closest('#detailSizeOptions [data-value]'),color=e.target.closest('#detailColorOptions [data-value]'),generic=e.target.closest('#detailGenericOptions [data-variant-id]');
  if(size){if(size.classList.contains('unavailable')){detailVariantUnavailableMessage();return;}$('detailSizeOptions').querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b===size);b.setAttribute('aria-pressed',String(b===size));});detailSelectVariant();return;}
  if(color){if(color.classList.contains('unavailable')){detailVariantUnavailableMessage();return;}$('detailColorOptions').querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b===color);b.setAttribute('aria-pressed',String(b===color));});detailSelectVariant();return;}
- if(generic){if(generic.classList.contains('unavailable')){detailVariantUnavailableMessage();return;}$('detailGenericOptions').querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b===generic);b.setAttribute('aria-pressed',String(b===generic));});activeDetailVariant=detailVariantOptions(activeDetailProduct).find(v=>String(v.id)===generic.dataset.variantId&&detailVariantInStock(v))||null;const stock=$('detailStock'),addBtn=$('detailAddButton');if(stock)stock.textContent=activeDetailVariant?`${Number(activeDetailVariant.available)||0} in stock`:'This option is unavailable';if(addBtn){addBtn.disabled=!activeDetailVariant;addBtn.textContent=activeDetailVariant?'ADD TO CART':'UNAVAILABLE';}return;}
+ if(generic){if(generic.classList.contains('unavailable')){detailVariantUnavailableMessage();return;}$('detailGenericOptions').querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b===generic);b.setAttribute('aria-pressed',String(b===generic));});activeDetailVariant=detailVariantOptions(activeDetailProduct).find(v=>String(v.id)===generic.dataset.variantId&&detailVariantInStock(v))||null;const pg=$('detailOptionGroup');if(pg&&activeDetailVariant){pg.classList.remove('need-pick');pg.querySelector('.detail-pick-msg')?.remove();}const stock=$('detailStock'),addBtn=$('detailAddButton');if(stock)stock.textContent=activeDetailVariant?`${Number(activeDetailVariant.available)||0} in stock`:'This option is unavailable';if(addBtn){addBtn.disabled=!activeDetailVariant;addBtn.textContent=activeDetailVariant?'ADD TO CART':'UNAVAILABLE';}return;}
  if(e.target.closest('#detailBack')){leaveProductDetailsRoute(false);return;}
  if(e.target.closest('#detailOpenCart')){if(window.__burhanShowCart)window.__burhanShowCart();return;}
  if(e.target.closest('#detailOpenFavourites')){$('openCatalogueFavourites').click();return;}
@@ -2798,7 +2814,7 @@ $('productDetailContent').addEventListener('click',e=>{
  if(b&&activeDetailProduct){
   const qty=Math.max(1,Number($('detailQty').textContent)||1);
   if(Array.isArray(activeDetailProduct.variants)&&activeDetailProduct.variants.length){
-   if(!activeDetailVariant){showHubMessage('Please choose an available option.','Option unavailable');return;}
+   if(!activeDetailVariant){detailNeedPick();return;}
    for(let i=0;i<qty;i++){if(putInCart(activeDetailProduct,activeDetailVariant)===false)break;}
   }else{
    for(let i=0;i<qty;i++){if(putInCart(activeDetailProduct)===false)break;}
@@ -4644,5 +4660,22 @@ body:has(#collectionView:not([hidden])) .hub-track,body.product-route-active .hu
 </style>
 <script>document.addEventListener('click',e=>{if(!e.target.closest('[data-newest]'))return;setTimeout(()=>{const sel=document.getElementById('catalogueSort');if(sel&&sel.value!=='newest'){sel.value='newest';sel.dispatchEvent(new Event('change',{bubbles:true}));}},60);},true);</script>
 <style>#productDetailOverlay .detail-page-body>.detail-desc-wrap{margin:4px 18px 14px!important}@media(min-width:700px){#productDetailOverlay.product-route-page .detail-page-body>.detail-desc-wrap{width:min(100%,760px)!important;margin:4px auto 14px!important;padding:0 18px!important;box-sizing:border-box}}</style>
+<style id="hubDetailBuyBar">
+/* 2026-12-18 owner: smaller title, ~2 lines of description, Add to cart always in thumb reach */
+#productDetailOverlay.product-route-page .detail-title,#productDetailOverlay .detail-title{font-size:clamp(18px,4.8vw,22px)!important;line-height:1.25!important;margin:2px 0 6px!important}
+#productDetailOverlay .detail-desc-wrap .detail-description{-webkit-line-clamp:2!important}
+#productDetailOverlay .detail-desc-wrap[data-open="1"] .detail-description{-webkit-line-clamp:unset!important}
+#productDetailOverlay .detail-desc-more[hidden]{display:none!important}
+#productDetailOverlay .detail-buybar{position:sticky!important;bottom:0!important;z-index:5!important;display:flex!important;align-items:center!important;gap:12px!important;margin:12px 0 0!important;padding:10px 18px calc(10px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;width:100%!important;background:rgba(255,253,248,.97)!important;border-top:1px solid rgba(16,40,58,.10)!important;box-shadow:0 -8px 22px rgba(16,40,58,.10)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#productDetailOverlay .detail-buybar-price{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.1!important}
+#productDetailOverlay .detail-buybar-price b{font-size:19px!important;font-weight:900!important;color:var(--orange,#ef7d16)!important;white-space:nowrap!important}
+#productDetailOverlay .detail-buybar-price s{font-size:12.5px!important;color:#8a949a!important}
+#productDetailOverlay .detail-buybar .detail-add{flex:1 1 auto!important;width:auto!important;height:52px!important;min-height:52px!important;margin:0!important;padding:0 14px!important;border-radius:14px!important;font-size:15.5px!important;letter-spacing:.3px!important}
+#productDetailOverlay .detail-option-group.need-pick{border-radius:14px!important;outline:2px solid #e0432b!important;outline-offset:6px!important;animation:hubPickShake .42s ease!important}
+#productDetailOverlay .detail-pick-msg{margin:8px 0 0!important;color:#c0331d!important;font-weight:800!important;font-size:14px!important}
+@keyframes hubPickShake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){#productDetailOverlay .detail-option-group.need-pick{animation:none!important}}
+@media(min-width:700px){#productDetailOverlay .detail-buybar{max-width:760px!important;margin:12px auto 0!important;border-radius:16px 16px 0 0!important}}
+</style>
 </body>
 </html>
