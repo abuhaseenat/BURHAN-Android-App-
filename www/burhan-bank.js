@@ -46,7 +46,26 @@
  }
  wrapBalance();document.addEventListener('DOMContentLoaded',wrapBalance);setTimeout(wrapBalance,1500);
 
- function balance(k){if(k==='personal')return null;if(k==='products'&&typeof window.BURHAN_productAvailableBalance==='function')return n(window.BURHAN_productAvailableBalance());return typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;}
+ // ---- Personal money: the owner sets what they have now; moves after that change it ----
+ function personalAcc(){const a=DB().personalAccount;return a&&typeof a==='object'&&Number.isFinite(Number(a.amount))&&a.at?a:null;}
+ function personalBalance(){
+  const a=personalAcc();if(!a)return null;
+  return n(list().filter(t=>String(t.date||'')>=String(a.at)).reduce((s,t)=>s+(t.to==='personal'?n(t.amount):0)-(t.from==='personal'?n(t.amount):0),n(a.amount)));
+ }
+ async function setPersonal(){
+  if(!owner())return toast('Only the owner can set this.');
+  const cur=personalBalance();
+  const v=await window.burhanPrompt?.({title:'Personal money',message:'How much personal money do you have now? Moves to and from Personal will change it from today.',placeholder:'0',inputMode:'decimal',value:cur===null?'':String(cur)});
+  if(v===null||v===undefined)return false;
+  const amt=Number(String(v).replace(/[₦,\s]/g,''));
+  if(!Number.isFinite(amt)||amt<0)return toast('Type an amount of ₦0 or more.');
+  const d=DB(),before=d.personalAccount;
+  d.personalAccount={amount:Math.round(amt*100)/100,at:new Date().toISOString(),...actor()};
+  if(!saveOk()){d.personalAccount=before;toast('Not saved. Try again.');return false;}
+  refresh();toast(`Personal money set to ${cash(amt)}.`);return true;
+ }
+ function moves(){return [...list()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));}
+ function balance(k){if(k==='personal')return personalBalance();if(k==='products'&&typeof window.BURHAN_productAvailableBalance==='function')return n(window.BURHAN_productAvailableBalance());return typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;}
 
  function refresh(){
   ['BURHAN_renderProductFinance','renderPhase5','renderGeneralActivity'].forEach(f=>{try{window[f]?.();}catch(e){}});
@@ -376,7 +395,7 @@
   }catch(e){if(e&&e.name==='AbortError')return;console.warn('Statement PDF failed',e);toast('The PDF could not be made. Please try again.');}
  }
 
- window.BURHAN_BANK={open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,
+ window.BURHAN_BANK={personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,
   _test:{makePdf,rows,buildPdf,drawPages}};
  window.BURHAN_BANK_BACK=()=>{for(const id of ['bzBankMove','bzBankPay','bzBankSt']){const el=$(id);if(el&&!el.classList.contains('closing')){close(el);return true;}}return false;};
 })();

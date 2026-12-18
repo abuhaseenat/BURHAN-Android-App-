@@ -105,21 +105,21 @@
   g.dx=dx-g.base;
   if(reduce())return;
   const next=g.dx<0?g.info.i+1:g.info.i-1,can=next>=0&&next<g.info.tabs.length;
-  const x=can?Math.sign(g.dx)*Math.min(Math.abs(g.dx)*.42,90):Math.sign(g.dx)*Math.min(Math.abs(g.dx)*.14,26);
+  const x=can?Math.sign(g.dx)*Math.min(Math.abs(g.dx)*.6,120):Math.sign(g.dx)*Math.min(Math.abs(g.dx)*.14,26);
   g.x=x;setX(g.view,x,can);
  }
  function springBack(view,from){
   if(!from||reduce()||!view.animate){setX(view,0);view.style.willChange='';return;}
   setX(view,0);
-  const a=view.animate([{transform:`translate3d(${from}px,0,0)`},{transform:'none'}],{duration:240,easing:EASE});
+  const a=view.animate([{transform:`translate3d(${from}px,0,0)`},{transform:'none'}],{duration:200,easing:EASE});
   a.onfinish=a.oncancel=()=>{view.style.willChange='';};
  }
  function onEnd(){
   if(!g)return;const s=g;reset();
   if(s.mode!=='x')return;
   const {view,info}=s,dir=s.dx<0?1:-1,next=info.i+dir;
-  const fast=Math.abs(s.v)>.45&&Math.abs(s.dx)>36&&Math.sign(s.v)===Math.sign(s.dx);
-  const far=Math.abs(s.dx)>Math.min(110,innerWidth*.26);
+  const fast=Math.abs(s.v)>.3&&Math.abs(s.dx)>24&&Math.sign(s.v)===Math.sign(s.dx);
+  const far=Math.abs(s.dx)>Math.min(72,innerWidth*.18);
   if(next<0||next>=info.tabs.length||!(fast||far)){springBack(view,s.x||0);return;}
   go(view,info,next,dir,s.x||0);
  }
@@ -132,11 +132,11 @@
    const v=activeView()||view;
    requestAnimationFrame(()=>reveal(v,info));
    if(reduce()||!v.animate){v.style.willChange='';return;}
-   const a=v.animate([{opacity:.55,transform:`translate3d(${dir*46}px,0,0)`},{opacity:1,transform:'none'}],{duration:230,easing:EASE});
+   const a=v.animate([{opacity:.55,transform:`translate3d(${dir*36}px,0,0)`},{opacity:1,transform:'none'}],{duration:170,easing:EASE});
    v._bzA=a;a.onfinish=a.oncancel=()=>{v.style.willChange='';};
   };
   if(reduce()||!view.animate){press();return;}
-  const out=view.animate([{opacity:Math.max(.55,1-Math.abs(from)/360),transform:`translate3d(${from}px,0,0)`},{opacity:.4,transform:`translate3d(${-dir*64}px,0,0)`}],{duration:110,easing:'ease-in',fill:'forwards'});
+  const out=view.animate([{opacity:Math.max(.55,1-Math.abs(from)/360),transform:`translate3d(${from}px,0,0)`},{opacity:.5,transform:`translate3d(${-dir*56}px,0,0)`}],{duration:70,easing:'ease-in',fill:'forwards'});
   setX(view,0);
   out.onfinish=()=>{press();out.cancel();};
   out.oncancel=null;

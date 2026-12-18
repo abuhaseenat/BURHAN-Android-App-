@@ -14,6 +14,7 @@
  const store=()=>{try{const s=window.BURHAN_STORE_SETTINGS||{};return s.store_name||s.name||(window.BURHAN_ACCESS||{}).businessName||'BURHAN Business Store';}catch(e){return 'BURHAN Business Store';}};
  // payment account and shop pickup hours (owner's details)
  const PAY='Pay to:\nAbdulhalim Salihu\n5872203907\nMoniepoint MFB';
+ const RECEIPT='After you pay, please send us the payment receipt here on WhatsApp (a screenshot is fine), so we can confirm it quickly.';
  const HOURS='8am to 10pm';
  const KINDS=[['accepted','Accepted'],['ready','Ready for pickup'],['onway','On the way'],['collected','Collected'],['delivered','Delivered']];
  const first=name=>String(name||'').trim().split(/\s+/)[0]||'';
@@ -22,8 +23,8 @@
   const hi=`Hello${first(o.name)?' '+first(o.name):''},`,ref=o.number?` ${o.number}`:'',tot=n(o.total)>0?` (${cash(o.total)})`:'';
   const end=`\n\nThank you,\n${store()}`;
   switch(kind){
-   case 'accepted':return `${hi}\n\nYour order${ref}${tot} has been accepted. We are preparing it now. We will let you know when it is ready.${n(o.due)>0?`\n\nAmount to pay: ${cash(o.due)}\n${PAY}`:''}${o.pickup?`\n\nShop pickup: ${HOURS}.`:''}${o.track?'\n\nYou can follow it on "Track my order" on our website.':''}${end}`;
-   case 'ready':return `${hi}\n\nGood news! Your order${ref} is ready for pickup.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} You can come to the shop any day from ${HOURS}.${n(o.due)>0?`\n\n${PAY}`:''}${end}`;
+   case 'accepted':return `${hi}\n\nYour order${ref}${tot} has been accepted. We are preparing it now. We will let you know when it is ready.${n(o.due)>0?`\n\nAmount to pay: ${cash(o.due)}\n${PAY}\n\n${RECEIPT}`:''}${o.pickup?`\n\nShop pickup: ${HOURS}.`:''}${o.track?'\n\nYou can follow it on "Track my order" on our website.':''}${end}`;
+   case 'ready':return `${hi}\n\nGood news! Your order${ref} is ready for pickup.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} You can come to the shop any day from ${HOURS}.${n(o.due)>0?`\n\n${PAY}\n\n${RECEIPT}`:''}${end}`;
    case 'onway':return `${hi}\n\nYour order${ref} is on the way to you${o.address?` at ${o.address}`:''}.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} Please keep your phone close.${end}`;
    case 'collected':return `${hi}\n\nThank you for collecting your order${ref}${tot}. We hope you enjoy it! We would love to see you again.${end}`;
    case 'delivered':return `${hi}\n\nYour order${ref}${tot} has been delivered. Thank you for shopping with us. We hope you enjoy it!${end}`;

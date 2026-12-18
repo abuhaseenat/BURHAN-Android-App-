@@ -9,6 +9,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { Clipboard } from '@capacitor/clipboard';
 
 const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
 
@@ -1300,6 +1301,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       window.setTimeout(() => { try { window.BURHAN_NOTIFY_OPEN?.(route); } catch (_) {} }, 600);
     });
   } catch (_) {}
+  // Paste buttons read the phone's clipboard natively (the web clipboard is blocked in the app).
+  window.BURHAN_CLIPBOARD_READ = async function() { const r = await Clipboard.read(); return String(r && r.value || ''); };
   // Order alerts from the cloud (Firebase Cloud Messaging). A new website order rings the
   // phones of the owner and of staff who may see orders, even when the app is closed.
   // Only builds made with the Firebase file have BURHAN_PUSH_CONFIG.enabled (set by the build).

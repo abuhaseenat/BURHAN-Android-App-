@@ -262,6 +262,7 @@
   if(act==='prev'){shown={};w.step=Math.max(1,w.step-(w.step===3&&sup(w)?2:1));render();window.scrollTo({top:0});return;}
   if(act==='save')return save();
   if(act==='copy')return copyLast();
+  if(act==='paste')return pasteDesc();
   if(act==='cats')return typeof window.showTab==='function'&&window.showTab('categories');
   if(act==='fill'){const v=$('bzaFillN')?.value;if(String(v).trim()===''||!Number.isInteger(n(v))||n(v)<0)return toast('Type a whole number first');rows(w).forEach(r=>{w.q[r.k]=n(v);});delete shown.var;changed();render();return;}
   if(act==='discard')return discard();
@@ -308,6 +309,22 @@
 
  // ---- copy / discard / save ---------------------------------------------
  function lastProduct(){const ps=(DB().products||[]).slice();if(!ps.length)return null;ps.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));return ps[0];}
+// Paste button under the description: reads the phone's clipboard (Android app: native clipboard;
+// browser: the web clipboard). Adds the text after what is already typed.
+async function pasteDesc(){
+ const box=document.querySelector('.bza-desc textarea[data-k="desc"]');if(!box)return;
+ let text='';
+ try{
+  if(typeof window.BURHAN_CLIPBOARD_READ==='function')text=await window.BURHAN_CLIPBOARD_READ();
+  else if(navigator.clipboard?.readText)text=await navigator.clipboard.readText();
+ }catch(e){text='';}
+ text=String(text||'').replace(/\r\n?/g,'\n').trim();
+ if(!text){box.focus();toast('Nothing to paste. Copy the description first, or press and hold in the box and tap Paste.');return;}
+ const cur=box.value.trim(),next=(cur?cur+'\n':'')+text,max=Number(box.maxLength)>0?Number(box.maxLength):1000;
+ box.value=next.slice(0,max);
+ box.dispatchEvent(new Event('input',{bubbles:true}));
+ toast(next.length>max?'Pasted. The end was cut to fit 1000 characters.':'Description pasted');
+}
  function copyLast(){
   const p=lastProduct();if(!p)return;const w=W();
   w.main=p.mainCategory||(typeof window.burhanGuessMainCategory==='function'?window.burhanGuessMainCategory(p.category):'Shoes')||'Shoes';

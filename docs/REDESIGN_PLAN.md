@@ -939,3 +939,26 @@ even when the app is closed.
   Phone reminders now use the same white status-bar icon (`LocalNotifications.smallIcon`).
 - Not testable from the build machine (Google is not reachable from it): the first real test is the
   owner's "Send a test alert". Cloud logs show `test alert {...}` / `order alert {...}` lines.
+
+## 48. Fixes after testing app 399 (2026-12-18)
+
+- **Alerts "phone not linked":** the cloud's service role had no SELECT on `push_devices`,
+  `online_orders`, `online_order_items` (old hardening). Granted (migration 20261218200000). This also
+  fixed the Hub's order status ("permission denied for table online_orders" → 503).
+- **Sync stuck:** (1) generic DELETE sent the local copy without `business_id` → "Record identity does
+  not match" → whole batch refused. App now sends `{id,business_id}`; the cloud also rebuilds the record
+  for DELETE so old apps pass. The error text now names table and ids. (2) Deleting/editing an
+  `activity_history` line raised "append-only" and blocked the queue: now accepted as a no-op, the
+  cloud keeps its history copy (migrations 20261218201000, 20261218202000). Confirmed: 200s from 20:20.
+- **Tab swipe faster:** page follows the finger more (0.6), lighter flick/shorter distance commits,
+  out 70 ms / in 170 ms.
+- **Paste in Add product description:** the button had no handler. Now `pasteDesc()` reads the
+  clipboard via `@capacitor/clipboard` 8.0.1 (`window.BURHAN_CLIPBOARD_READ`), appends, max 1000.
+- **Home cards:** Products, POS, Charging, Expenses.
+- **Money page → Moves tab** (owner): only money moves, grouped by day, tap a move to cancel it,
+  "Move money" button, and **Personal money** balance: owner sets the amount now
+  (`db.personalAccount={amount,at}`); moves after `at` change it; shown in the move sheet too.
+- **Order messages:** Accepted and Ready (when money is due) ask the customer to send the payment
+  receipt on WhatsApp.
+- Alerts follow the account: linked on owner/staff sign-in on any phone, unlinked on sign-out,
+  dead phones removed by Google's answer.

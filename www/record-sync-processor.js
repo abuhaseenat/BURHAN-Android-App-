@@ -703,7 +703,9 @@
       return {command:makeBatchCommand(a,op,'record_write',{
         table_name:table,record_id:String(op.record_id),operation:'DELETE',
         after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),
-        record:safeRecord(r),children:[]
+        // The cloud checks that a record names its business and id. A delete only needs those two:
+        // the local copy has neither field, so sending it made every delete fail (and blocked the queue).
+        record:{id:String(op.record_id),business_id:businessId},children:[]
       })};
     }
     if(table==='categories'){

@@ -171,6 +171,11 @@
   }
   // 2x2 cards
   const cards=[];
+  // order: Products, POS, Charging, Expenses (owner's choice 2026-12-18)
+  if(can('products.read','products.write')){
+   const tdy=td.sales?`${signed(td.paid)} today · ${td.sales} sale${td.sales===1?'':'s'}`:'No sales yet today';
+   cards.push(card('products','products','Products / Shoes',cash(productBalance()),'Available balance',tdy,td.sales?'gain':'muted','products'));
+  }
   if(can('pos.read','pos.write')){
    let amt=cash(balance('pos')),lab='Current float',tdy='Not recorded today',tone='muted';
    if(td.posRec){if(td.posRec.closed){tdy=signed(td.pos)+' today';tone=td.pos<0?'loss':'gain';}else{tdy='Opened · not closed';tone='wait';}}
@@ -181,10 +186,6 @@
    let amt=cash(balance('charging')),lab='Available balance',tdy=td.chRec?signed(td.ch)+' today':'Not recorded today',tone=td.chRec?'gain':'muted';
    if(staff&&P['charging.read']!==true){const r=newest(arr('chargingRecords'));amt=r?cash(r.income):'No entry';lab='Last saved income';}
    cards.push(card('charging','charging','Charging',amt,lab,tdy,tone,'charging'));
-  }
-  if(can('products.read','products.write')){
-   const tdy=td.sales?`${signed(td.paid)} today · ${td.sales} sale${td.sales===1?'':'s'}`:'No sales yet today';
-   cards.push(card('products','products','Products / Shoes',cash(productBalance()),'Available balance',tdy,td.sales?'gain':'muted','products'));
   }
   if(can('expenses.read','expenses.write')){
    const mo=sum(m,T.slice(0,8)+'01',T);cards.push(card('expenses','expenses','Expenses',cash(mo.exp),'This month',`${cash(td.exp||0)} today`,td.exp?'loss':'muted','expenses',mo.exp?'loss':''));
@@ -266,6 +267,8 @@
   const canLent=!staff,canCredit=can('debts.read','debts.write');
   const D=moneyData();
   const tabs=[];if(canLent){tabs.push(['loans','Loans',D.loans.filter(r=>!r.paid).length]);tabs.push(['held','Funds held',D.held.length]);}if(canCredit)tabs.push(['credit','Credit',D.credit.length]);
+  const BK=window.BURHAN_BANK,canMoves=!staff&&!!BK?.moves;
+  if(canMoves){const mm=T.slice(0,7);tabs.push(['moves','Moves',BK.moves().filter(t=>String(t.date||'').slice(0,7)===mm).length]);}
   if(!tabs.some(t=>t[0]===mtab))mtab=tabs[0]?.[0]||'';
   const tiles=[];
   if(canLent)tiles.push(['loans','lending','Loans given',D.lentTotal]);
@@ -284,6 +287,16 @@
   }else if(mtab==='credit'){
    list=D.credit.length?D.credit.slice(0,30).map((r,i)=>`<div class="bzm-row" role="button" tabindex="0" data-mc="${i}"><span class="bzm-av cr">${initials(r.x.customer||'Customer')}</span><span class="bzm-who"><b>${esc(r.x.customer||'Customer')}</b><small>Balance: <span class="bzh-money">${cash(r.bal)}</span></small></span><span class="bzm-amt"><b class="bzh-money">${cash(r.total)}</b><small class="${r.late?'late':''}">${r.due?`${r.late?'Was due':'Due'}: ${esc(fmtD(r.due))}`:'No due date'}</small></span></div>`).join(''):`<div class="bzm-empty">${ic('credit')}<b>Nobody owes you</b><small>Sales on credit appear here until they are paid.</small></div>`;
    cta=`<button type="button" class="bzm-cta" data-ma="credit">${ic('credit')}Open Credit given</button>`;
+  }else if(mtab==='moves'&&canMoves){
+   // money moves only: Product, POS, Charging, Personal
+   const P=BK.POTS||{},pb=BK.personalBalance(),mv=BK.moves().slice(0,80);
+   const tm=v=>{const d=new Date(v);if(isNaN(d))return '';let h=d.getHours(),mi=String(d.getMinutes()).padStart(2,'0');const ap=h<12?'AM':'PM';h=h%12||12;return `${h}:${mi} ${ap}`;};
+   let last='',rowsMv='';
+   mv.forEach(t=>{const day=fmtD(String(t.date||'').slice(0,10));if(day!==last){rowsMv+=`<div class="bzm-day">${esc(day)}</div>`;last=day;}
+    rowsMv+=`<div class="bzm-row" role="button" tabindex="0" data-mv="${esc(t.id)}"><span class="bzm-av mv">⇄</span><span class="bzm-who"><b>${esc(P[t.from]||t.from)} → ${esc(P[t.to]||t.to)}</b><small>${esc([tm(t.date),t.note,t.by||t.actorName||''].filter(Boolean).join(' · '))}</small></span><span class="bzm-amt"><b class="bzh-money">${cash(t.amount)}</b></span></div>`;});
+   list=`<button type="button" class="bzm-prow bzm-personal" data-ma="personal"><span class="bzh-card-ico">${tile('lending')}</span><span><b>Personal money</b><small>${pb===null?'Not set · tap to add your balance':'Tap to change'}</small></span><strong class="bzh-money">${pb===null?'Set':cash(pb)}</strong><span class="bzm-chev">›</span></button>`+
+    (rowsMv||'<div class="empty">No money moves yet. Moves between Product, POS, Charging and Personal show here.</div>');
+   cta=`<button type="button" class="bzm-cta" data-ma="move">${ic('plus')}Move money</button>`;
   }
   // everything else that lives under Money (all old shortcuts stay reachable)
   const rows=[];
@@ -297,7 +310,7 @@
   if(can('sales.read'))ppl.push(['customers','lending','Customers',`${cust.length} customer${cust.length===1?'':'s'} · who bought what`]);
   if(!staff)ppl.push(['suppliers','cart','Suppliers','Who you buy from · what to reorder']);
   const rep=ppl.length?`<h3 class="bzm-sub">People</h3><div class="bzm-people">${ppl.map(([a,k,t,s2])=>`<button type="button" class="bzm-prow" data-bzh="${a}"><span class="bzh-card-ico">${tile(k)}</span><span><b>${t}</b><small>${s2}</small></span><span class="bzm-chev">›</span></button>`).join('')}</div>`:'';
-  const html=`<div class="bzm-head"><h2>Money Overview</h2><p>${staff?'Credit and expenses in one place.':'Loans, funds held and credit in one place.'}</p></div>
+  const html=`<div class="bzm-head"><h2>Money Overview</h2><p>${staff?'Credit and expenses in one place.':'Loans, funds held, credit and money moves in one place.'}</p></div>
    ${tileHtml}${tabHtml}${mtab?`<div class="bzm-list">${list}</div>${cta}`:''}
    ${more?`<h3 class="bzm-sub">More money</h3><div class="bzm-people">${more}</div>`:''}${rep}
    ${!tiles.length&&!more&&!rep?'<div class="empty">You do not have access to money records.</div>':''}`;
@@ -340,6 +353,10 @@
   if(a==='newLoan')window.ML?.openLoan?.();
   if(a==='newHeld')window.ML?.openFundsHeld?.();
   if(a==='credit')ACT.credit?.();
+  if(a==='move'){window.BURHAN_BANK?.open?.();return;}
+  if(a==='personal'){Promise.resolve(window.BURHAN_BANK?.setPersonal?.()).then(()=>renderMoney());return;}
+  const mvr=e.target.closest('[data-mv]');
+  if(mvr){const t=(window.BURHAN_BANK?.moves?.()||[]).find(x=>String(x.id)===mvr.dataset.mv);if(t)Promise.resolve(window.BURHAN_BANK.undoMove(t.id)).then(()=>renderMoney());}
  });
  // Money Lent / Credit windows change the numbers: redraw the page when they close
  new MutationObserver(ms=>{if($('bzMoney')&&!$('bzMoney').classList.contains('hidden')&&ms.some(m=>[...m.removedNodes].some(x=>x.id==='mlModal')))renderMoney();}).observe(document.body,{childList:true});
