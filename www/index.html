@@ -37,24 +37,27 @@ background:repeating-conic-gradient(from 0deg,rgba(255,196,110,.10) 0deg 4deg,tr
 #burhanAndroidReveal .bzv-sub{margin-top:10px;color:#ffcf86;font-size:11.5px;font-weight:800;letter-spacing:.62em;text-indent:.62em;opacity:0}
 #burhanAndroidReveal .bzv-line{width:150px;height:2px;margin-top:15px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb54a,#fff0c8,#ffb54a,transparent);transform:scaleX(0)}
 #burhanAndroidReveal .bzv-tag{margin-top:13px;color:#8fd6dc;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-indent:.3em;opacity:0}
-/* fixed rhythm from the first frame: every delay below includes the 1 s opening pause.
+/* the motion starts (class bzv-go) the moment the logo picture is ready, so the logo is
+   never missing; Android's own logo screen covers the wait. Delays are counted from then.
    Only opacity/transform move, so the graphics chip plays it while the app loads. */
-#burhanAndroidReveal .bzv-mark{animation:bzvPreIn .85s .15s cubic-bezier(.65,0,.35,1) backwards}
-#burhanAndroidReveal .bzv-wait{position:absolute;left:50%;top:38%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,180,85,.5) 0%,rgba(255,150,50,.16) 30%,transparent 62%);opacity:0;animation:bzvWaitIn .7s .6s ease-out forwards,bzvWaitOut 1s 1.3s ease-out forwards}
-#burhanAndroidReveal.bzv-go .bzv-coin{animation:bzvCoin 1.15s 1.05s cubic-bezier(.45,0,.2,1) both}
-#burhanAndroidReveal.bzv-go .bzv-ring{animation:bzvShow .2s 1.35s ease-out forwards}
-#burhanAndroidReveal.bzv-go .bzv-ring .h.r i{animation:bzvHalf .5s 1.35s linear forwards}
-#burhanAndroidReveal.bzv-go .bzv-ring .h.l i{animation:bzvHalf .5s 1.85s linear forwards}
-#burhanAndroidReveal.bzv-go .bzv-comet{animation:bzvComet 1s 1.35s linear forwards}
-#burhanAndroidReveal.bzv-go .bzv-pulse{animation:bzvPulse 1s 2.3s cubic-bezier(.22,.9,.25,1) forwards}
-#burhanAndroidReveal.bzv-go .bzv-shine:after{animation:bzvSheen .8s 2.35s ease-in-out forwards}
-#burhanAndroidReveal.bzv-go .bzv-glow{animation:bzvGlow 1.6s 1.2s cubic-bezier(.22,1,.36,1) forwards}
-#burhanAndroidReveal.bzv-go .bzv-rays{animation:bzvRaysIn 1.2s 2.2s ease-out forwards,bzvSpin 40s 2.2s linear infinite}
+#burhanAndroidReveal.bzv-go .bzv-mark{animation:bzvPreIn .7s cubic-bezier(.65,0,.35,1) backwards}
+#burhanAndroidReveal .bzv-wait{position:absolute;left:50%;top:38%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,180,85,.5) 0%,rgba(255,150,50,.16) 30%,transparent 62%);opacity:0}
+#burhanAndroidReveal.bzv-go .bzv-wait{animation:bzvWaitIn .45s ease-out forwards,bzvWaitOut .9s .5s ease-out forwards}
+#burhanAndroidReveal:not(.bzv-go) .bzv-mark{opacity:0}
+#burhanAndroidReveal.bzv-go .bzv-coin{animation:bzvCoin 1.15s .25s cubic-bezier(.45,0,.2,1) both}
+#burhanAndroidReveal.bzv-go .bzv-ring{animation:bzvShow .2s .55s ease-out forwards}
+#burhanAndroidReveal.bzv-go .bzv-ring .h.r i{animation:bzvHalf .5s .55s linear forwards}
+#burhanAndroidReveal.bzv-go .bzv-ring .h.l i{animation:bzvHalf .5s 1.05s linear forwards}
+#burhanAndroidReveal.bzv-go .bzv-comet{animation:bzvComet 1s .55s linear forwards}
+#burhanAndroidReveal.bzv-go .bzv-pulse{animation:bzvPulse 1s 1.5s cubic-bezier(.22,.9,.25,1) forwards}
+#burhanAndroidReveal.bzv-go .bzv-shine:after{animation:bzvSheen .8s 1.55s ease-in-out forwards}
+#burhanAndroidReveal.bzv-go .bzv-glow{animation:bzvGlow 1.6s .4s cubic-bezier(.22,1,.36,1) forwards}
+#burhanAndroidReveal.bzv-go .bzv-rays{animation:bzvRaysIn 1.2s 1.4s ease-out forwards,bzvSpin 40s 1.4s linear infinite}
 #burhanAndroidReveal.bzv-go .bzv-sparks i{animation:bzvSpark var(--t) var(--d) linear infinite}
 #burhanAndroidReveal.bzv-go .bzv-name b{animation:bzvRoll .6s var(--d) cubic-bezier(.22,.9,.25,1) forwards}
-#burhanAndroidReveal.bzv-go .bzv-sub{animation:bzvSub .8s 2.75s cubic-bezier(.22,.9,.25,1) forwards}
-#burhanAndroidReveal.bzv-go .bzv-line{animation:bzvLine .7s 2.9s cubic-bezier(.22,.9,.25,1) forwards}
-#burhanAndroidReveal.bzv-go .bzv-tag{animation:bzvTag .5s 3.15s ease-out forwards}
+#burhanAndroidReveal.bzv-go .bzv-sub{animation:bzvSub .8s 1.95s cubic-bezier(.22,.9,.25,1) forwards}
+#burhanAndroidReveal.bzv-go .bzv-line{animation:bzvLine .7s 2.1s cubic-bezier(.22,.9,.25,1) forwards}
+#burhanAndroidReveal.bzv-go .bzv-tag{animation:bzvTag .5s 2.35s ease-out forwards}
 @keyframes bzvCoin{0%{transform:rotateY(0)}70%{transform:rotateY(380deg)}100%{transform:rotateY(360deg)}}
 @keyframes bzvShow{to{opacity:1}}
 @keyframes bzvGlow{to{opacity:1;transform:scale(1)}}
@@ -80,18 +83,27 @@ background:repeating-conic-gradient(from 0deg,rgba(255,196,110,.10) 0deg 4deg,tr
   var androidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /Version\/4\.0/i.test(ua));
   if (androidWebView) {
     document.documentElement.classList.add("burhan-android-app");
-    window.__bzvT0=Date.now(); // the opening's clock starts with this first frame
     var layer=document.createElement("div");
     layer.id="burhanAndroidReveal";
-    layer.className="bzv-go";
     layer.setAttribute("aria-hidden","true");
-    var letters="";"BURHAN".split("").forEach(function(c,k){letters+='<span><b style="--d:'+(2.25+k*.07).toFixed(2)+'s">'+c+'</b></span>';});
+    var letters="";"BURHAN".split("").forEach(function(c,k){letters+='<span><b style="--d:'+(1.45+k*.07).toFixed(2)+'s">'+c+'</b></span>';});
     var sparks="";for(var i=0;i<14;i++){sparks+='<i style="--x:'+(6+((i*37)%88))+'%;--s:'+(2+(i%3))+'px;--o:'+(.35+(i%4)*.15).toFixed(2)+';--t:'+(4.2+(i%5)*.7).toFixed(1)+'s;--d:'+(-(i*.53)).toFixed(2)+'s"></i>';}
     layer.innerHTML='<div class="bzv-wait"></div><div class="bzv-glow"></div><div class="bzv-rays"></div><div class="bzv-sparks">'+sparks+'</div>'+
       '<div class="bzv-mark"><div class="bzv-ring"><i class="trk"></i><span class="h r"><i></i></span><span class="h l"><i></i></span></div><div class="bzv-comet"></div><div class="bzv-pulse"></div>'+
       '<div class="bzv-coin"><img src="burhan-logo-reveal.webp" alt="BURHAN Business Store" decoding="sync"></div><div class="bzv-shine"></div></div>'+
       '<div class="bzv-text"><div class="bzv-name" aria-label="BURHAN">'+letters+'</div><div class="bzv-sub">BUSINESS STORE</div><div class="bzv-line"></div><div class="burhan-reveal-tagline bzv-tag">BUILT ON TRUST</div></div>';
     document.documentElement.appendChild(layer);
+    // start the opening only when the logo picture is ready (it came late on the phone and the
+    // ring drew around an empty space); then hide Android's logo screen in the same moment
+    var started=false,ready;window.__bzvReady=new Promise(function(r){ready=r;});
+    var go=function(){if(started)return;started=true;window.__bzvT0=Date.now();layer.classList.add("bzv-go");
+      try{var C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SplashScreen)C.Plugins.SplashScreen.hide().catch(function(){});else if(C&&C.nativePromise)C.nativePromise("SplashScreen","hide",{}).catch(function(){});}catch(e){}
+      ready();};
+    window.__bzvGo=go;
+    var img=layer.querySelector(".bzv-coin img");
+    var paint=function(){requestAnimationFrame(function(){requestAnimationFrame(go);});};
+    if(!img||img.complete)paint();else{img.addEventListener("load",function(){if(img.decode)img.decode().then(paint,paint);else paint();});img.addEventListener("error",go);}
+    setTimeout(go,2500);
   }
 })();
 </script>
@@ -9026,5 +9038,6 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 <script src="burhan-guard.js"></script>
 <script src="burhan-changelog.js"></script>
 <script src="burhan-polish.js"></script>
+<script src="burhan-swipe.js"></script>
 </body>
 </html>

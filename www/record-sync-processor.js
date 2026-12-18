@@ -1024,8 +1024,37 @@
         const version=String(command.local_version||0),list=byVersion.get(version)||[];
         list.push(command);byVersion.set(version,list);
       }
+      // A restore (or any big save) is ONE local save with hundreds of records. The cloud takes
+      // at most 100 commands per call, so such a save used to fail on every run and never
+      // finished. Send it in parts of at most 100 instead. A sale and its stock changes, and
+      // every change of the same record, always stay together in one part (one transaction).
+      // Products and categories go first, then sales, then the rest.
+      const SEND_LIMIT=100,sendGroups=[];
+      for(const [version,commands] of byVersion){
+        if(commands.length<=SEND_LIMIT){sendGroups.push([version,commands]);continue;}
+        const parent=commands.map((_,i)=>i),find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+        const firstByKey=new Map();
+        const saleKey=command=>command.command_type==='sale_commit'?'sale:'+String(command.payload?.sale?.id||command.local_record_id)
+          :(command.command_type==='product_write'&&command.payload?.source_sale_id?'sale:'+String(command.payload.source_sale_id):'');
+        commands.forEach((command,i)=>[recordKey(command),saleKey(command)].filter(Boolean).forEach(key=>{
+          if(firstByKey.has(key)){const x=find(firstByKey.get(key)),y=find(i);if(x!==y)parent[Math.max(x,y)]=Math.min(x,y);}else firstByKey.set(key,i);
+        }));
+        const units=new Map();
+        commands.forEach((command,i)=>{const r=find(i);if(!units.has(r))units.set(r,[]);units.get(r).push(i);});
+        const rank=unit=>unit.some(i=>commands[i].command_type==='sale_commit'||saleKey(commands[i]))?1
+          :unit.every(i=>['products','categories'].includes(commands[i].local_table_name))?0:2;
+        const ordered=[...units.values()].map((unit,n)=>({unit,n,r:rank(unit)})).sort((x,y)=>x.r-y.r||x.n-y.n);
+        let part=[];
+        const flush=()=>{if(part.length){sendGroups.push([version,part.sort((x,y)=>x-y).map(i=>commands[i])]);part=[];}};
+        for(const {unit} of ordered){
+          if(part.length&&part.length+unit.length>SEND_LIMIT)flush();
+          part.push(...unit);
+          if(part.length>=SEND_LIMIT)flush();
+        }
+        flush();
+      }
       const blockedAtomicRecords=new Map();
-      for(const [version,allVersionCommands] of byVersion){
+      for(const [version,allVersionCommands] of sendGroups){
         const versionCommands=allVersionCommands.filter(command=>{
           const blocker=blockedAtomicRecords.get(recordKey(command));
           if(!blocker)return true;
@@ -1035,8 +1064,8 @@
           return false;
         });
         if(!versionCommands.length)continue;
-        if(versionCommands.length>100){
-          const message='A single local save produced more than 100 sync operations. The complete save remains queued safely.';
+        if(versionCommands.length>SEND_LIMIT){
+          const message='One sale or record has more than 100 linked changes. The complete save remains queued safely.';
           versionCommands.forEach(command=>(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:message})));
           failed+=versionCommands.length;
           break;

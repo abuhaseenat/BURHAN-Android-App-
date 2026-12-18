@@ -73,4 +73,10 @@ assert.match(source, /The sale and every change from that same save are held tog
 assert.match(source, /The entire local save was rejected atomically because cloud stock was insufficient/,
   'The durable queue error must explain why the full batch is paused.');
 
+// A restore is one local save with hundreds of records; the cloud takes at most 100 per call.
+assert.match(source, /for\(const \[version,allVersionCommands\] of sendGroups\)/,
+  'Big local saves (a restore) must be sent in parts of at most 100, not refused forever.');
+assert.match(source, /saleKey\(command\)\]\.filter\(Boolean\)/,
+  'A sale and its linked stock changes must stay in the same part.');
+
 console.log('Atomic stock-rejection regression checks passed.');

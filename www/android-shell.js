@@ -56,6 +56,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const layer=document.getElementById('burhanAndroidReveal');
     if(!layer||!layer.querySelector('.bzv-mark')){if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});return null;}
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    // Android's logo screen stays until the opening's logo picture is ready (max 2.5 s),
+    // so there is never an empty screen and the ring never draws around nothing
+    await Promise.race([window.__bzvReady||Promise.resolve(),new Promise(resolve=>window.setTimeout(resolve,2500))]);
+    window.__bzvGo?.();
     if(SplashScreen?.hide)SplashScreen.hide().catch(()=>{});
     const t0=window.__bzvT0||Date.now();
     // End the reveal when its final brand-text animation actually completes.
@@ -361,7 +365,7 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
   }
   let restoringTab=false;
   document.addEventListener('click',e=>{
-    if(restoringTab)return;
+    if(restoringTab||suppressRouteHistory)return; // a tab pressed by Back itself is not a new step
     const btn=e.target.closest?.('button,[role="tab"]');const t=tabBarOf(btn);
     if(!t||isActiveTab(btn))return;
     // a tab bar inside a window drawn over the app (Customers, Orders…) or inside the page
@@ -479,6 +483,9 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     if(activeRoute!=='productOverview'&&activeRoute!=='moneyLent'){
       const tabs=[...(document.getElementById(activeRoute)?.querySelectorAll('.lux-tabs [data-lux-tab]')||[])].filter(b=>b.offsetParent!==null);
       const on=tabs.find(b=>b.classList.contains('active'));
+      // these pages follow only this rule: drop their remembered tab steps, otherwise Back
+      // would reopen e.g. Reports after Overview and the two would bounce forever (POS, APK 395)
+      if(tabs.length>1)while(history.length&&history[history.length-1]?.tab&&history[history.length-1].route===activeRoute)history.pop();
       if(tabs.length>1&&on&&on!==tabs[0]){
         suppressRouteHistory=true;
         try{tabs[0].click();}finally{suppressRouteHistory=false;}

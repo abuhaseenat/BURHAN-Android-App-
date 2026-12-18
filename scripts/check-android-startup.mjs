@@ -150,9 +150,12 @@ assert.match(html, /layer\.id="burhanAndroidReveal"/, 'The branded reveal must b
 assert.ok(html.indexOf('id="burhanRevealCss"') > -1 && html.indexOf('id="burhanRevealCss"') < 2000, 'The opening look must be in the first lines of the page so it is drawn in the first frame.');
 assert.match(reveal, /const layer=document\.getElementById\('burhanAndroidReveal'\)/, 'The shell must use the first-frame opening rather than creating a second overlay.');
 assert.doesNotMatch(reveal, /createElement\('div'\)/, 'The shell must not build a second opening.');
-assert.match(html, /animation:bzvTag \.5s 3\.15s/, 'The startup reveal must complete on a shorter, smoother animation timeline (1 s pause included).');
-assert.match(html, /\.bzv-coin\{animation:bzvCoin 1\.15s 1\.05s/, 'The reveal motion starts a fixed 1 second after the first frame, on the animation clock (no timer).');
-assert.match(html, /layer\.className="bzv-go"/, 'The opening starts in the first frame, not when a script timer fires.');
+assert.match(html, /animation:bzvTag \.5s 2\.35s/, 'The startup reveal must complete on a short timeline counted from the moment the logo is ready.');
+assert.match(html, /\.bzv-coin\{animation:bzvCoin 1\.15s \.25s/, 'The reveal motion runs on the animation clock once it starts.');
+assert.match(html, /img\.addEventListener\("load"/, 'The opening starts when its logo picture is ready, so the logo is never missing.');
+assert.match(html, /setTimeout\(go,2500\)/, 'The opening must start within 2.5 s even if the logo picture never loads.');
+assert.match(html, /:not\(\.bzv-go\) \.bzv-mark\{opacity:0\}/, 'The logo stays hidden until the opening starts.');
+assert.match(shell, /Promise\.race\(\[window\.__bzvReady\|\|Promise\.resolve\(\),new Promise\(resolve=>window\.setTimeout\(resolve,2500\)\)\]\)/, "Android's logo screen must wait for the opening logo for at most 2.5 s.");
 assert.match(shell, /window\.setTimeout\(resolve,6000\)/, 'Waiting for the page under the reveal must never be longer than 6 seconds.');
 assert.match(html, /src="burhan-logo-reveal\.webp"/, 'The first frame must show the real logo, not a placeholder letter.');
 const startupGate = html.match(/<style id="burhan-android-startup-gate">([\s\S]*?)<\/style>/)?.[1] || '';
