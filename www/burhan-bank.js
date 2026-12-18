@@ -139,11 +139,11 @@
   const d=DB(),set=new Map();
   const add=s=>{s=String(s||'').trim();if(s&&!set.has(s.toLowerCase()))set.set(s.toLowerCase(),s);};
   (d.suppliers||[]).forEach(s=>add(s&&s.name));(d.products||[]).forEach(p=>add(p.supplierName));
-  pf().movements.forEach(m=>add(m.supplier));
+  pf().movements.forEach(m=>{if(!m.oneTime)add(m.supplier);});
   return [...set.values()].sort((a,b)=>a.localeCompare(b));
  }
  function supplierPayments(name){const k=String(name||'').trim().toLowerCase();return pf().movements.filter(m=>(m.type==='supplier_pay'||m.type==='new_stock')&&String(m.supplier||'').trim().toLowerCase()===k);}
- async function paySupplier(name,amount,note){
+ async function paySupplier(name,amount,note,oneTime){
   if(!owner())return toast('Only the owner can pay suppliers from product money.');
   name=String(name||'').trim();amount=n(amount);
   if(!name)return toast('Type the supplier name.');
@@ -152,7 +152,7 @@
   if(amount>bal){const ok=await window.burhanConfirm?.({title:'Not enough product money?',message:`Product money is ${cash(bal)}. Paying ${cash(amount)} will leave it below zero. Pay anyway?`,confirmText:'Pay anyway'});if(!ok)return false;}
   const id=uid();note=String(note||'').trim().slice(0,120);
   window.BURHAN_addProductMoneyMovement?.(-amount,'supplier_pay',`Paid ${name}${note?' · '+note:''}`,id);
-  const m=pf().movements.find(x=>x.refId===id);if(m)m.supplier=name;
+  const m=pf().movements.find(x=>x.refId===id);if(m){m.supplier=name;if(oneTime)m.oneTime=true;}
   if(!saveOk()){pf().movements=pf().movements.filter(x=>x.refId!==id);toast('The payment could not be saved.');return false;}
   refresh();toast(`${cash(amount)} paid to ${name}.`);return true;
  }
@@ -238,6 +238,7 @@
   const names=supplierNames();
   const body=`<p class="bzk-intro">Money you paid a supplier. It comes out of product money. Restocks already take their cost out by themselves, so use this for other payments, like money you owed or a deposit.</p>
    <div class="bzb-bal"><span>Product money</span><b>${cash(balance('products'))}</b></div>
+   <label class="bza-switch bzb-once"><span><b>One-time supplier</b><small>Someone you buy from once. Not added to your supplier list.</small></span><input type="checkbox" id="bzbOnce"><i></i></label>
    <label class="bzsu-f">Supplier<input id="bzbSup" list="bzbSupList" maxlength="100" autocomplete="off" placeholder="Choose or type a supplier" value="${esc(name||'')}"><datalist id="bzbSupList">${names.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist></label>
    ${names.length&&!name?`<div class="bza-chips wrap">${names.slice(0,8).map(s=>`<button type="button" data-bk="supPick" data-name="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
    <label class="bzsu-f">Amount (₦)<input id="bzbAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
@@ -268,7 +269,7 @@
   if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value);b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
   if(a==='undo'){if(await undoMove(b.dataset.id))drawMove(true);return;}
   if(a==='supPick'){const i=$('bzbSup');if(i)i.value=b.dataset.name;return;}
-  if(a==='doPay'){b.disabled=true;const name=$('bzbSup')?.value,amt=$('bzbAmt')?.value;const r=await paySupplier(name,amt,$('bzbNote')?.value);b.disabled=false;if(r){close(el);done(`${cash(amt)} paid`,String(name||'').trim());if($('bzSupOne'))window.BURHAN_SUPPLIERS?.one?.(String(name||'').trim().toLowerCase());}return;}
+  if(a==='doPay'){b.disabled=true;const name=$('bzbSup')?.value,amt=$('bzbAmt')?.value;const r=await paySupplier(name,amt,$('bzbNote')?.value,!!$('bzbOnce')?.checked);b.disabled=false;if(r){close(el);done(`${cash(amt)} paid`,String(name||'').trim());if($('bzSupOne'))window.BURHAN_SUPPLIERS?.one?.(String(name||'').trim().toLowerCase());}return;}
   if(a==='stMode')return openStatement(b.dataset.mode);
   if(a==='stPrev'){st.key=shiftKey(st.mode,st.key,-1);return openStatement();}
   if(a==='stNext'){st.key=shiftKey(st.mode,st.key,1);return openStatement();}

@@ -31,7 +31,7 @@
   });
   // money paid from the product account (Pay supplier, new product stock)
   ((d.productFinance&&d.productFinance.movements)||[]).forEach(m=>{
-   if(!m||!m.supplier||(m.type!=='supplier_pay'&&m.type!=='new_stock'))return;const x=get(m.supplier);if(!x)return;
+   if(!m||!m.supplier||m.oneTime||(m.type!=='supplier_pay'&&m.type!=='new_stock'))return;const x=get(m.supplier);if(!x)return;
    const t=Date.parse(m.date)||0;x.payments=x.payments||[];x.payments.push(m);x.paid=(x.paid||0)+Math.abs(n(m.amount));x.last=Math.max(x.last,t);
   });
   const buy=window.BURHAN_STOCKTOOLS?.buyList?.()||[];

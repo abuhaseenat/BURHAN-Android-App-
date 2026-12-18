@@ -98,7 +98,9 @@
   const mIn=recs.filter(r=>dayOf(r.date).slice(0,7)===M).reduce((a,r)=>a+n(r.income),0);
   const mOut=ex.filter(r=>dayOf(r.date).slice(0,7)===M).reduce((a,r)=>a+n(r.amount),0);
   const net=mIn-mOut;
-  const items=[...recs.map(r=>({d:r.date,t:r.notes||'Charging income',a:n(r.income),k:'in',s:r.savedAt||r.updatedAt||''})),...ex.map(e=>({d:e.date,t:e.note||e.notes||e.category||'Charging expense',a:-n(e.amount),k:'out',s:e.savedAt||e.createdAt||''}))]
+  const PN={products:'Product',pos:'POS',charging:'Charging',personal:'Personal'};
+  const mv=arr('potTransfers').filter(t=>t.from==='charging'||t.to==='charging').map(t=>({d:String(t.date||'').slice(0,10),t:t.to==='charging'?`Moved in from ${PN[t.from]||t.from}`:`Moved out to ${PN[t.to]||t.to}`,a:(t.to==='charging'?1:-1)*n(t.amount),k:t.to==='charging'?'mvin':'mvout',s:t.date||''}));
+  const items=[...recs.map(r=>({d:r.date,t:r.notes||'Charging income',a:n(r.income),k:'in',s:r.savedAt||r.updatedAt||''})),...ex.map(e=>({d:e.date,t:e.note||e.notes||e.category||'Charging expense',a:-n(e.amount),k:'out',s:e.savedAt||e.createdAt||''})),...mv]
    .sort((a,b)=>String(dayOf(b.d)).localeCompare(String(dayOf(a.d)))||String(b.s).localeCompare(String(a.s))).slice(0,6);
   const hr=new Date().getHours();
   return `<div id="bz3Ch" class="bz3">
@@ -117,7 +119,7 @@
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Income each day</small></div>${bars(week(k=>{const v=inc(k);return v||null;}))}</section>
    <section class="bz3-pair three"><div class="bz3-mini"><small>Income this month</small><b class="${mIn>0?'gain':'zero'}">${cash(mIn)}</b></div><div class="bz3-mini"><small>Spent this month</small><b class="${mOut>0?'loss':'zero'}">${cash(mOut)}</b></div></section>
    <section class="bz3-card"><div class="bz3-head"><h3>Recent activity</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
-    ${items.length?`<div class="bz3-list">${items.map(x=>`<div class="bz3-row"><span><b>${esc(x.t)}</b><small>${nice(x.d)} · ${x.k==='in'?'Income':'Expense'}</small></span><b class="bz3-amt ${x.k==='in'?'gain':'loss'}">${x.k==='in'?'+':'−'}${cash(Math.abs(x.a))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No charging records yet. Tap Record today's income to start.</p>`}
+    ${items.length?`<div class="bz3-list">${items.map(x=>`<div class="bz3-row"><span><b>${esc(x.t)}</b><small>${nice(x.d)} · ${x.k==='in'?'Income':x.k==='out'?'Expense':'Money move'}</small></span><b class="bz3-amt ${x.k==='in'?'gain':x.k==='out'?'loss':'zero'}">${x.a>=0?'+':'−'}${cash(Math.abs(x.a))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No charging records yet. Tap Record today's income to start.</p>`}
    </section>
   </div>`;
  }
