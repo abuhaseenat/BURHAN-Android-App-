@@ -962,3 +962,37 @@ even when the app is closed.
   receipt on WhatsApp.
 - Alerts follow the account: linked on owner/staff sign-in on any phone, unlinked on sign-out,
   dead phones removed by Google's answer.
+
+## 49. Handoff after app 400 (2026-12-18) — start here in the next session
+
+State: branch `claude/sharp-noether-0w2et9`, all work committed and pushed. App 400 is on the
+owner's phone. Order alerts work (owner confirmed the test alert). Sync works: the owner resolved
+one conflict and the Sync page says up to date. Hub zip with ads, discounts and the live countdown
+is built but **not yet uploaded** to Cloudflare by the owner (rebuild it after the Hub fixes below).
+
+Owner's last requests, not done yet (do them in this order):
+1. **Home sync button stays gold "Syncing…"** while the Sync page says up to date. Home uses
+   `syncState()` in `www/burhan-home.js` (~line 91): counts every op in
+   `BURHAN_SYNC_QUEUE.getState().operations`. The Sync page (`syncHTML()` in `www/burhan-store2.js`
+   ~line 184) uses `BURHAN_STORE.syncState()`. Find which ops linger after a conflict is resolved
+   (state names; queue defined at `www/index.html` ~line 5019) and make both read the same rule.
+2. **Explain sync conflicts** to the owner in simple words (same record changed on phone and in
+   the cloud; the app asks which to keep; nothing is lost until they choose).
+3. **Banner ad and discount inside the product**, for any product, old or new. Today they are only
+   under ⋮ on Products online (`adSheet(p)`, `dealSheet(p)` in `www/burhan-store2.js`). Export them,
+   let them take a product id and fall back to the local product's price when there is no cloud
+   row, and add both rows to the product's own page/edit screen. Tell the owner the 3 ads all say
+   "NEW IN" only because no product is picked yet (auto-fill uses the "New in" label).
+4. **Hub product page** (`hub-site/index.html`, copy to `www/style-hub.html`):
+   - description shows about 2 lines, "More" opens the rest (`.detail-desc-wrap`);
+   - smaller title;
+   - Add to cart always within thumb reach (sticky bottom bar with price + Add to cart);
+   - **no pre-selected variation**: the customer must pick; on Add to cart with nothing picked,
+     show a short message and highlight the options (`renderDetailOptions(p)`).
+   Then rebuild the Hub zip and `BURHAN_Hub_TEST.html` and send them.
+5. **Order edit after the customer contacts the store and the owner allows it**: owner thinks it
+   is a lot of work. Give a short proposal and effort estimate first; build only if agreed.
+
+After the work: run `scripts/check-*.mjs`, the simulator tests, commit, push, add section 50,
+build APK 401 and send it. Still open from before: owner phone checks (opening, tab swipe,
+POS Back), slimming `www/index.html` (talk first), cleaning test data when testing ends.
