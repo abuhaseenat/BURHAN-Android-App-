@@ -79,4 +79,35 @@ assert.match(source, /for\(const \[version,allVersionCommands\] of sendGroups\)/
 assert.match(source, /saleKey\(command\)\]\.filter\(Boolean\)/,
   'A sale and its linked stock changes must stay in the same part.');
 
+// Uploads marked "conflict" with no open choice must go back to the upload list
+// (they were skipped forever and Home stayed on "Syncing…"). Held sales stay held.
+{
+  const start = source.indexOf('  function releaseOrphanConflictOps(q){');
+  assert.notEqual(start, -1, 'releaseOrphanConflictOps must exist.');
+  const end = source.indexOf('\n  }\n', start) + 4;
+  const make = new Function('idText', source.slice(start, end) + '\nreturn releaseOrphanConflictOps;');
+  const release = make(v => String(v ?? ''));
+  const state = {
+    conflicts: [
+      { table_name: 'products', record_id: 'p1' },
+      { table_name: 'sales', record_id: 's9', atomic_batch_operation_ids: ['held'] }
+    ],
+    operations: [
+      { operation_id: 'open', table_name: 'products', record_id: 'p1', state: 'conflict' },
+      { operation_id: 'held', table_name: 'products', record_id: 'p7', state: 'conflict' },
+      { operation_id: 'orphan', table_name: 'expenses', record_id: 'e1', state: 'conflict' },
+      { operation_id: 'fine', table_name: 'expenses', record_id: 'e2', state: 'pending' }
+    ]
+  };
+  const q = { getState: () => JSON.parse(JSON.stringify(state)),
+    markOperation: (id, patch) => Object.assign(state.operations.find(o => o.operation_id === id), patch) };
+  assert.equal(release(q), 1, 'Exactly the orphaned upload must be released.');
+  const by = id => state.operations.find(o => o.operation_id === id).state;
+  assert.equal(by('orphan'), 'pending');
+  assert.equal(by('open'), 'conflict', 'An upload with an open choice must stay held.');
+  assert.equal(by('held'), 'conflict', 'A held sale batch must stay held.');
+  assert.match(source, /await rebaseLegacyProductConflicts\(a,c,q\);releaseOrphanConflictOps\(q\);/,
+    'Each background run must release orphaned uploads.');
+}
+
 console.log('Atomic stock-rejection regression checks passed.');

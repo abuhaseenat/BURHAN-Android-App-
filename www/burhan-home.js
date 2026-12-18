@@ -91,6 +91,14 @@
  function syncState(){
   if(!access().userId)return {cls:'off',txt:'Not signed in'};
   if(!navigator.onLine)return {cls:'loss',txt:'Offline'};
+  // same rule as the Sync page (BURHAN_STORE.syncState)
+  const ss=window.BURHAN_STORE?.syncState?.();
+  if(ss&&ss[3]){const [lvl,head]=ss;
+   if(lvl==='warn')return {cls:'loss',txt:'Sync needs a look',act:'sync'};
+   if(lvl==='off')return {cls:'loss',txt:'Offline'};
+   if(lvl==='wait')return {cls:'wait',txt:'Syncing…',act:'sync'};
+   return {cls:'ok',txt:'Synced',act:'sync'};
+  }
   let ops=[],st={};try{st=window.BURHAN_SYNC_QUEUE?.getState()||{};ops=st.operations||[];}catch(e){}
   // records that cannot sync by themselves (conflict, blocked, queue full): say so, so it never looks stuck
   const stuck=ops.filter(o=>/^(conflict|blocked)/.test(String(o.state||''))).length;
@@ -506,7 +514,7 @@
  }
  function start(){
   buildNav();buildEye();ensureMoney();wrap();setTimeout(wrap,800);refresh();
-  ['burhan-orders-updated','burhan-owner-ready','burhan-staff-access-ready','online','offline','focus','burhan-stock-updated'].forEach(ev=>window.addEventListener(ev,refresh));
+  ['burhan-sync-state','burhan-orders-updated','burhan-owner-ready','burhan-staff-access-ready','online','offline','focus','burhan-stock-updated'].forEach(ev=>window.addEventListener(ev,refresh));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   setInterval(()=>{if(!document.hidden&&!$('home')?.classList.contains('hidden'))refresh();},30000);
   // tap feedback everywhere: the pressed button dips for a moment, even on a quick tap

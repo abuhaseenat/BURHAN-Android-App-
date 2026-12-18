@@ -185,7 +185,6 @@
   const s=window.BURHAN_STORE?.syncState?.()||['wait','Not started yet','Sync starts after you sign in.',null];
   let [lvl,head,sub,raw]=s;const q=queue(),waiting=(q.operations||[]).length,conf=(raw?.conflicts||q.conflicts||[]);
   if(conf.length)sub='Pick the version to keep below.';
-  if(lvl==='ok'&&waiting){lvl='wait';head=`${waiting} change${waiting===1?'':'s'} waiting to upload`;sub=navigator.onLine?'They upload by themselves in a moment. Tap Sync now to send them now.':'They upload when you are back online.';}
   const last=raw?.lastSyncAt||q.lastSyncAt;
   const holds=conf.filter(c=>c?.reason==='insufficient_stock_after_concurrent_sales');
   const choices=conf.filter(c=>c?.reason!=='insufficient_stock_after_concurrent_sales');

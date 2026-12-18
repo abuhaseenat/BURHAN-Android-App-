@@ -47,8 +47,12 @@
   const pend=s.pending?1:0,conf=(s.conflicts||[]).length;
   const status=String(s.status||'');
   if(conf)return ['warn',`${conf} change${conf===1?'':'s'} need your choice`,'Open sync details to choose which version to keep.',s];
-  if(!navigator.onLine)return ['off','Waiting for internet',pend?'Your latest changes will upload when you are back online.':'Everything was up to date when you went offline.',s];
+  // One rule for Home and the Sync page (owner saw Home "Syncing…" while Sync said up to date)
+  if(status==='queue_limit'||s.needsRebase)return ['warn','Sync needs a look','Open sync details and tap Sync now.',s];
+  const waiting=(s.operations||[]).length;
+  if(!navigator.onLine)return ['off','Waiting for internet',waiting||pend?'Your latest changes will upload when you are back online.':'Everything was up to date when you went offline.',s];
   if(/error|fail/i.test(status))return ['warn','Last sync had a problem','Tap Sync now to try again.',s];
+  if(waiting)return ['wait',`${waiting} change${waiting===1?'':'s'} waiting to upload`,'They upload by themselves in a moment. Tap Sync now to send them now.',s];
   return ['ok',s.lastSyncAt?`Last sync ${ago(s.lastSyncAt)}`:'Up to date',s.lastSyncAt?when(s.lastSyncAt):'Changes upload by themselves.',s];
  }
  async function readBackup(){

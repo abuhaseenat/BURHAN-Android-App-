@@ -769,6 +769,20 @@
     return {business:a.businessName||a.businessId,role:a.role,queued:(state.operations||[]).length,
       cloud:counts,localOnly,conflicts:(state.conflicts||[]).length,bootstrapNeeded:state.bootstrappedBusinessId!==a.businessId};
   }
+  // Uploads marked "conflict" but no longer tied to any open choice (the choice was
+  // made, or they were only waiting behind another save) go back to the upload list.
+  // Without this they were skipped forever: Home kept saying "Syncing…".
+  function releaseOrphanConflictOps(q){
+    const state=q.getState(),conflicts=state.conflicts||[];
+    const held=new Set(conflicts.flatMap(x=>x.atomic_batch_operation_ids||[]));
+    let n=0;
+    (state.operations||[]).forEach(op=>{
+      if(op.state!=='conflict'||held.has(op.operation_id))return;
+      if(conflicts.some(x=>x.table_name===op.table_name&&idText(x.record_id)===idText(op.record_id)))return;
+      q.markOperation(op.operation_id,{state:'pending',last_error:null});n++;
+    });
+    return n;
+  }
   async function rebaseLegacyProductConflicts(a,c,q){
     const state=q.getState(),conflicts=[...(state.conflicts||[])];
     let changed=false;
@@ -882,7 +896,7 @@
     if(window.BURHAN_DEVICE_GUARD?.blocked?.())throw new Error('This phone still holds another business\'s records. Choose what to do on the message shown, then sync again.');
     if(window.BURHAN_PHOTO_STORAGE_READY)await window.BURHAN_PHOTO_STORAGE_READY;
     const checkoutSaleId=idText(options.checkoutSaleId||'');
-    if(!checkoutSaleId)await rebaseLegacyProductConflicts(a,c,q);
+    if(!checkoutSaleId){await rebaseLegacyProductConflicts(a,c,q);releaseOrphanConflictOps(q);}
     const allowUpload=options.allowUpload===true;
     let state=q.getState(), bootstrapResult=null, pull=null;
     let checkoutVersion=null;
@@ -1196,9 +1210,11 @@
       if(options.checkoutSaleId)return activeRun.then(()=>run(options));
       return activeRun;
     }
-    activeRun=performRun(options).finally(()=>{activeRun=null;});
+    activeRun=performRun(options).finally(()=>{activeRun=null;announce();});
     return activeRun;
   }
+  // Tell the screens (Home, Sync page) that the upload list changed.
+  function announce(){try{window.dispatchEvent(new Event('burhan-sync-state'));}catch(_){}}
   async function resolveConflict(conflictId,choice) {
     const {a,c,q,d}=requireSession(); if(!d)throw new Error('Local business records are not loaded.');
     const state=q.getState(), conflicts=[...(state.conflicts||[])];
@@ -1254,6 +1270,7 @@
     // Resolving a conflict as local creates no new local-save event, so explicitly
     // restart the automatic processor. Otherwise the user must press Sync again.
     if(choice==='local')scheduleAutomaticSync();
+    announce();
     return true;
   }
   const conflictDescription = item => {
