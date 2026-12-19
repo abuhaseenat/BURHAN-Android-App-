@@ -1227,3 +1227,4 @@ Next steps, safest first (measure each before doing it):
 - Storage: direct SQL delete is blocked by Supabase, so a one-time edge function `storage-wipe-once` removed all 141 files in burhan-business-testing and all 40 in burhan-business-backups. It was then redeployed as a do-nothing (410). Storage is now 0 files; database 15 MB.
 - The session network was allowed to reach sfpaxlsarbnemzpzwylt.supabase.co for this (owner approved).
 - Phones still hold the old records locally. Each phone (owner and staff) must clear the app's storage in Android settings and sign in again before use, or the phone could send old records back.
+- Owner cleared the phone and signed in; the cloud stayed empty (only a new 1 KB automatic backup). 5 junk test categories deleted; 5 real ones kept.
