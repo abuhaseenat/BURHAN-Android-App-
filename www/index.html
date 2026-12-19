@@ -7984,13 +7984,17 @@ window.BURHAN_V3_NAV={history:function(){
  async function applyBackupRetention(){
   if(!owner())throw new Error('Only the business owner can manage cloud backup retention.');
   const c=client(),rows=await fetchAllRows();if(!rows.length)return {deleted:0,failed:0};
-  const now=Date.now(),cutoff=now-30*24*60*60*1000,keep=new Set();
-  // Always protect the newest backup overall, even if it is older than the automatic window.
-  keep.add(rows[0].id);
-  const autos=rows.filter(r=>r.backup_kind==='automatic');
-  autos.forEach(r=>{if(Number.isFinite(Date.parse(r.created_at))&&Date.parse(r.created_at)>=cutoff)keep.add(r.id);});
-  rows.filter(r=>r.backup_kind==='manual').slice(0,5).forEach(r=>keep.add(r.id));
-  rows.filter(r=>r.backup_kind==='pre_restore').slice(0,10).forEach(r=>keep.add(r.id));
+  // Keep rule (owner agreed 2026-12-19, to save free-plan space): every daily backup of the last 7 days,
+  // then the newest one of each week for 4 more weeks, then the newest one of each month for 6 months.
+  // Also the newest 3 manual backups and the newest 3 made before a restore.
+  const now=Date.now(),DAY=864e5,keep=new Set(),seen=new Set();
+  keep.add(rows[0].id);// newest backup overall is always kept
+  rows.filter(r=>r.backup_kind==='automatic').forEach(r=>{const t=Date.parse(r.created_at);if(!Number.isFinite(t))return keep.add(r.id);const age=(now-t)/DAY;
+   if(age<7)return keep.add(r.id);
+   const d=new Date(t);const slot=age<35?'w'+Math.floor(age/7):age<190?'m'+d.getFullYear()+'-'+d.getMonth():'';
+   if(slot&&!seen.has(slot)){seen.add(slot);keep.add(r.id);}});
+  rows.filter(r=>r.backup_kind==='manual').slice(0,3).forEach(r=>keep.add(r.id));
+  rows.filter(r=>r.backup_kind==='pre_restore').slice(0,3).forEach(r=>keep.add(r.id));
   const remove=rows.filter(r=>!keep.has(r.id));let deleted=0,failed=0;
   for(const row of remove){
    // Delete the private object first. If that fails, retain its metadata so the backup remains visible.
@@ -8002,6 +8006,7 @@ window.BURHAN_V3_NAV={history:function(){
   }
   await fetchRows();return {deleted,failed};
  }
+ window.BURHAN_BACKUP_TIDY=applyBackupRetention;
  function formatBytes(n){n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
  function renderRows(){const box=el('burhanCloudBackupList');if(!box)return;if(!lastRows.length){box.innerHTML='<p class="meta">No cloud backups have been created yet.</p>';return;}
   box.innerHTML='<h4 style="margin:0 0 8px">Recent cloud backups</h4>'+lastRows.map(row=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(120,130,145,.2)"><div style="min-width:0;flex:1"><b>${row.backup_kind==='automatic'?'Automatic':row.backup_kind==='pre_restore'?'Pre-restore safety':'Manual'} backup</b><div class="meta">${fmt(row.created_at)} · ${formatBytes(row.file_size_bytes)}</div></div><button class="btn danger" type="button" data-cloud-restore="${row.id}" style="padding:7px 10px">Restore</button></div>`).join('');

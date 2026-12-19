@@ -114,7 +114,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),marketTrip:()=>window.BURHAN_TRIP?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),storage:()=>go('storageManager'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),marketTrip:()=>window.BURHAN_TRIP?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),syncfix:()=>{if(window.BURHAN_STORE2?.openSync)window.BURHAN_STORE2.openSync();else window.BURHAN_SIGNIN_MODAL?.open?.();},
   funds:()=>product('overview'),staffWatch:()=>window.BURHAN_STAFFWATCH?.open?.()
@@ -444,6 +444,7 @@
   if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
   if(!yd.chRec&&ydHadWork(m)&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Yesterday's charging income is missing",'Tap to record it']);
   {const hn=window.BURHAN_HEALTH?.bellNote?.();if(hn)out.push(['health','wait','Weekly health check',`${hn} thing${hn===1?'':'s'} in your records to look at`]);}
+  {let sl=null;try{sl=JSON.parse(localStorage.getItem('burhan_storage_level')||'null');}catch(e){}if(sl&&sl.pct>=70&&window.BURHAN_ACCESS?.role==='owner')out.push(['storage',sl.pct>=90?'loss':'wait',sl.pct>=90?'Cloud space almost full':'Cloud space getting full',`${sl.pct}% used · tap to free up space`]);}
   if(hr>=18&&window.BURHAN_CLOSEDAY?.pending?.().any)out.unshift(['closeDay','wait','Close the day','POS closing and charging income, in one minute']);
   if(!td.chRec&&hr>=17&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Today's charging income not recorded",'Tap to record it']);
   return out;

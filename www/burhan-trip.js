@@ -107,7 +107,7 @@
    for(const t of trips())for(const s of (t.shops||[])){
     const jobs=[...(s.items||[]).map(i=>[i,i.id]),...(s.receipt?[[s.receipt,'receipt-'+s.id]]:[])];
     for(const [o,name] of jobs){
-     if(!o.pic||o.picPath)continue;const data=await picGet(o.pic);if(!data)continue;
+     if(!o.pic||o.picPath||t.cloudCleared)continue;const data=await picGet(o.pic);if(!data)continue;
      const blob=await (await fetch(data)).blob(),path=`${biz}/trips/${t.id}/${name}.jpg`;
      const {error}=await client().storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:true,cacheControl:'3600'});
      if(error)throw error;o.picPath=path;changed=true;
@@ -644,6 +644,18 @@
  function start(){hookPay();setTimeout(hookPay,1200);setTimeout(upSoon,4000);window.addEventListener('online',upSoon);}
  // photo space on this phone (for the Storage page)
  async function phoneBytes(){try{const d=await picDb();return await new Promise(res=>{let n=0,c=0;const r=d.transaction('p','readonly').objectStore('p').openCursor();r.onsuccess=()=>{const cur=r.result;if(!cur)return res({count:c,bytes:n});const v=String(cur.value||'');c++;n+=Math.floor((v.length-v.indexOf(',')-1)*3/4);cur.continue();};r.onerror=()=>res({count:c,bytes:n});});}catch(e){return {count:0,bytes:0};}}
- window.BURHAN_TRIP={open,newSaved,phoneBytes,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
+ // Storage page: trips fully sorted and older than 60 days whose photos are still in the cloud.
+ function oldCloudTrips(){const lim=Date.now()-60*864e5;return trips().filter(t=>!t.cloudCleared&&Date.parse(t.date||t.createdAt||0)<lim&&!tripLeft(t)&&tripPaths(t).length).map(t=>({id:t.id,name:t.name||'',date:t.date,count:tripPaths(t).length}));}
+ function tripPaths(t){const out=[];(t.shops||[]).forEach(s=>{(s.items||[]).forEach(i=>i.picPath&&out.push(i.picPath));if(s.receipt?.picPath)out.push(s.receipt.picPath);});return out;}
+ function tripLeft(t){return (t.shops||[]).reduce((a,s)=>a+(s.items||[]).filter(i=>!i.sorted).length,0)+(t.costs||[]).filter(c=>!c.sorted).length;}
+ // Removes the cloud copies only. Records stay; photos still on this phone stay on this phone.
+ async function clearCloud(ids){let n=0;for(const t of trips()){if(!ids.includes(t.id))continue;const paths=tripPaths(t);if(!paths.length)continue;
+   const {error}=await client().storage.from(BUCKET).remove(paths);if(error)throw error;
+   (t.shops||[]).forEach(s=>{(s.items||[]).forEach(i=>{i.picPath='';});if(s.receipt)s.receipt.picPath='';});t.cloudCleared=true;n+=paths.length;}
+  if(n)saveDb();return n;}
+ // Phone space: photos of fully sorted trips that are safely in the cloud can leave this phone (they open from the cloud).
+ function phoneFreeable(){const out=[];trips().filter(t=>!tripLeft(t)).forEach(t=>(t.shops||[]).forEach(s=>{(s.items||[]).forEach(i=>{if(i.pic&&i.picPath)out.push(i);});if(s.receipt?.pic&&s.receipt.picPath)out.push(s.receipt);}));return out;}
+ async function freePhone(){const list=phoneFreeable();if(!list.length)return 0;await picDel(list.map(o=>o.pic));list.forEach(o=>{o.pic='';});saveDb();return list.length;}
+ window.BURHAN_TRIP={open,newSaved,phoneBytes,oldCloudTrips,clearCloud,phoneFreeable:()=>phoneFreeable().length,freePhone,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

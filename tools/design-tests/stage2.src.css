@@ -3091,3 +3091,11 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzrf-form>.row:last-child .btn[type=submit] .bzi{width:20px;height:20px}
 @P .bzrf-form>.row:last-child .btn.secondary{background:transparent;color:var(--bz-text2);border:1px solid var(--bz-line);padding:0 18px}
 @P .lux-record-modal.bzrf .lux-record-modal-head{background:transparent;border:0;box-shadow:none;padding:0}
+@P #bzStg .bzstg-free-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bz-line)}
+@P #bzStg .bzstg-free-row:first-of-type{border-top:0}
+@P #bzStg .bzstg-free-row>div{flex:1;min-width:0}
+@P #bzStg .bzstg-free-row b{display:block;font-size:15px;color:var(--bz-text)}
+@P #bzStg .bzstg-free-row small{display:block;font-size:12.5px;line-height:1.35;color:var(--bz-text2);margin-top:2px}
+@P #bzStg .bzstg-free-row button{flex:0 0 auto;min-height:38px;min-width:78px;padding:0 14px;border-radius:999px;border:1px solid var(--bz-gold);background:var(--bz-action-soft);color:var(--bz-text);font:inherit;font-size:13.5px;font-weight:700}
+@P #bzStg .bzstg-free-row button:disabled{border-color:var(--bz-line);background:transparent;color:var(--bz-text2);opacity:1}
+@P #bzStg .bzstg-free-row.off .bzstg-dot{opacity:.6}

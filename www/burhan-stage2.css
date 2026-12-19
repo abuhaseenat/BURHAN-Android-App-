@@ -3145,3 +3145,11 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrf-form>.row:last-chil
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrf-form>.row:last-child .btn[type=submit] .bzi{width:20px!important;height:20px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzrf-form>.row:last-child .btn.secondary{background:transparent!important;color:var(--bz-text2)!important;border:1px solid var(--bz-line)!important;padding:0 18px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .lux-record-modal.bzrf .lux-record-modal-head{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row{display:flex!important;align-items:center!important;gap:12px!important;padding:12px 0!important;border-top:1px solid var(--bz-line)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row:first-of-type{border-top:0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row>div{flex:1!important;min-width:0!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row b{display:block!important;font-size:15px!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row small{display:block!important;font-size:12.5px!important;line-height:1.35!important;color:var(--bz-text2)!important;margin-top:2px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row button{flex:0 0 auto!important;min-height:38px!important;min-width:78px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--bz-gold)!important;background:var(--bz-action-soft)!important;color:var(--bz-text)!important;font:inherit!important;font-size:13.5px!important;font-weight:700!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row button:disabled{border-color:var(--bz-line)!important;background:transparent!important;color:var(--bz-text2)!important;opacity:1!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row.off .bzstg-dot{opacity:.6!important}
