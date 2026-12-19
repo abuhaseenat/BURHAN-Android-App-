@@ -642,6 +642,8 @@
  window.BURHAN_TRIP_BACK=()=>{const el=[...document.querySelectorAll('.bzk-back.bzmk:not(.closing)')].pop();if(!el)return false;if(el.id==='bzmItem')draft=null;close(el);return true;};
 
  function start(){hookPay();setTimeout(hookPay,1200);setTimeout(upSoon,4000);window.addEventListener('online',upSoon);}
- window.BURHAN_TRIP={open,newSaved,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
+ // photo space on this phone (for the Storage page)
+ async function phoneBytes(){try{const d=await picDb();return await new Promise(res=>{let n=0,c=0;const r=d.transaction('p','readonly').objectStore('p').openCursor();r.onsuccess=()=>{const cur=r.result;if(!cur)return res({count:c,bytes:n});const v=String(cur.value||'');c++;n+=Math.floor((v.length-v.indexOf(',')-1)*3/4);cur.continue();};r.onerror=()=>res({count:c,bytes:n});});}catch(e){return {count:0,bytes:0};}}
+ window.BURHAN_TRIP={open,newSaved,phoneBytes,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
