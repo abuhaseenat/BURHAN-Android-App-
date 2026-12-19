@@ -366,6 +366,10 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     return [...view.querySelectorAll(TAB_BAR)].filter(b=>!b.matches(OWN_TAB_BARS)).indexOf(bar);
   }
   let restoringTab=false;
+  // The Product page tab showing at the moment of a tap there. The page itself can switch back to Overview
+  // inside its own code before Back can see it (Add product → Manage categories), so note it first.
+  let productTabAtTap='overview';
+  document.addEventListener('click',()=>{try{if(visibleRoute()==='productOverview')productTabAtTap=window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||'overview';}catch(_){}},true);
   document.addEventListener('click',e=>{
     if(restoringTab||suppressRouteHistory)return; // a tab pressed by Back itself is not a new step
     const btn=e.target.closest?.('button,[role="tab"]');const t=tabBarOf(btn);
@@ -534,10 +538,13 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       currentRoute=visibleRoute()||previous;
       // coming back to Product: reopen the tab that was showing (e.g. the Stock list)
       const wsNow=window.BURHAN_PRODUCT_WORKSPACE_V4;
-      if(previous==='productOverview'&&lastProductTab&&lastProductTab!=='overview'&&wsNow?.activate&&(wsNow.activeTab||'overview')==='overview'){
-        const t=lastProductTab;suspendedProductTab='overview';suppressProductTabHistory=true;
+      // (the tab you were on when you left wins: e.g. Add product → Manage categories → Back returns to Add product,
+      // also when the Add tab was tapped by hand and not opened by the app; owner 2026-12-19)
+      const backTab=suspendedProductTab!=='overview'?suspendedProductTab:productTabAtTap!=='overview'?productTabAtTap:lastProductTab;productTabAtTap='overview';
+      if(previous==='productOverview'&&backTab&&backTab!=='overview'&&wsNow?.activate&&(wsNow.activeTab||'overview')==='overview'){
+        const t=backTab;suspendedProductTab='overview';suppressProductTabHistory=true;
         try{window.BURHAN_PRODUCT_WORKSPACE_V4.activate(t);}finally{suppressProductTabHistory=false;}
-      }
+      }else if(previous==='productOverview')suspendedProductTab='overview';
       return;
     }
     if(activeRoute!=='home'){
