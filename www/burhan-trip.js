@@ -55,9 +55,9 @@
  function sums(t){
   const shops=t.shops||[],bought=shops.reduce((a,s)=>a+shopTotal(s),0),costs=costsTotal(t);
   const paidNow=shops.reduce((a,s)=>a+paidAtShop(s),0)+costs,ow=shops.reduce((a,s)=>a+owed(s),0);
-  const toSort=shops.reduce((a,s)=>a+(s.done?unsorted(s).length:0),0)+(t.costs||[]).filter(c=>!c.sorted).length;
+  const itemsLeft=shops.reduce((a,s)=>a+(s.done?unsorted(s).length:0),0),costsLeft=(t.costs||[]).filter(c=>!c.sorted).length,toSort=itemsLeft+costsLeft;
   const items=shops.reduce((a,s)=>a+(s.items||[]).length,0);
-  return {bought,costs,total:bought+costs,paidNow,owed:ow,toSort,items,left:n(t.budget)>0?n(t.budget)-paidNow:null};
+  return {bought,costs,total:bought+costs,paidNow,owed:ow,toSort,itemsLeft,costsLeft,items,left:n(t.budget)>0?n(t.budget)-paidNow:null};
  }
  function toSortAll(){return trips().reduce((a,t)=>a+sums(t).toSort,0);}
  const openTrip=()=>trips().find(t=>!t.done)||null;
@@ -184,7 +184,7 @@
   const cost=c=>`<div class="bzmk-row"><span class="bzmk-rico">${ic(c.kind==='Transport'?'charging':c.kind==='Food'?'bag':'expenses')}</span><div><b>${esc(c.kind)}</b><small>${c.note?esc(c.note)+' · ':''}${c.paidWith?esc(c.paidWith)+' · ':''}${c.sorted?'Recorded from '+esc(srcName(c.sorted.source)):'Not recorded yet'}</small></div><strong>${cash(c.amount)}</strong>${c.sorted?`<span class="bzmk-ok">${ic('check')}</span>`:`<button type="button" class="bzmk-mini" data-m="costSort" data-id="${c.id}">Record</button>`}<button type="button" class="bzmk-icon" data-m="costDel" data-id="${c.id}" aria-label="Delete cost">${ic('trash')}</button></div>`;
   const body=`<div class="bzmk-hero"><small>${t.done?'Trip total':'Spent so far'}</small><b class="bzmk-big">${cash(m.total)}</b>
     <div class="bzmk-stats"><div><small>Products</small><b>${cash(m.bought)}</b></div><div><small>Trip costs</small><b>${cash(m.costs)}</b></div><div><small>You owe</small><b class="${m.owed?'loss':''}">${cash(m.owed)}</b></div></div>${bud}</div>
-   ${m.toSort&&t.done?`<p class="bzmk-note gold">${ic('alert')}<span><b>${m.toSort} to sort.</b> Tap <b>Sort products</b> to put them into stock one by one, or open a shop.</span></p>`:''}
+   ${m.toSort&&t.done?`<p class="bzmk-note gold">${ic('alert')}<span>${[m.itemsLeft?`<b>${m.itemsLeft} product${m.itemsLeft===1?'':'s'} to sort.</b>`:'',m.costsLeft?`<b>${m.costsLeft} trip cost${m.costsLeft===1?'':'s'} to record.</b>`:''].filter(Boolean).join(' ')} Tap the button below to do them one by one.</span></p>`:''}
    <div class="bzmk-h"><span>Shops</span>${!t.done&&!os?`<button type="button" data-m="newShop">${ic('plus')}Add shop</button>`:''}</div>
    ${(t.shops||[]).length?(t.shops||[]).map(shop).join(''):`<p class="bzmk-empty">${ic('shop')}<span>No shops yet. Tap <b>Start shop</b> when you get to the first one.</span></p>`}
    <div class="bzmk-h"><span>Trip costs</span><button type="button" data-m="newCost">${ic('plus')}Add cost</button></div>
@@ -194,7 +194,7 @@
     ${t.done?`<button type="button" data-m="reopenTrip">${ic('edit')}Reopen trip</button>`:''}
     <button type="button" class="danger" data-m="delTrip">${ic('trash')}Delete trip</button>
    </div>`;
-  const foot=t.done?(m.toSort?`<button type="button" class="bzmk-main" data-m="sortTrip">${ic('restock')}Sort products · ${m.toSort} left</button>`:''):os?`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="shop" data-id="${os.id}">${ic('camera')}Continue shopping</button></div>`:`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="newShop">${ic('shop')}Start shop</button></div>`;
+  const foot=t.done?(m.itemsLeft?`<button type="button" class="bzmk-main" data-m="sortTrip">${ic('restock')}Sort products · ${m.itemsLeft} left</button>`:m.costsLeft?`<button type="button" class="bzmk-main" data-m="sortTrip">${ic('expenses')}Record trip costs · ${m.costsLeft} left</button>`:''):os?`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="shop" data-id="${os.id}">${ic('camera')}Continue shopping</button></div>`:`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="newShop">${ic('shop')}Start shop</button></div>`;
   sheet('bzmTrip',headT(nice(t.date),t.name||'Market trip'),body,foot);
  }
 
@@ -491,13 +491,17 @@
   // next unsorted product in this shop, then in the next finished shops of the trip
   const shops=[S(t,cur.shop),...(t.shops||[]).filter(x=>x.id!==cur.shop)].filter(x=>x&&x.done);
   for(const sh of shops){const nx=unsorted(sh).find(x=>q.includes(x.id));if(nx){cur.shop=sh.id;setTimeout(()=>sortSheet(nx.id,q),220);return;}}
+  if(nextCost(t))return toast('All products are sorted. Now the trip costs.');
   toast(sums(t).toSort?'Done for now.':'All products are sorted.');
  }
+ // trip costs not recorded yet: open them one after another
+ let costQueue=false;
+ function nextCost(t){const c=(t?.costs||[]).find(x=>!x.sorted);if(!c){costQueue=false;return false;}costQueue=true;setTimeout(()=>costSortSheet(c.id),260);return true;}
  function sortTrip(){
   const t=T(cur.trip);if(!t)return;
   const q=(t.shops||[]).filter(x=>x.done).flatMap(x=>unsorted(x).map(i=>i.id));
   const first=(t.shops||[]).find(x=>x.done&&unsorted(x).length);
-  if(!first)return toast('Nothing to sort.');
+  if(!first){if(nextCost(t))return;return toast('Nothing to sort.');}
   cur.shop=first.id;sortSheet(unsorted(first)[0].id,q);
  }
 
@@ -540,7 +544,7 @@
   const list=DB().expenses||[];if(list.length<=before)return; // saveExpense shows why (e.g. not enough money)
   const e=list.find(x=>x.name===`Market trip · ${c.kind}`&&n(x.amount)===n(c.amount)&&x.date===t.date)||list[list.length-1];
   c.sorted={source:costSrc,expenseId:e?.id||'',at:new Date().toISOString()};localStorage.setItem('burhan_trip_cost_src',costSrc);
-  saveDb();close('bzmCostSort');drawTrip();toast(`${c.kind} saved as an expense · ${cash(c.amount)}`);
+  saveDb();close('bzmCostSort');drawTrip();toast(`${c.kind} saved as an expense · ${cash(c.amount)}`);if(costQueue)nextCost(t);
  }
  async function costDel(id){
   const t=T(cur.trip),c=(t?.costs||[]).find(x=>x.id===id);if(!c)return;
@@ -620,7 +624,7 @@
   if(a==='pw'){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   if(a==='kind'){costKind=b.dataset.mo;$('bzmKinds')?.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   if(a==='saveCost')return saveCost();
-  if(a==='costSort')return costSortSheet(b.dataset.id);
+  if(a==='costSort'){costQueue=false;return costSortSheet(b.dataset.id);}
   if(a==='csrc'){costSrc=b.dataset.mo;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   if(a==='doCostSort')return doCostSort(b.dataset.id);
   if(a==='costDel')return costDel(b.dataset.id);

@@ -28,6 +28,7 @@
  function clockSync(view){if(!view||typeof document.getAnimations!=='function')return;const t=Date.now()%LOOP;
   document.getAnimations().forEach(a=>{try{const el=a.effect?.target;if(!el||!view.contains(el))return;const tm=a.effect.getTiming();if(tm.iterations!==Infinity||!a.animationName)return;a.currentTime=t;}catch(e){}});}
  window.BURHAN_CLOCK_SYNC=clockSync;
+ function litSync(el){try{const t=Date.now()%LOOP;el.getAnimations({subtree:true}).forEach(a=>{if(a.effect?.getTiming().iterations===Infinity&&a.animationName)a.currentTime=t;});}catch(e){}}
  function watchViews(){document.querySelectorAll('section.view').forEach(v=>vo.observe(v,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));}
 
  /* 2b. Home amounts: count up from zero when the app opens, then count
@@ -97,7 +98,7 @@
  /* 4. Edge light: only cards on screen spin it (saves the phone's graphics; no flicker) */
  const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';
  const seenLit=new Set();let litT=0;
- const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);});},{rootMargin:'40px 0px'}):null;
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);if(en.isIntersecting)litSync(en.target);});},{rootMargin:'40px 0px'}):null;
  function watchLit(){if(!io)return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
 

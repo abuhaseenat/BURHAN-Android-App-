@@ -1174,3 +1174,7 @@ Next steps, safest first (measure each before doing it):
 - Storage: `burhan_photo_refs` now stops a path at "|" (old products keep photos as one "a|b|c" field), so those files are no longer counted as old copies (migration 20261219160000).
 - Home flicker (owner still saw it on 402): two more causes fixed. (1) the edge light was switched off while Home was hidden and on again on return (burhan-motion IntersectionObserver now ignores size-0 hidden pages); (2) Recent activity rows faded in on every return (`#bzAct .bza-shown`). All looping glows are put back on one clock when a page is shown (`BURHAN_CLOCK_SYNC`, loop 1386000 ms), so they carry on instead of restarting.
 - Cleanup step 1 (section 56) is in this build too.
+
+## 58. App 404 (2026-12-19)
+- Home flicker while SCROLLING (owner video on 403): the edge-light beam (`::before`) was created when a card scrolled into view and removed when it left; creating it mid-scroll blinked the card on the phone. Now the beam is always drawn and only paused off screen (`:not(.bz-lit)::before{animation-play-state:paused}`); on scroll-in it is put back on the clock (`litSync`). Simulator: 9 beam starts/cancels during one Home scroll before, 0 after.
+- Market trip: "Sort products · N left" counted unrecorded trip costs as products ("2 left", "Nothing to sort"). Now products and costs are counted apart; after the last product (or when only costs are left: "Record trip costs · N left") each unrecorded cost opens one after another.
