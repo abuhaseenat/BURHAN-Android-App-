@@ -1085,3 +1085,25 @@ Market trip (new file `www/burhan-trip.js`, owner only; buttons: Stock page tool
 Old float boxes removed (owner: avoid clashes): the POS record form's "Float Added / Float Withdrawn" boxes are hidden (values kept, so editing a day keeps them) with a note pointing to Add float / Withdraw float; Close the day no longer has "Money added or taken out today?" boxes, it only shows the day's float in and out. Staff cannot add float now (Add float is owner only).
 
 Next: storage page redesign and a plan to manage storage (owner asked 2026-12-19).
+
+## 54. Storage page and POS record window (2026-12-19, no APK yet)
+
+Done (commit 1cae99b):
+- `www/burhan-storage.js` + migration `20261219120000_storage_usage_report.sql` (applied on the testing project).
+  `burhan_storage_usage(business)` (owner only) returns real cloud file sizes by kind (backups, product photos,
+  sale files, trip photos, other), old product photo copies no product uses, database size, and the free-plan limits.
+  The page shows Cloud space (files out of 1 GB, records out of 500 MB, status chip), what uses space, what is on this
+  phone (records, product photos, trip photos, app cache) and the old tools (Back up now, Backup history, Biggest photos).
+  First real numbers: backups 119.7 MB (40 files), product photos 15.2 MB, sale files 1.1 MB, old copies 11.9 MB (296), DB 22 MB.
+- `www/burhan-recform.js`: dresses `#luxRecordEntryModal` whenever it appears (MutationObserver; edits open it through
+  editPOSRecord, not openForm). Sheet look, day title, live gain/loss card (closing − opening − added + withdrawn),
+  last day's closing with "Use as opening", float in/out line, charging income vs last day. Saving untouched.
+
+Storage management plan (proposed to owner, NOT built):
+1. Clean old photo copies: one button lists the files no product uses (now 296, 11.9 MB) and deletes them after OK.
+2. Backup keep rule: keep the last 7 daily backups, then 1 a week for 4 weeks, then 1 a month. Older ones are removed
+   by the daily backup itself. Expected about 15 files instead of 40+ (about 45 MB instead of 120 MB). Single backups can
+   also be deleted from Backup history.
+3. Trip photos: after a trip is fully sorted and older than 60 days, offer to remove its cloud photos (records stay).
+4. Warnings: a Home notice at 70% and 90% of either limit.
+5. Phone space: a "Clear app cache" button (safe: photos and records stay).
