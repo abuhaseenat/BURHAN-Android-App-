@@ -1,0 +1,55 @@
+# BURHAN Business Store: start here (any new session, any computer)
+
+Read this file first, then `docs/REDESIGN_PLAN.md`: section 1 (the owner), section 2 (rules),
+and the last sections (newest state). The plan is the full history; this file is the summary.
+
+## The owner
+- Runs BURHAN Business Store in Kaduna, Nigeria. No programming knowledge. Uses only an Android phone.
+- Talk in short, simple sentences, no jargon. Often listened to aloud.
+- Talk before big work. Propose ideas. Never change, replace or hide a working function without asking first.
+- No mockup pictures unless asked. Build an APK only when the work is done and fully tested.
+
+## What the project is
+- **App**: Capacitor Android app. Main file `www/index.html`, plus layer files `www/burhan-*.js` and
+  `www/burhan-stage2.css` (hand-edited; reference copy `tools/design-tests/stage2.src.css`, never rebuild it).
+  Native shell code: `www/android-shell.js`.
+- **Hub** (customer website): `hub-site/index.html`, on Cloudflare Pages (project `burhan-style-hub`,
+  https://burhan-style-hub.pages.dev). The owner uploads a zip themselves or `deploy-hub.yml` deploys it.
+- **Cloud**: Supabase project **"BURHAN testing" (`sfpaxlsarbnemzpzwylt`)**. This is the project the shop uses.
+  Decision (19 Dec 2026): stay on it for real work. **Never touch** the paused project `pfczgroysskauzdttusw`.
+  Database changes live in `supabase/migrations/`, cloud functions in `supabase/functions/`.
+- Free plan only: 500 MB database, 1 GB storage. Keep the project cost-free.
+
+## Secrets
+Never ask the owner to paste a key in chat. Keys are GitHub secrets (names only):
+`ANDROID_KEYSTORE_BASE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_JSON`,
+`SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.
+
+## How to build the APK
+Run the workflow `build-android.yml` on the work branch, e.g.
+`gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=<branch>`.
+It makes a release `apk-build-N` with `BURHAN_Business_Store_Update.apk`. Send it to the owner as
+`BURHAN_Business_Store_N.apk`. Never commit APKs, `www/android-shell.bundle.js` or videos.
+Cloud functions: `deploy-supabase-functions.yml`.
+
+## How to test (before every APK)
+`bash tools/design-tests/regression/run-all.sh` (needs node, playwright with chromium, python3).
+Every line must end with `[]`. Simulator tools are in `tools/design-tests/` (seed data in `seed.js`,
+Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` films the opening,
+`regression/imgdiff.py` compares two picture folders, `regression/deadcss.js` finds unused styles.
+
+## Hard rules
+- No offline sales. Unavailable stock must never pass checkout.
+- Commits: no AI model names. Don't open pull requests unless the owner asks.
+- Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
+
+## State on 19 Dec 2026
+- Final app: **APK 406**. The owner says it is ready.
+- Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
+  no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
+- Lesson: never make every card's animation always present (APK 404/405 flicker). Test flicker fixes on the owner's phone.
+- **Waiting for the owner's clear yes**: delete all test data in Supabase (sales, stock, products,
+  trips, photos, orders, money records, old backups), keeping sign-in, staff, shop settings and the website.
+  The owner said no backup is needed (it is all test data). Do nothing in Supabase until they say yes.
+- Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new
+  orders (needs a free Firebase account set up by the owner).

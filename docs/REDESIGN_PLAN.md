@@ -1213,3 +1213,9 @@ Next steps, safest first (measure each before doing it):
 - Lesson: never make every card's animation always present. Test on the owner's phone before calling a flicker fixed.
 - Cleanup (steps 2a-4) stays in.
 - Supabase: wait for the owner's clear order before any cleanup.
+
+## 64. Ready (2026-12-19, APK 406)
+- Owner: "everything is ready now".
+- Decided: stay on the testing Supabase project for real work (moving to the paused one is too risky for a working system). Hub home delivery stays "Coming soon".
+- Owner asked that everything needed to continue lives in GitHub. Added `CLAUDE.md` (and the same as `AGENTS.md`) at the root as the start-here summary; `docs/NEXT_SESSION.md` points to it. All test tools that lived only in the session scratchpad are now in `tools/design-tests/` with `tools/design-tests/regression/run-all.sh`.
+- Waiting for the owner's clear yes to delete all test data (no backup: the owner says it is all test data).

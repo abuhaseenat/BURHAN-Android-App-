@@ -1,5 +1,8 @@
 # Start here (new session)
 
-Paste this into the new session:
+Read `CLAUDE.md` in the repository root first. It has the owner, the rules, how to build and test,
+and the current state. The full history is in `docs/REDESIGN_PLAN.md` (read sections 1, 2 and the last ones).
 
-> Continue BURHAN. Check out branch `claude/fervent-johnson-nn32j7`, read `docs/REDESIGN_PLAN.md` (whole file, especially section 21), and look at the pictures in `docs/design/feedback-apk384/` and `docs/design/refs-apk383/`. Do section 21 A (fixes) first, test each in the simulator, then section 21 B (polish and animation). Build one APK when A is done and give me a short test list. Talk to me in short, simple sentences.
+Paste this into a new session:
+
+> Continue BURHAN on branch `claude/sharp-noether-0w2et9`. Read `CLAUDE.md`, then `docs/REDESIGN_PLAN.md` sections 1, 2 and the last section. Talk to me in short, simple sentences.
