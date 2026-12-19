@@ -184,7 +184,7 @@
   const cost=c=>`<div class="bzmk-row"><span class="bzmk-rico">${ic(c.kind==='Transport'?'charging':c.kind==='Food'?'bag':'expenses')}</span><div><b>${esc(c.kind)}</b><small>${c.note?esc(c.note)+' · ':''}${c.paidWith?esc(c.paidWith)+' · ':''}${c.sorted?'Recorded from '+esc(srcName(c.sorted.source)):'Not recorded yet'}</small></div><strong>${cash(c.amount)}</strong>${c.sorted?`<span class="bzmk-ok">${ic('check')}</span>`:`<button type="button" class="bzmk-mini" data-m="costSort" data-id="${c.id}">Record</button>`}<button type="button" class="bzmk-icon" data-m="costDel" data-id="${c.id}" aria-label="Delete cost">${ic('trash')}</button></div>`;
   const body=`<div class="bzmk-hero"><small>${t.done?'Trip total':'Spent so far'}</small><b class="bzmk-big">${cash(m.total)}</b>
     <div class="bzmk-stats"><div><small>Products</small><b>${cash(m.bought)}</b></div><div><small>Trip costs</small><b>${cash(m.costs)}</b></div><div><small>You owe</small><b class="${m.owed?'loss':''}">${cash(m.owed)}</b></div></div>${bud}</div>
-   ${m.toSort&&t.done?`<p class="bzmk-note gold">${ic('alert')}<span><b>${m.toSort} to sort.</b> Open each shop and sort its products into stock.</span></p>`:''}
+   ${m.toSort&&t.done?`<p class="bzmk-note gold">${ic('alert')}<span><b>${m.toSort} to sort.</b> Tap <b>Sort products</b> to put them into stock one by one, or open a shop.</span></p>`:''}
    <div class="bzmk-h"><span>Shops</span>${!t.done&&!os?`<button type="button" data-m="newShop">${ic('plus')}Add shop</button>`:''}</div>
    ${(t.shops||[]).length?(t.shops||[]).map(shop).join(''):`<p class="bzmk-empty">${ic('shop')}<span>No shops yet. Tap <b>Start shop</b> when you get to the first one.</span></p>`}
    <div class="bzmk-h"><span>Trip costs</span><button type="button" data-m="newCost">${ic('plus')}Add cost</button></div>
@@ -194,7 +194,7 @@
     ${t.done?`<button type="button" data-m="reopenTrip">${ic('edit')}Reopen trip</button>`:''}
     <button type="button" class="danger" data-m="delTrip">${ic('trash')}Delete trip</button>
    </div>`;
-  const foot=t.done?'':os?`<button type="button" class="bzmk-main" data-m="shop" data-id="${os.id}">${ic('camera')}Continue at ${esc(os.name)}</button>`:`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="newShop">${ic('shop')}Start shop</button></div>`;
+  const foot=t.done?(m.toSort?`<button type="button" class="bzmk-main" data-m="sortTrip">${ic('restock')}Sort products · ${m.toSort} left</button>`:''):os?`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="shop" data-id="${os.id}">${ic('camera')}Continue shopping</button></div>`:`<div class="bzmk-two"><button type="button" class="bzmk-ghost" data-m="finishTrip">${ic('check')}Finish trip</button><button type="button" class="bzmk-main" data-m="newShop">${ic('shop')}Start shop</button></div>`;
   sheet('bzmTrip',headT(nice(t.date),t.name||'Market trip'),body,foot);
  }
 
@@ -335,6 +335,7 @@
   if($('bzmFSup')?.checked)saveSupplier(s);
   if(!saveDb()){s.done=false;return toast('Not saved. Please try again.');}
   close('bzmFin');drawShop();drawTrip();toast(`${s.name} saved · ${cash(shopTotal(s))}${owed(s)?' · you owe '+cash(owed(s)):''}`);
+  if(cur.thenFinish){cur.thenFinish=false;close('bzmShop');setTimeout(finishTrip,250);}
  }
  function saveShopEdit(){
   const s=S(T(cur.trip),cur.shop);if(!s)return;const p=readPaid(s);if(!p.ok)return toast(p.msg);
@@ -444,12 +445,14 @@
   if(!window.BURHAN_PRODUCT_WIZARD?.openPrefill)return toast('Add product is still loading. Try again.');
   const data=await picGet(i.pic)||(i.picPath?await dataFromCloud(i.picPath):'');
   localStorage.setItem('burhan_trip_src',sortSt.src);localStorage.setItem('burhan_trip_markup',String(sortSt.m));
-  const ok=window.BURHAN_PRODUCT_WIZARD.openPrefill({name:i.name||'',cost:String(n(i.cost)),qty:String(n(i.qty)),price:String(price),supplier:/^shop \d+$/i.test(s.name)?'':s.name,photos:data?[data]:[],orig:data?['']:[],trip:{trip:t.id,shop:s.id,item:i.id,src:sortSt.src,shopName:s.name}});
+  const ok=window.BURHAN_PRODUCT_WIZARD.openPrefill({name:i.name||'',cost:String(n(i.cost)),qty:String(n(i.qty)),price:String(price),supplier:/^shop \d+$/i.test(s.name)?'':s.name,photos:data?[data]:[],orig:data?['']:[],trip:{trip:t.id,shop:s.id,item:i.id,src:sortSt.src,shopName:s.name,queue:sortSt.queue||null}});
   if(ok===false)return toast('Finish the product you are saving first.');
   closeAll();
  }
  async function dataFromCloud(path){try{const u=await cloudUrl(path);if(!u)return '';const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(b);});}catch(e){return '';}}
  // called by Add product after a trip product was saved
+ // Back from Add product: the sort window again, at the same product
+ function resumeSort(ref){const t=T(ref?.trip),s=S(t,ref?.shop),i=I(s,ref?.item);if(!i||i.sorted)return;cur.trip=t.id;cur.shop=s.id;drawHome(true);openTripSheet(t.id);if(!Array.isArray(ref.queue))openShopSheet(s.id);setTimeout(()=>{sortSheet(i.id,Array.isArray(ref.queue)?ref.queue:null);if(sortSt){sortSt.src=ref.src||sortSt.src;drawSort();}},200);}
  async function newSaved(ref,product){
   const t=T(ref.trip),s=S(t,ref.shop),i=I(s,ref.item);if(!i||i.sorted||!product)return;
   const amt=toTake(s,i);
@@ -459,7 +462,7 @@
   i.sorted={how:'new',productId:product.id,source:ok?ref.src:'',amount:ok?amt:0,at:new Date().toISOString()};
   saveDb();
   toast(ok?`${product.name} added${amt?' · '+cash(amt)+' from '+srcName(ref.src):''}`:`${product.name} added. The money was not taken; record it in Product money.`);
-  cur.trip=t.id;cur.shop=s.id;setTimeout(()=>{openTripSheet(t.id);openShopSheet(s.id);},700);
+  cur.trip=t.id;cur.shop=s.id;setTimeout(()=>{drawHome(true);openTripSheet(t.id);openShopSheet(s.id);if(Array.isArray(ref.queue)){sortSt={queue:ref.queue};setTimeout(nextInQueue,350);}},700);
  }
  async function doRestock(btn){
   const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt.item),p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));if(!i||!p)return;
@@ -483,8 +486,19 @@
   nextInQueue();
  }
  function nextInQueue(){
-  const s=S(T(cur.trip),cur.shop);const q=sortSt?.queue;close('bzmSort');drawShop();drawTrip();
-  if(q){const nx=unsorted(s).find(x=>q.includes(x.id));if(nx)setTimeout(()=>sortSheet(nx.id,q),220);}
+  const t=T(cur.trip),q=sortSt?.queue;close('bzmSort');drawShop();drawTrip();
+  if(!q||!t)return;
+  // next unsorted product in this shop, then in the next finished shops of the trip
+  const shops=[S(t,cur.shop),...(t.shops||[]).filter(x=>x.id!==cur.shop)].filter(x=>x&&x.done);
+  for(const sh of shops){const nx=unsorted(sh).find(x=>q.includes(x.id));if(nx){cur.shop=sh.id;setTimeout(()=>sortSheet(nx.id,q),220);return;}}
+  toast(sums(t).toSort?'Done for now.':'All products are sorted.');
+ }
+ function sortTrip(){
+  const t=T(cur.trip);if(!t)return;
+  const q=(t.shops||[]).filter(x=>x.done).flatMap(x=>unsorted(x).map(i=>i.id));
+  const first=(t.shops||[]).find(x=>x.done&&unsorted(x).length);
+  if(!first)return toast('Nothing to sort.');
+  cur.shop=first.id;sortSheet(unsorted(first)[0].id,q);
  }
 
  // ---- 8. trip costs -----------------------------------------------------------------------------------
@@ -537,7 +551,11 @@
  // ---- 9. trip actions -------------------------------------------------------------------------------------
  async function finishTrip(){
   const t=T(cur.trip);if(!t)return;
-  if(openShop(t))return toast('Finish the shop you are in first.');
+  const os=openShop(t);
+  if(os){
+   if(!(os.items||[]).length){if(!await confirmBox({title:`${os.name} has no products`,message:'Remove this empty shop and finish the trip?',confirmText:'Finish trip'}))return;t.shops.splice(t.shops.indexOf(os),1);}
+   else{if(!await confirmBox({title:`Finish ${os.name} first`,message:'Say how much you paid at this shop. Then the trip is finished.',confirmText:'Continue'}))return;cur.shop=os.id;cur.thenFinish=true;return finishShopSheet(false);}
+  }
   if(!(t.shops||[]).length&&!(t.costs||[]).length){if(!await confirmBox({title:'Finish an empty trip?',message:'Nothing was entered. The trip will be deleted.',confirmText:'Delete trip',danger:true}))return;trips().splice(trips().indexOf(t),1);saveDb();close('bzmTrip');drawHome(true);return;}
   t.done=true;t.doneAt=new Date().toISOString();saveDb();drawTrip();drawHome();
   const m=sums(t);toast(`Trip saved · ${cash(m.total)}${m.toSort?' · '+m.toSort+' to sort':''}`);
@@ -607,6 +625,7 @@
   if(a==='doCostSort')return doCostSort(b.dataset.id);
   if(a==='costDel')return costDel(b.dataset.id);
   if(a==='finishTrip')return finishTrip();
+  if(a==='sortTrip')return sortTrip();
   if(a==='reopenTrip')return reopenTrip();
   if(a==='delShop')return delShop();
   if(a==='delTrip')return delTrip();
@@ -639,7 +658,7 @@
  }
 
  // ---- Back button ---------------------------------------------------------------------------------------------------
- window.BURHAN_TRIP_BACK=()=>{const el=[...document.querySelectorAll('.bzk-back.bzmk:not(.closing)')].pop();if(!el)return false;if(el.id==='bzmItem')draft=null;close(el);return true;};
+ window.BURHAN_TRIP_BACK=()=>{const el=[...document.querySelectorAll('.bzk-back.bzmk:not(.closing)')].pop();if(!el)return false;if(el.id==='bzmSort'&&sortSt&&sortSt.mode&&sortSt.mode!=='view'){sortSt.mode='';drawSort();return true;}if(el.id==='bzmItem')draft=null;close(el);return true;};
 
  function start(){hookPay();setTimeout(hookPay,1200);setTimeout(upSoon,4000);window.addEventListener('online',upSoon);}
  // photo space on this phone (for the Storage page)
@@ -656,6 +675,6 @@
  // Phone space: photos of fully sorted trips that are safely in the cloud can leave this phone (they open from the cloud).
  function phoneFreeable(){const out=[];trips().filter(t=>!tripLeft(t)).forEach(t=>(t.shops||[]).forEach(s=>{(s.items||[]).forEach(i=>{if(i.pic&&i.picPath)out.push(i);});if(s.receipt?.pic&&s.receipt.picPath)out.push(s.receipt);}));return out;}
  async function freePhone(){const list=phoneFreeable();if(!list.length)return 0;await picDel(list.map(o=>o.pic));list.forEach(o=>{o.pic='';});saveDb();return list.length;}
- window.BURHAN_TRIP={open,newSaved,phoneBytes,oldCloudTrips,clearCloud,phoneFreeable:()=>phoneFreeable().length,freePhone,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
+ window.BURHAN_TRIP={open,resumeSort,newSaved,phoneBytes,oldCloudTrips,clearCloud,phoneFreeable:()=>phoneFreeable().length,freePhone,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

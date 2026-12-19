@@ -242,6 +242,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     visible.sort((a,b) => layerZ(a) - layerZ(b));
     const top = visible[visible.length - 1];
     if (!top) return false;
+    // Market trip windows: one step at a time (burhan-trip.js)
+    if (top.classList.contains('bzmk') && typeof window.BURHAN_TRIP_BACK === 'function' && window.BURHAN_TRIP_BACK()) return true;
     if (top.id === 'inventoryModalRoot' && typeof window.closeInventoryModal === 'function') {
       window.closeInventoryModal(); return true;
     }

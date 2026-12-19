@@ -507,6 +507,7 @@
   if($('bzSheet'))return click('#bzSheet [data-s="close"]')||($('bzSheet').remove(),true);
   if($('bzDone'))return click('#bzDone [data-d="new"]');
   if(click('#bzAdd .bza-prev'))return true;
+  if(vis($('bzAdd'))&&window.BURHAN_PRODUCT_WIZARD?.backToTrip?.())return true;
   const sale=$('bzSale');if(vis(sale)&&sale.querySelector('.bzx-paybar')&&click('#bzSale .bzx-top [data-a="pick"]'))return true;
   return false;
  }

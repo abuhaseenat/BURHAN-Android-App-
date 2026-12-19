@@ -269,7 +269,7 @@
   if(act==='fill'){const v=$('bzaFillN')?.value;if(String(v).trim()===''||!Number.isInteger(n(v))||n(v)<0)return toast('Type a whole number first');rows(w).forEach(r=>{w.q[r.k]=n(v);});delete shown.var;changed();render();return;}
   if(act==='discard')return discard();
   if(act==='resume'){cur='edit';push(W());render();window.scrollTo({top:0});return;}
-  if(act==='close'){if(window.BURHAN_STOCK?.open)window.BURHAN_STOCK.open();else if(typeof window.showTab==='function')window.showTab('stock');}
+  if(act==='close'){if(backToTrip())return;if(window.BURHAN_STOCK?.open)window.BURHAN_STOCK.open();else if(typeof window.showTab==='function')window.showTab('stock');}
  }
  function onInput(e){
   const w=W(),el=e.target;
@@ -376,6 +376,8 @@ async function pasteDesc(){
   return true;
  }
  // ---- hooks into the app ---------------------------------------------------
+ // Back from a market-trip product (not saved yet): return to the sort window, nothing is kept
+ function backToTrip(){const w=slot.new;if(cur!=='new'||!w||!w.trip||w.editId||saving)return false;const ref=w.trip;slot.new=null;store();shown={};if(window.BURHAN_STOCK?.open)window.BURHAN_STOCK.open();setTimeout(()=>window.BURHAN_TRIP?.resumeSort?.(ref),250);return true;}
  function openNew(){
   if(inEdit||saving)return;
   cur='new';load();push(W());render();
@@ -398,6 +400,6 @@ async function pasteDesc(){
   window.addEventListener('beforeunload',store);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)store();});
  }
- window.BURHAN_PRODUCT_WIZARD={render,open:openNew,openPrefill,state:()=>({cur,slot}),_test:{rows,total,problems,push,pull}};
+ window.BURHAN_PRODUCT_WIZARD={render,open:openNew,openPrefill,backToTrip,state:()=>({cur,slot}),_test:{rows,total,problems,push,pull}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
