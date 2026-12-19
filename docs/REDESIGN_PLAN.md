@@ -1027,3 +1027,22 @@ POS Back), slimming `www/index.html` (talk first), cleaning test data when testi
   (hand edits since). Do not rebuild it from the source; add rules by hand to both.
 - Checks: contrast night/day/staff 0, views no errors, modals no errors, 4 `scripts/check-*.mjs`, workflow source
   check, Hub script syntax + Hub workflow checks.
+
+## 51. After app 401 (2026-12-19, no APK yet: owner wants the next build to be the last for now)
+
+- Owner screenshot: Sync page "2 changes waiting", "Sync finished · 0 uploaded", "Last sync —". Cloud logs: only
+  pulls, no `burhan_sync_execute_batch` since 18 Dec 20:58, so the 2 ops are stopped on the phone before sending
+  (failed / blocked, e.g. a deleted sale: the processor refuses sale DELETE for ever). Their states are only on the phone.
+- **Sync page → "Waiting to upload" list** (`waitList`, `opWhy` in burhan-store2.js): each op with what it is
+  (Sale · deleted · name), why it waits in plain words, and for stuck ones (failed / blocked / not allowed)
+  "Remove from list" (confirm sheet; `BURHAN_SYNC_QUEUE.discardOperations`). The change stays on the phone only.
+- `BURHAN_STORE.syncState()`: when every waiting op is failed/blocked → warn "N changes could not upload"
+  (Home: "Sync needs a look").
+- **"Last sync" fixed:** `lastSyncAt` was never saved (setStatus is never called). Now saved after every run.
+- **"Check first" redesigned:** no more `window.confirm` wall of text. `checkFirst()` sheet "Phone and cloud check":
+  summary line, table Record / In the cloud / Only on phone, plain note, Close / Sync now. Uses `preview()`.
+  Sync toast adds "· N still waiting (see the list)".
+- **Pending-order reminders** (burhan-notify.js `plan()`): while `window.BURHAN_PENDING_ORDERS` has orders,
+  phone reminders at 10:00, 14:00, 18:30 (today + tomorrow, ids 7011–7016), owner and staff with orders.read.
+  Refreshed on `burhan-orders-updated`; none when no pending orders. Off with the other reminders (☰ → Reminders).
+- Checks: contrast night/day/staff 0, views no errors, 4 check scripts, workflow source check.

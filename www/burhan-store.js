@@ -52,6 +52,9 @@
   const waiting=(s.operations||[]).length;
   if(!navigator.onLine)return ['off','Waiting for internet',waiting||pend?'Your latest changes will upload when you are back online.':'Everything was up to date when you went offline.',s];
   if(/error|fail/i.test(status))return ['warn','Last sync had a problem','Tap Sync now to try again.',s];
+  // changes the app tried and could not send: say so (Home showed "Syncing…" for ever)
+  const stuck=(s.operations||[]).filter(o=>/^(failed|blocked)/.test(String(o.state||''))).length;
+  if(waiting&&stuck===waiting)return ['warn',`${stuck} change${stuck===1?'':'s'} could not upload`,'See the list below: why, and what you can do.',s];
   if(waiting)return ['wait',`${waiting} change${waiting===1?'':'s'} waiting to upload`,'They upload by themselves in a moment. Tap Sync now to send them now.',s];
   return ['ok',s.lastSyncAt?`Last sync ${ago(s.lastSyncAt)}`:'Up to date',s.lastSyncAt?when(s.lastSyncAt):'Changes upload by themselves.',s];
  }

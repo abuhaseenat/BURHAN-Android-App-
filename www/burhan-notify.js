@@ -2,6 +2,7 @@
  * The phone itself shows these, even when the app is closed (Android app only):
  *  - Owner, 9:00 PM: today's summary ("Today ₦12,500 gain · POS … · Charging … · Products …").
  *  - Owner and staff who record POS / charging, 7:30 PM: "Close the day" if today is still open.
+ *  - Owner and staff with orders.read, 10:00 / 14:00 / 18:30: pending website orders (until answered).
  *  - Owner, 9:00 AM next morning: "Yesterday's POS closing is missing" if it is still missing.
  * Texts are worked out from the records on this phone and refreshed after every save,
  * so a record saved later removes or updates the reminder. Off: Settings (☰) → Reminders.
@@ -30,6 +31,12 @@
   // 7:30 PM tonight: close the day (owner + staff who record POS / charging)
   if(cd.any){const parts=[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ');
    out.push({id:7001,at:at(now,19,30),title:'Close the day',body:`Today's ${parts} ${parts.includes(' and ')?'are':'is'} not recorded yet. It takes one minute.`,route:'closeDay'});}
+  // Pending website orders: remind at 10:00, 14:00 and 18:30 (today and tomorrow) until they are answered.
+  const po=Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS.length:0;
+  if(po&&can('orders.read')){
+   const title=`${po} pending order${po===1?'':'s'} waiting`;
+   [[10,0],[14,0],[18,30]].forEach(([h,m],i)=>[0,1].forEach(dd=>out.push({id:7011+i+dd*3,at:at(now,h,m,dd),title,body:'A customer is waiting for your answer. Tap to open Orders.',route:'orders'})));
+  }
   if(!owner())return out;
   // 9:00 PM tonight: today's summary
   if(H&&typeof H.daily==='function'&&typeof H.sum==='function'){
@@ -56,7 +63,7 @@
  const soon=()=>{clearTimeout(t);t=setTimeout(()=>refresh(false),1500);};
  function hook(){const sv=window.save;if(typeof sv==='function'&&!sv.__bzNotify){const w=function(){const r=sv.apply(this,arguments);if(r!==false)soon();return r;};w.__bzNotify=true;window.save=w;}}
  hook();document.addEventListener('DOMContentLoaded',()=>{setTimeout(hook,500);setTimeout(soon,4000);});
- ['burhan-owner-ready','burhan-staff-access-ready'].forEach(e=>window.addEventListener(e,()=>{hook();soon();}));
+ ['burhan-owner-ready','burhan-staff-access-ready','burhan-orders-updated'].forEach(e=>window.addEventListener(e,()=>{hook();soon();}));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)soon();});
 
  // tapping a reminder opens the right place

@@ -2777,3 +2777,9 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzrc-btns .bzi{width:19px;height:19px}
 @P .bzrc-share{background:var(--bz-action-grad);color:#fff}
 @P .bzrc-wa{background:#178A55;color:#fff}
+@P .bzw-chk .bzw-line{display:grid;grid-template-columns:1fr 92px 92px;gap:8px;padding:10px 14px}
+@P .bzw-chk .bzw-line small{text-align:right;font-size:14px;font-weight:800;color:var(--bz-text)}
+@P .bzw-chk .bzw-line small.warn{color:#d0791a}
+@P .bzw-chk .bzw-chkh{border-top:0}
+@P .bzw-chk .bzw-chkh b,@P .bzw-chk .bzw-chkh small{font-size:12px;font-weight:800;color:var(--bz-muted);text-transform:uppercase;letter-spacing:.4px}
+@P #bzWCheck .bzw-hero{margin:0 0 12px}

@@ -210,6 +210,50 @@
  const queue=()=>{try{return window.BURHAN_SYNC_QUEUE?.getState?.()||{};}catch(e){return {};}};
  const WHAT=[['products','Products and stock','Products, categories'],['sale','Sales and receipts','Sales, items, payments'],['credit','Credit and repayments','Debts, debt payments'],['expenses','Expenses and daily records','Expenses, POS, charging'],['history','Activity and staff','Activity history, staff access']];
  let syncBusy=false,syncKey='';
+ // ---- Changes waiting to upload: what each one is, why it waits, and a way out ----
+ const TBL={products:'Product',categories:'Category',sales:'Sale',debts:'Credit',expenses:'Expense',pos_records:'POS day',charging_records:'Charging day',activity_history:'Activity line',debt_payments:'Credit payment'};
+ const OPW={INSERT:'new',UPDATE:'changed',DELETE:'deleted'};
+ function opName(o){const r=o.record_data||{};const t=r.name||r.customerName||r.customer||r.description||r.note||r.category||r.date||'';return String(t).slice(0,40);}
+ function opWhy(o){
+  const e=String(o.last_error||''),st=String(o.state||'');
+  if(/Sale deletion/i.test(e))return ['A deleted sale. The cloud never deletes sales, so this cannot upload. Remove it from this list. The sale stays in the cloud.',true];
+  if(/photos are still loading/i.test(e))return ['Its photos were still loading. Tap Sync now again.',false];
+  if(/permission|not allow|Only the business owner/i.test(e)||st==='blocked_permission')return ['This account is not allowed to send this change.',true];
+  if(st==='blocked_stock')return ['Waiting for a stock change that goes with it.',false];
+  if(st==='conflict')return ['Waiting for your choice above.',false];
+  if(st==='failed')return ['The cloud did not accept it'+(e?': '+e.slice(0,140):'.'),true];
+  return ['Waiting to upload.',false];
+ }
+ function waitList(q){
+  const ops=(q.operations||[]).slice(0,30);if(!ops.length)return '';
+  return `<h3 class="bzw-h">Waiting to upload</h3>${ops.map(o=>{const [why,stuck]=opWhy(o),nm=opName(o);
+   return `<div class="bzw-conf${stuck?' hold':''}"><b>${esc(TBL[o.table_name]||label2(o.table_name))} · ${OPW[o.operation]||'changed'}${nm?' · '+esc(nm):''}</b><small>${esc(why)}</small>${o.captured_at?`<small class="bzw-id">Saved ${esc(ago(o.captured_at))}</small>`:''}${stuck?`<div class="bzw-cbtn"><button type="button" data-w="drop" data-op="${esc(o.operation_id)}" class="alt">Remove from list</button></div>`:''}</div>`;}).join('')}`;
+ }
+ const label2=t=>String(t||'record').replace(/_/g,' ').replace(/^\w/,m=>m.toUpperCase());
+ function dropOp(id){
+  const o=(queue().operations||[]).find(x=>x.operation_id===id);if(!o)return;
+  sheet('bzWDrop','Remove from upload list?',`<div class="bzw-adsh"><p class="bzw-adp">This change stays on this phone but will <b>not</b> go to the cloud. Your other records are not touched.</p><div class="bzw-btns"><button type="button" class="bzo-btn bzo-btn2" data-x>Keep it</button><button type="button" class="bzo-btn" data-s="drop">Remove</button></div></div>`,(ev,el)=>{
+   if(!ev.target.closest('[data-s="drop"]'))return;
+   try{window.BURHAN_SYNC_QUEUE.discardOperations([id]);window.dispatchEvent(new Event('burhan-sync-state'));toast('Removed from the upload list');}catch(e){toast('Not removed. Try again.');}
+   el.remove();drawSync(true);});
+ }
+ // ---- "Check first": plain comparison of this phone and the cloud ----
+ const CHK=[['products','Products'],['categories','Categories'],['sales','Sales'],['debts','Credit'],['expenses','Expenses'],['pos_records','POS days'],['charging_records','Charging days'],['activity_history','Activity lines']];
+ async function checkFirst(){
+  const r=window.BURHAN_RECORD_SYNC;if(!r?.preview){toast('Sync is not ready yet. Sign in first.');return;}
+  const el=sheet('bzWCheck','Phone and cloud check',`<div class="bzw-adsh"><p class="bzw-adp">Checking your records…</p></div>`);
+  let rep;try{rep=await r.preview();}catch(err){el.querySelector('.bzk-body').innerHTML=`<div class="bzw-adsh"><p class="bzw-adp warn">Could not check: ${esc(err?.message||'check your internet')}</p></div>`;return;}
+  const lo=rep.localOnly||{},phoneOnly=Object.values(lo).reduce((a,v)=>a+(Number(v)||0),0),q=rep.queued||0;
+  const ok=!phoneOnly&&!q&&!rep.conflicts;
+  const head=ok?'Your phone and the cloud match.':[q?`${q} change${q===1?'':'s'} waiting to upload`:'',phoneOnly?`${phoneOnly} record${phoneOnly===1?' is':'s are'} only on this phone`:'',rep.conflicts?`${rep.conflicts} need your choice`:''].filter(Boolean).join(' · ');
+  el.querySelector('.bzk-body').innerHTML=`<div class="bzw-adsh">
+   <section class="bzw-hero ${ok?'ok':'wait'}"><span class="bzw-hic">${ic(ok?'check':'history')}</span><div><b>${esc(head)}</b><small>${esc(rep.business||'')} · ${rep.role==='owner'?'Owner account':'Staff account'}</small></div></section>
+   <div class="bzw-card bzw-chk"><div class="bzw-line bzw-chkh"><b>Record</b><small>In the cloud</small><small>Only on phone</small></div>
+   ${CHK.map(([k,l])=>`<div class="bzw-line"><b>${l}</b><small>${Number(rep.cloud?.[k])||0}</small><small class="${Number(lo[k])?'warn':''}">${Number(lo[k])||0}</small></div>`).join('')}</div>
+   <p class="bzw-adp">"Only on phone" means saved here but not in the cloud yet. Sync now sends them. Nothing is deleted.</p>
+   <div class="bzw-btns"><button type="button" class="bzo-btn bzo-btn2" data-x>Close</button><button type="button" class="bzo-btn" data-s="sync">Sync now</button></div></div>`;
+  el.addEventListener('click',ev=>{if(ev.target.closest('[data-s="sync"]')){el.remove();syncNow();}});
+ }
  function syncHTML(){
   const s=window.BURHAN_STORE?.syncState?.()||['wait','Not started yet','Sync starts after you sign in.',null];
   let [lvl,head,sub,raw]=s;const q=queue(),waiting=(q.operations||[]).length,conf=(raw?.conflicts||q.conflicts||[]);
@@ -229,6 +273,7 @@
    ${signedIn()?'':`<section class="bzo-note">${ic('user')}<div><b>Sign in to sync</b><small>Your records stay safe on this phone until you sign in.</small></div><button type="button" data-w="signin">Sign in</button></section>`}
    ${choices.length?`<h3 class="bzw-h">Changes that need your choice</h3><p class="bzw-p">The same record was changed on this phone and in the cloud. Pick the one to keep.</p>${choices.map(c=>`<div class="bzw-conf"><b>${esc(label(c.table_name))}</b><small>${esc(String(c.reason||'Different versions found').replace(/_/g,' '))}</small><small class="bzw-id">${esc(String(c.record_id||'').slice(0,32))}</small><div class="bzw-cbtn"><button type="button" data-w="keep" data-c="${esc(c.conflict_id)}" data-v="local">Keep this phone</button><button type="button" data-w="keep" data-c="${esc(c.conflict_id)}" data-v="cloud" class="alt">Use cloud version</button></div></div>`).join('')}`:''}
    ${holds.length?`<h3 class="bzw-h">Sales held back</h3>${holds.map(c=>`<div class="bzw-conf hold"><b>Sale not uploaded</b><small>Cloud stock was not enough for this sale, so the sale and its stock change were kept on this phone. Check the sale and the stock.</small>${(c.atomic_batch_records||[]).filter(r=>r.table_name==='sales').map(r=>`<small class="bzw-id">Sale ${esc(r.record_id)}</small>`).join('')}</div>`).join('')}`:''}
+   ${waitList(q)}
    <h3 class="bzw-h">What syncs</h3>
    <div class="bzw-card">${WHAT.map(([i,t,s2])=>`<div class="bzw-line"><span>${ic(i)}</span><div><b>${t}</b><small>${s2}</small></div><i class="ok">${ic('check')}</i></div>`).join('')}</div>
    <p class="bzw-foot">Changes upload by themselves when you are online. If the same record changed in two places, it waits here for you.</p>`;
@@ -238,14 +283,16 @@
   if(!sec.dataset.w){sec.dataset.w='1';sec.addEventListener('click',onSyncClick);}
   const h=syncHTML();if(!force&&h===syncKey)return;syncKey=h;sec.innerHTML=h;
  }
+ async function syncNow(){const r=window.BURHAN_RECORD_SYNC;if(!r?.run){toast('Sync is not ready yet. Sign in first.');return;}if(syncBusy)return;syncBusy=true;drawSync();
+   try{const res=await r.run({allowUpload:true});const left=(queue().operations||[]).length;toast(res&&typeof res==='object'&&'uploaded' in res?`Sync finished · ${res.uploaded} uploaded${left?` · ${left} still waiting (see the list)`:''}`:'Sync finished');}catch(err){toast('Sync stopped: '+(err?.message||'try again'));}
+   syncBusy=false;drawSync(true);}
  async function onSyncClick(e){
   const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;
   if(a==='back')return back();
   if(a==='signin')return window.BURHAN_SIGNIN_MODAL?.open?.();
-  if(a==='syncnow'){const r=window.BURHAN_RECORD_SYNC;if(!r?.run){toast('Sync is not ready yet. Sign in first.');return;}syncBusy=true;drawSync();
-   try{const res=await r.run({allowUpload:true});toast(res&&typeof res==='object'&&'uploaded' in res?`Sync finished · ${res.uploaded} uploaded`:'Sync finished');}catch(err){toast('Sync stopped: '+(err?.message||'try again'));}
-   syncBusy=false;drawSync(true);return;}
-  if(a==='review'){const x=$('burhanRecordSyncButton');if(x&&!x.disabled){x.click();setTimeout(()=>drawSync(true),1500);}else toast('Sync is not ready yet. Sign in first.');return;}
+  if(a==='syncnow')return syncNow();
+  if(a==='review'){if(!signedIn()){toast('Sign in first.');return;}checkFirst();return;}
+  if(a==='drop'){dropOp(b.dataset.op);return;}
   if(a==='keep'){const r=window.BURHAN_RECORD_SYNC;if(!r?.resolveConflict)return;b.closest('.bzw-conf')?.querySelectorAll('button').forEach(x=>x.disabled=true);
    try{await r.resolveConflict(b.dataset.c,b.dataset.v);}catch(err){toast(err?.message||'Could not save your choice.');}drawSync(true);return;}
  }

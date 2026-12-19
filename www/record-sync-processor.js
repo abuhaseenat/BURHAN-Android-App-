@@ -1210,7 +1210,8 @@
       if(options.checkoutSaleId)return activeRun.then(()=>run(options));
       return activeRun;
     }
-    activeRun=performRun(options).finally(()=>{activeRun=null;announce();});
+    // "Last sync" on the Sync page: saved after every finished run (it was never saved before).
+    activeRun=performRun(options).then(r=>{try{QUEUE()?.updateState?.({lastSyncAt:new Date().toISOString()});}catch(_){}return r;}).finally(()=>{activeRun=null;announce();});
     return activeRun;
   }
   // Tell the screens (Home, Sync page) that the upload list changed.
