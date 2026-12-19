@@ -1135,3 +1135,35 @@ Hub at 360/412/1280: browse, product, options, cart, checkout, review, send, suc
   protection is a paid-plan feature.
 - Hub: Home delivery is "Coming soon" on purpose (owner decision pending).
 - Test helper `tools/design-tests/modals2.js` is out of date (fails the same before these changes); not a product bug.
+
+## 56. App 402 + main file cleanup started (2026-12-19)
+
+App 402 (release apk-build-402, commit 735261c) sent to the owner. Contains everything up to section 55 plus:
+- Smoothness: Home, Money, Stock and Sell no longer rebuild when nothing changed. Cause on Home: glossy icons got
+  a new gradient id each draw, so the html never matched (`sameHtml` ignores `bzG<n>`). Home bars grow only the first
+  time (`#bzHome.bzh-seen`); looping glows use one clock (`--bzh-t` negative delay) so they do not restart.
+
+Cleanup of `www/index.html` (1.3 MB: ~870 KB inline JS, ~320 KB inline CSS, ~317 KB of it base64 pictures).
+Rules (owner asked for careful work):
+1. One small step per commit. Never mix cleanup with new features.
+2. Prove before removing: trace (insert a marker call, drive the simulator: audit of every view and button as owner
+   and staff, journey of all sheets, POS record, cart, trip, float, charts), then search for any reference that keeps
+   the old copy. Tool: `tools/design-tests/find-dead-functions.js` (exact extents with a JS parser).
+3. Full checks after each step (contrast x3, views, modals, the 4 check scripts, source check, audit, journeys).
+4. No APK for cleanup alone; bundle several steps, then owner phone check.
+
+Done:
+- Step 1 (commit after 735261c): 17 old copies of functions that a later copy always replaced (13.5 KB). The test
+  `check-android-startup.mjs` was matching one dead copy (showSalesPanel with Held sales); the live copy now has that
+  behaviour (old hidden Sales page only).
+
+Next steps, safest first (measure each before doing it):
+2. Old hidden Home dashboard `#burhanLuxuryDashboard` (several renderDashboard generations, b2-* CSS, 13 base64 icons
+   in `BURHAN_V3_ICON_ASSETS` ~240 KB). Hidden but still redrawn on every Home visit. First stop drawing it while
+   `#bzHome` exists, trace, then remove. Note: `renderGeneralActivity@2702` is still wrapped by phase5 (keep).
+3. Old hidden lists still redrawn: Stock (`stockList`, `filterCat`), Reports (`dailySummary`, `phase6ReportCards`,
+   `v46ReportVisuals`, `phase6ReportTable`). Check nothing reads them.
+4. Logo base64 is in the file twice (57 KB each): keep one.
+5. Old CSS blocks (luxury-35, stage33, v41 POS, v42 Charging, v43 Products, dashboard-v2): use Chrome CSS coverage
+   over all simulator runs to list rules that never match; remove in small groups with screenshots before/after.
+6. Move the remaining live inline scripts into their own files (move only, no edits).
