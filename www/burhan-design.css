@@ -42,14 +42,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-header-badge{background:var
 html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader .brand-logo{box-shadow:none!important}
 
 /* ---------- Bottom navigation ---------- */
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav{background:var(--bz-bar)!important;border:1px solid var(--bz-line)!important;box-shadow:0 -4px 20px rgba(0,0,0,.18)!important;backdrop-filter:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button{color:var(--bz-muted)!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button span:last-child{font-weight:600!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav .lux-nav-icon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:12px!important;transition:background .15s}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav .lux-nav-icon img.bz-icon{width:26px!important;height:26px!important;opacity:.7;filter:saturate(.75)}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"]{color:var(--bz-action)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active .lux-nav-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"] .lux-nav-icon{background:var(--bz-action-soft)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"] img.bz-icon{opacity:1;filter:none}
 
 /* ---------- Cards / panels (shape only; colours come from the palette) ---------- */
 html[data-bz-theme] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .ml-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v46-report-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-source-summary-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v42-charge-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v41-pos-last,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .pa-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .product-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b463-sale-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-storage-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bos-metric,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-report-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-v3-tool-link{
@@ -104,7 +96,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .cloud-status-error{color:var(--bz-
 
 /* ---------- Icons ---------- */
 html[data-bz-theme] body:not(#bz1):not(#bz2) img.bz-icon{object-fit:contain;image-rendering:auto;filter:none}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile img.bz-icon{width:44px!important;height:44px!important;filter:none!important;transform:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon img.bz-icon{width:38px;height:38px}
 
@@ -135,8 +126,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader::after,html[data-b
 html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::before{display:none!important}
 
 /* Home tiles: one calm card style; the icon carries the colour */
-html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile{
- background:var(--bz-card)!important;border:1px solid var(--bz-line)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-back{box-shadow:none!important}
 
 /* ---------- Hero cards stay navy in both modes: keep all their text light and readable ---------- */
@@ -180,8 +169,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-funds-held-indicator::befor
 /* light sweep across copper buttons and the main card */
 /* LIVE dot pulse */
 /* bottom bar */
-html.bz-motion #burhanLuxuryNav button .lux-nav-icon{transition:transform .25s ease}
-html.bz-motion #burhanLuxuryNav button.bz-pop .lux-nav-icon{animation:bzPop .45s ease}
 /* pop-ups rise in */
 html.bz-motion :is(#luxRecordEntryModal,#mlModal,#inventoryModalRoot,#burhanTodayBreakdown) > *{animation:bzIn .32s cubic-bezier(.2,.8,.2,1) both}
 html.bz-reduce-motion *{animation:none!important}

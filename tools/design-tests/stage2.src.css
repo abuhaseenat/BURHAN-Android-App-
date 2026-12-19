@@ -108,7 +108,7 @@
 @P #bzMoney .bzm-row strong{font-size:16px;font-weight:900;color:var(--bz-gold);white-space:nowrap}
 
 /* Bottom bar */
-@P #burhanLuxuryNav,@P #burhanBottomNav{display:none!important}
+@P #burhanBottomNav{display:none!important}
 @P #bzNav{position:fixed;top:auto;height:auto;width:auto;max-width:none;margin:0;transform:none;overflow:visible;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;justify-content:space-around;align-items:flex-end;gap:2px;padding:7px 6px;border-radius:22px;background:var(--bz-bar);border:1px solid var(--bz-line2);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 @P[data-bz-theme="day"] #bzNav{box-shadow:0 8px 24px rgba(14,33,51,.14)}
 @P #bzNav.bz-gone{display:none!important}

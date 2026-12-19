@@ -116,8 +116,10 @@ assert.match(backHandler, /showExitConfirmation\(\)/, 'Back from Dashboard must 
 assert.match(shell, /activeRoute==='moneyLent'[\s\S]*previousMoneyTab='overview';moneyTabHistory\.length=0[\s\S]*window\.ML\.tab\(previousMoneyTab\)/, 'Android Back must return Money Lent to its Overview tab (one press) before leaving the section.');
 assert.match(shell, /activeRoute==='productOverview'[\s\S]*previousProductTab=productTabHistory\[0\][\s\S]*workspace\.activate\(previousProductTab\)/, 'Android Back must return the Product workspace to its starting tab (one press) before leaving the section.');
 assert.match(shell, /wrappedLeave=function[\s\S]*suspendedProductTab=before/, 'Leaving Product must preserve the active nested tab for Back restoration.');
-assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('sale'\)/, 'More > New Sale must open the active Product workspace controller.');
-assert.match(html, /BURHAN_OPEN_PRODUCT_FEATURE\('stock'\)/, 'More > Inventory must reveal Product before opening Stock.');
+// The old More tiles (New Sale, Inventory) were removed in cleanup step 2b: Sell and Stock are in the bottom bar,
+// and the More page is drawn by burhan-more.js.
+const more = fs.readFileSync(new URL('../www/burhan-more.js', import.meta.url), 'utf8');
+assert.match(more, /add:\(\)=>window\.BURHAN_HOME\?\.product\?\.\('add'\)/, 'More > Add product must open the Add product screen.');
 assert.doesNotMatch(html, /BURHAN_PRODUCT_WORKSPACE_V3\?\.activate\('sale'\)/, 'More > New Sale must not call the obsolete V3 workspace global.');
 assert.match(html, /burhanPhotoDbPromise=null;throw error/, 'Failed IndexedDB opens must be retryable instead of permanently poisoning photo saves.');
 assert.match(html, /await window\.BURHAN_PHOTO_STORAGE_READY/, 'Product save must wait for photo migration instead of racing it.');

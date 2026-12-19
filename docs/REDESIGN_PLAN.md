@@ -1184,3 +1184,8 @@ Next steps, safest first (measure each before doing it):
 - Removed every CSS rule whose selector only targeted `#burhanLuxuryDashboard` or `.b2-*` (index.html style blocks, burhan-design.css, burhan-stage2.css, stage2.src.css), with a postcss script (rules with other selectors keep them). ~55 KB less.
 - Kept for later steps: `BURHAN_V3_ICON_ASSETS` (still used by the hidden old nav `#burhanLuxuryNav` and `img[data-v3icon]` tiles), the legacy `renderDashboard`/phase5/phase6 writers of the hidden `#home` children (`ensurePhase5Data` must stay).
 - Proof: all checks, contrast night/day/staff, views, modals, audits (owner, staff, 360 px), journey, trip/float/charts/record-form/storage tests, trip Back test, Home return test: no errors, no changes.
+
+## 60. Cleanup step 2b (not in an APK yet)
+- Removed the old hidden bottom bar `#burhanLuxuryNav` (`BURHAN_LUX` nav(), its access toggles, active-state code, motion bounce), the old hidden More tiles and "Business tools" in `#more` (the section stays; burhan-more.js draws `#bzMore` in it), `addMoreLinks`, the Phase 6.2 More selection layer of showTab, `BURHAN_OPEN_PRODUCT_FEATURE`, and `BURHAN_V3_ICON_ASSETS` (~200 KB of webp icons; nothing visible used them). CSS for those removed with the postcss script.
+- check-android-startup.mjs: the two asserts about the old More tiles now check the new More page (`burhan-more.js` add product action).
+- Decided NOT to remove the legacy `renderDashboard` (2720) / phase5 / stage32 wrappers: they also run `renderGeneralActivity`, `renderProductFinance`, `ensurePhase5Data`; little to gain, real risk.

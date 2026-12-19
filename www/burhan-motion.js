@@ -92,8 +92,6 @@
   hook();
  })();
 
- /* 3. Bottom bar: small bounce on the selected icon */
- document.addEventListener('click',e=>{const b=e.target.closest('#burhanLuxuryNav button');if(!b)return;b.classList.remove('bz-pop');void b.offsetWidth;b.classList.add('bz-pop');setTimeout(()=>b.classList.remove('bz-pop'),500);},true);
 
  /* 4. Edge light: only cards on screen spin it (saves the phone's graphics; no flicker) */
  const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';

@@ -107,7 +107,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-copy small{
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-row strong{font-size:16px!important;font-weight:900!important;color:var(--bz-gold)!important;white-space:nowrap!important}
 
 /* Bottom bar */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanLuxuryNav,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanBottomNav{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanBottomNav{display:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzNav{position:fixed!important;top:auto!important;height:auto!important;width:auto!important;max-width:none!important;margin:0!important;transform:none!important;overflow:visible!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;z-index:900!important;display:flex!important;justify-content:space-around!important;align-items:flex-end!important;gap:2px!important;padding:7px 6px!important;border-radius:22px!important;background:var(--bz-bar)!important;border:1px solid var(--bz-line2)!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bzNav{box-shadow:0 8px 24px rgba(14,33,51,.14)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzNav.bz-gone{display:none!important}
