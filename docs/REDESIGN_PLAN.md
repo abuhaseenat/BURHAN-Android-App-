@@ -1194,5 +1194,5 @@ Next steps, safest first (measure each before doing it):
 - Step 3, logo: the logo base64 was written twice in index.html. `BURHAN_LOGO` now reads the header picture (`#burhanTopHeader img.brand-logo`), which sits earlier in the page. 57 KB less. Receipts, menus and the receipt settings preview get the same picture.
 - Step 4, unused CSS: removed selectors that need a class or id written nowhere in the app's HTML/JS (dynamic prefixes like `'abc-'+x` and `abc-${x}` count as used). Tool: scratchpad `pc/deadcss.js` (postcss). 216 rules dropped, 31 trimmed, ~30 KB (burhan-stage2.css, index.html styles). stage2.src.css was not re-synced for these removals (it is only a reference copy; never rebuild stage2.css from it).
 - Proof: screenshots of all 20 pages before/after differ only as much as two runs of the same build (moving glows); full test set passes.
-- index.html is now ~930 KB (1.3 MB before the cleanup).
+- index.html is now ~950 KB (1.3 MB before the cleanup).
 - Not done, on purpose: moving the inline scripts into files (changes nothing for the owner, real risk to load order), and the legacy hidden-Home writers (section 60).
