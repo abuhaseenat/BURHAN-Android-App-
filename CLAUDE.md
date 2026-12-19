@@ -30,7 +30,8 @@ Run the workflow `build-android.yml` on the work branch, e.g.
 `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=<branch>`.
 It makes a release `apk-build-N` with `BURHAN_Business_Store_Update.apk`. Send it to the owner as
 `BURHAN_Business_Store_N.apk`. Never commit APKs, `www/android-shell.bundle.js` or videos.
-Cloud functions: `deploy-supabase-functions.yml`.
+Cloud functions: the owner keeps the `SUPABASE_ACCESS_TOKEN` secret empty on purpose and deploys
+themselves; a session can also deploy with the Supabase tools. Don't ask the owner to add that secret.
 
 ## How to test (before every APK)
 `bash tools/design-tests/regression/run-all.sh` (needs node, playwright with chromium, python3).
