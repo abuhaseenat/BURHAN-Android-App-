@@ -1107,3 +1107,31 @@ Storage management plan (proposed to owner, NOT built):
 3. Trip photos: after a trip is fully sorted and older than 60 days, offer to remove its cloud photos (records stay).
 4. Warnings: a Home notice at 70% and 90% of either limit.
 5. Phone space: a "Clear app cache" button (safe: photos and records stay).
+
+## 55. Storage tools built + full check journey (2026-12-19, no APK yet)
+
+Storage (commit after 1cae99b):
+- Migration `20261219140000_storage_old_photos.sql` (applied): `burhan_photo_refs` (private) finds every product photo path named by
+  products (any field), sale items, online order items or the store logo. `burhan_storage_old_photo_list` (owner) lists unused
+  product photos older than 3 days. The usage report uses the same rule (now 275 files, 10 MB).
+- Storage page "Free up space": old photo copies (phone also skips any path its own records name), backup keep rule,
+  old trip photos in the cloud (sorted, older than 60 days; `t.cloudCleared` stops re-upload), trip photos on this phone
+  (sorted trips already in the cloud). Each asks first.
+- Backup keep rule (index.html applyBackupRetention, runs after every backup, also `window.BURHAN_BACKUP_TIDY`):
+  all automatic backups of 7 days, newest per week for 4 more weeks, newest per month up to ~6 months, newest 3 manual,
+  newest 3 pre-restore. Before: 25 automatic + 5 manual + 10 pre-restore (114 MB).
+- Home bell: "Cloud space getting full" at 70%, "almost full" at 90% (owner's phone measures once a day,
+  localStorage `burhan_storage_level`).
+
+Full check (simulator, owner + staff, night + day, 360 and 390 wide; every view, every safe button, all main sheets;
+Hub at 360/412/1280: browse, product, options, cart, checkout, review, send, success, Track my order):
+- Fixed: Customers list empty when opened right after Search. Cause: burhan-polish keeps a closing window on screen
+  190 ms with its inner ids, so the new window drew into the old one. Polish now strips inner ids at once; search.js
+  looks inside the open window only.
+- Fixed: Sync details page wider than the screen (hero glow not clipped: `.bzw-hero` needed position:relative).
+- Fixed: money statement showed "+₦0" / "−₦0".
+- Cloud: `public-order-status` failed with "permission denied" on 18 Dec until 20:40 (service_role grant); fine since.
+- Advisor warnings are expected (owner/member checks inside each security-definer function). Leaked password
+  protection is a paid-plan feature.
+- Hub: Home delivery is "Coming soon" on purpose (owner decision pending).
+- Test helper `tools/design-tests/modals2.js` is out of date (fails the same before these changes); not a product bug.
