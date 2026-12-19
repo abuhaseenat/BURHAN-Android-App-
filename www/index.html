@@ -11,7 +11,9 @@
 /* the logo sits in one fixed place from the very first frame (same place as the page's first paint) */
 #burhanAndroidReveal .bzv-mark{position:absolute;left:50%;top:38%;width:184px;height:184px;margin:-92px 0 0 -92px;perspective:700px}
 #burhanAndroidReveal .bzv-coin{position:absolute;inset:12px;border-radius:50%;transform-style:preserve-3d;will-change:transform}
-#burhanAndroidReveal .bzv-coin img{width:100%;height:100%;object-fit:contain;display:block;border-radius:50%;filter:drop-shadow(0 10px 26px rgba(255,166,67,.35))}
+/* the back of the coin while it turns: plain gold, never the logo mirrored */
+#burhanAndroidReveal .bzv-coin::after{content:"";position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff3cc 0%,#f2c25b 38%,#c98a2c 72%,#8a5716 100%);box-shadow:inset 0 0 0 4px rgba(255,236,190,.55),inset 0 0 0 9px rgba(138,87,22,.35),0 10px 26px rgba(255,166,67,.35);transform:rotateY(180deg);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#burhanAndroidReveal .bzv-coin img{width:100%;height:100%;object-fit:contain;display:block;border-radius:50%;-webkit-backface-visibility:hidden;backface-visibility:hidden;filter:drop-shadow(0 10px 26px rgba(255,166,67,.35))}
 #burhanAndroidReveal .bzv-shine{position:absolute;inset:12px;border-radius:50%;overflow:hidden;pointer-events:none}
 #burhanAndroidReveal .bzv-shine:after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-170%) skewX(-14deg)}
 #burhanAndroidReveal .bzv-ring{position:absolute;inset:-6px;opacity:0}
@@ -33,7 +35,7 @@ background:repeating-conic-gradient(from 0deg,rgba(255,196,110,.10) 0deg 4deg,tr
 #burhanAndroidReveal .bzv-text{position:absolute;left:0;right:0;top:calc(38% + 116px);display:flex;flex-direction:column;align-items:center}
 #burhanAndroidReveal .bzv-name{display:flex;gap:.02em;font-size:clamp(30px,8.4vw,40px);font-weight:900;letter-spacing:.2em;text-indent:.2em;line-height:1.15}
 #burhanAndroidReveal .bzv-name span{display:inline-block;overflow:hidden;height:1.15em}
-#burhanAndroidReveal .bzv-name b{display:block;font-weight:inherit;background:linear-gradient(180deg,#ffffff 0%,#ffe2a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(110%)}
+#burhanAndroidReveal .bzv-name b{display:block;font-weight:inherit;background:linear-gradient(180deg,#fff4d6 0%,#f2c25b 55%,#c9892e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(110%)}
 #burhanAndroidReveal .bzv-sub{margin-top:10px;color:#ffcf86;font-size:11.5px;font-weight:800;letter-spacing:.62em;text-indent:.62em;opacity:0}
 #burhanAndroidReveal .bzv-line{width:150px;height:2px;margin-top:15px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb54a,#fff0c8,#ffb54a,transparent);transform:scaleX(0)}
 #burhanAndroidReveal .bzv-tag{margin-top:13px;color:#8fd6dc;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-indent:.3em;opacity:0}

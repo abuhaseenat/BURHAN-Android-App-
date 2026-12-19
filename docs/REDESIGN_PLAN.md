@@ -1196,3 +1196,12 @@ Next steps, safest first (measure each before doing it):
 - Proof: screenshots of all 20 pages before/after differ only as much as two runs of the same build (moving glows); full test set passes.
 - index.html is now ~950 KB (1.3 MB before the cleanup).
 - Not done, on purpose: moving the inline scripts into files (changes nothing for the owner, real risk to load order), and the legacy hidden-Home writers (section 60).
+
+## 62. Opening polish and final build (app 405)
+- Owner saw 3 new opening samples and chose to keep the current opening, polished. Samples: scratchpad only (not committed).
+- Coin turn: the back of the coin is plain gold (`.bzv-coin::after`, image backface hidden); it used to show the logo mirrored ("NAHRUB").
+- "BURHAN" letters use the header gold (#fff4d6 → #f2c25b → #c9892e).
+- Hand-off to the lock screen (owner: "the logo jumps to the lock logo"): when this phone has a saved sign-in (`sb-*-auth-token`) the opening now waits for the sign-in check that builds the lock (`securityReadyPromise`, max 4 s) and for the lock picture, then two frames + 140 ms so the lock is drawn before the flight. Flight 1 s, gentler easing. The other parts fade with a Web Animations opacity fade, not `filter:opacity` on full-screen layers (that made the phone drop frames during the flight). No saved sign-in: no wait, the logo flies to the Home header as before.
+- Pause after the tagline 250 → 120 ms.
+- Simulator test of the lock path: seed `sb-test-auth-token` {user:{id,email}} in localStorage (scratchpad `_rv_tmp.js <html> <outdir> 1`).
+- Supabase cleanup: WAIT for the owner's clear order.

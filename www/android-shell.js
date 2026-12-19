@@ -29,12 +29,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     #burhanAndroidReveal.burhan-reveal-out{opacity:0;pointer-events:none}
     /* hand-off: the background and words fade, the logo glides to its new place */
     #burhanAndroidReveal.bzv-fly{background:none!important;pointer-events:none}
-    #burhanAndroidReveal .bzv-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);transition:opacity .62s cubic-bezier(.4,0,.2,1) .1s}
+    #burhanAndroidReveal .bzv-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#123b50 0%,#0a2638 42%,#061a29 74%,#030e18 100%);transition:opacity .7s cubic-bezier(.4,0,.2,1) .2s}
     #burhanAndroidReveal.bzv-fly-go .bzv-bg{opacity:0}
-    #burhanAndroidReveal.bzv-fly .bzv-mark{transform-origin:50% 50%;transition:transform .78s cubic-bezier(.65,0,.25,1);will-change:transform}
-    /* filter:opacity fades even the parts that are still running their own opacity animation */
-    #burhanAndroidReveal.bzv-fly :is(.bzv-text,.bzv-rays,.bzv-glow,.bzv-sparks,.bzv-wait,.bzv-ring,.bzv-comet,.bzv-pulse){transition:filter .45s ease,transform .5s cubic-bezier(.4,0,.2,1)}
-    #burhanAndroidReveal.bzv-fly-go :is(.bzv-text,.bzv-rays,.bzv-glow,.bzv-sparks,.bzv-wait,.bzv-ring,.bzv-comet,.bzv-pulse){filter:opacity(0)}
+    #burhanAndroidReveal.bzv-fly .bzv-mark{transform-origin:50% 50%;transition:transform 1s cubic-bezier(.45,0,.15,1);will-change:transform}
+    /* the other parts fade with a light opacity animation (revealHandoff), not a filter: filters on full-screen layers made the phone skip frames during the flight */
+    #burhanAndroidReveal.bzv-fly .bzv-text{transition:transform .5s cubic-bezier(.4,0,.2,1)}
     #burhanAndroidReveal.bzv-fly-go .bzv-text{transform:translateY(14px)}
     #burhanAndroidReveal.bzv-fly-done{opacity:0;transition:opacity .22s ease}
     body.bzv-handoff .bzv-landing,body.bzv-handoff .burhan-brand-center img.brand-logo{visibility:hidden}
@@ -84,11 +83,11 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
           resolve();
         };
         const onAnimationEnd=event=>{
-          if(event.target===tagline&&event.animationName==='bzvTag')setTimeout(finish,250);
+          if(event.target===tagline&&event.animationName==='bzvTag')setTimeout(finish,120);
         };
         // the tagline may already have finished if the phone was busy loading
         const running=tagline?.getAnimations?.().some(a=>a.playState!=='finished');
-        if(tagline?.getAnimations&&!running){setTimeout(finish,250);return;}
+        if(tagline?.getAnimations&&!running){setTimeout(finish,120);return;}
         tagline?.addEventListener('animationend',onAnimationEnd);
         fallbackTimer=window.setTimeout(finish,Math.max(300,4500-(Date.now()-t0)));
       });
@@ -113,11 +112,22 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const visible=el=>{if(!el)return null;const r=el.getBoundingClientRect();return r.width>20&&r.height>20&&r.bottom>0&&r.top<innerHeight?r:null;};
     let target=null;
-    for(let t=0;t<8&&!reduced;t++){ // the lock screen may still be on its way (cloud session check)
+    // wait for the lock screen only when this phone has a saved sign-in (then the lock always comes)
+    const lockExpected=(()=>{try{for(let i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||''))return true;}}catch(_){}return !!document.getElementById('burhanAndroidLock');})();
+    // signed in: the logo always lands on the lock screen. Wait for the sign-in check that builds it
+    // (it can be slow on the phone), keeping the opening's last frame on screen meanwhile.
+    if(lockExpected&&!reduced){
+      const until=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let t=0;t<40&&!securityReadyPromise;t++)await until(50);
+      try{await Promise.race([securityReadyPromise||Promise.resolve(),until(4000)]);}catch(_){}
+    }
+    for(let t=0;t<(lockExpected?30:1)&&!reduced;t++){ // then the lock picture itself (drawn a moment later)
       target=visible(document.querySelector('#burhanAndroidLock .lock-logo'));
       if(target)break;
       await new Promise(r=>setTimeout(r,90));
     }
+    // let the lock screen finish its first drawing before the flight, so the glide gets every frame
+    if(target){await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await new Promise(r=>setTimeout(r,140));target=visible(document.querySelector('#burhanAndroidLock .lock-logo'))||target;}
     const lockLogo=target?document.querySelector('#burhanAndroidLock .lock-logo-wrap'):null;
     if(!target&&!reduced){const h=document.querySelector('.burhan-brand-center img.brand-logo')||document.querySelector('img.brand-logo');target=visible(h);}
     const from=visible(coin);
@@ -138,7 +148,8 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
     void layer.offsetWidth;
     mark.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
     layer.classList.add('bzv-fly-go');
-    await new Promise(r=>setTimeout(r,820));
+    layer.querySelectorAll('.bzv-text,.bzv-rays,.bzv-glow,.bzv-sparks,.bzv-wait,.bzv-ring,.bzv-comet,.bzv-pulse').forEach(el=>{try{el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{duration:420,easing:'ease',fill:'forwards'});}catch(_){}});
+    await new Promise(r=>setTimeout(r,1040));
     if(lockLogo)lockLogo.classList.remove('bzv-landing');
     document.body.classList.remove('bzv-handoff');
     layer.classList.add('bzv-fly-done');
