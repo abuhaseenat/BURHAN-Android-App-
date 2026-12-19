@@ -273,7 +273,7 @@
   const s=statement(st.mode,st.key),now=st.mode==='day'?ymd(new Date()):ymd(new Date()).slice(0,7),h=held('products');
   const body=`<div class="bzb-seg" role="tablist"><button type="button" role="tab" data-bk="stMode" data-mode="day" class="${st.mode==='day'?'on':''}">By day</button><button type="button" role="tab" data-bk="stMode" data-mode="month" class="${st.mode==='month'?'on':''}">By month</button></div>
    <div class="bzb-nav"><button type="button" data-bk="stPrev" aria-label="Earlier">${ic('back')}</button><b>${esc(label(st.mode,st.key))}</b><button type="button" data-bk="stNext" aria-label="Later" ${st.key>=now?'disabled':''}>${ic('chev')}</button></div>
-   <div class="bzb-sum"><div><small>Opening</small><b>${cash(s.opening)}</b></div><div><small>Money in</small><b class="gain">+${cash(s.tin)}</b></div><div><small>Money out</small><b class="loss">−${cash(s.tout)}</b></div><div><small>Closing</small><b class="gold">${cash(s.closing)}</b></div></div>
+   <div class="bzb-sum"><div><small>Opening</small><b>${cash(s.opening)}</b></div><div><small>Money in</small><b class="gain">${s.tin?'+':''}${cash(s.tin)}</b></div><div><small>Money out</small><b class="loss">${s.tout?'−':''}${cash(s.tout)}</b></div><div><small>Closing</small><b class="gold">${cash(s.closing)}</b></div></div>
    ${s.rows.length?`<div class="bzb-rows">${s.rows.slice().reverse().map(r=>`<button type="button" class="bzk-row bzb-row" data-bk="row" data-type="${esc(r.type)}" data-ref="${esc(r.refId)}"><div><b>${esc(r.title)}</b><small>${st.mode==='month'?esc(niceDay(r.day))+(time(r.at)?' · ':''):''}${time(r.at)}${time(r.at)||st.mode==='month'?' · ':''}${esc(r.kindLabel)}</small></div><span><strong class="${r.amount>=0?'gain':'loss'}">${r.amount>=0?'+':'−'}${cash(Math.abs(r.amount))}</strong><small>Bal. ${cash(r.balance)}</small></span></button>`).join('')}</div>`:`<div class="bzk-empty">${ic('history')}<br>No money in or out ${st.mode==='day'?'on this day':'in this month'}.</div>`}
    ${h>0?`<small class="bzk-note">${cash(h)} of product money is held for other people, so the balance you can use is ${cash(s.closing-h)}.</small>`:''}`;
   shell('bzBankSt',`<div><small>Product account</small><b>Statement</b></div>`,body,`<div class="bzd-quick"><button type="button" class="bzt-save" data-bk="pdf">${ic('share')}Share as PDF</button></div>`);
@@ -331,7 +331,7 @@
     g.fillStyle='#EEF3F7';g.font=`600 30px ${F}`;g.fillText('Product account statement',M,145);
     g.font=`500 24px ${F}`;g.fillStyle='#B8C6D3';g.fillText(`${label(s.mode,s.key)}  ·  Printed ${new Date().toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}`,M,185);
     y=270;
-    const box=[['Opening balance',cash(s.opening),'#0E2133'],['Money in','+'+cash(s.tin),'#14804A'],['Money out','−'+cash(s.tout),'#C0392B'],['Closing balance',cash(s.closing),'#A9680C']];
+    const box=[['Opening balance',cash(s.opening),'#0E2133'],['Money in',(s.tin?'+':'')+cash(s.tin),'#14804A'],['Money out',(s.tout?'−':'')+cash(s.tout),'#C0392B'],['Closing balance',cash(s.closing),'#A9680C']];
     const bw=(W-2*M-36)/4;box.forEach(([t,v,col],i)=>{const x=M+i*(bw+12);g.fillStyle='#F2F4F7';g.fillRect(x,y,bw,110);g.fillStyle='#5B6B7B';g.font=`600 21px ${F}`;g.fillText(t,x+18,y+40);g.fillStyle=col;g.font=`800 28px ${F}`;g.fillText(fit(g,v,bw-30),x+18,y+84);});
     y+=160;
    }

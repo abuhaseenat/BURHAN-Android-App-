@@ -3099,3 +3099,4 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P #bzStg .bzstg-free-row button{flex:0 0 auto;min-height:38px;min-width:78px;padding:0 14px;border-radius:999px;border:1px solid var(--bz-gold);background:var(--bz-action-soft);color:var(--bz-text);font:inherit;font-size:13.5px;font-weight:700}
 @P #bzStg .bzstg-free-row button:disabled{border-color:var(--bz-line);background:transparent;color:var(--bz-text2);opacity:1}
 @P #bzStg .bzstg-free-row.off .bzstg-dot{opacity:.6}
+@P .bzw-hero{position:relative;overflow:hidden;isolation:isolate}

@@ -21,7 +21,7 @@
 
  /* 2. closing animation. The element loses its id at once (so code that
   * removes and re-creates the same window keeps working) and leaves after the
-  * animation. */
+  * animation. Ids inside it go at once too. */
  const LEAVE='.bzk-back,.bzw-sheet,#mlModal,#bzQ,#bzSheet,#bzMAct,#bzDone,#bzTarget,#bzDate,.bos-order-detail-backdrop,#burhanTodayBreakdown,#saleConfirmModal,#burhanClearCartDialog';
  const nativeRemove=Element.prototype.remove;
  Element.prototype.remove=function(){
@@ -29,6 +29,8 @@
    if(this.isConnected&&!this.__bzLeaving&&this.nodeType===1&&this.parentElement===document.body&&this.matches(LEAVE)&&this.getClientRects().length){
     this.__bzLeaving=true;
     const id=this.id;if(id){this.dataset.bzWas=id;this.removeAttribute('id');}
+    // inner ids go too: a new window with the same parts must not find the fading one (as with a real remove)
+    this.querySelectorAll('[id]').forEach(x=>{x.dataset.bzWas=x.id;x.removeAttribute('id');});
     this.classList.add('bz-leaving');this.setAttribute('aria-hidden','true');
     const el=this;setTimeout(()=>nativeRemove.call(el),190);
     return;

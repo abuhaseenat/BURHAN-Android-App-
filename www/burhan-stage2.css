@@ -3153,3 +3153,4 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row sm
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row button{flex:0 0 auto!important;min-height:38px!important;min-width:78px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--bz-gold)!important;background:var(--bz-action-soft)!important;color:var(--bz-text)!important;font:inherit!important;font-size:13.5px!important;font-weight:700!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row button:disabled{border-color:var(--bz-line)!important;background:transparent!important;color:var(--bz-text2)!important;opacity:1!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzStg .bzstg-free-row.off .bzstg-dot{opacity:.6!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-hero{position:relative!important;overflow:hidden!important;isolation:isolate!important}

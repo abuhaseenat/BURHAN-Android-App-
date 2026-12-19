@@ -102,7 +102,7 @@
  function regRow(c){return row('cust',av(c.name)+`<i class="bzq-star" aria-label="Regular">★</i>`,esc(c.name),`${c.v90} visit${c.v90===1?'':'s'} in 90 days · ${c.star?'starred by you':'automatic'}`,cash(c.s90),` data-key="${esc(c.key)}"`);}
  function group(title,items,fn,all){if(!items.length)return '';const max=mode==='all'?4:999;return `<section class="bzq-group"><h4>${title} <span>${items.length}</span></h4>${items.slice(0,max).map(fn).join('')}${items.length>max?`<button type="button" class="bzq-more" data-q="more" data-g="${all}">See all ${items.length}</button>`:''}</section>`;}
  function draw(){
-  const box=$('bzqOut');if(!box)return;const qq=q.trim().toLowerCase();
+  const box=out();if(!box)return;const qq=q.trim().toLowerCase();
   if(mode==='customers'){
    cache=cache||markRegulars(customers());
    const owingL=cache.filter(c=>c.owes>0).sort((a,b)=>b.owes-a.owes),regL=cache.filter(c=>c.regular).sort((a,b)=>b.s90-a.s90||b.spent-a.spent);
@@ -149,12 +149,14 @@
   if(mode!=='customers')setTimeout(()=>el.querySelector('#bzqIn')?.focus(),120);
  }
  function openCustomers(){open('customers');}
+ // A closing window stays on screen a moment (fade out) with its inner ids, so always look inside the open one.
+ const out=()=>document.querySelector('#bzQ:not(.closing) #bzqOut');
  function close(){const el=$('bzQ');if(!el)return;el.classList.add('closing');document.documentElement.classList.remove('bzx-lock');setTimeout(()=>el.remove(),160);}
  function onClick(e){
   const b=e.target.closest('[data-q]');if(!b)return;const a=b.dataset.q;
   if(a==='close')return close();
-  if(a==='ctab'){ctab=b.dataset.t||'all';draw();$('bzqOut')?.scrollTo?.({top:0});return;}
-  if(a==='recent'){q=b.dataset.v;$('bzqIn').value=q;return draw();}
+  if(a==='ctab'){ctab=b.dataset.t||'all';draw();out()?.scrollTo?.({top:0});return;}
+  if(a==='recent'){q=b.dataset.v;const inp=document.querySelector('#bzQ:not(.closing) #bzqIn');if(inp)inp.value=q;return draw();}
   if(a==='more'){if(b.dataset.g==='customers'){mode='customers';return draw();}mode='one';draw();mode='all';return;}
   remember();
   if(a==='page'){const p=PAGES[+b.dataset.i];return p&&p[3]();}
