@@ -2769,7 +2769,7 @@ function openProductDetails(id){
   <div class="detail-page-body">
    <div id="detailGallery"></div>
    <div class="detail-product-heading"><span class="category">${esc(p.category||'BURHAN COLLECTION')}</span><h1 class="detail-title">${esc(p.name)}</h1></div>
-   ${p.description?`<div class="detail-desc-wrap" data-open="0"><p class="detail-description">${esc(p.description)}</p><button type="button" class="detail-desc-more" onclick="const w=this.parentNode;w.dataset.open=w.dataset.open==='1'?'0':'1';this.textContent=w.dataset.open==='1'?'Less':'More'">More</button></div>`:''}
+   ${p.description?`<div class="detail-desc-wrap" data-open="0"><p class="detail-description">${esc(p.description)}</p><button type="button" class="detail-desc-more" aria-label="Show full description" aria-expanded="false" onclick="const w=this.parentNode,o=w.dataset.open!=='1';w.dataset.open=o?'1':'0';this.setAttribute('aria-expanded',String(o));this.setAttribute('aria-label',o?'Show less':'Show full description')"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`:''}
    <div class="detail-price-stock"><strong class="detail-price">${priceHtml(p)}${offPercent(p)>0?`<span class="detail-off">−${offPercent(p)}%</span>`:''}${wasPrice(p)&&p.offer_ends?offerClockHtml(p.offer_ends):''}</strong><span class="detail-stock" id="detailStock">${stockLabel}</span></div>
    <div id="detailOptions">${renderDetailOptions(p)}</div>
    <div class="detail-quantity-row"><b>Quantity</b><div class="detail-quantity-control"><button type="button" id="detailQtyMinus" aria-label="Decrease quantity">−</button><output id="detailQty">1</output><button type="button" id="detailQtyPlus" aria-label="Increase quantity">+</button></div></div>
@@ -4666,6 +4666,12 @@ body:has(#collectionView:not([hidden])) .hub-track,body.product-route-active .hu
 #productDetailOverlay .detail-desc-wrap .detail-description{-webkit-line-clamp:2!important}
 #productDetailOverlay .detail-desc-wrap[data-open="1"] .detail-description{-webkit-line-clamp:unset!important}
 #productDetailOverlay .detail-desc-more[hidden]{display:none!important}
+/* 2026-12-19 owner: a drop arrow on the right, same colour as the description (no orange "More") */
+#productDetailOverlay .detail-desc-wrap{display:flex!important;align-items:flex-start!important;gap:10px!important}
+#productDetailOverlay .detail-desc-wrap .detail-description{flex:1 1 auto!important;min-width:0!important}
+#productDetailOverlay .detail-desc-more{flex:0 0 auto!important;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;margin:-4px -6px 0 0!important;padding:0!important;border:0!important;background:none!important;color:rgb(83,97,106)!important;cursor:pointer!important}
+#productDetailOverlay .detail-desc-more svg{transition:transform .2s ease}
+#productDetailOverlay .detail-desc-wrap[data-open="1"] .detail-desc-more svg{transform:rotate(180deg)}
 #productDetailOverlay .detail-buybar{position:sticky!important;bottom:0!important;z-index:5!important;display:flex!important;align-items:center!important;gap:12px!important;margin:12px 0 0!important;padding:10px 18px calc(10px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;width:100%!important;background:rgba(255,253,248,.97)!important;border-top:1px solid rgba(16,40,58,.10)!important;box-shadow:0 -8px 22px rgba(16,40,58,.10)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #productDetailOverlay .detail-buybar-price{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.1!important}
 #productDetailOverlay .detail-buybar-price b{font-size:19px!important;font-weight:900!important;color:var(--orange,#ef7d16)!important;white-space:nowrap!important}

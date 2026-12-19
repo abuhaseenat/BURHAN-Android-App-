@@ -1019,7 +1019,10 @@ POS Back), slimming `www/index.html` (talk first), cleaning test data when testi
   `#hubDetailBuyBar` before `</body>`). Tested at 390 px and 1280 px in a Hub simulator with fake catalogue data.
   Hub zip + `BURHAN_Hub_TEST.html` rebuilt and sent; owner uploads by hand (no Cloudflare secrets, so pushing does
   not deploy).
-- **Order edit (proposal only, not built):** sent the owner a short plan and estimate; build only if agreed.
+- **Order edit: dropped by the owner (2026-12-19).** They meant customers editing their own orders; too long. A wrong
+  order is handled on WhatsApp: the owner rejects it and the customer orders again. Do not build it.
+- **Hub description toggle (2026-12-19, owner):** no orange "More". A drop arrow (chevron) on the right of the
+  description, same colour as the text (rgb 83,97,106); it turns up when open. Not an APK change, Hub zip only.
 - Note: `www/burhan-stage2.css` no longer matches `tools/design-tests/stage2.src.css` + the build script
   (hand edits since). Do not rebuild it from the source; add rules by hand to both.
 - Checks: contrast night/day/staff 0, views no errors, modals no errors, 4 `scripts/check-*.mjs`, workflow source
