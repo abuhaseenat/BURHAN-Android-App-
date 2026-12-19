@@ -1167,3 +1167,10 @@ Next steps, safest first (measure each before doing it):
 5. Old CSS blocks (luxury-35, stage33, v41 POS, v42 Charging, v43 Products, dashboard-v2): use Chrome CSS coverage
    over all simulator runs to list rules that never match; remove in small groups with screenshots before/after.
 6. Move the remaining live inline scripts into their own files (move only, no edits).
+
+## 57. App 403 (2026-12-19)
+- Market trip: "Finish trip" shows on the trip page even while a shop is open (finishes that shop first, then the trip). A finished trip has one "Sort products · N left" button that walks every unsorted product across all shops.
+- Phone Back in Market trip goes one step at a time: sort choice → three options → trip → trips list. Back from Add product opened from a trip returns to the sort window (nothing saved). Hook: `BURHAN_TRIP_BACK`, called by android-shell closeTopmostOverlay when the top layer is `.bzmk`.
+- Storage: `burhan_photo_refs` now stops a path at "|" (old products keep photos as one "a|b|c" field), so those files are no longer counted as old copies (migration 20261219160000).
+- Home flicker (owner still saw it on 402): two more causes fixed. (1) the edge light was switched off while Home was hidden and on again on return (burhan-motion IntersectionObserver now ignores size-0 hidden pages); (2) Recent activity rows faded in on every return (`#bzAct .bza-shown`). All looping glows are put back on one clock when a page is shown (`BURHAN_CLOCK_SYNC`, loop 1386000 ms), so they carry on instead of restarting.
+- Cleanup step 1 (section 56) is in this build too.

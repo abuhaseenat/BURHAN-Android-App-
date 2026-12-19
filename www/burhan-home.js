@@ -226,7 +226,7 @@
   // bars grow once; after that, coming back to Home must not replay it (a hidden page restarts its CSS animations)
   // looping glows follow one clock, so they carry on where they were instead of jumping back to the start
   root.style.setProperty('--bzh-t',(-(Date.now()%840000)/1000).toFixed(2)+'s');
-  if(!root.classList.contains('bzh-seen')&&!root.__seenT&&root.getClientRects().length)root.__seenT=setTimeout(()=>root.classList.add('bzh-seen'),1200);
+  if(!root.classList.contains('bzh-seen')&&!root.__seenT&&root.getClientRects().length)root.__seenT=setTimeout(()=>{root.classList.add('bzh-seen');requestAnimationFrame(()=>window.BURHAN_CLOCK_SYNC?.(root.closest('section.view')||root));},1200);
  }
 
  function breakdown(){

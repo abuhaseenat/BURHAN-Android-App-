@@ -11,6 +11,7 @@
  const EASE='cubic-bezier(.2,.8,.2,1)';
  function enter(view){
   if(!view)return;
+  clockSync(view);requestAnimationFrame(()=>clockSync(view));
   if(view.animate){
    view._bzA?.cancel();
    const h=document.documentElement,back=h.classList.contains('bz-goback');
@@ -21,6 +22,12 @@
   if(view.id==='home')window.BURHAN_HOME_COUNT?.(); // back on Home: only amounts that changed move
  }
  const vo=new MutationObserver(ms=>{const vs=new Set();for(const m of ms){const v=m.target;if(v.classList.contains('view')&&!v.classList.contains('hidden')&&m.oldValue&&/\bhidden\b/.test(m.oldValue))vs.add(v);}vs.forEach(v=>enter(v));});
+ /* Looping glows (edge light, breathing bars) restart when a hidden page is shown again.
+    Put each one back where the clock says it should be, so it carries on instead of jumping. */
+ const LOOP=1386000; // divisible by the 5.5 s, 7 s and 9 s loops
+ function clockSync(view){if(!view||typeof document.getAnimations!=='function')return;const t=Date.now()%LOOP;
+  document.getAnimations().forEach(a=>{try{const el=a.effect?.target;if(!el||!view.contains(el))return;const tm=a.effect.getTiming();if(tm.iterations!==Infinity||!a.animationName)return;a.currentTime=t;}catch(e){}});}
+ window.BURHAN_CLOCK_SYNC=clockSync;
  function watchViews(){document.querySelectorAll('section.view').forEach(v=>vo.observe(v,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));}
 
  /* 2b. Home amounts: count up from zero when the app opens, then count
@@ -90,7 +97,7 @@
  /* 4. Edge light: only cards on screen spin it (saves the phone's graphics; no flicker) */
  const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';
  const seenLit=new Set();let litT=0;
- const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>en.target.classList.toggle('bz-lit',en.isIntersecting));},{rootMargin:'40px 0px'}):null;
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);});},{rootMargin:'40px 0px'}):null;
  function watchLit(){if(!io)return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
 

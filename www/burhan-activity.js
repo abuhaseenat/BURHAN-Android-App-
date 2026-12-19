@@ -102,7 +102,8 @@
    html+=`<button type="button" class="bza-row" data-ai="${i}"><span class="bza-ic ${e.k}">${ic(icon)}</span><span class="bza-m"><b>${esc(e.t)}</b><small>${[tm,e.sub,e.by&&(by||staff()===false)?'by '+e.by:''].filter(Boolean).map(esc).join(' · ')}</small></span><strong class="bza-amt ${cls}">${e.a?`${e.sign||''}${e.unit?Math.abs(n(e.a))+e.unit:cash(e.a)}`:''}</strong><i>${ic('chev')}</i></button>`;});
   if(f.length>limit)html+=`<button type="button" class="bza-more" data-amore>Show more · ${f.length-limit} left</button>`;
   if(!rows.length)html=`<div class="bzo-empty">${ic('history')}<b>No activity found</b><small>${q||from||to||by||kind!=='all'?'Try another type, date or search.':'Sales, expenses and records appear here.'}</small></div>`;
-  if(html!==lastHtml){box.innerHTML=html;lastHtml=html;}
+  // new rows fade in once; coming back to the page must not fade them in again (looked like a flicker)
+  if(html!==lastHtml){box.innerHTML=html;lastHtml=html;box.classList.remove('bza-shown');clearTimeout(box.__st);box.__st=setTimeout(()=>box.classList.add('bza-shown'),400);}
  }
  // open = show it on Home with a filter (from search, staff window, "history" links)
  function open(k,opts){
