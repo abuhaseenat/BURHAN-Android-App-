@@ -198,7 +198,7 @@
  }
  // New product only: its stock cost can come out of product money (like a restock does).
  const stockCost=w=>Math.round(total(w)*n(w.cost)*100)/100;
- const canPay=w=>owner()&&!w.editId&&!sup(w)&&stockCost(w)>0&&!!window.BURHAN_BANK;
+ const canPay=w=>owner()&&!w.editId&&!w.trip&&!sup(w)&&stockCost(w)>0&&!!window.BURHAN_BANK;
  function payHTML(w){
   if(!canPay(w))return '';
   const amt=stockCost(w),on=w.payPf!==false,bal=typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
@@ -218,6 +218,7 @@
   const body=w.step===1?step1(w):w.step===2?step2(w):w.step===3?step3(w):step4(w);
   root.innerHTML=`<div class="bza-head"><button type="button" class="bza-back" data-act="close" aria-label="Back to stock">${ic('back')}</button><div><h2>${w.editId?'Edit product':'Add product'}</h2><small>Step ${w.step} of 4 · ${STEPS[w.step-1]}</small></div>${w.dirty?`<button type="button" class="bza-ghost" data-act="discard">${w.editId?'Cancel':'Start fresh'}</button>`:''}</div>
    ${other&&other.dirty?`<button type="button" class="bza-banner" data-act="resume">${ic('edit')}<span>You have unsaved changes to <b>${esc(other.name||'a product')}</b>. Tap to continue.</span></button>`:''}
+   ${w.trip&&!w.editId?`<div class="bza-note bza-trip">${ic('bag')}<span>From market trip · <b>${esc(w.trip.shopName||'')}</b>. The money is taken when you save.</span></div>`:''}
    ${note?`<div class="bza-note">${ic('check')}<span>${esc(note)}</span></div>`:''}
    ${stepsBar(w)}<div class="bza-body">${body}</div>
    <div class="bza-bar">${w.step>1?`<button type="button" class="bza-prev" data-act="prev">${ic('back')}Back</button>`:''}<button type="button" class="bzx-main" data-act="${w.step<4?'next':'save'}" ${saving?'disabled':''}>${w.step<4?`Next${ic('chev')}`:saving?'Saving…':`${ic('check')}${w.editId?'Save changes':'Add product'}`}</button></div>`;
@@ -352,17 +353,28 @@ async function pasteDesc(){
   const slotName=cur;
   try{
    push(w);
+   const idsBefore=new Set((DB().products||[]).map(p=>String(p.id)));
    const form=$('productForm');if(!form)throw new Error('form missing');
    form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
    await new Promise(r=>setTimeout(r,30));
    for(let i=0;i<600;i++){let b=false;try{b=productSaveBusy;}catch(e){}if(!b)break;await new Promise(r=>setTimeout(r,100));}
    const ok=!String($('pname')?.value||'').trim();
    if(ok&&canPay(w)&&w.payPf!==false){try{window.BURHAN_BANK.payNewStock(w.name.trim(),stockCost(w),w.supplier.trim());}catch(e){console.warn('Product money payment skipped',e);}}
+   if(ok&&w.trip&&!w.editId){const np=(DB().products||[]).find(p=>!idsBefore.has(String(p.id)));try{window.BURHAN_TRIP?.newSaved?.(w.trip,np||null);}catch(e){console.warn('Market trip sort failed',e);}}
    if(ok){slot[slotName]=null;if(slotName==='edit')cur='new';store();shown={};}
   }catch(err){console.warn('BURHAN product wizard save failed',err);toast('Product could not be saved. What you typed is still here; please try again.');}
   finally{saving=false;if($('bzAdd')&&isOpen())render();}
  }
 
+ // ---- market trip: open Add product already filled in --------------------------
+ function openPrefill(data){
+  if(saving)return false;
+  const w={...blank(),...data,dirty:true,step:1};
+  w.photoCount=w.photos.length;slot.new=w;cur='new';
+  const go=()=>{push(W());render();window.scrollTo({top:0});};
+  if(typeof window.showTab==='function'){window.showTab('productOverview');setTimeout(()=>{window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.('add');setTimeout(go,120);},60);}else go();
+  return true;
+ }
  // ---- hooks into the app ---------------------------------------------------
  function openNew(){
   if(inEdit||saving)return;
@@ -386,6 +398,6 @@ async function pasteDesc(){
   window.addEventListener('beforeunload',store);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)store();});
  }
- window.BURHAN_PRODUCT_WIZARD={render,open:openNew,state:()=>({cur,slot}),_test:{rows,total,problems,push,pull}};
+ window.BURHAN_PRODUCT_WIZARD={render,open:openNew,openPrefill,state:()=>({cur,slot}),_test:{rows,total,problems,push,pull}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

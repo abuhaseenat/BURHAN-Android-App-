@@ -2348,7 +2348,7 @@ html.burhan-android-app #burhanLuxuryDashboard .b2-finance-card .b2-finance-copy
 <div aria-hidden="true" hidden="" id="dailyrecordsTemplates"><form id="posRecordForm" onsubmit="savePOSRecord(event)"><input id="posRecordEditId" type="hidden"/>
 <label>Record Date<input id="posRecordDate" required="" type="date"/></label>
 <div class="row"><label>Opening Float (₦)<input class="number-format" id="posOpening" inputmode="decimal" placeholder="0" required=""/></label><label>Closing Float (₦)<input class="number-format" id="posClosing" inputmode="decimal" placeholder="Enter at closing"/></label></div>
-<div class="row"><label>Float Added (₦)<input class="number-format" id="posAdded" inputmode="decimal" value="0"/></label><label>Float Withdrawn (₦)<input class="number-format" id="posWithdrawn" inputmode="decimal" value="0"/></label></div>
+<p class="meta burhan-float-note" id="posFloatNote">To add or take out float, use the <b>Add float</b> and <b>Withdraw float</b> buttons on the POS page. They keep the POS money and the gain right.</p><div class="row" hidden aria-hidden="true"><label>Float Added (₦)<input class="number-format" id="posAdded" inputmode="decimal" value="0"/></label><label>Float Withdrawn (₦)<input class="number-format" id="posWithdrawn" inputmode="decimal" value="0"/></label></div>
 <label>Notes (optional)<textarea id="posNotes" rows="2"></textarea></label>
 <div class="record-compare" id="posLastComparison">Previous saved record will appear here.</div><div class="record-compare" id="posCalculated">Gain/Loss will calculate after closing float is entered.</div>
 <div class="row"><button class="btn" type="submit">Save POS Record</button><button class="btn secondary" onclick="resetPOSForm()" type="button">Clear</button></div></form><form id="chargingRecordForm" onsubmit="saveChargingRecord(event)"><input id="chargingEditId" type="hidden"/>
@@ -9019,6 +9019,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 <script src="burhan-sale.js"></script>
 <script src="burhan-product.js"></script>
 <script src="burhan-bank.js"></script>
+<script src="burhan-trip.js"></script>
 <script src="burhan-orderwa.js"></script>
 <script src="burhan-zoom.js"></script>
 <script src="burhan-wa.js"></script>

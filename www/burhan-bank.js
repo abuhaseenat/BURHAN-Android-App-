@@ -397,7 +397,7 @@
   }catch(e){if(e&&e.name==='AbortError')return;console.warn('Statement PDF failed',e);toast('The PDF could not be made. Please try again.');}
  }
 
- window.BURHAN_BANK={personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,
+ window.BURHAN_BANK={personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
   _test:{makePdf,rows,buildPdf,drawPages}};
  window.BURHAN_BANK_BACK=()=>{for(const id of ['bzBankMove','bzBankPay','bzBankSt']){const el=$(id);if(el&&!el.classList.contains('closing')){close(el);return true;}}return false;};
 })();

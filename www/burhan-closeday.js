@@ -59,7 +59,7 @@
     <div class="bzc-tabs"><button type="button" data-c="whole" class="${st.split?'':'on'}">One total</button><button type="button" data-c="split" class="${st.split?'on':''}">Cash + account</button></div>
     ${st.split?`<div class="bzc-two"><label class="bzc-f"><span>Cash (₦)</span><input id="bzcCash" inputmode="numeric" value="${st.cashPart===''?'':fmt(st.cashPart)}" placeholder="0"></label><label class="bzc-f"><span>In the account (₦)</span><input id="bzcAcct" inputmode="numeric" value="${st.acctPart===''?'':fmt(st.acctPart)}" placeholder="0"></label></div><div class="bzc-info"><span>Closing total</span><b id="bzcSum">${cash(n(st.cashPart)+n(st.acctPart))}</b></div>`
     :`<label class="bzc-f big"><span>Closing total (₦)</span><input id="bzcClose" inputmode="numeric" value="${st.closing===''?'':fmt(st.closing)}" placeholder="0"></label>`}
-    <details class="bzc-more"${st.added||st.withdrawn?' open':''}><summary>Money added or taken out today?</summary><div class="bzc-two"><label class="bzc-f"><span>Added to float (₦)</span><input id="bzcAdd" inputmode="numeric" value="${st.added?fmt(st.added):''}" placeholder="0"></label><label class="bzc-f"><span>Taken out (₦)</span><input id="bzcOut" inputmode="numeric" value="${st.withdrawn?fmt(st.withdrawn):''}" placeholder="0"></label></div></details>
+    ${st.added||st.withdrawn?`<p class="bzc-hint">Float today: added ₦${fmt(st.added||0)} · taken out ₦${fmt(st.withdrawn||0)}. Change float with Add float / Withdraw float on the POS page.</p>`:''}
     <div id="bzcPosRes" class="bzc-res"></div></div>
     <div class="bzd-quick"><button type="button" class="ghost" data-c="skip">Skip</button><button type="button" class="bzt-save" data-c="savepos">Save and continue</button></div>`;
   }else if(k==='ch'){

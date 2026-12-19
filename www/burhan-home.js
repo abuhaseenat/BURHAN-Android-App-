@@ -114,7 +114,7 @@
  function record(kind,day){go(kind==='pos'?'posOverview':'chargingOverview');setTimeout(()=>{if(window.BURHAN_RECORDS_V3?.openDay)window.BURHAN_RECORDS_V3.openDay(kind,day);else window.BURHAN_STAGE36_RECORDS?.openForm?.(kind);},140);}
  const ACT={
   breakdown:()=>breakdown(),pos:()=>go('posOverview'),charging:()=>go('chargingOverview'),products:()=>go('productOverview'),expenses:()=>go('expenses'),
-  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
+  lent:()=>go('moneyLent'),credit:()=>go('creditOverview'),money:()=>showMoney(),reports:()=>go('summary'),activity:()=>window.BURHAN_ACTIVITY?.open?.(),customers:()=>window.BURHAN_SEARCH?.openCustomers?.(),suppliers:()=>window.BURHAN_SUPPLIERS?.open?.(),marketTrip:()=>window.BURHAN_TRIP?.open?.(),addExpense:()=>{go('expenses');setTimeout(()=>window.BURHAN_EXPENSES_V3?.open?.('new'),60);},target:()=>targetSheet(),health:()=>window.BURHAN_HEALTH?.open(),closeDay:()=>window.BURHAN_CLOSEDAY?.open(),orders:()=>window.BURHAN_STORE?window.BURHAN_STORE.openStore():window.BURHAN_MENU_V3?.openOrders?.(),
   lowstock:()=>window.BURHAN_TOP?.reviewStock?.(),recordPos:()=>record('pos'),closeYesterday:()=>record('pos',ymd(addDays(new Date(),-1))),recordCharging:()=>record('charging'),addProduct:()=>product('add'),
   sell:()=>openSell(),stock:()=>openStock(),home:()=>go('home'),more:()=>go('more'),signin:()=>window.BURHAN_SIGNIN_MODAL?.open?.(),syncfix:()=>{if(window.BURHAN_STORE2?.openSync)window.BURHAN_STORE2.openSync();else window.BURHAN_SIGNIN_MODAL?.open?.();},
   funds:()=>product('overview'),staffWatch:()=>window.BURHAN_STAFFWATCH?.open?.()
@@ -218,6 +218,7 @@
   if(can('pos.write'))qa.push(['recordPos','pos','Record POS']);
   if(can('charging.write'))qa.push(['recordCharging','charging','Record charging']);
   if(can('expenses.write'))qa.push(['addExpense','expenses','Add expense']);
+  if(!staff&&(window.BURHAN_ACCESS||{}).role==='owner'&&window.BURHAN_TRIP)qa.push(['marketTrip','bag','Market trip']);
   if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
   if(root._html!==html){root.innerHTML=html;root._html=html;}
  }

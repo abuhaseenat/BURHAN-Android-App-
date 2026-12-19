@@ -69,7 +69,7 @@
    <label class="bzs-search">${ic('search')}<input id="bzsSearch" type="search" placeholder="Search name, ID, colour, size…" value="${esc(q)}" autocomplete="off"></label>
    <div class="bzs-chips" role="tablist"><button type="button" data-cat="" class="${!cat?'on':''}">All ${all.length}</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
    <div class="bzs-strip">${owner()?`<div><small>Stock value</small><b>${cash(value)}</b></div>`:''}<button type="button" data-state="low" class="${fs==='low'?'on':''}"><small>Low stock</small><b class="low">${low}</b></button><button type="button" data-state="out" class="${fs==='out'?'on':''}"><small>Out of stock</small><b class="out">${out}</b></button></div>
-   <div class="bzs-tools"><button type="button" data-act="buy">${ic('cart')}<span>What to buy</span>${low+out?`<em>${low+out}</em>`:''}</button><button type="button" data-act="slow">${ic('clock')}<span>Slow movers</span></button>${canWrite()?`<button type="button" data-act="count">${ic('check')}<span>Count stock</span>${localStorage.getItem('burhan_stock_count_v1')?'<em class="go">•</em>':''}</button>`:''}</div>
+   <div class="bzs-tools"><button type="button" data-act="buy">${ic('cart')}<span>What to buy</span>${low+out?`<em>${low+out}</em>`:''}</button><button type="button" data-act="slow">${ic('clock')}<span>Slow movers</span></button>${(window.BURHAN_ACCESS||{}).role==='owner'&&window.BURHAN_TRIP?(()=>{const k=window.BURHAN_TRIP.toSort();return `<button type="button" data-act="trip">${ic('bag')}<span>Market trip</span>${k?`<em>${k}</em>`:''}</button>`;})():''}${canWrite()?`<button type="button" data-act="count">${ic('check')}<span>Count stock</span>${localStorage.getItem('burhan_stock_count_v1')?'<em class="go">•</em>':''}</button>`:''}</div>
    ${fs?`<button type="button" class="bzs-filter-note" data-state="">Showing: ${fs==='attention'?'low or out of stock':fs==='low'?'low stock':'out of stock'} · <u>Show all</u></button>`:''}
    <div id="bzsList" class="bzs-grid"></div>`;
   const keep=document.activeElement?.id==='bzsSearch';
@@ -100,6 +100,7 @@
   if(act==='categories')return call('showTab','categories');
   if(act==='add')return window.BURHAN_HOME?.product('add');
   if(act==='buy')return window.BURHAN_STOCKTOOLS?.buy();
+  if(act==='trip')return window.BURHAN_TRIP?.open();
   if(act==='slow')return window.BURHAN_STOCKTOOLS?.slow();
   if(act==='count')return window.BURHAN_STOCKCOUNT?.open();
   if(!id)return;
