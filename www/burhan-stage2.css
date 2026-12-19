@@ -2846,3 +2846,13 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-pct{align-items:cent
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-pct small{font-size:12.5px!important;color:var(--bz-muted)!important;margin-right:2px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzw-pct button{padding:6px 12px!important;min-height:0!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzDealSay .warn{color:#d0791a!important;font-weight:700!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:3px 0!important;cursor:pointer!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once span{flex:1!important;display:flex!important;flex-direction:column!important;gap:2px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once b{font-size:14.5px!important;font-weight:800!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once small{font-size:12.5px!important;color:var(--bz-text2)!important;line-height:1.35!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;pointer-events:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once i{position:relative!important;flex:0 0 auto!important;width:48px!important;height:28px!important;border-radius:99px!important;background:var(--bz-card3)!important;border:1px solid var(--bz-line2)!important;transition:background .2s!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once i::after{content:""!important;position:absolute!important;top:3px!important;left:3px!important;width:20px!important;height:20px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.3)!important;transition:transform .2s!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once input:checked+i{background:var(--bz-gain)!important;border-color:transparent!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once input:checked+i::after{transform:translateX(20px)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzb-once{margin:4px 0 12px!important;padding:10px 12px!important;border:1px solid var(--bz-line)!important;border-radius:14px!important;background:var(--bz-card2)!important;position:relative!important}

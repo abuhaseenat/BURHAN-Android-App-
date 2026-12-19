@@ -162,10 +162,12 @@
   return [...set.values()].sort((a,b)=>a.localeCompare(b));
  }
  function supplierPayments(name){const k=String(name||'').trim().toLowerCase();return pf().movements.filter(m=>(m.type==='supplier_pay'||m.type==='new_stock')&&String(m.supplier||'').trim().toLowerCase()===k);}
+ document.addEventListener('change',e=>{if(e.target?.id!=='bzbOnce')return;const o=document.querySelector('#bzBankPay .bzb-opt');if(o)o.hidden=!e.target.checked;});
  async function paySupplier(name,amount,note,oneTime){
   if(!owner())return toast('Only the owner can pay suppliers from product money.');
   name=String(name||'').trim();amount=n(amount);
-  if(!name)return toast('Type the supplier name.');
+  if(!name&&!oneTime)return toast('Type the supplier name, or turn on One-time supplier.');
+  if(!name)name='One-time supplier'; // owner 2026-12-19: no name needed for a one-time supplier
   if(!(amount>0))return toast('Type an amount above ₦0.');
   const bal=balance('products');
   if(amount>bal){const ok=await window.burhanConfirm?.({title:'Not enough product money?',message:`Product money is ${cash(bal)}. Paying ${cash(amount)} will leave it below zero. Pay anyway?`,confirmText:'Pay anyway'});if(!ok)return false;}
@@ -257,8 +259,8 @@
   const names=supplierNames();
   const body=`<p class="bzk-intro">Money you paid a supplier. It comes out of product money. Restocks already take their cost out by themselves, so use this for other payments, like money you owed or a deposit.</p>
    <div class="bzb-bal"><span>Product money</span><b>${cash(balance('products'))}</b></div>
-   <label class="bza-switch bzb-once"><span><b>One-time supplier</b><small>Someone you buy from once. Not added to your supplier list.</small></span><input type="checkbox" id="bzbOnce"><i></i></label>
-   <label class="bzsu-f">Supplier<input id="bzbSup" list="bzbSupList" maxlength="100" autocomplete="off" placeholder="Choose or type a supplier" value="${esc(name||'')}"><datalist id="bzbSupList">${names.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist></label>
+   <label class="bza-switch bzb-once"><span><b>One-time supplier</b><small>Not added to your list. Name not needed.</small></span><input type="checkbox" id="bzbOnce"><i></i></label>
+   <label class="bzsu-f">Supplier <small class="bzb-opt" hidden>optional</small><input id="bzbSup" list="bzbSupList" maxlength="100" autocomplete="off" placeholder="Choose or type a supplier" value="${esc(name||'')}"><datalist id="bzbSupList">${names.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist></label>
    ${names.length&&!name?`<div class="bza-chips wrap">${names.slice(0,8).map(s=>`<button type="button" data-bk="supPick" data-name="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
    <label class="bzsu-f">Amount (₦)<input id="bzbAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
    <label class="bzsu-f">Note <small>optional</small><input id="bzbNote" maxlength="120" autocomplete="off" placeholder="e.g. Balance for last week's shoes"></label>`;
@@ -288,7 +290,7 @@
   if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value);b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
   if(a==='undo'){if(await undoMove(b.dataset.id))drawMove(true);return;}
   if(a==='supPick'){const i=$('bzbSup');if(i)i.value=b.dataset.name;return;}
-  if(a==='doPay'){b.disabled=true;const name=$('bzbSup')?.value,amt=$('bzbAmt')?.value;const r=await paySupplier(name,amt,$('bzbNote')?.value,!!$('bzbOnce')?.checked);b.disabled=false;if(r){close(el);done(`${cash(amt)} paid`,String(name||'').trim());if($('bzSupOne'))window.BURHAN_SUPPLIERS?.one?.(String(name||'').trim().toLowerCase());}return;}
+  if(a==='doPay'){b.disabled=true;const name=$('bzbSup')?.value,amt=$('bzbAmt')?.value;const r=await paySupplier(name,amt,$('bzbNote')?.value,!!$('bzbOnce')?.checked);b.disabled=false;if(r){close(el);done(`${cash(amt)} paid`,String(name||'').trim()||'One-time supplier');if($('bzSupOne'))window.BURHAN_SUPPLIERS?.one?.(String(name||'').trim().toLowerCase());}return;}
   if(a==='stMode')return openStatement(b.dataset.mode);
   if(a==='stPrev'){st.key=shiftKey(st.mode,st.key,-1);return openStatement();}
   if(a==='stNext'){st.key=shiftKey(st.mode,st.key,1);return openStatement();}

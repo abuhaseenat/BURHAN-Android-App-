@@ -2791,3 +2791,13 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzw-pct small{font-size:12.5px;color:var(--bz-muted);margin-right:2px}
 @P .bzw-pct button{padding:6px 12px;min-height:0}
 @P #bzDealSay .warn{color:#d0791a;font-weight:700}
+@P .bzb-once{display:flex;align-items:center;gap:12px;margin:0;padding:3px 0;cursor:pointer}
+@P .bzb-once span{flex:1;display:flex;flex-direction:column;gap:2px}
+@P .bzb-once b{font-size:14.5px;font-weight:800;color:var(--bz-text)}
+@P .bzb-once small{font-size:12.5px;color:var(--bz-text2);line-height:1.35}
+@P .bzb-once input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+@P .bzb-once i{position:relative;flex:0 0 auto;width:48px;height:28px;border-radius:99px;background:var(--bz-card3);border:1px solid var(--bz-line2);transition:background .2s}
+@P .bzb-once i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+@P .bzb-once input:checked+i{background:var(--bz-gain);border-color:transparent}
+@P .bzb-once input:checked+i::after{transform:translateX(20px)}
+@P .bzb-once{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--bz-line);border-radius:14px;background:var(--bz-card2);position:relative}
