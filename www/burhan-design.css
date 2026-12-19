@@ -30,7 +30,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .meta,html[data-bz-theme] body:not(
 /* Money and numbers never split in the middle */
 html[data-bz-theme] body:not(#bz1):not(#bz2) .view strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .view b,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="kpi"] b,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="tile"] strong,
 html[data-bz-theme] body:not(#bz1):not(#bz2) .stat strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .number-format{overflow-wrap:normal!important;word-break:keep-all!important;font-variant-numeric:tabular-nums}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile strong{font-size:clamp(12px,3.6vw,16px)!important;white-space:nowrap}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .product-card .row b,html[data-bz-theme] body:not(#bz1):not(#bz2) .product-card .row strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .item b{white-space:nowrap}
 
 /* ---------- Header ---------- */
@@ -53,26 +52,16 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active .lux
 html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button.active img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanLuxuryNav button[aria-current="page"] img.bz-icon{opacity:1;filter:none}
 
 /* ---------- Cards / panels (shape only; colours come from the palette) ---------- */
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-section,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .ml-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v46-report-panel,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-source-summary-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-finance-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-quick-section,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-month-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-inventory-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b2-activity,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v42-charge-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v41-pos-last,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-stat,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .pa-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .product-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b463-sale-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-storage-panel,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bos-metric,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-report-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-v3-tool-link{
+html[data-bz-theme] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .ml-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v46-report-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-source-summary-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v42-charge-kpi,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .v41-pos-last,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bc-stat,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .pa-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .product-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .b463-sale-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-storage-panel,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .bos-metric,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .lux-report-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .expense-history-row,html[data-bz-theme] body:not(#bz1):not(#bz2) .view .burhan-v3-tool-link{
  border-radius:var(--bz-radius)!important;box-shadow:var(--bz-shadow)!important}
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .panel,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .stat,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .item,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .record-section,
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .record-history-row,html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .view .product-card{border-color:var(--bz-line)!important}
 
 /* Hero cards: one calm gradient in both modes */
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-module-hero{
+html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero,html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-module-hero{
  background:var(--bz-hero)!important;border:1px solid rgba(242,194,91,.28)!important;color:#EEF3F7!important;box-shadow:var(--bz-shadow)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance *:not(.lux-gain):not(.lux-loss):not(i),html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero *,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero *{color:inherit}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero strong{color:#F2C25B!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance small,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance-breakdown span{color:#B9C8D5!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance-breakdown b{color:#EEF3F7!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance *,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-hero *,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-storage-hero *{color:inherit}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v42-charge-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-balance strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .p410-hero strong{color:#F2C25B!important}
 
 /* ---------- Buttons ---------- */
 html[data-bz-theme] body:not(#bz1):not(#bz2) .btn,html[data-bz-theme] body:not(#bz1):not(#bz2) .view button.primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-primary,html[data-bz-theme] body:not(#bz1):not(#bz2) .bc-btn,html[data-bz-theme] body:not(#bz1):not(#bz2) .bos-btn{border-radius:12px!important;font-weight:700!important;box-shadow:none!important}
@@ -115,7 +104,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .cloud-status-error{color:var(--bz-
 
 /* ---------- Icons ---------- */
 html[data-bz-theme] body:not(#bz1):not(#bz2) img.bz-icon{object-fit:contain;image-rendering:auto;filter:none}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card img.bz-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action img.bz-icon{width:44px!important;height:44px!important;filter:none!important;transform:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile img.bz-icon{width:44px!important;height:44px!important;filter:none!important;transform:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-menu-entry-icon img.bz-icon{width:38px;height:38px}
 
@@ -143,35 +132,14 @@ html[data-bz-theme="day"] body:not(#bz1):not(#bz2) .bz-theme-switch button.on im
 
 /* ---------- Remove decorative glows and shine overlays (flat, professional) ---------- */
 html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader::after,html[data-bz-theme] body:not(#bz1):not(#bz2) #burhanTopHeader::before{display:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-performance::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card::after,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::before,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-section::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-section::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-inventory-section::before{display:none!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2) .lux-activity::before,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::after,html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-hero::before{display:none!important}
 
 /* Home tiles: one calm card style; the icon carries the colour */
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-section,
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-inventory-section,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-activity,html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile{
+html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-icon-tile{
  background:var(--bz-card)!important;border:1px solid var(--bz-line)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card b,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card strong{color:var(--bz-text)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card small,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card em{color:var(--bz-muted)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card .amount-teal,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-teal strong,html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-gold strong{color:var(--bz-gold)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-finance-card.amount-red strong{color:var(--bz-loss)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.loss{background:var(--bz-card)!important;border-color:var(--bz-line)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile strong{color:var(--bz-gain)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.loss strong{color:var(--bz-loss)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-month-tile.net strong{color:var(--bz-gold)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action:first-child{background:var(--bz-action-grad)!important;border-color:var(--bz-action-line)!important;color:#fff!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) .b2-quick-action:first-child *{color:#fff!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .ml-back{box-shadow:none!important}
 
 /* ---------- Hero cards stay navy in both modes: keep all their text light and readable ---------- */
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(h1,h2,h3,h4,b,label,div,span,em){color:#EEF3F7!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(small,p,span:not([class*="number"]):not([class*="amount"])){color:#B9C8D5!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(strong,[class*="financial-number"],[class*="amount"]){color:#F2C25B!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.lux-debt,.lux-loss,.amount-red,.negative,.record-negative){color:#FF8F84!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.lux-gain,.positive,.record-positive){color:#5FDCA4!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) :is(.burhan-storage-meter,[class*="-chip"],[class*="-pill"]){background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) button:not(.primary):not(.ml-primary):not([class*="primary"]){background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.22)!important;color:#EEF3F7!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.bos-hero,.v42-charge-balance,.v41-pos-balance,.burhan-storage-hero,.lux-module-hero) button *{color:inherit!important}
 /* the + square inside copper buttons */
 html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="-add-icon"]{background:rgba(255,255,255,.18)!important;color:#FFFFFF!important;box-shadow:none!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .v41-pos-add-icon,html[data-bz-theme] body:not(#bz1):not(#bz2) [class*="-add-icon"]{background:rgba(0,0,0,.22)!important}
@@ -180,7 +148,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.v41-pos-add,.v42-charge-
 html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.v42-charge-add) span{background:rgba(0,0,0,.22)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.bos-order-view.active,[class*="tab"].active,.active[class*="-tab"]) b[class],html[data-bz-theme] body:not(#bz1):not(#bz2) .view :is(.bos-order-view.active,[class*="tab"].active) b{background:rgba(0,0,0,.24)!important;color:#FFFFFF!important}
 /* Day mode: clean amber buttons, soft lift instead of a gold border */
-html[data-bz-theme="day"] body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.pa-action-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child){border-color:transparent!important;box-shadow:0 4px 12px rgba(188,103,27,.22)!important}
 
 /* Stock pop-ups: restock amount and item history */
 html[data-bz-theme] body:not(#bz1):not(#bz2) .action-qty-summary strong[id]{color:var(--bz-gain)!important;opacity:1!important}
@@ -209,17 +176,9 @@ html[data-bz-theme] body:not(#bz1):not(#bz2) .burhan-funds-held-indicator::befor
 @keyframes bzPulse{0%{box-shadow:0 0 0 0 rgba(59,203,139,.55)}70%{box-shadow:0 0 0 7px rgba(59,203,139,0)}100%{box-shadow:0 0 0 0 rgba(59,203,139,0)}}
 @keyframes bzPop{0%{transform:scale(1)}35%{transform:scale(1.22) translateY(-2px)}65%{transform:scale(.94)}100%{transform:scale(1)}}
 /* press feedback */
-html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,.product-card,.stat,[role=button]){transition:transform .14s ease,box-shadow .2s ease,background-color .2s ease,filter .2s ease}
-html.bz-motion body :is(button,.btn,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.burhan-menu-entry,[role=button]):active{transform:scale(.965)!important;filter:brightness(1.06)}
 /* main money cards: soft breathing glow */
-html.bz-motion[data-bz-theme="night"] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero){animation:bzGlow 4.5s ease-in-out infinite}
-html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2) :is(.b2-performance,.ml-hero,.p410-hero,.v41-pos-balance,.v42-charge-balance,.lux-module-hero){animation:bzGlowDay 4.5s ease-in-out infinite}
 /* light sweep across copper buttons and the main card */
-html.bz-motion body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child,.b2-performance){position:relative;overflow:hidden}
-html.bz-motion body:not(#bz1):not(#bz2) :is(.btn.primary,.ml-primary,.v41-pos-add,.v42-charge-add,.b2-quick-action:first-child)::after{content:""!important;display:block!important;position:absolute!important;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)!important;animation:bzSweep 5.5s ease-in-out infinite;pointer-events:none;border:0!important;box-shadow:none!important;opacity:1!important}
-html.bz-motion body:not(#bz1):not(#bz2) .b2-performance::before{content:""!important;display:block!important;position:absolute!important;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(242,194,91,.10),transparent)!important;animation:bzSweep 7s ease-in-out infinite;pointer-events:none;opacity:1!important;z-index:0}
 /* LIVE dot pulse */
-html.bz-motion body:not(#bz1):not(#bz2) :is(.b2-live i,[class*="live-dot"]){border-radius:50%;animation:bzPulse 2s ease-out infinite!important}
 /* bottom bar */
 html.bz-motion #burhanLuxuryNav button .lux-nav-icon{transition:transform .25s ease}
 html.bz-motion #burhanLuxuryNav button.bz-pop .lux-nav-icon{animation:bzPop .45s ease}

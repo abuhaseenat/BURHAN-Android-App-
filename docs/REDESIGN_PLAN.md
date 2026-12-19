@@ -1178,3 +1178,9 @@ Next steps, safest first (measure each before doing it):
 ## 58. App 404 (2026-12-19)
 - Home flicker while SCROLLING (owner video on 403): the edge-light beam (`::before`) was created when a card scrolled into view and removed when it left; creating it mid-scroll blinked the card on the phone. Now the beam is always drawn and only paused off screen (`:not(.bz-lit)::before{animation-play-state:paused}`); on scroll-in it is put back on the clock (`litSync`). Simulator: 9 beam starts/cancels during one Home scroll before, 0 after.
 - Market trip: "Sort products · N left" counted unrecorded trip costs as products ("2 left", "Nothing to sort"). Now products and costs are counted apart; after the last product (or when only costs are left: "Record trip costs · N left") each unrecorded cost opens one after another.
+
+## 59. Cleanup step 2a (2026-12-19, after app 404; not in an APK yet)
+- Removed the old hidden Home dashboard: `BURHAN_LUX.renderDashboard` (built `#burhanLuxuryDashboard`, ~60 KB of hidden HTML on every refresh), its calls in `refreshAccess`/`refresh`, its number-colour selectors, and the dead `[data-b2-action]` click handlers (only that dashboard had those buttons).
+- Removed every CSS rule whose selector only targeted `#burhanLuxuryDashboard` or `.b2-*` (index.html style blocks, burhan-design.css, burhan-stage2.css, stage2.src.css), with a postcss script (rules with other selectors keep them). ~55 KB less.
+- Kept for later steps: `BURHAN_V3_ICON_ASSETS` (still used by the hidden old nav `#burhanLuxuryNav` and `img[data-v3icon]` tiles), the legacy `renderDashboard`/phase5/phase6 writers of the hidden `#home` children (`ensurePhase5Data` must stay).
+- Proof: all checks, contrast night/day/staff, views, modals, audits (owner, staff, 360 px), journey, trip/float/charts/record-form/storage tests, trip Back test, Home return test: no errors, no changes.

@@ -6,8 +6,6 @@
 /* old dashboard: keep only the activity history visible */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on>:not(#bzHome):not(#bzAct){display:none!important}
 /* the old activity list (.b2-activity) is replaced by #bzAct (APK 385) */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on #burhanLuxuryDashboard{padding:0!important;gap:0!important;margin:0!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home.bzh-on #burhanLuxuryDashboard .b2-activity{margin-top:0!important}
 
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome{display:flex!important;flex-direction:column!important;gap:14px!important;padding:4px 0 6px!important;color:var(--bz-text)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome button{font:inherit!important;color:inherit!important;text-align:left!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;margin:0!important;min-height:0!important;box-shadow:none!important;text-transform:none!important;letter-spacing:normal!important;width:auto!important}
@@ -572,7 +570,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #burhanTopHeader{padding-
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-name b{font-size:21px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hello{font-size:13px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome{gap:12px!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #home .b2-activity>h3{display:none!important}
 
 /* =========== Add / Edit product wizard =========== */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #add.bza-on>:not(#bzAdd),html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #add:has(>#bzAdd)>:not(#bzAdd){display:none!important}

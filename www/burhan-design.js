@@ -160,7 +160,7 @@
   imgs.forEach(img=>{
    if(img.classList.contains('brand-logo')||img.closest('.product-photo,.photo-wrap,.burhan-photo-slot,[class*=photo],[class*=logo],.bos-brand-mark,.receipt,[id*=receipt i]'))return;
    const w=img.naturalWidth||img.width;if(img.dataset.bzIcon)return;
-   const host=img.closest('button,a,[role=button],article,.b2-finance-card,.b2-quick-action,.burhan-icon-tile,.lux-nav-icon')||img.parentElement;
+   const host=img.closest('button,a,[role=button],article,.burhan-icon-tile,.lux-nav-icon')||img.parentElement;
    let label=host?(host.innerText||host.getAttribute('aria-label')||''):'';
    if(img.closest('.lux-nav-icon'))label=(img.closest('button')||host).innerText;
    const key=iconFor(label.split('\n').map(s=>s.trim()).filter(Boolean)[0]||label);

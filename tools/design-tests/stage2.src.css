@@ -7,7 +7,6 @@
 @P #home.bzh-on>:not(#bzHome):not(#bzAct){display:none!important}
 /* the old activity list (.b2-activity) is replaced by #bzAct (APK 385) */
 @P #home.bzh-on #burhanLuxuryDashboard{padding:0!important;gap:0!important;margin:0!important}
-@P #home.bzh-on #burhanLuxuryDashboard .b2-activity{margin-top:0!important}
 
 @P #bzHome{display:flex;flex-direction:column;gap:14px;padding:4px 0 6px;color:var(--bz-text)}
 @P #bzHome button{font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;margin:0;min-height:0;box-shadow:none;text-transform:none;letter-spacing:normal;width:auto}
@@ -572,7 +571,6 @@ html.bz-motion body #bzHome .bzh-bars2 span.cur i{animation:bzhGrow .8s cubic-be
 @P #bzHome .bzh-name b{font-size:21px}
 @P #bzHome .bzh-hello{font-size:13px}
 @P #bzHome{gap:12px}
-@P #home .b2-activity>h3{display:none}
 
 /* =========== Add / Edit product wizard =========== */
 @P #add.bza-on>:not(#bzAdd),@P #add:has(>#bzAdd)>:not(#bzAdd){display:none}
