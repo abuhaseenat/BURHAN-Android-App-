@@ -1055,10 +1055,16 @@ Done (commit 93646ea, all checks pass: contrast night/day/staff 0, views errors 
 - Movement: bars grow (negative bars grow down), lines draw, donut rings draw, the area and end dot fade in, side bars widen. All inside `@media (prefers-reduced-motion:no-preference)`. Checked: 6–13 animations per Reports tab, 0 with reduced motion. Rules appended by hand to burhan-stage2.css and stage2.src.css (do not rebuild).
 - Testing note: do not use `scrollIntoView` in tests on these pages; `.bz3-card` has overflow hidden and gets scrolled inside. Use `window.scrollTo`.
 
-Market quick-capture: PROPOSAL ONLY, waiting for the owner. Do not build before they agree.
-- A "Quick buy" camera button (Stock page and Home quick actions). The camera opens at once.
-- After the snap, a small sheet: price paid, how many, a short name or note (optional), seller (optional, remembers the last one). One tap saves. "Snap next" goes straight to the next item.
-- Items go to a "To sort" list on this phone (count badge on Stock). Works without internet, because it is not a sale. Photos are made small, like product photos.
-- Later, each item: "Make new product" (Add product opens with photo, cost, quantity and supplier filled in), "Add to a product I have" (restock), or "Delete".
-- A trip total shows how much was spent today.
-- Questions for the owner: record the money spent at once or only when sorting (suggested: when sorting); which account pays; may staff use it.
+Market trip: PLAN AGREED IN PRINCIPLE (owner answers 2026-12-19). Waiting for the owner's OK on the plan below before building.
+Owner answers: money is recorded only when sorting; owner only for now; save shop by shop; a trip total with transport and other costs; all entered records stay viewable; when sorting, the owner picks the source to take the money from (Products, POS, Charging or Expenses).
+
+Plan:
+1. Start a trip: a "Market trip" button (Stock page and Home quick actions, owner only). The trip gets today's date; a name is optional.
+2. Shop by shop: "Start shop" asks for the shop name (empty = "Shop 1", "Shop 2"…). In the shop: snap a photo, then price, quantity and an optional short note. One tap saves; the camera is ready for the next item. Each item is saved to the phone the moment it is entered, so nothing is lost if the app closes.
+3. "Finish shop": shows the shop total and the list of its items (edit or delete any). Then "Start next shop" or "Finish trip".
+4. Trip costs at any time: transport, loading, food or other, each with an amount and an optional note.
+5. Trip summary: each shop with its total, the trip costs, and the whole trip total. Tap a shop to see its items with photos.
+6. Past trips: a list of all trips; every shop and item stays viewable after sorting (marked "Sorted").
+7. Sorting (on the trip, item by item, or a whole shop at once): Make new product (Add product opens with photo, cost and quantity filled in), Add to a product I have (restock: choose product, the quantity and cost are added), or Delete. Each sorted item asks "Take the money from": Products, POS, Charging or Expenses. Trip costs are sorted the same way and are saved as expenses from the chosen source. Nothing touches money or stock until it is sorted.
+8. Works without internet (it is not a sale). Photos are made small, as for product photos. Trips are kept on the phone and synced like other records once agreed; old sorted trips can be cleared to save space.
+9. Stock page shows "N to sort" until every item is sorted.
