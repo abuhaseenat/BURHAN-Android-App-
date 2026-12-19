@@ -1219,3 +1219,11 @@ Next steps, safest first (measure each before doing it):
 - Decided: stay on the testing Supabase project for real work (moving to the paused one is too risky for a working system). Hub home delivery stays "Coming soon".
 - Owner asked that everything needed to continue lives in GitHub. Added `CLAUDE.md` (and the same as `AGENTS.md`) at the root as the start-here summary; `docs/NEXT_SESSION.md` points to it. All test tools that lived only in the session scratchpad are now in `tools/design-tests/` with `tools/design-tests/regression/run-all.sh`.
 - Waiting for the owner's clear yes to delete all test data (no backup: the owner says it is all test data).
+
+## 65. Test data deleted (2026-12-19)
+- Owner's clear order: "Yes delete all the test data now". No backup (owner: it is all test data).
+- Database: truncated products, sales, sale_items, sale_payments, debts, debt_payments, expenses, pos_records, charging_records, activity_history, online_orders, online_order_items, business_backups and all business_sync_* tables. Sequences not reset (phone cursors stay valid).
+- Kept: businesses (1), business_members (2), categories (10), online_store_settings, push_devices.
+- Storage: direct SQL delete is blocked by Supabase, so a one-time edge function `storage-wipe-once` removed all 141 files in burhan-business-testing and all 40 in burhan-business-backups. It was then redeployed as a do-nothing (410). Storage is now 0 files; database 15 MB.
+- The session network was allowed to reach sfpaxlsarbnemzpzwylt.supabase.co for this (owner approved).
+- Phones still hold the old records locally. Each phone (owner and staff) must clear the app's storage in Android settings and sign in again before use, or the phone could send old records back.

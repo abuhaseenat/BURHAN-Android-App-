@@ -48,8 +48,9 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
 - Lesson: never make every card's animation always present (APK 404/405 flicker). Test flicker fixes on the owner's phone.
-- **Waiting for the owner's clear yes**: delete all test data in Supabase (sales, stock, products,
-  trips, photos, orders, money records, old backups), keeping sign-in, staff, shop settings and the website.
-  The owner said no backup is needed (it is all test data). Do nothing in Supabase until they say yes.
+- **Test data deleted (19 Dec 2026, owner's order, no backup)**: all products, sales, orders, money records,
+  activity, sync history, backups and every storage file (141 photos, 40 backups). Kept: the business, the 2 staff/owner
+  logins, 10 categories, the website settings. The one-time cloud job `storage-wipe-once` was switched off
+  (it only answers 410 now). Phones must have the app's storage cleared, then sign in again, or old records come back.
 - Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new
   orders (needs a free Firebase account set up by the owner).
