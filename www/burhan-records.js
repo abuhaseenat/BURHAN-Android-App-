@@ -40,10 +40,18 @@
 
  function bars(days){
   // days: [{label,v,cur}] -> small bar chart, green up / red down
+  const C=window.BURHAN_CHARTS;
+  if(C?.bars){
+   const vals=days.map(d=>d.v||0),signedMode=days.some(d=>(d.v||0)<0)||days.signedMode,tot=vals.reduce((a,v)=>a+v,0),hasAny=days.some(d=>d.v);
+   const sg=v=>(v<0?'−':'')+cash(Math.abs(v));
+   const pts=days.map(d=>({l:d.label,v:d.v||0,on:d.cur,tip:`<b>${d.full}</b><span>${d.v===null||d.v===undefined?'No record':sg(d.v||0)}</span>`}));
+   const head=`<div class="bz3-chartsum"><span>7-day total <b class="${days.signedMode?tone(tot):''}">${sg(tot)}</b></span><span>Daily average <b>${sg(Math.round(tot/7))}</b></span></div>`;
+   return hasAny?head+C.bars(pts,{signed:days.signedMode,label:'Last 7 days'}):`<p class="bz3-empty">No records in the last 7 days yet.</p>`;
+  }
   const max=Math.max(1,...days.map(d=>Math.abs(d.v||0)));
   return `<div class="bz3-bars" aria-hidden="true">${days.map(d=>{const h=d.v?Math.max(8,Math.round(Math.abs(d.v)/max*100)):4;return `<span class="${d.v===null?'none':tone(d.v)}${d.cur?' cur':''}"><i style="height:${h}%"></i><small>${d.label}</small></span>`;}).join('')}</div>`;
  }
- function week(fn){const now=new Date(),out=[];for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);out.push({label:WD[d.getDay()][0],v:fn(k),cur:i===0});}return out;}
+ function week(fn,signedMode){const now=new Date(),out=[];for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);out.push({label:i===0?'Today':WD[d.getDay()].slice(0,3),full:i===0?'Today':i===1?'Yesterday':WD[d.getDay()]+' '+d.getDate(),v:fn(k),cur:i===0});}out.signedMode=!!signedMode;return out;}
  function held(key){
   if(staff()||typeof window.BURHAN_fundsHeldBySource!=='function')return '';
   const a=n(window.BURHAN_fundsHeldBySource(key));if(a<=0)return '';
@@ -80,7 +88,7 @@
     <button type="button" class="bzx-main" data-bz3="posForm">${ic(closed?'edit':'plus')}${closed?'Edit today’s record':today?'Record closing':'Record opening'}</button>
     ${!staff()&&window.BURHAN_BANK?`<div class="bz3-float"><button type="button" data-bz3="floatIn">${ic('plus')}Add float</button><button type="button" data-bz3="floatOut">${ic('minus')}Withdraw float</button></div><small class="bz3-float-note">Any time. The float goes up or down at once and the gain stays right.</small>`:''}
    </section>`:''}
-   <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet))}</section>
+   <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet,true))}</section>
    <section class="bz3-pair"><div class="bz3-mini"><small>Gains this month</small><b class="gain">${cash(gains)}</b></div><div class="bz3-mini"><small>Losses this month</small><b class="${losses<0?'loss':'zero'}">${cash(Math.abs(losses))}</b></div></section>
    <section class="bz3-card"><div class="bz3-head"><h3>Recent records</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
     ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
@@ -220,7 +228,7 @@
   if(active!=='overview')return;
   if(staff()&&!perm(pg.read))return; // staff who may only add entries keep the simple old card
   drawing=true;
-  try{const y=window.scrollY;body.innerHTML=pg.html();body.classList.add('bz3-body');if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);}
+  try{const y=window.scrollY;body.innerHTML=pg.html();body.classList.add('bz3-body');window.BURHAN_CHARTS?.drop?.();if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);}
   catch(e){console.warn('BURHAN page draw failed',e);}
   finally{drawing=false;}
  }

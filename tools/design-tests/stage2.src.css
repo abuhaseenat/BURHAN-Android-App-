@@ -2801,3 +2801,30 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzb-once input:checked+i{background:var(--bz-gain);border-color:transparent}
 @P .bzb-once input:checked+i::after{transform:translateX(20px)}
 @P .bzb-once{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--bz-line);border-radius:14px;background:var(--bz-card2);position:relative}
+
+/* charts: gentle movement (bars grow, lines draw, rings fill); off when the phone asks for less motion */
+@keyframes bzcGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes bzcDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes bzcFade{from{opacity:0}}
+@keyframes bzcRise{from{opacity:0;transform:translateY(4px)}}
+@keyframes bzcWide{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:no-preference){
+@P .bzr-svg .bar{transform-box:fill-box;transform-origin:50% 100%;animation:bzcGrow .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@P .bzr-svg .bar.neg{transform-origin:50% 0%}
+@P .bzr-svg .ln{stroke-dasharray:1;animation:bzcDraw .9s cubic-bezier(.4,0,.2,1) both}
+@P .bzr-svg .ar,@P .bzr-svg .ring{animation:bzcFade .6s .45s both}
+@P .bzr-donut svg .dn{stroke-dasharray:1;animation:bzcDraw .8s cubic-bezier(.4,0,.2,1) both}
+@P .bzr-hbt i{transform-origin:0 50%;animation:bzcWide .6s cubic-bezier(.2,.8,.2,1) both}
+@P .bz3-chartsum{animation:bzcRise .4s both}
+}
+/* business pages: summary line above the 7-day chart */
+@P .bz3-chartsum{display:flex;justify-content:space-between;gap:10px;margin:2px 0 8px;font-size:12px;font-weight:650;color:#64748B}
+@P .bz3-chartsum b{display:block;margin-top:1px;font-size:15px;font-weight:850;color:#0E2133}
+@P .bz3-chartsum span:last-child{text-align:right}
+@P .bz3-chartsum b.gain{color:#13824f}
+@P .bz3-chartsum b.loss{color:#d0392b}
+
+@P[data-bz-theme="night"] .bz3-chartsum{color:#93A8B9}
+@P[data-bz-theme="night"] .bz3-chartsum b{color:#F1F5F9}
+@P[data-bz-theme="night"] .bz3-chartsum b.gain{color:#3BCB8B}
+@P[data-bz-theme="night"] .bz3-chartsum b.loss{color:#F26D6D}

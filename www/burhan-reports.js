@@ -90,19 +90,19 @@
    labels.map((l,i)=>show(i)?`<text class="tx" x="${xAt(i).toFixed(1)}" y="${H-6}">${esc(l)}</text>`:'').join('');
  }
  function bars(pts,opt={}){
-  const id='c'+(++cid),s=scale(pts.map(p=>p.v)),bw=(W-L-R)/Math.max(1,pts.length),w=Math.max(3,Math.min(22,bw-2)),xAt=i=>L+bw*i+bw/2;
+  const id=(opt.pre||'c')+(++cid),s=scale(pts.map(p=>p.v)),bw=(W-L-R)/Math.max(1,pts.length),w=Math.max(3,Math.min(22,bw-2)),xAt=i=>L+bw*i+bw/2;
   charts[id]={n:pts.length,x0:L+bw/2,step:bw,tips:pts.map(p=>p.tip)};
   const rects=pts.map((p,i)=>{const y0=s.y(0),y1=s.y(p.v),h=Math.abs(y1-y0);if(!p.v||h<.5)return '';const c=opt.signed?(p.v>=0?GAIN[mode()]:LOSS[mode()]):(opt.color||col(0));const r=Math.min(4,w/2,h),x1=xAt(i)-w/2,x2=xAt(i)+w/2;
    const d=p.v>=0?`M${x1},${y0}V${y1+r}Q${x1},${y1} ${x1+r},${y1}H${x2-r}Q${x2},${y1} ${x2},${y1+r}V${y0}Z`:`M${x1},${y0}V${y1-r}Q${x1},${y1} ${x1+r},${y1}H${x2-r}Q${x2},${y1} ${x2},${y1-r}V${y0}Z`;
-   return `<path class="bar${p.on?' on':''}" data-i="${i}" d="${d}" fill="${c}"/>`;}).join('');
+   return `<path class="bar${p.v<0?' neg':''}${p.on?' on':''}" style="--d:${(i*0.045).toFixed(3)}s" data-i="${i}" d="${d}" fill="${c}"/>`;}).join('');
   return `<div class="bzr-chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" class="bzr-svg" role="img" aria-label="${esc(opt.label||'Chart')}">${axes(s,pts.map(p=>p.l),xAt)}${rects}<line class="cross" x1="0" x2="0" y1="${T}" y2="${H-B}" style="display:none"/></svg><div class="bzr-tip" hidden></div></div>`;
  }
  function lines(series,labels,opt={}){
-  const id='c'+(++cid),s=scale(series.flatMap(se=>se.vals)),cnt=labels.length,step=(W-L-R-8)/Math.max(1,cnt-1),xAt=i=>cnt===1?(L+W-R)/2:L+4+step*i;
+  const id=(opt.pre||'c')+(++cid),s=scale(series.flatMap(se=>se.vals)),cnt=labels.length,step=(W-L-R-8)/Math.max(1,cnt-1),xAt=i=>cnt===1?(L+W-R)/2:L+4+step*i;
   charts[id]={n:cnt,x0:xAt(0),step:cnt===1?1:step,tips:labels.map((l,i)=>`<b>${esc(opt.tipLabels?.[i]||l)}</b>`+series.map(se=>`<span><i class="sw ${swc(se.color)}"></i>${esc(se.name)}: ${signed(se.vals[i])}</span>`).join(''))};
   const paths=series.map(se=>{const pts=se.vals.map((v,i)=>[xAt(i),s.y(v)]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');const base=s.y(Math.max(0,s.lo)).toFixed(1);
-   const area=se.area&&pts.length>1?`<path d="${d}L${pts[pts.length-1][0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="${se.color}" opacity=".13"/>`:'';
-   const last=pts[pts.length-1];return area+`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${se.color}" class="ring"/>`;}).join('');
+   const area=se.area&&pts.length>1?`<path d="${d}L${pts[pts.length-1][0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" class="ar" fill="${se.color}" opacity=".13"/>`:'';
+   const last=pts[pts.length-1];return area+`<path class="ln" pathLength="1" d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${se.color}" class="ring"/>`;}).join('');
   const legend=series.length>1?`<div class="bzr-legend">${series.map(se=>`<span><i class="sw ${swc(se.color)}"></i>${esc(se.name)}</span>`).join('')}</div>`:'';
   return `${legend}<div class="bzr-chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" class="bzr-svg" role="img" aria-label="${esc(opt.label||'Chart')}">${axes(s,labels,xAt)}${paths}<line class="cross" x1="0" x2="0" y1="${T}" y2="${H-B}" style="display:none"/></svg><div class="bzr-tip" hidden></div></div>`;
  }
@@ -110,7 +110,7 @@
   const top=entries.slice(0,5),rest=entries.slice(5).reduce((a,e)=>a+e[1],0),list=rest>0?top.concat([['Other',rest,true]]):top;
   const tot=list.reduce((a,e)=>a+e[1],0)||1,R0=50,cx=60,cy=60,sw=16;let a0=-Math.PI/2;
   const colors=list.map((e,i)=>e[2]?OTHER[mode()]:col(i));
-  const arc=(v,c)=>{const frac=v/tot;if(frac>=.9999)return `<circle cx="${cx}" cy="${cy}" r="${R0}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;const gap=list.length>1?.035:0,a1=a0+frac*2*Math.PI,st=a0+gap/2,en=a1-gap/2;a0=a1;if(en<=st)return '';const p=a=>[(cx+R0*Math.cos(a)).toFixed(2),(cy+R0*Math.sin(a)).toFixed(2)];const [x1,y1]=p(st),[x2,y2]=p(en);return `<path d="M${x1},${y1}A${R0},${R0} 0 ${en-st>Math.PI?1:0} 1 ${x2},${y2}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;};
+  const arc=(v,c)=>{const frac=v/tot;if(frac>=.9999)return `<circle cx="${cx}" cy="${cy}" r="${R0}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;const gap=list.length>1?.035:0,a1=a0+frac*2*Math.PI,st=a0+gap/2,en=a1-gap/2;a0=a1;if(en<=st)return '';const p=a=>[(cx+R0*Math.cos(a)).toFixed(2),(cy+R0*Math.sin(a)).toFixed(2)];const [x1,y1]=p(st),[x2,y2]=p(en);return `<path class="dn" pathLength="1" d="M${x1},${y1}A${R0},${R0} 0 ${en-st>Math.PI?1:0} 1 ${x2},${y2}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;};
   return `<div class="bzr-donut"><div class="bzr-dwrap"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(sub)}">${list.map((e,i)=>arc(e[1],colors[i])).join('')}</svg><span class="bzr-dc"><b>${compact(centre)}</b><small>${esc(sub)}</small></span></div>
    <div class="bzr-dleg">${list.map((e,i)=>`<div><i class="sw ${swc(colors[i])}"></i><span>${esc(e[0])}</span><b>${cash(e[1])}</b><em>${Math.round(e[1]/tot*1000)/10}%</em></div>`).join('')}</div></div>`;
  }
@@ -208,7 +208,7 @@
  // ---- page ------------------------------------------------------------------
  function page(){
   const A=ACC();if(!A)return '<p class="bz3-empty">Reports are loading…</p>';
-  cache=new Map();Object.keys(charts).forEach(k=>delete charts[k]);
+  cache=new Map();Object.keys(charts).forEach(k=>{if(k[0]==='c')delete charts[k];});
   const w=win(period,ref),pw=win(period,shift(period,ref,-1)),f=P(w.from,w.to),pf=P(pw.from,pw.to);
   const S=salesStats(f),PS=salesStats(pf);
   const canNext=win(period,shift(period,ref,1)).from<=today();
@@ -244,9 +244,9 @@
   const tip=wrap.querySelector('.bzr-tip');tip.innerHTML=c.tips[i]||'';tip.hidden=false;
   const px=cx/W*r.width;tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,px-tip.offsetWidth/2))+'px';
  }
- function clearTips(except){document.querySelectorAll('#bzRep .bzr-chart').forEach(w=>{if(w===except)return;w.querySelector('.bzr-tip').hidden=true;const c=w.querySelector('.cross');if(c)c.style.display='none';w.querySelectorAll('.bar.hot').forEach(b=>b.classList.remove('hot'));});}
+ function clearTips(except){document.querySelectorAll('.bzr-chart').forEach(w=>{if(w===except)return;w.querySelector('.bzr-tip').hidden=true;const c=w.querySelector('.cross');if(c)c.style.display='none';w.querySelectorAll('.bar.hot').forEach(b=>b.classList.remove('hot'));});}
  function onClick(e){
-  if(!e.target.closest('#bzRep'))return;
+  if(!e.target.closest('#bzRep')){const ch=e.target.closest?.('.bzr-chart');clearTips(ch);if(ch)point(e);return;}
   const t=e.target.closest('[data-rt]');if(t){tab=t.dataset.rt;draw();return;}
   const p=e.target.closest('[data-rp]');if(p){period=p.dataset.rp;draw();return;}
   const s=e.target.closest('[data-rstep]');if(s&&!s.disabled){ref=shift(period,ref,Number(s.dataset.rstep));if(ref>today())ref=today();draw();return;}
@@ -258,11 +258,13 @@
  }
  function start(){
   hook();document.addEventListener('click',onClick);
-  document.addEventListener('pointermove',e=>{if(e.target.closest?.('#bzRep .bzr-chart')&&(e.pointerType==='mouse'||e.buttons))point(e);},{passive:true});
+  document.addEventListener('pointermove',e=>{if(e.target.closest?.('.bzr-chart')&&(e.pointerType==='mouse'||e.buttons))point(e);},{passive:true});
   new MutationObserver(()=>{if($('bzRep')&&!$('summary')?.classList.contains('hidden'))draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-bz-theme']});
   if($('summary')&&!$('summary').classList.contains('hidden'))draw();
   setTimeout(hook,800);
  }
+ // shared with the POS, Charging and Products pages (ids start with b, kept apart from Reports)
+ window.BURHAN_CHARTS={bars:(pts,opt={})=>bars(pts,Object.assign({pre:'b'},opt)),lines:(se,l,opt={})=>lines(se,l,Object.assign({pre:'b'},opt)),drop:()=>Object.keys(charts).forEach(k=>{if(k[0]==='b'&&!document.querySelector(`.bzr-chart[data-chart="${k}"]`))delete charts[k];})};
  window.BURHAN_REPORTS_V3=window.BURHAN_REPORTS_V4={run:draw,draw,open:t=>{if(t)tab=t;draw();},_test:{win,shift,salesStats:()=>{const w=win(period,ref);return salesStats(P(w.from,w.to));}}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
