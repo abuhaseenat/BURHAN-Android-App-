@@ -1046,3 +1046,19 @@ POS Back), slimming `www/index.html` (talk first), cleaning test data when testi
   phone reminders at 10:00, 14:00, 18:30 (today + tomorrow, ids 7011–7016), owner and staff with orders.read.
   Refreshed on `burhan-orders-updated`; none when no pending orders. Off with the other reminders (☰ → Reminders).
 - Checks: contrast night/day/staff 0, views no errors, 4 check scripts, workflow source check.
+
+## 52. Charts and market quick-capture plan (2026-12-19, still no APK)
+
+Done (commit 93646ea, all checks pass: contrast night/day/staff 0, views errors [], 4 check scripts, source check):
+- POS, Charging and Products "Last 7 days" now use the Reports chart engine (`window.BURHAN_CHARTS` from burhan-reports.js; ids start with `b`, Reports ids with `c`, so a Reports redraw never removes them; `drop()` clears only charts no longer on screen). A tap on a day shows it ("Yesterday · −₦1,200", "No record"). A line above shows the 7-day total and daily average. POS uses green/red, others blue. Day labels: Sun…Today.
+- Tap tooltips now work on any `.bzr-chart`, not only inside Reports.
+- Movement: bars grow (negative bars grow down), lines draw, donut rings draw, the area and end dot fade in, side bars widen. All inside `@media (prefers-reduced-motion:no-preference)`. Checked: 6–13 animations per Reports tab, 0 with reduced motion. Rules appended by hand to burhan-stage2.css and stage2.src.css (do not rebuild).
+- Testing note: do not use `scrollIntoView` in tests on these pages; `.bz3-card` has overflow hidden and gets scrolled inside. Use `window.scrollTo`.
+
+Market quick-capture: PROPOSAL ONLY, waiting for the owner. Do not build before they agree.
+- A "Quick buy" camera button (Stock page and Home quick actions). The camera opens at once.
+- After the snap, a small sheet: price paid, how many, a short name or note (optional), seller (optional, remembers the last one). One tap saves. "Snap next" goes straight to the next item.
+- Items go to a "To sort" list on this phone (count badge on Stock). Works without internet, because it is not a sale. Photos are made small, like product photos.
+- Later, each item: "Make new product" (Add product opens with photo, cost, quantity and supplier filled in), "Add to a product I have" (restock), or "Delete".
+- A trip total shows how much was spent today.
+- Questions for the owner: record the money spent at once or only when sorting (suggested: when sorting); which account pays; may staff use it.
