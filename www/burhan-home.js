@@ -38,6 +38,7 @@
   const c=GL[k]||GL.products,art=GART[k];if(!art)return ic(k);const id='bzG'+(++gseq);
   return `<svg class="bzgl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${id}c">${art.replace(/url\(#G\)/g,'#000')}</clipPath></defs>${art.replace(/url\(#G\)/g,`url(#${id})`)}<rect x="0" y="0" width="24" height="12" fill="url(#${id}h)" clip-path="url(#${id}c)"/></svg>`;
  }
+ const sameHtml=h=>String(h).replace(/bzG\d+/g,'bzG');
  const tile=k=>`<span class="bzg acc-${k}">${glossy(k)}</span>`;
 
  /* ---------- Dates (phone's local day) ---------- */
@@ -220,7 +221,12 @@
   if(can('expenses.write'))qa.push(['addExpense','expenses','Add expense']);
   if(!staff&&(window.BURHAN_ACCESS||{}).role==='owner'&&window.BURHAN_TRIP)qa.push(['marketTrip','bag','Market trip']);
   if(qa.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Quick actions</h3></div><div class="bzh-qa">${qa.map(([a,k,l])=>`<button type="button" data-bzh="${a}"><span>${tile(k)}</span><b>${l}</b></button>`).join('')}</div></section>`;
-  if(root._html!==html){root.innerHTML=html;root._html=html;}
+  // glossy icons get a fresh gradient id each time; ignore it, or Home is rebuilt (icons reload, bars regrow) on every visit
+  const same=sameHtml(html);if(root._html!==same){root.innerHTML=html;root._html=same;}
+  // bars grow once; after that, coming back to Home must not replay it (a hidden page restarts its CSS animations)
+  // looping glows follow one clock, so they carry on where they were instead of jumping back to the start
+  root.style.setProperty('--bzh-t',(-(Date.now()%840000)/1000).toFixed(2)+'s');
+  if(!root.classList.contains('bzh-seen')&&!root.__seenT&&root.getClientRects().length)root.__seenT=setTimeout(()=>root.classList.add('bzh-seen'),1200);
  }
 
  function breakdown(){
@@ -323,7 +329,7 @@
    ${tileHtml}${tabHtml}${mtab?`<div class="bzm-list">${list}</div>${cta}`:''}
    ${more?`<h3 class="bzm-sub">More money</h3><div class="bzm-people">${more}</div>`:''}${rep}
    ${!tiles.length&&!more&&!rep?'<div class="empty">You do not have access to money records.</div>':''}`;
-  if(sec.__html!==html){sec.innerHTML=html;sec.__html=html;}
+  const same=sameHtml(html);if(sec.__html!==same){sec.innerHTML=html;sec.__html=same;}
   sec.__data=D;
  }
  function moneyAction(bid){

@@ -3100,3 +3100,7 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P #bzStg .bzstg-free-row button:disabled{border-color:var(--bz-line);background:transparent;color:var(--bz-text2);opacity:1}
 @P #bzStg .bzstg-free-row.off .bzstg-dot{opacity:.6}
 @P .bzw-hero{position:relative;overflow:hidden;isolation:isolate}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bzh-bar i{animation:none}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bzh-bars2 span i{animation:bzBreathe 5.5s ease-in-out infinite;animation-delay:var(--bzh-t,0s)}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bzh-bars2 span:nth-child(2n) i{animation-delay:calc(var(--bzh-t,0s) - 2.7s)}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen :is(.bz-lit,.bzh-fx,.bzh-live i)::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen :is(.bz-lit,.bzh-fx,.bzh-live i)::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bzh-fx,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bz-lit{animation-delay:var(--bzh-t,0s)}

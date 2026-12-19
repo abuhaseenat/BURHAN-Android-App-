@@ -70,13 +70,15 @@
   const counts={};all.forEach(p=>{if(avail(p)){const c=mainCat(p);counts[c]=(counts[c]||0)+1;}});
   const cats=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);if(cat&&!counts[cat])cat='';
   const held=(DB().heldSales||[]).length;
-  sec.innerHTML=header('New Sale','home')+offlineNote()+`
+  const html=header('New Sale','home')+offlineNote()+`
    <div class="bzx-tabs"><button type="button" data-tab="sell" class="${tab==='sell'?'on':''}">Sell</button><button type="button" data-tab="held" class="${tab==='held'?'on':''}">Held sales (${held})</button><button type="button" data-a="recent">Recent sales</button></div>
    ${tab==='held'?`<div id="bzxHeld" class="bzx-held"></div>`:`
    <label class="bzx-search">${ic('search')}<input id="bzxSearch" type="search" placeholder="Search product, colour, size…" value="${esc(q)}" autocomplete="off"></label>
    <div class="bzx-chips"><button type="button" data-cat="" class="${!cat?'on':''}">All</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
    <div id="bzxGrid" class="bzx-grid"></div>`}
    `;
+  // same page as last time: keep it, so photos do not reload and flicker
+  if(sec.__h!==html||!sec.querySelector(tab==='held'?'#bzxHeld':'#bzxGrid')){sec.innerHTML=html;sec.__h=html;}
   if(tab==='held')renderHeld();else grid();
   cartBar();slide(sec,'pick');
  }
@@ -85,12 +87,13 @@
   let ps=(DB().products||[]).filter(p=>{if(cat&&mainCat(p)!==cat)return false;if(!qq)return true;const v=(p.variants||[]).map(x=>`${x.color||''} ${x.size||''}`).join(' ');return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);});
   ps=ps.map((p,i)=>({p,i,a:avail(p)&&price(p)>0?1:0,b:best[p.id]||0,t:Date.parse(p.createdAt||p.savedAt||'')||0})).sort((x,y)=>(y.a-x.a)||(y.b-x.b)||(y.t-x.t)||(x.i-y.i));
   const inCart={};CART().forEach(x=>{inCart[x.productId]=(inCart[x.productId]||0)+n(x.qty);});
-  box.innerHTML=ps.length?ps.map(({p,a,b})=>{
+  const html=ps.length?ps.map(({p,a,b})=>{
    const sup=p.productType==='supplier',ph=photos(p)[0];
    const stock=sup?'Supplier order':a?`${n(p.qty).toLocaleString('en-NG')} left`:(price(p)>0?'Sold out':'Price missing');
    return `<div class="bzx-prod ${a?'':'off'}" data-id="${esc(p.id)}"><button type="button" class="bzx-ph" data-a="sheet">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" decoding="async">`:`<span>${ic('products')}</span>`}${b>=2&&a?'<em class="bzx-hot">Best seller</em>':''}${inCart[p.id]?`<em class="bzx-incart">${inCart[p.id]} in cart</em>`:''}</button>
     <div class="bzx-pinfo" data-a="sheet"><b>${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong>${inCart[p.id]?`<span class="bzx-step"><button type="button" data-a="cminus" aria-label="One less ${esc(p.name)}">${ic('minus')}</button><b>${inCart[p.id]}</b><button type="button" data-a="quick" ${a?'':'disabled'} aria-label="One more ${esc(p.name)}">${ic('plus')}</button></span>`:`<button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button>`}</div></div></div>`;
   }).join(''):'<div class="bzx-empty">No products found.</div>';
+  if(box.__h===html&&box.childElementCount)return;box.__h=html;box.innerHTML=html;
  }
  let lastCount=0;
  function cartBar(){

@@ -73,7 +73,9 @@
    ${fs?`<button type="button" class="bzs-filter-note" data-state="">Showing: ${fs==='attention'?'low or out of stock':fs==='low'?'low stock':'out of stock'} · <u>Show all</u></button>`:''}
    <div id="bzsList" class="bzs-grid"></div>`;
   const keep=document.activeElement?.id==='bzsSearch';
-  root.innerHTML=head;if(keep){const i=$('bzsSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length);}
+  // same page as last time: keep it (rebuilding reloads every photo and flickers)
+  if(root.__h===head&&$('bzsList')){list();return;}
+  root.__h=head;root.innerHTML=head;if(keep){const i=$('bzsSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length);}
   list();
  }
  function list(){
@@ -87,7 +89,8 @@
    return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);
   });
   ps=ps.map((p,i)=>({p,i,t:Date.parse(p.createdAt||p.savedAt||p.timestamp||p.date||'')||0})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.p);
-  box.innerHTML=ps.length?ps.map(cardHTML).join(''):'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
+  const html=ps.length?ps.map(cardHTML).join(''):'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
+  if(box.__h===html&&box.childElementCount)return;box.__h=html;box.innerHTML=html;
  }
  function call(name,...a){const f=window[name];if(typeof f==='function')return f(...a);if(typeof window.toast==='function')window.toast('This action is not available.');}
  function onClick(e){
