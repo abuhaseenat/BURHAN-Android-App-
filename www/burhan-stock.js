@@ -29,13 +29,18 @@
   if(num)list.sort((a,b)=>parseFloat(a[0])-parseFloat(b[0]));
   return list;
  }
+ // website ad and discount signs (owner 2026-12-19)
+ const AD={new:'New in',hot:'Hot deal',pick:'Our pick'};
+ const onlineP=p=>n(p.onlinePrice)>0?n(p.onlinePrice):n(p.price);
+ const wasLive=p=>{const d=n(p.dealPrice),w=n(p.wasPrice),pr=onlineP(p);if(!(d>0?d<pr:(w>pr&&pr>0)))return false;if(!p.wasUntil)return true;return new Date(Date.now()+3600000).toISOString().slice(0,10)<=p.wasUntil;};
+ const dealPct=p=>{const d=n(p.dealPrice),pr=onlineP(p);return Math.round(d>0?(1-d/pr)*100:(1-pr/n(p.wasPrice))*100);};
  function cardHTML(p){
   const sup=p.productType==='supplier';
   const st=state(p),qty=n(p.qty);
   const chip=sup?'<span class="bzs-qty sup">Supplier</span>':st==='out'?'<span class="bzs-qty out">Out</span>':`<span class="bzs-qty ${st==='low'?'low':''}">${qty.toLocaleString('en-NG')} left</span>`;
   const photo=p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async">`:`<span class="bzs-nophoto">${ic('products')}</span>`;
   const own=owner();
-  const flags=`<span class="bzs-flags"><button type="button" class="bzs-flag ${p.onlineVisible?'pub':'hid'}" data-flag="onlineVisible" ${own?'':'disabled'} aria-label="${p.onlineVisible?'Published on the Hub. Tap to hide':'Hidden from the Hub. Tap to publish'}">${p.onlineVisible?'<i></i>Published':'Hidden'}</button>${p.isFeatured||own?`<button type="button" class="bzs-flag ${p.isFeatured?'feat':'nofeat'}" data-flag="isFeatured" ${own?'':'disabled'}>${p.isFeatured?'★ Featured':'☆ Feature'}</button>`:''}</span>`;
+  const flags=`<span class="bzs-flags"><button type="button" class="bzs-flag ${p.onlineVisible?'pub':'hid'}" data-flag="onlineVisible" ${own?'':'disabled'} aria-label="${p.onlineVisible?'Published on the Hub. Tap to hide':'Hidden from the Hub. Tap to publish'}">${p.onlineVisible?'<i></i>Published':'Hidden'}</button>${p.isFeatured||own?`<button type="button" class="bzs-flag ${p.isFeatured?'feat':'nofeat'}" data-flag="isFeatured" ${own?'':'disabled'}>${p.isFeatured?'★ Featured':'☆ Feature'}</button>`:''}${AD[p.hubAd?.label]?`<button type="button" class="bzs-flag ad" ${own?`data-promo="ad" data-id="${esc(p.id)}"`:'disabled'} aria-label="Banner ad on the website: ${AD[p.hubAd.label]}">AD · ${AD[p.hubAd.label]}</button>`:''}${own&&wasLive(p)?`<button type="button" class="bzs-flag deal" data-promo="deal" data-id="${esc(p.id)}" aria-label="Discount on the website">−${dealPct(p)}%</button>`:''}</span>`;
   const sz=sizes(p);
   const sizeRow=sz.length?`<div class="bzs-sizes" data-act="grid" role="button" aria-label="Show stock by size and colour">${sz.slice(0,8).map(([k,qn])=>`<span class="${qn<=0?'gone':''}">${esc(k)}</span>`).join('')}${sz.length>8?`<span>+${sz.length-8}</span>`:''}<em class="bzs-gridbtn">Grid ›</em></div>`:'';
   const w=canWrite();const dis=w?'':' class="locked" aria-disabled="true"';

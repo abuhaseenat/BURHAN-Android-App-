@@ -2783,3 +2783,11 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P .bzw-chk .bzw-chkh{border-top:0}
 @P .bzw-chk .bzw-chkh b,@P .bzw-chk .bzw-chkh small{font-size:12px;font-weight:800;color:var(--bz-muted);text-transform:uppercase;letter-spacing:.4px}
 @P #bzWCheck .bzw-hero{margin:0 0 12px}
+@P .bzw-acts button.on span{background:linear-gradient(135deg,#f6b23a,#d97a14);color:#fff}
+@P .bzw-acts button.on small{color:#c46f12;font-weight:800}
+@P #bzStock .bzs-flag.ad{background:linear-gradient(135deg,#f6b23a,#d97a14);color:#fff;letter-spacing:.2px}
+@P #bzStock .bzs-flag.deal{background:#d93a2b;color:#fff}
+@P .bzw-pct{align-items:center;margin:-2px 0 4px}
+@P .bzw-pct small{font-size:12.5px;color:var(--bz-muted);margin-right:2px}
+@P .bzw-pct button{padding:6px 12px;min-height:0}
+@P #bzDealSay .warn{color:#d0791a;font-weight:700}

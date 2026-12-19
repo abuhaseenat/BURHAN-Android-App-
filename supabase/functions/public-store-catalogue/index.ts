@@ -101,12 +101,19 @@ Deno.serve(async (req: Request) => {
         available: Math.max(0, Number(v?.qty) || 0),
       })).filter((v: any) => v.id) : [];
       // Discount: an old (before discount) price, shown crossed out until its end date (Lagos time).
-      const price = Number(p.online_price ?? p.price ?? 0);
-      const wasRaw = Number(legacy.wasPrice);
+      // 2026-12-19: the owner types the price the customer pays (legacy.dealPrice). While it is live the
+      // website shows and charges it (same rule as burhan_effective_online_price in the database) and the
+      // normal price is shown crossed out. Older discounts saved as an "old price" (legacy.wasPrice) still work.
+      const normal = Number(p.online_price ?? p.price ?? 0);
       const wasUntil = typeof legacy.wasUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(legacy.wasUntil) ? legacy.wasUntil : "";
       const lagosToday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
-      const wasPrice = Number.isFinite(wasRaw) && wasRaw > price && price > 0 && (!wasUntil || lagosToday <= wasUntil) ? wasRaw : null;
-      // Banner ad chosen by the owner in the app (up to 3 are shown, newest choice first).
+      const live = !wasUntil || lagosToday <= wasUntil;
+      const dealRaw = Number(legacy.dealPrice);
+      const dealLive = Number.isFinite(dealRaw) && dealRaw > 0 && dealRaw < normal && live && legacy.dealPrice !== "" && legacy.dealPrice != null;
+      const price = dealLive ? dealRaw : normal;
+      const wasRaw = Number(legacy.wasPrice);
+      const wasPrice = dealLive ? normal : (Number.isFinite(wasRaw) && wasRaw > price && price > 0 && live ? wasRaw : null);
+      // Banner ad chosen by the owner in the app (any number; the website shows 3, mixed each visit).
       const adRaw = legacy.hubAd && typeof legacy.hubAd === "object" ? legacy.hubAd : null;
       const ad = adRaw && ["new", "hot", "pick"].includes(String(adRaw.label)) ? { label: String(adRaw.label), at: String(adRaw.at || "") } : null;
       const supplierAvailable = legacy.productType === "supplier" &&

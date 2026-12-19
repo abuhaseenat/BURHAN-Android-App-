@@ -2482,9 +2482,12 @@ function renderProducts(){
 const HERO_AD_LABELS={new:'✦ NEW IN',hot:'🔥 HOT DEAL',pick:'★ OUR PICK'};
 let heroAdSignature='',heroAdIndex=0,heroAdTimer=0,heroAdPausedUntil=0;
 function heroAdImage(p){return p.images?.[0]||p.photos?.[0]||p.image||'';}
+const heroAdRanks=new Map();
+function heroAdRank(p){const k=String(p.id);if(!heroAdRanks.has(k))heroAdRanks.set(k,Math.random());return heroAdRanks.get(k);}
 function heroAdPicks(){
  const ready=storefrontProducts().filter(p=>heroAdImage(p));
- const picked=ready.filter(p=>p.ad&&HERO_AD_LABELS[p.ad.label]).sort((a,b)=>String(b.ad.at||'').localeCompare(String(a.ad.at||'')));
+ // owner 2026-12-19: any number of picks; 3 of them shown in a random order, new order each time the page opens
+ const picked=ready.filter(p=>p.ad&&HERO_AD_LABELS[p.ad.label]).sort((a,b)=>heroAdRank(a)-heroAdRank(b));
  const ids=new Set(picked.map(p=>String(p.id)));
  const newest=ready.filter(p=>!ids.has(String(p.id))&&Number.isFinite(Date.parse(p.created_at))).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  return [...picked,...newest].slice(0,3).map(p=>({p,label:p.ad&&HERO_AD_LABELS[p.ad.label]?p.ad.label:(wasPrice(p)?'hot':'new')}));

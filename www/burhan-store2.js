@@ -98,7 +98,7 @@
    sheet('bzWAct',p.name,`<div class="bzw-acts">
      <button type="button" data-a="edit"><span>${ic('edit')}</span><b>Online price and description</b><small>Now ${n(p.online_price??p.price)>0?cash(p.online_price??p.price):'not set'}</small></button>
      <button type="button" data-a="vis"><span>${ic(on?'eyeOff':'eye')}</span><b>${on?'Hide from website':'Publish on website'}</b><small>${on?'Customers will not see it':'Customers can see and order it'}</small></button>
-     <button type="button" data-a="ad"><span>${ic('star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
+     <button type="button" data-a="ad" class="${adOn(p)?'on':''}"><span>${ic(adOn(p)?'starFill':'star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
      <button type="button" data-a="deal"><span>${ic('tag')}</span><b>Discount price</b><small>${dealText(p)}</small></button>
     </div>`,(ev,el)=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;el.remove();if(a==='edit')API()?.editProduct?.(p.id);if(a==='vis')setVis(p.id,!on);if(a==='ad')adSheet(p);if(a==='deal')dealSheet(p);});
   }
@@ -111,7 +111,8 @@
  const lagosDay=(plus=0)=>new Date(Date.now()+3600000+plus*864e5).toISOString().slice(0,10);
  const niceDay=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
  const onlinePrice=p=>n(p.online_price??p.price);
- function dealLive(lp,price){const w=n(lp?.wasPrice);return w>price&&price>0&&(!lp.wasUntil||lagosDay()<=lp.wasUntil);}
+ const inTime=lp=>!lp.wasUntil||lagosDay()<=lp.wasUntil;
+ function dealLive(lp,price){if(!lp)return false;const d=n(lp.dealPrice);if(d>0)return d<price&&inTime(lp);const w=n(lp.wasPrice);return w>price&&price>0&&inTime(lp);}
  // Works for any product: the website copy when there is one, else this phone's product
  // (new products that have not uploaded yet, or the Online store list not loaded yet).
  function asP(x){
@@ -122,11 +123,14 @@
   return {id:lp.id,name:lp.name,online_price:n(lp.onlinePrice)>0?n(lp.onlinePrice):n(lp.price),price:n(lp.price),qty:n(lp.qty),online_visible:!!lp.onlineVisible,local:true};
  }
  const editAny=id=>{const api=API();if(api?.editProduct&&(st().products||[]).some(c=>String(c.id)===String(id)))return api.editProduct(id);window.editProduct?.(id);};
+ const adOn=p=>!!AD_LABELS[localProduct(p.id)?.hubAd?.label];
+ const dealOn=p=>{const lp=localProduct(p.id);return !!lp&&dealLive(lp,onlinePrice(p));};
  function adText(p){const lp=localProduct(p.id);const l=lp?.hubAd?.label;return AD_LABELS[l]?`On · ${AD_LABELS[l]}`:'Off · Show it in the top banner';}
  function dealText(p){const lp=localProduct(p.id),price=onlinePrice(p);
-  if(!lp||!n(lp.wasPrice))return 'No discount';
-  if(!dealLive(lp,price))return lp.wasUntil&&lagosDay()>lp.wasUntil?'Ended '+niceDay(lp.wasUntil):'Old price is not higher than the price now';
-  return `${cash(lp.wasPrice)} → ${cash(price)}${lp.wasUntil?' · ends '+niceDay(lp.wasUntil):''}`;}
+  if(!lp||!(n(lp.dealPrice)>0||n(lp.wasPrice)>0))return 'No discount';
+  if(!dealLive(lp,price))return lp.wasUntil&&lagosDay()>lp.wasUntil?'Ended '+niceDay(lp.wasUntil):'Discount price is not lower than the price now';
+  const pay=n(lp.dealPrice)>0?n(lp.dealPrice):price,was=n(lp.dealPrice)>0?price:n(lp.wasPrice);
+  return `On · ${cash(was)} → ${cash(pay)}${lp.wasUntil?' · ends '+niceDay(lp.wasUntil):''}`;}
  function saveLocal(lp,apply,undo,msg){
   if(!owner()){toast('Only the owner can change the website.');return false;}
   apply();
@@ -143,7 +147,7 @@
   const draw=()=>`<div class="bzw-adsh"><p class="bzw-adp">Your product shows as a slide in the top banner of the website, after your main banner.</p>
    <b class="bzw-adl">Label</b>
    <div class="bzo-chips">${Object.entries(AD_LABELS).map(([k,l])=>`<button type="button" data-l="${k}" class="${pick===k?'on':''}">${l}</button>`).join('')}</div>
-   <p class="bzw-adp">Up to 3 ads show. Your newest picks come first. If you pick fewer than 3, your newest products fill the rest.${others>=3&&!cur?' You already have 3 picks, so this one will replace the oldest pick in the banner.':''}</p>
+   <p class="bzw-adp">You can pick as many as you like. The banner shows 3 at a time and mixes them each time a customer opens the website. If you pick fewer than 3, your newest products fill the rest.${others?` You have ${others} other pick${others===1?'':'s'}.`:''}</p>
    ${onlinePrice(p)>0&&p.online_visible&&n(p.qty)>0?'':'<p class="bzw-adp warn">It shows only when it is published, has a price and is in stock.</p>'}
    <div class="bzw-btns${cur?'':' bzw-one'}">${cur?'<button type="button" class="bzo-btn bzo-btn2" data-s="off">Remove ad</button>':''}<button type="button" class="bzo-btn" data-s="on">${cur?'Save':'Show as ad'}</button></div></div>`;
   sheet('bzWAd','Banner ad · '+p.name,draw(),(ev,el)=>{
@@ -158,42 +162,51 @@
   const p=asP(x);const lp=p&&localProduct(p.id);if(!lp){toast('This product is not on this phone yet. Sync first.');return;}
   const price=onlinePrice(p);
   if(price<=0){toast('Set a price first.');editAny(p.id);return;}
-  const has=n(lp.wasPrice)>0;
+  // owner 2026-12-19: type the price the customer pays. The normal price is not changed;
+  // the website shows and charges the discount price until the end day, then the normal price comes back.
+  const has=n(lp.dealPrice)>0||n(lp.wasPrice)>0;
   let until=has?String(lp.wasUntil||''):lagosDay(7),choice=has?(lp.wasUntil?'date':'none'):'7';
   const opts=[['3','3 days'],['7','1 week'],['14','2 weeks'],['30','1 month'],['none','No end date'],['date','Pick a date']];
-  const body=`<div class="bzw-adsh bzw-form"><p class="bzw-adp">Price now on the website: <b>${cash(price)}</b>. Customers see the old price crossed out next to it.</p>
-   <label>Old price (before discount)<input id="bzDealWas" type="text" inputmode="decimal" autocomplete="off" placeholder="Higher than ${esc(cash(price))}" value="${has?esc(String(lp.wasPrice)):''}"></label>
+  const start=n(lp.dealPrice)>0?String(lp.dealPrice):'';
+  const body=`<div class="bzw-adsh bzw-form"><p class="bzw-adp">Normal price on the website: <b>${cash(price)}</b>. Customers see it crossed out next to your discount price.</p>
+   <label>Discount price (what the customer pays)<input id="bzDealNew" type="text" inputmode="decimal" autocomplete="off" placeholder="Lower than ${esc(cash(price))}" value="${esc(start)}"></label>
+   <div class="bzo-chips bzw-pct"><small>Or take off</small>${[10,15,20,30].map(k=>`<button type="button" data-pct="${k}">${k}%</button>`).join('')}</div>
    <b class="bzw-adl">How long</b>
    <div class="bzo-chips">${opts.map(([k,l])=>`<button type="button" data-d="${k}" class="${choice===k?'on':''}">${l}</button>`).join('')}</div>
    <label id="bzDealDateL" ${choice==='date'?'':'hidden'}>Last day of the offer<input id="bzDealDate" type="date" min="${lagosDay()}" value="${esc(until&&choice==='date'?until:lagosDay(7))}"></label>
    <p class="bzw-adp" id="bzDealSay"></p>
    <div class="bzw-btns${has?'':' bzw-one'}">${has?'<button type="button" class="bzo-btn bzo-btn2" data-s="off">Remove discount</button>':''}<button type="button" class="bzo-btn" data-s="on">Save discount</button></div></div>`;
   const el=sheet('bzWDeal','Discount · '+p.name,body,(ev,el)=>{
+   const pc=ev.target.closest('[data-pct]');
+   if(pc){el.querySelector('#bzDealNew').value=String(Math.round(price*(100-Number(pc.dataset.pct))/100/50)*50);say();return;}
    const d=ev.target.closest('[data-d]');
    if(d){choice=d.dataset.d;el.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',b===d));el.querySelector('#bzDealDateL').hidden=choice!=='date';say();return;}
    const btn=ev.target.closest('[data-s]');if(!btn)return;
-   const before={w:lp.wasPrice,u:lp.wasUntil};const undo=()=>{if(before.w===undefined)delete lp.wasPrice;else lp.wasPrice=before.w;if(before.u===undefined)delete lp.wasUntil;else lp.wasUntil=before.u;};
-   if(btn.dataset.s==='off'){if(saveLocal(lp,()=>{delete lp.wasPrice;delete lp.wasUntil;},undo,'Discount removed'))el.remove();return;}
+   const keys=['dealPrice','wasPrice','wasUntil'],before={};keys.forEach(k=>before[k]=lp[k]);
+   const undo=()=>keys.forEach(k=>{if(before[k]===undefined)delete lp[k];else lp[k]=before[k];});
+   const clear=()=>keys.forEach(k=>delete lp[k]);
+   if(btn.dataset.s==='off'){if(saveLocal(lp,clear,undo,'Discount removed'))el.remove();return;}
    const r=read();if(r.err){toast(r.err);return;}
-   if(saveLocal(lp,()=>{lp.wasPrice=r.w;lp.wasUntil=r.u;},undo,'Saved. The discount shows on the website after sync.'))el.remove();
+   if(saveLocal(lp,()=>{clear();lp.dealPrice=r.d;lp.wasUntil=r.u;},undo,'Saved. The discount shows on the website after sync.'))el.remove();
   });
   const read=()=>{
-   const w=Number(String(el.querySelector('#bzDealWas').value).replace(/[₦,\s]/g,''));
-   if(!Number.isFinite(w)||w<=price)return {err:`The old price must be higher than ${cash(price)}.`};
+   const d=Number(String(el.querySelector('#bzDealNew').value).replace(/[₦,\s]/g,''));
+   if(!String(el.querySelector('#bzDealNew').value).trim())return {err:'Type the discount price.',empty:true};
+   if(!Number.isFinite(d)||d<=0||d>=price)return {err:`The discount price must be lower than ${cash(price)}.`};
    let u='';if(choice==='date'){u=el.querySelector('#bzDealDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(u)||u<lagosDay())return {err:'Pick a day from today on.'};}
    else if(choice!=='none')u=lagosDay(Number(choice)-1);
-   return {w:Math.round(w*100)/100,u};
+   return {d:Math.round(d*100)/100,u};
   };
   const say=()=>{const r=read(),box=el.querySelector('#bzDealSay');if(!box)return;
-   box.innerHTML=r.err?'':`Customers see <b>${cash(price)}</b> <s>${cash(r.w)}</s> · <b>${Math.round((1-price/r.w)*100)}% off</b>${r.u?`, until the end of ${niceDay(r.u)}`:', until you remove it'}.`;};
+   box.innerHTML=r.err?(r.empty?'':`<span class="warn">${esc(r.err)}</span>`):`Customers pay <b>${cash(r.d)}</b> <s>${cash(price)}</s> · <b>${Math.round((1-r.d/price)*100)}% off</b>${r.u?`, until the end of ${niceDay(r.u)}`:', until you remove it'}. Then the normal price comes back by itself.`;};
   el.addEventListener('input',say);el.addEventListener('change',say);say();
  }
  // The two rows shown inside a product (its page and its Edit screen). Owner only.
  function promoRows(id,edit){
   if(!owner())return '';const p=asP(id);if(!p||!localProduct(p.id))return '';
   return `<div class="bzw-acts bzw-promo" ${edit?'data-bzpromo-edit="1"':''} data-bzpromo="${esc(p.id)}">
-   <button type="button" data-promo="ad" data-id="${esc(p.id)}"><span>${ic('star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
-   <button type="button" data-promo="deal" data-id="${esc(p.id)}"><span>${ic('tag')}</span><b>Discount price</b><small>${dealText(p)}</small></button>
+   <button type="button" data-promo="ad" data-id="${esc(p.id)}" class="${adOn(p)?'on':''}"><span>${ic(adOn(p)?'starFill':'star')}</span><b>Banner ad on website</b><small>${adText(p)}</small></button>
+   <button type="button" data-promo="deal" data-id="${esc(p.id)}" class="${dealOn(p)?'on':''}"><span>${ic('tag')}</span><b>Discount price</b><small>${dealText(p)}</small></button>
   </div>`;
  }
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-promo]');if(!b)return;e.preventDefault();e.stopPropagation();(b.dataset.promo==='ad'?adSheet:dealSheet)(b.dataset.id);},true);
