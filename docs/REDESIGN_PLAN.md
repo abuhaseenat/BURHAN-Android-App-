@@ -1205,3 +1205,11 @@ Next steps, safest first (measure each before doing it):
 - Pause after the tagline 250 → 120 ms.
 - Simulator test of the lock path: seed `sb-test-auth-token` {user:{id,email}} in localStorage (scratchpad `_rv_tmp.js <html> <outdir> 1`).
 - Supabase cleanup: WAIT for the owner's clear order.
+
+## 63. App 405 rejected, back to the 404 opening (2026-12-19, app 406)
+- Owner on 405: the flicker was much worse, and the opening wait did not help. Owner prefers the previous opening.
+- Opening: `www/android-shell.js` restored to the app-404 version (commit 93e537b). The 405 coin back, gold-name gradient and lock-wait were removed from index.html too. Do not change the opening again unless the owner asks.
+- Flicker: the app-404 idea (edge light always drawn on every card, paused off screen) made a graphics layer for every card; on the phone that made cards change brightness and the Today amount vanish. Undone: the light is again only on cards marked `bz-lit`, but the watcher now marks cards 320px before they scroll in (`rootMargin:'320px 0px'` in burhan-motion.js), so a light is never created while the card is in view.
+- Lesson: never make every card's animation always present. Test on the owner's phone before calling a flicker fixed.
+- Cleanup (steps 2a-4) stays in.
+- Supabase: wait for the owner's clear order before any cleanup.

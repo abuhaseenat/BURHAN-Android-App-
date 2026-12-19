@@ -2571,7 +2571,7 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHo
 @P #bzStock .bzs-card,@P .bzx-prod{--acc:224,150,58;border-color:rgba(224,150,58,.30)}
 @P .bz3-card{border-color:rgba(var(--acc,224,150,58),.22)}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card){isolation:isolate;overflow:hidden}
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzh-hero.bz-lit::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card).bz-lit::before{
  content:"";display:block;position:absolute;left:50%;top:50%;right:auto;bottom:auto;width:200%;height:auto;aspect-ratio:1;margin:0;border:0;border-radius:0;padding:0;
  pointer-events:none;z-index:-3;opacity:1;filter:none;
  background:conic-gradient(from 0deg,transparent 0deg 250deg,rgba(var(--acc,224,150,58),.85) 322deg,rgba(255,244,220,.95) 342deg,transparent 360deg);
@@ -3104,5 +3104,3 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen :is(.bz-lit,.bzh-fx,.bzh-live i)::before,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen :is(.bz-lit,.bzh-fx,.bzh-live i)::after,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bzh-fx,html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) #bzHome.bzh-seen .bz-lit{animation-delay:var(--bzh-t,0s)}
 @P #bzAct .bza-shown .bza-row{animation:none}
 
-/* edge light always drawn (adding it while scrolling made cards blink on phones); off screen it only pauses */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card):not(.bz-lit)::before{animation-play-state:paused}

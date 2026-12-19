@@ -93,10 +93,11 @@
  })();
 
 
- /* 4. Edge light: only cards on screen spin it (saves the phone's graphics; no flicker) */
+ /* 4. Edge light: only cards on or near the screen spin it (saves the phone's graphics). The light is
+    added well before a card scrolls in, so the phone never draws it in view (that blinked). */
  const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';
  const seenLit=new Set();let litT=0;
- const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);if(en.isIntersecting)litSync(en.target);});},{rootMargin:'40px 0px'}):null;
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);if(en.isIntersecting)litSync(en.target);});},{rootMargin:'320px 0px'}):null;
  function watchLit(){if(!io)return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
 
