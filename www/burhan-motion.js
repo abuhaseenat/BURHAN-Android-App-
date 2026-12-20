@@ -101,28 +101,10 @@
  /* APK 410: the edge light no longer moves, so nothing needs switching on and off while scrolling */
  function watchLit(){return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
- /* APK 410: three light, one-off touches the owner chose (like the first app): the cards rise once
-    when the app opens, the big card shines now and then (CSS .bzh-shine), and a card glows softly when tapped.
+ /* APK 410: light touches the owner chose (like the first app): the big card shines (CSS .bzh-shine)
+    and a card glows softly when tapped. (The rise when the app opens was removed in 413: owner wanted Home smoother.)
     All transform/opacity on the phone's graphics chip: no layer is added or removed while scrolling. */
- const CARDS='#bzHome .bzh-hero,#bzHome .bzh-card,#bzHome .bzh-mini';
  const TAP='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzm-card,.bz3-card';
- let rose=false,riseOk=0;
- // after each unlock (also when the app comes back and asks again) the cards rise once more
- new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes)if(n.id==='burhanAndroidLock'){rose=false;riseOk=0;setTimeout(riseOnce,200);return;}}).observe(document.body||document.documentElement,{childList:true});
- function riseOnce(){
-  if(rose)return;
-  const root=document.getElementById('bzHome'),b=document.body;
-  const ready=root&&root.getClientRects().length&&!document.getElementById('burhanAndroidReveal')&&!b.classList.contains('burhan-lock-active')&&!document.getElementById('burhanAndroidLock')&&root.querySelector('.bzh-hero');
-  // wait until the opening and the lock screen are gone and stay gone a moment (the lock appears just after the opening)
-  if(!ready){riseOk=0;if(performance.now()<600000)setTimeout(riseOnce,150);return;}
-  if(++riseOk<5){setTimeout(riseOnce,150);return;}
-  rose=true;
-  [...document.querySelectorAll(CARDS)].filter(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}).forEach((el,i)=>{
-   if(!el.animate)return;const delay=i*65;
-   el.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'none'}],{duration:520,delay,easing:EASE,fill:'backwards'});
-   try{el.animate([{opacity:.35,filter:'brightness(1.35)'},{opacity:1,filter:'brightness(1.35)',offset:.45},{opacity:1,filter:'none'}],{duration:1100,delay,easing:'ease-out',fill:'backwards',pseudoElement:'::before'});}catch(e){}
-  });
- }
  /* now and then one card on screen shines once (not the big Home card: it has its own light) */
  let lastScroll=0;addEventListener('scroll',()=>{lastScroll=performance.now();},{passive:true,capture:true});
  function sweep(){
@@ -134,27 +116,42 @@
   const el=list[Math.floor(Math.random()*list.length)],s=document.createElement('span');s.className='bz-sweep';s.setAttribute('aria-hidden','true');el.appendChild(s);setTimeout(()=>s.remove(),1600);
  }
  setTimeout(sweep,4000);
- /* APK 412: a small comet of light goes round the edge of each card, for ever (owner's choice).
-    Only a small dot moves (no big layer). It follows the clock, so a card that is redrawn carries on
-    where it was; it rests while the card is off screen. */
- const COMET='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bz3-card';
- const cometOK=!!(window.CSS&&CSS.supports&&CSS.supports('offset-path','inset(0 round 4px)'));
- const cio=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>es.forEach(en=>{const i=en.target.querySelector(':scope>bz-comet>i');if(i)i.style.animationPlayState=en.isIntersecting?'running':'paused';}),{rootMargin:'120px 0px'}):null;
+ /* APK 412/413: a small comet of light goes round the edge of each card, for ever (owner's choice).
+    413: it moves by transform (Web Animations), which the phone's graphics chip runs by itself, so it
+    keeps going while you swipe (the first version used offset-path, which the main thread had to drive).
+    Its place follows the clock, so a redrawn card carries on where it was; it rests while off screen. */
+ const COMET='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bz3-card',HEAD=46;
+ const cometOK=!!document.body.animate;
+ function lap(w,h,r){
+  r=Math.max(2,Math.min(r,w/2,h/2));
+  const pts=[];const arc=(cx,cy,a0)=>{for(let k=1;k<=4;k++){const a=(a0+k*22.5)*Math.PI/180;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a),a0+90+k*22.5]);}};
+  pts.push([r,0,0]);pts.push([w-r,0,0]);arc(w-r,r,-90);pts.push([w,h-r,90]);arc(w-r,h-r,0);pts.push([r,h,180]);arc(r,h-r,90);pts.push([0,r,270]);arc(r,r,180);
+  let d=[0];for(let k=1;k<pts.length;k++)d.push(d[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+  const tot=d[d.length-1];
+  return {kf:pts.map((q,k)=>({offset:d[k]/tot,transform:`translate(${(q[0]-HEAD).toFixed(1)}px,${(q[1]-1.5).toFixed(1)}px) rotate(${q[2].toFixed(1)}deg)`})),tot};
+ }
+ function run(c){
+  const i=c._bzComet;if(!i)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  if(i._wh===w+'x'+h&&i._a)return;i._wh=w+'x'+h;
+  const {kf}=lap(w,h,parseFloat(getComputedStyle(c).borderTopLeftRadius)||16);
+  i._a?.cancel();i._a=i.animate(kf,{duration:i._t,iterations:Infinity,easing:'linear'});
+  i._a.currentTime=(Date.now()+i._off)%i._t;
+ }
+ const cio=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>es.forEach(en=>{const i=en.target._bzComet;if(!i)return;
+  if(en.isIntersecting){run(en.target);if(i._a){i._a.currentTime=(Date.now()+i._off)%i._t;i._a.play();}}else if(i._a&&(en.boundingClientRect.width||en.boundingClientRect.height))i._a.pause();}),{rootMargin:'160px 0px'}):null;
+ const cro=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(en=>run(en.target))):null;
  function comets(){
   if(!cometOK)return;
   document.querySelectorAll(COMET).forEach((c,n)=>{
-   if(c.querySelector(':scope>bz-comet'))return;
-   const r=getComputedStyle(c);if(r.position==='static')return;
+   if(c._bzComet&&c._bzComet.isConnected)return;
+   if(getComputedStyle(c).position==='static')return;
    const hero=c.classList.contains('bzh-hero'),key=(c.dataset.card||c.dataset.bzh||c.className||'').length+n;
-   const t=hero?9:6+(key*0.37)%3,off=(key*1.9)%t;
-   const w=document.createElement('bz-comet');w.setAttribute('aria-hidden','true');
-   w.style.setProperty('--r',r.borderTopLeftRadius);w.style.setProperty('--t',t.toFixed(2)+'s');
-   w.style.setProperty('--d',(-((Date.now()/1000+off)%t)).toFixed(2)+'s');
-   w.appendChild(document.createElement('i'));c.appendChild(w);cio?.observe(c);
+   const w=document.createElement('bz-comet');w.setAttribute('aria-hidden','true');const i=document.createElement('i');w.appendChild(i);c.appendChild(w);
+   i._t=(hero?9000:6000+(key*370)%3000);i._off=(key*1900)%i._t;c._bzComet=i;
+   run(c);cio?.observe(c);cro?.observe(c);
   });
  }
  window.BURHAN_COMETS=comets;
-()=>{rose=false;riseOnce();};
  document.addEventListener('pointerdown',e=>{
   const el=e.target.closest&&e.target.closest(TAP);if(!el||!el.animate)return;
   el.animate([{transform:'none'},{transform:'scale(.975)',offset:.3},{transform:'none'}],{duration:420,easing:'ease-out'});
@@ -166,7 +163,7 @@
   setTimeout(()=>w.remove(),1300);
  },{passive:true});
 
- function start(){watchViews();watchLit();setTimeout(riseOnce,300);comets();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
+ function start(){watchViews();watchLit();comets();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
   // pages added later (Store, Products online…) are watched too
   let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();comets();},150);}).observe(document.body,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

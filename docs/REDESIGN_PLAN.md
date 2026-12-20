@@ -1270,3 +1270,8 @@ Next steps, safest first (measure each before doing it):
 - Day mode: big-card shine and random card shine are warm gold (were cream, invisible on light cards).
 - Soft rise fix: it played behind the lock screen and gave up after 30 s; now it waits until the lock is gone and plays again after each unlock.
 - If the phone flickers again: switch off, in this order, the breathing edges (`bzEdgeBreathe`), then the comets.
+
+## 71. Smoother Home (2026-12-20, APK 413)
+- Owner on 412: Home a little slower, comets pause while swiping (only on Home). Asked to remove the soft rise.
+- Comets now move by transform with Web Animations (keyframes along the card's rounded edge, worked out from the card's size; ResizeObserver redoes them), which the phone's graphics chip runs on its own. offset-path (412) needed the main thread, so it stopped while swiping. Off-screen comets pause; they rejoin the clock when seen again.
+- Soft rise removed (riseOnce gone).
