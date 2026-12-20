@@ -106,12 +106,16 @@
     All transform/opacity on the phone's graphics chip: no layer is added or removed while scrolling. */
  const CARDS='#bzHome .bzh-hero,#bzHome .bzh-card,#bzHome .bzh-mini';
  const TAP='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzm-card,.bz3-card';
- let rose=false;
+ let rose=false,riseOk=0;
+ // after each unlock (also when the app comes back and asks again) the cards rise once more
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes)if(n.id==='burhanAndroidLock'){rose=false;riseOk=0;setTimeout(riseOnce,200);return;}}).observe(document.body||document.documentElement,{childList:true});
  function riseOnce(){
   if(rose)return;
   const root=document.getElementById('bzHome'),b=document.body;
   const ready=root&&root.getClientRects().length&&!document.getElementById('burhanAndroidReveal')&&!b.classList.contains('burhan-lock-active')&&!document.getElementById('burhanAndroidLock')&&root.querySelector('.bzh-hero');
-  if(!ready){if(performance.now()<30000)setTimeout(riseOnce,150);return;}
+  // wait until the opening and the lock screen are gone and stay gone a moment (the lock appears just after the opening)
+  if(!ready){riseOk=0;if(performance.now()<600000)setTimeout(riseOnce,150);return;}
+  if(++riseOk<5){setTimeout(riseOnce,150);return;}
   rose=true;
   [...document.querySelectorAll(CARDS)].filter(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}).forEach((el,i)=>{
    if(!el.animate)return;const delay=i*65;
