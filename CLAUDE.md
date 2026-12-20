@@ -44,11 +44,17 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Commits: no AI model names. Don't open pull requests unless the owner asks.
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
-## State on 19 Dec 2026
-- Final app: **APK 406**. The owner says it is ready.
+## State on 20 Dec 2026
+- Latest app: **APK 413** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
-- Lesson: no infinite animation on cards, lists or anything that scrolls (APK 404/405/409 flicker). Since APK 410 card edges are still (no spinning light). Test flicker fixes on the owner's phone.
+- Card animations (owner's choice, plan sections 69–71, code at the end of `www/burhan-motion.js` and `www/burhan-stage2.css`):
+  a small comet light goes round each card's edge (Web Animations transform, runs on the graphics chip), card edges breathe softly,
+  a thin slow shine on the big Home card, a random one-off shine on one card at a time, a soft glow when a card is tapped.
+  Day mode shines are gold. The soft rise on opening was removed (413).
+- Lesson: big moving layers on many cards flicker on the owner's phone (APK 404/405/409: a spinning layer twice the card's size).
+  Only animate transform/opacity of small things; never use offset-path or anything the main thread must drive (it stops while swiping, APK 412).
+  If flicker comes back, switch off first the breathing edges (`bzEdgeBreathe`), then the comets. Test on the owner's phone.
 - **Test data deleted (19 Dec 2026, owner's order, no backup)**: all products, sales, orders, money records,
   activity, sync history, backups and every storage file (141 photos, 40 backups). Kept: the business, the 2 staff/owner
   logins, the website settings, and 5 real categories (Male Foreign Shoes, Female Shoes, Bags, Jewellery, Uncategorised; 5 junk test ones deleted). Owner cleared the phone and signed in: cloud stayed empty. The one-time cloud job `storage-wipe-once` was switched off
