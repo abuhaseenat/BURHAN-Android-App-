@@ -134,7 +134,27 @@
   const el=list[Math.floor(Math.random()*list.length)],s=document.createElement('span');s.className='bz-sweep';s.setAttribute('aria-hidden','true');el.appendChild(s);setTimeout(()=>s.remove(),1600);
  }
  setTimeout(sweep,4000);
- window.BURHAN_HOME_RISE=()=>{rose=false;riseOnce();};
+ /* APK 412: a small comet of light goes round the edge of each card, for ever (owner's choice).
+    Only a small dot moves (no big layer). It follows the clock, so a card that is redrawn carries on
+    where it was; it rests while the card is off screen. */
+ const COMET='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bz3-card';
+ const cometOK=!!(window.CSS&&CSS.supports&&CSS.supports('offset-path','inset(0 round 4px)'));
+ const cio=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>es.forEach(en=>{const i=en.target.querySelector(':scope>bz-comet>i');if(i)i.style.animationPlayState=en.isIntersecting?'running':'paused';}),{rootMargin:'120px 0px'}):null;
+ function comets(){
+  if(!cometOK)return;
+  document.querySelectorAll(COMET).forEach((c,n)=>{
+   if(c.querySelector(':scope>bz-comet'))return;
+   const r=getComputedStyle(c);if(r.position==='static')return;
+   const hero=c.classList.contains('bzh-hero'),key=(c.dataset.card||c.dataset.bzh||c.className||'').length+n;
+   const t=hero?9:6+(key*0.37)%3,off=(key*1.9)%t;
+   const w=document.createElement('bz-comet');w.setAttribute('aria-hidden','true');
+   w.style.setProperty('--r',r.borderTopLeftRadius);w.style.setProperty('--t',t.toFixed(2)+'s');
+   w.style.setProperty('--d',(-((Date.now()/1000+off)%t)).toFixed(2)+'s');
+   w.appendChild(document.createElement('i'));c.appendChild(w);cio?.observe(c);
+  });
+ }
+ window.BURHAN_COMETS=comets;
+()=>{rose=false;riseOnce();};
  document.addEventListener('pointerdown',e=>{
   const el=e.target.closest&&e.target.closest(TAP);if(!el||!el.animate)return;
   el.animate([{transform:'none'},{transform:'scale(.975)',offset:.3},{transform:'none'}],{duration:420,easing:'ease-out'});
@@ -146,8 +166,8 @@
   setTimeout(()=>w.remove(),1300);
  },{passive:true});
 
- function start(){watchViews();watchLit();setTimeout(riseOnce,300);const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
+ function start(){watchViews();watchLit();setTimeout(riseOnce,300);comets();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
   // pages added later (Store, Products online…) are watched too
-  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});}
+  let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();comets();},150);}).observe(document.body,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
