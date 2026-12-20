@@ -3584,7 +3584,22 @@ function renderExpenses(){
   return `<div class="expense-history-row" role="button" tabindex="0" onclick="phase51ExpenseDetails('${e.id}')"><div class="row"><b>${esc(label)}</b><strong class="record-negative">${money(e.amount)}</strong></div><small class="meta">${esc(e.date||'—')} · ${esc(e.category||'—')} · deducted from ${esc(e.source||'—')}</small>${e.description?`<p>${esc(e.description)}</p>`:''}<div class="row">${special?'':`<button class="btn secondary small" onclick="event.stopPropagation();editExpense('${e.id}')">Edit</button>`}<button class="btn danger small" onclick="event.stopPropagation();deleteExpense('${e.id}')">Delete</button><button class="btn secondary small" onclick="event.stopPropagation();phase51ExpenseDetails('${e.id}')">Details</button></div></div>`;
  }).join('')||'<div class="empty">No expenses recorded yet.</div>';
 }
-function posResult(r){if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return Number(r.closing||0)-Number(r.opening||0)-Number(r.added||0)+Number(r.withdrawn||0);}
+/* POS day (APK 415): money that left or came into the POS during the day is part of the expected closing.
+   Expected = opening + float added − taken out − POS expenses that day + money moves into POS that day (loans out are negative).
+   Only what was recorded before the closing was counted (closedAt) belongs to that day; later records count against the next balance. */
+function posDayFlows(r){
+ const out={spent:0,moved:0};if(!r)return out;
+ const day=String(r.date||'').slice(0,10),has=r.closing!==null&&r.closing!==undefined&&r.closing!=='';
+ const cut=has?String(r.closedAt||''):'';
+ const ok=x=>{if(String(x?.date||'').slice(0,10)!==day)return false;if(!cut)return true;const st=String(x.createdAt||x.updatedAt||'');return !st||st<=cut;};
+ const isPos=v=>String(v??'').trim().toLowerCase().replace(/[ _-]/g,'')==='pos';
+ (db.expenses||[]).forEach(e=>{if(isPos(e.source)&&ok(e))out.spent+=Number(e.amount)||0;});
+ ((db.moneyLent||{}).sourceMoves||[]).forEach(x=>{if(isPos(x.sourceKey)&&ok(x))out.moved+=Number(x.amount)||0;});
+ out.spent=Math.round(out.spent*100)/100;out.moved=Math.round(out.moved*100)/100;return out;
+}
+function posExpected(r){const f=posDayFlows(r);return Math.round(((Number(r?.opening)||0)+(Number(r?.added)||0)-(Number(r?.withdrawn)||0)-f.spent+f.moved)*100)/100;}
+function posResult(r){if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return Math.round(((Number(r.closing)||0)-posExpected(r))*100)/100;}
+window.posDayFlows=posDayFlows;window.posExpected=posExpected;window.posResult=posResult;
 
 
 
@@ -6403,8 +6418,14 @@ window.BURHAN_V3_NAV={history:function(){
    if(!date||document.getElementById('posOpening')?.value==='')return toast('Enter the record date and morning opening float');
    if([opening,added,withdrawn].some(x=>x<0)||(closing!==null&&closing<0))return toast('Amounts cannot be negative');
    const existing=db.posRecords.find(x=>x.id===edit)||db.posRecords.find(x=>x.date===date),stamp=new Date().toISOString();
-   const rec={id:existing?.id||uid(),date,opening,closing,added,withdrawn,notes:document.getElementById('posNotes')?.value.trim()||'',savedAt:existing?.savedAt||stamp,updatedAt:stamp,...(burhanCurrentActor()||{})};
+   const wasClosed=!!existing&&existing.closing!==null&&existing.closing!==undefined&&existing.closing!=='';
+   const rec={id:existing?.id||uid(),date,opening,closing,added,withdrawn,notes:document.getElementById('posNotes')?.value.trim()||'',savedAt:existing?.savedAt||stamp,updatedAt:stamp,closedAt:closing===null?null:(wasClosed&&existing.closedAt?existing.closedAt:stamp),...(burhanCurrentActor()||{})};
    if(existing)Object.assign(existing,rec);else db.posRecords.push(rec);
+   { // money missing: a closing below the expected amount is "to check" until it is found or saved as missing
+     const t=existing||rec,res=posResult(t);
+     if(res!==null&&res<-0.5){t.missingAmount=Math.round(-res*100)/100;if(t.missingStatus!=='missing'||window.__bzPosMissingChoice)t.missingStatus=window.__bzPosMissingChoice||'check';}
+     else{t.missingStatus='';t.missingAmount=0;}
+   }
    db.posRecords.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
    if(!saveSucceeded())return;
    toast(closing===null?'Morning opening float saved. Add closing float at shop closing.':'POS daily record saved');
