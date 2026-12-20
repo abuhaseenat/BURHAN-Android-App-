@@ -39,7 +39,7 @@
    <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
    ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
-   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · morning 7:30, orders, stock, close the day 9:30, summary 10 pm'}</small></span>${ic('chev')}</button>${window.BURHAN_NOTIFY?.isOff?.()?'':`<button type="button" class="bzu-row" data-mact="notifyTest"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Test reminder</b><small>This phone rings by itself in 5 seconds</small></span>${ic('chev')}</button>`}${pushRows()}</div>
+   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · morning 7:30, orders, stock, close the day 9:30, summary 10 pm'}</small></span>${ic('chev')}</button>${window.BURHAN_NOTIFY?.isOff?.()?'':`<button type="button" class="bzu-row" data-mact="notifyCheck"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Reminders check</b><small>See the next reminders and test that they ring</small></span>${ic('chev')}</button>`}${pushRows()}</div>
    <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
    ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:`<button type="button" class="bzu-out bzu-in" data-mact="account">${ic('user')}Sign in</button>`}
    <p class="bzu-foot">BURHAN Business Store</p>`;
@@ -96,6 +96,7 @@
   push:()=>{pushToggle();},
   pushTest:()=>{pushTest();},
   notifyTest:()=>{notifyTest();},
+  notifyCheck:()=>{openNotifyCheck();},
   signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
 
@@ -119,6 +120,45 @@
   else toast('Order alerts could not start. Check your internet and try again.');
  }
  // Reminder test: the phone rings by itself (no cloud). Says what blocks it, if anything.
+ // ---- Reminders check: what the phone allows and the reminders it has saved ----------------------
+ async function openNotifyCheck(){
+  document.getElementById('bzNotifyCheck')?.remove();
+  const el=document.createElement('div');el.id='bzNotifyCheck';el.className='bzk-back';
+  const shut=()=>{el.classList.add('closing');setTimeout(()=>el.remove(),180);};
+  const pad=x=>String(x).padStart(2,'0');
+  const when=t=>{const d=new Date(t),n=new Date(),k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+   const h=d.getHours(),time=`${(h%12)||12}:${pad(d.getMinutes())} ${h<12?'AM':'PM'}`;
+   return (k===0?'Today':k===1?'Tomorrow':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' · '+time;};
+  async function draw(){
+   try{await window.BURHAN_NOTIFY?.refresh?.(true);}catch(_){}
+   const st=window.BURHAN_NOTIFY_STATUS?await window.BURHAN_NOTIFY_STATUS().catch(()=>null):null;
+   const line=(ok,t,fix)=>`<div class="bznc-line ${ok?'ok':'bad'}"><b>${ok?'✓':'✕'}</b><span>${t}${fix?`<small>${fix}</small>`:''}</span></div>`;
+   let body;
+   if(!st)body=`<p class="bzk-intro">This check works in the phone app only.</p>`;
+   else{
+    const perm=st.permission==='granted',exact=st.exact==='granted',ch=!st.blocked.length;
+    body=line(perm,'Notifications allowed',perm?'':'Phone Settings → Apps → BURHAN Business Store → Notifications → allow.')
+     +line(exact,'On-time reminders (Alarms and reminders)',exact?'':'Tap "Allow on-time" below and turn it on for BURHAN.')
+     +line(ch,'Reminder sound turned on',ch?'':`"${esc(st.blocked.join('", "'))}" is off for BURHAN in phone Settings → Notifications.`)
+     +`<p class="bzk-intro" style="margin-top:10px">If a reminder still doesn't ring: phone Settings → Battery → BURHAN Business Store → No restrictions (on Tecno, Infinix and itel also allow Auto-start).</p>`
+     +`<div class="bzu-label" style="margin-top:6px">Next reminders saved on this phone (${st.pending.length})</div>`
+     +(st.pending.length?`<div class="bznc-list">${st.pending.slice(0,14).map(n=>`<div class="bznc-item"><small>${when(n.at)}</small><b>${esc(n.title||'')}</b></div>`).join('')}</div>`:`<p class="bzk-intro">None saved. Tap "Ring a test now", then open this check again.</p>`);
+   }
+   el.querySelector('.bzk-body').innerHTML=body;
+   const ex=el.querySelector('[data-n="exact"]');if(ex)ex.hidden=!st||st.exact==='granted';
+  }
+  el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-labelledby="bzNotifyCheckT"><div class="bzd-grab"></div><div class="bzd-head"><div><small>Reminders</small><b id="bzNotifyCheckT">Reminders check</b></div><button type="button" class="bzd-x" data-n="close" aria-label="Close">✕</button></div>
+   <div class="bzk-body"><p class="bzk-intro">Checking…</p></div>
+   <div class="bzd-quick"><button type="button" class="bzt-save" data-n="test">${ic('bell')}Ring a test now</button><button type="button" class="bzt-save" data-n="exact" hidden>Allow on-time</button></div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click',async e=>{
+   if(e.target===el||e.target.closest('[data-n="close"]'))return shut();
+   if(e.target.closest('[data-n="test"]')){await notifyTest();setTimeout(draw,1500);return;}
+   if(e.target.closest('[data-n="exact"]')){await window.BURHAN_NOTIFY_EXACT_SETTINGS?.();setTimeout(draw,1200);return;}
+  });
+  document.addEventListener('visibilitychange',function v(){if(!el.isConnected)return document.removeEventListener('visibilitychange',v);if(!document.hidden)setTimeout(draw,600);});
+  draw();
+ }
  async function notifyTest(){
   const N=window.BURHAN_NOTIFY;if(!N?.test)return;
   const r=await N.test().catch(e=>({error:e?.message||String(e)}));

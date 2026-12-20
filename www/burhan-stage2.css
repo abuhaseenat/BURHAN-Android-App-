@@ -3132,3 +3132,17 @@ html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4)
 /* day mode: the shine is warm gold so it shows on light cards */
 html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6):not(#bz7) #bzHome .bzh-shine::before{opacity:1!important;background:linear-gradient(100deg,rgba(214,150,40,0),rgba(214,150,40,.08) 35%,rgba(214,150,40,.15) 50%,rgba(214,150,40,.08) 65%,rgba(214,150,40,0))!important}
 html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6):not(#bz7) .bz-sweep::before{background:linear-gradient(100deg,rgba(214,150,40,0),rgba(214,150,40,.09) 35%,rgba(214,150,40,.17) 50%,rgba(214,150,40,.09) 65%,rgba(214,150,40,0))!important}
+
+/* Reminders check sheet (burhan-menu.js) */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line{display:flex!important;gap:10px!important;align-items:flex-start!important;padding:10px 12px!important;margin:0 0 8px!important;border-radius:12px!important;background:rgba(127,127,127,.08)!important;border:1px solid rgba(127,127,127,.18)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line>b{width:22px!important;height:22px!important;flex:0 0 22px!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:13px!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line.ok>b{background:#22a06b!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line.bad>b{background:#d9534f!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line span{display:flex!important;flex-direction:column!important;gap:3px!important;font-weight:600!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-line small{font-weight:500!important;opacity:.8!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-list{display:flex!important;flex-direction:column!important;gap:6px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-item{display:flex!important;flex-direction:column!important;padding:8px 12px!important;border-radius:10px!important;background:rgba(127,127,127,.07)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-item small{opacity:.75!important;font-size:12px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bznc-item b{font-size:14px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzNotifyCheck .bzd-quick{display:flex!important;gap:8px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzNotifyCheck .bzd-quick [hidden]{display:none!important}

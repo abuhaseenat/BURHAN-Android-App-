@@ -1275,3 +1275,8 @@ Next steps, safest first (measure each before doing it):
 - Owner on 412: Home a little slower, comets pause while swiping (only on Home). Asked to remove the soft rise.
 - Comets now move by transform with Web Animations (keyframes along the card's rounded edge, worked out from the card's size; ResizeObserver redoes them), which the phone's graphics chip runs on its own. offset-path (412) needed the main thread, so it stopped while swiping. Off-screen comets pause; they rejoin the clock when seen again.
 - Soft rise removed (riseOnce gone).
+
+## 72. Reminders did not ring at 5 PM (2026-12-20, APK 414)
+- Owner: the 5 PM charging reminder didn't ring. The plan is right (simulator: 7045 at 17:00 today + 3 days ahead). Likely cause: on Android 12+ an app needs "Alarms and reminders" (exact alarms) to ring on time; without it the phone may delay or drop them (battery saving). local-notifications 8.3 falls back to inexact.
+- Fix: the build adds `USE_EXACT_ALARM` (granted by itself on Android 13+, fine for an app not on the Play Store) and `SCHEDULE_EXACT_ALARM` to the manifest (build-android.yml, Order alerts step).
+- New menu row "Reminders check" (replaces the "Test reminder" row; the test button is inside it): shows notifications allowed, on-time reminders, reminder sound on, the battery tip, and the next reminders saved on the phone with day and time (`BURHAN_NOTIFY_STATUS` in android-shell.js). Ask the owner for a screenshot of it when reminders are missed.

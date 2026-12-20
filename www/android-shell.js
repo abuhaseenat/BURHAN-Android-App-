@@ -1306,6 +1306,15 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       return { scheduled: 0, error: String(error && error.message || error) };
     }
   };
+  // "Reminders check": what this phone has allowed and the reminders it has saved, with their times.
+  window.BURHAN_NOTIFY_STATUS = async function() {
+    const out = { permission: 'unknown', exact: 'unknown', blocked: [], pending: [] };
+    try { out.permission = (await LocalNotifications.checkPermissions()).display; } catch (_) {}
+    try { const e = await LocalNotifications.checkExactNotificationSetting(); out.exact = e && e.exact_alarm || 'granted'; } catch (_) {}
+    try { const ch = await LocalNotifications.listChannels(); out.blocked = (ch.channels || []).filter(c => ['burhan-reminders', 'burhan-orders'].includes(c.id) && Number(c.importance) === 0).map(c => c.name || c.id); } catch (_) {}
+    try { const p = await LocalNotifications.getPending(); out.pending = (p.notifications || []).map(n => ({ id: n.id, title: n.title, at: n.schedule && n.schedule.at ? new Date(n.schedule.at).getTime() : 0 })).filter(n => n.id >= 7000 && n.id < 7100).sort((a, b) => a.at - b.at); } catch (_) {}
+    return out;
+  };
   // "Test reminder": the phone rings by itself in 5 seconds. Tells what blocks it, if anything.
   window.BURHAN_NOTIFY_EXACT_SETTINGS = async function() { try { await LocalNotifications.changeExactNotificationSetting(); return true; } catch (_) { return false; } };
   window.BURHAN_NOTIFY_TEST = async function() {

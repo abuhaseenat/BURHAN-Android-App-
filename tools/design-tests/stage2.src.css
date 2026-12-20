@@ -3200,3 +3200,17 @@ html body bz-comet{display:none}
 /* day mode: the shine is warm gold so it shows on light cards */
 @P7day #bzHome .bzh-shine::before{opacity:1;background:linear-gradient(100deg,rgba(214,150,40,0),rgba(214,150,40,.08) 35%,rgba(214,150,40,.15) 50%,rgba(214,150,40,.08) 65%,rgba(214,150,40,0))}
 @P7day .bz-sweep::before{background:linear-gradient(100deg,rgba(214,150,40,0),rgba(214,150,40,.09) 35%,rgba(214,150,40,.17) 50%,rgba(214,150,40,.09) 65%,rgba(214,150,40,0))}
+
+/* Reminders check sheet (burhan-menu.js) */
+@P .bznc-line{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.18)}
+@P .bznc-line>b{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff}
+@P .bznc-line.ok>b{background:#22a06b}
+@P .bznc-line.bad>b{background:#d9534f}
+@P .bznc-line span{display:flex;flex-direction:column;gap:3px;font-weight:600}
+@P .bznc-line small{font-weight:500;opacity:.8}
+@P .bznc-list{display:flex;flex-direction:column;gap:6px}
+@P .bznc-item{display:flex;flex-direction:column;padding:8px 12px;border-radius:10px;background:rgba(127,127,127,.07)}
+@P .bznc-item small{opacity:.75;font-size:12px}
+@P .bznc-item b{font-size:14px}
+@P #bzNotifyCheck .bzd-quick{display:flex;gap:8px}
+@P #bzNotifyCheck .bzd-quick [hidden]{display:none}

@@ -86,6 +86,12 @@ jobs:
               ("com.google.firebase.messaging.default_notification_channel_id", "value", "burhan-orders"),
           ]:
               el = ET.SubElement(app, "meta-data"); el.set("{%s}name" % ns, name); el.set("{%s}%s" % (ns, attr), value)
+          # reminders ring on time: Android 13+ grants USE_EXACT_ALARM by itself (no settings screen)
+          root = tree.getroot()
+          have = {el.get("{%s}name" % ns) for el in root.findall("uses-permission")}
+          for perm in ["android.permission.USE_EXACT_ALARM", "android.permission.SCHEDULE_EXACT_ALARM"]:
+              if perm not in have:
+                  el = ET.Element("uses-permission"); el.set("{%s}name" % ns, perm); root.insert(0, el)
           tree.write(mp, encoding="utf-8", xml_declaration=True)
           print("Order alerts: " + ("ON" if enabled else "OFF") + "; status-bar icon and manifest set.")
           PY
