@@ -53,5 +53,6 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
   activity, sync history, backups and every storage file (141 photos, 40 backups). Kept: the business, the 2 staff/owner
   logins, the website settings, and 5 real categories (Male Foreign Shoes, Female Shoes, Bags, Jewellery, Uncategorised; 5 junk test ones deleted). Owner cleared the phone and signed in: cloud stayed empty. The one-time cloud job `storage-wipe-once` was switched off
   (it only answers 410 now). Phones must have the app's storage cleared, then sign in again, or old records come back.
+- Phone reminders (APK 407): 7:30 AM morning, orders 5 times a day, stock 12:30, charging 5 PM, close the day 9:30 PM, summary 10 PM; all in `www/burhan-notify.js`. New website orders ring at once through Firebase (`public-order-create` → FCM).
 - Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new
   orders (needs a free Firebase account set up by the owner).

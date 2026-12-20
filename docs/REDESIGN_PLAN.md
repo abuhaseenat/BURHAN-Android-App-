@@ -1228,3 +1228,11 @@ Next steps, safest first (measure each before doing it):
 - The session network was allowed to reach sfpaxlsarbnemzpzwylt.supabase.co for this (owner approved).
 - Phones still hold the old records locally. Each phone (owner and staff) must clear the app's storage in Android settings and sign in again before use, or the phone could send old records back.
 - Owner cleared the phone and signed in; the cloud stayed empty (only a new 1 KB automatic backup). 5 junk test categories deleted; 5 real ones kept.
+
+## 66. Phone reminders: everything in the bell rings (2026-12-20, APK 407)
+- Owner: the test alert did not ring; make everything in the bell send a phone notification; close the day 9:30 PM, night summary 10 PM, opening 7:30 AM; pending orders 3 times a day or more.
+- Cloud check: the 6 test alerts at 6:55 AM were all accepted by Google (`sent:1`, one old phone token removed as UNREGISTERED). So the cloud side works; the phone did not show them (likely Do not disturb, the "Website orders" notification category off, or battery saver). The app now says this after a test.
+- New `www/burhan-notify.js` plan (ids 7020-7071, 7099 = test): 7:30 AM good morning (POS opening + yesterday's missing), orders 9:00/12:00/15:00/18:00/20:30, stock 12:30, charging 5 PM, close the day 9:30 PM, summary 10 PM (owner), Monday health 9 AM, cloud space noon. The fixed daily ones are also set 3 days ahead with plain text, so they ring even if the app is not opened.
+- New channel `burhan-reminders` (importance 4, pops up) replaces `burhan-daily`. Cap raised to 40.
+- Menu → Reminders: new "Test reminder" (the phone rings by itself in 5 s; says if notifications or a category are blocked; offers the "Alarms and reminders" setting so reminders ring on time).
+- Test: `tools/design-tests/notify-test.js` (in run-all.sh).

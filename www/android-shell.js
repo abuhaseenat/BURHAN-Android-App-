@@ -1285,16 +1285,18 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       if (perm.display !== 'granted' && ask) perm = await LocalNotifications.requestPermissions();
       if (perm.display !== 'granted') return { scheduled: 0, permission: perm.display };
       if (!notifyChannelReady) {
-        try { await LocalNotifications.createChannel({ id: 'burhan-daily', name: 'Daily summary and reminders', description: 'Nightly summary and missing-record reminders', importance: 3, visibility: 0 }); } catch (_) {}
+        // 'burhan-reminders' rings and pops up (importance 4). It replaces the quieter 'burhan-daily' channel.
+        try { await LocalNotifications.createChannel({ id: 'burhan-reminders', name: 'Reminders', description: 'Morning, close the day, night summary, pending orders, stock', importance: 4, visibility: 0, vibration: true }); } catch (_) {}
+        try { await LocalNotifications.deleteChannel({ id: 'burhan-daily' }); } catch (_) {}
         notifyChannelReady = true;
       }
       const pending = await LocalNotifications.getPending();
-      const old = (pending.notifications || []).filter(x => x.id >= 7000 && x.id < 7100).map(x => ({ id: x.id }));
+      const old = (pending.notifications || []).filter(x => x.id >= 7000 && x.id < 7099).map(x => ({ id: x.id }));
       if (old.length) await LocalNotifications.cancel({ notifications: old });
       const now = Date.now();
-      const items = (Array.isArray(list) ? list : []).filter(x => x && x.at > now + 30000).slice(0, 20).map(x => ({
+      const items = (Array.isArray(list) ? list : []).filter(x => x && x.at > now + 30000).slice(0, 40).map(x => ({
         id: Number(x.id), title: String(x.title || 'BURHAN').slice(0, 80), body: String(x.body || '').slice(0, 300),
-        largeBody: String(x.body || '').slice(0, 600), channelId: 'burhan-daily',
+        largeBody: String(x.body || '').slice(0, 600), channelId: 'burhan-reminders',
         schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { route: x.route || 'home' }
       }));
       if (items.length) await LocalNotifications.schedule({ notifications: items });
@@ -1303,6 +1305,23 @@ const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
       console.warn('BURHAN reminders could not be scheduled', error);
       return { scheduled: 0, error: String(error && error.message || error) };
     }
+  };
+  // "Test reminder": the phone rings by itself in 5 seconds. Tells what blocks it, if anything.
+  window.BURHAN_NOTIFY_EXACT_SETTINGS = async function() { try { await LocalNotifications.changeExactNotificationSetting(); return true; } catch (_) { return false; } };
+  window.BURHAN_NOTIFY_TEST = async function() {
+    try {
+      let perm = await LocalNotifications.checkPermissions();
+      if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
+      if (perm.display !== 'granted') return { permission: perm.display };
+      try { await LocalNotifications.createChannel({ id: 'burhan-reminders', name: 'Reminders', description: 'Morning, close the day, night summary, pending orders, stock', importance: 4, visibility: 0, vibration: true }); } catch (_) {}
+      notifyChannelReady = true;
+      let blocked = [];
+      try { const ch = await LocalNotifications.listChannels(); blocked = (ch.channels || []).filter(c => ['burhan-reminders', 'burhan-orders'].includes(c.id) && Number(c.importance) === 0).map(c => c.name || c.id); } catch (_) {}
+      let exact = 'granted';
+      try { const e = await LocalNotifications.checkExactNotificationSetting(); exact = e && e.exact_alarm || 'granted'; } catch (_) {}
+      await LocalNotifications.schedule({ notifications: [{ id: 7099, title: 'BURHAN test reminder ✅', body: 'Reminders work on this phone. They will ring like this.', channelId: 'burhan-reminders', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { route: 'home' } }] });
+      return { scheduled: true, blocked, exact };
+    } catch (error) { return { error: String(error && error.message || error) }; }
   };
   try {
     LocalNotifications.addListener('localNotificationActionPerformed', ev => {

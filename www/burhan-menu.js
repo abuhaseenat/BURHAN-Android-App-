@@ -39,7 +39,7 @@
    <div class="bzu-seg" role="group" aria-label="Appearance">${[['day','sun','Day'],['night','moon','Night'],['auto','auto','Auto']].map(([k,i,l])=>`<button type="button" class="${m===k?'on':''}" data-theme="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
    <small class="bzu-hint">Auto uses Day from 6 am to 6 pm.</small>
    ${biz.length?`<div class="bzu-label">Business</div><div class="bzu-group">${biz.join('')}</div>`:''}
-   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · close the day, night summary, missed day'}</small></span>${ic('chev')}</button>${pushRows()}</div>
+   <div class="bzu-label">Reminders</div><div class="bzu-group"><button type="button" class="bzu-row" data-mact="notify"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Phone reminders</b><small>${window.BURHAN_NOTIFY?.isOff?.()?'Off · tap to turn on':'On · morning 7:30, orders, stock, close the day 9:30, summary 10 pm'}</small></span>${ic('chev')}</button>${window.BURHAN_NOTIFY?.isOff?.()?'':`<button type="button" class="bzu-row" data-mact="notifyTest"><span class="bzu-ic">${ic('bell')}</span><span class="bzu-tx"><b>Test reminder</b><small>This phone rings by itself in 5 seconds</small></span>${ic('chev')}</button>`}${pushRows()}</div>
    <div class="bzu-label">Records and data</div><div class="bzu-group">${data.join('')}</div>
    ${signedIn()&&$('burhanAuthSignOut')?`<button type="button" class="bzu-out" data-mact="signout">${ic('back')}Sign out</button>`:`<button type="button" class="bzu-out bzu-in" data-mact="account">${ic('user')}Sign in</button>`}
    <p class="bzu-foot">BURHAN Business Store</p>`;
@@ -95,6 +95,7 @@
   notify:()=>{const n=window.BURHAN_NOTIFY;if(!n)return;n.setOff(!n.isOff());renderMenu();},
   push:()=>{pushToggle();},
   pushTest:()=>{pushTest();},
+  notifyTest:()=>{notifyTest();},
   signout:()=>{closeMenu();$('burhanAuthSignOut')?.click();setTimeout(renderMenu,800);}
  };
 
@@ -117,11 +118,21 @@
   else if(r==='linking')setTimeout(renderMenu,3000);
   else toast('Order alerts could not start. Check your internet and try again.');
  }
+ // Reminder test: the phone rings by itself (no cloud). Says what blocks it, if anything.
+ async function notifyTest(){
+  const N=window.BURHAN_NOTIFY;if(!N?.test)return;
+  const r=await N.test().catch(e=>({error:e?.message||String(e)}));
+  if(r?.permission&&r.permission!=='granted'){toast('Notifications are blocked. Open phone Settings, Apps, BURHAN Business Store, Notifications, and allow them.');return;}
+  if(r?.error){toast('Test reminder failed: '+r.error);return;}
+  if(r?.blocked?.length){toast('"'+r.blocked.join('" and "')+'" is turned off for BURHAN. Open phone Settings, Apps, BURHAN Business Store, Notifications, and turn it on.');return;}
+  toast('Wait 5 seconds. If nothing rings, check Do not disturb and the phone\'s battery saver for BURHAN.');
+  if(r?.exact&&r.exact!=='granted')setTimeout(async()=>{const ok=await(window.burhanConfirm?window.burhanConfirm({title:'Allow on-time reminders?',message:'Your phone may ring reminders late. On the next screen, turn on "Alarms and reminders" for BURHAN.',confirmText:'Open settings'}):Promise.resolve(true));if(ok)window.BURHAN_NOTIFY_EXACT_SETTINGS?.();},6500);
+ }
  async function pushTest(){
   const P=window.BURHAN_PUSH;if(!P)return;
   toast('Sending a test alert…');
   const r=await P.test().catch(e=>({error:e?.message||String(e)}));
-  if(r?.sent>0)toast('Test alert sent. Your phone should ring in a few seconds.');
+  if(r?.sent>0)toast('Test alert sent. It should ring in a few seconds. If not, check Do not disturb, and that "Website orders" notifications are on for BURHAN in phone Settings.');
   else if(r?.configured===false)toast('Alerts are not set up in the cloud yet. Tell Claude: the Firebase key in Supabase is missing.');
   else if(r?.phones===0)toast('This phone is not linked yet. Turn Order alerts off and on, then try again.');
   else if(r?.errors?.length)toast('Google did not send it: '+r.errors[0]);

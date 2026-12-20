@@ -1,12 +1,18 @@
-/* BURHAN phone reminders (idea 8, part 1: no cloud, no Firebase, free).
- * The phone itself shows these, even when the app is closed (Android app only):
- *  - Owner, 9:00 PM: today's summary ("Today ₦12,500 gain · POS … · Charging … · Products …").
- *  - Owner and staff who record POS / charging, 7:30 PM: "Close the day" if today is still open.
- *  - Owner and staff with orders.read, 10:00 / 14:00 / 18:30: pending website orders (until answered).
- *  - Owner, 9:00 AM next morning: "Yesterday's POS closing is missing" if it is still missing.
- * Texts are worked out from the records on this phone and refreshed after every save,
- * so a record saved later removes or updates the reminder. Off: Settings (☰) → Reminders.
- * Push from the cloud (new website order, staff records at once) needs Firebase: later.
+/* BURHAN phone reminders (no cloud, no Firebase, free). The phone itself shows these,
+ * even when the app is closed (Android app only). Everything the bell shows also rings the phone
+ * (owner asked, 20 Dec 2026):
+ *  - 7:30 AM: good morning: record today's POS opening (and yesterday's closing / charging if missing).
+ *  - 9:00, 12:00, 15:00, 18:00 and 20:30: pending website orders, until they are answered.
+ *    (A brand-new website order rings at once through the cloud: Order alerts.)
+ *  - 12:30 PM: products that are low or out of stock.
+ *  - 5:00 PM: today's charging income not recorded yet.
+ *  - 9:30 PM: close the day (POS closing and charging income) if still open.
+ *  - 10:00 PM (owner): today's summary.
+ *  - Monday 9:00 AM (owner): weekly health check found something. Noon (owner): cloud space getting full.
+ * Texts come from the records on this phone and are worked out again after every save and every
+ * time the app opens, so a record saved later removes or updates the reminder. The fixed daily ones
+ * are also set 3 days ahead with a plain text, so the phone still reminds you if the app stays closed.
+ * Off: Settings (☰) → Reminders.
  */
 (function(){
  'use strict';
@@ -21,35 +27,67 @@
  const acc=()=>window.BURHAN_ACCESS||{};
  const owner=()=>acc().role==='owner';
  const can=k=>owner()||acc().permissions?.[k]===true;
+ const canAny=(...k)=>k.some(can);
  const at=(base,h,m,addDays=0)=>{const d=new Date(base);d.setDate(d.getDate()+addDays);d.setHours(h,m,0,0);return d.getTime();};
  const off=()=>{try{return localStorage.getItem(OFF)==='1';}catch(e){return false;}};
+ const plural=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
+ const AHEAD=3; // the fixed daily reminders are also set this many days ahead
 
  function plan(now=new Date()){
   const out=[],d=DB(),T=ymd(now),H=window.BURHAN_HOME?._test;
   if(!acc().role)return out;
+  const pos=canAny('pos.read','pos.write'),chg=canAny('charging.read','charging.write');
+  const posToday=(d.posRecords||[]).find(r=>dayOf(r.date)===T);
+  const posClosed=!!posToday&&posToday.closing!==null&&posToday.closing!==undefined&&posToday.closing!=='';
+  const chToday=(d.chargingRecords||[]).some(r=>dayOf(r.date)===T);
   const cd=window.BURHAN_CLOSEDAY?.pending?.()||{};
-  // 7:30 PM tonight: close the day (owner + staff who record POS / charging)
-  if(cd.any){const parts=[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ');
-   out.push({id:7001,at:at(now,19,30),title:'Close the day',body:`Today's ${parts} ${parts.includes(' and ')?'are':'is'} not recorded yet. It takes one minute.`,route:'closeDay'});}
-  // Pending website orders: remind at 10:00, 14:00 and 18:30 (today and tomorrow) until they are answered.
+
+  // 7:30 AM: good morning (ids 7020-7023: today if before 7:30, tomorrow, then plain days ahead)
+  if(pos||chg){
+   if(pos&&!posToday)out.push({id:7020,at:at(now,7,30),title:'Good morning',body:"Record today's POS opening before the first customer.",route:'recordPos'});
+   const miss=[pos&&!posClosed?'POS closing':'',chg&&!chToday?'charging income':''].filter(Boolean);
+   out.push({id:7021,at:at(now,7,30,1),title:'Good morning',body:(pos?"Record today's POS opening.":'Have a good day.')+(miss.length?` Yesterday's ${miss.join(' and ')} ${miss.length>1?'are':'is'} missing.`:''),route:miss.length?'yesterday':'recordPos'});
+   for(let k=2;k<=AHEAD;k++)out.push({id:7020+k,at:at(now,7,30,k),title:'Good morning',body:pos?"Record today's POS opening before the first customer.":'Have a good day.',route:'recordPos'});
+  }
+  // Pending website orders: 9:00, 12:00, 15:00, 18:00, 20:30, today and tomorrow (ids 7030-7039)
   const po=Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS.length:0;
   if(po&&can('orders.read')){
-   const title=`${po} pending order${po===1?'':'s'} waiting`;
-   [[10,0],[14,0],[18,30]].forEach(([h,m],i)=>[0,1].forEach(dd=>out.push({id:7011+i+dd*3,at:at(now,h,m,dd),title,body:'A customer is waiting for your answer. Tap to open Orders.',route:'orders'})));
+   const title=`${plural(po,'pending order')} waiting`;
+   [[9,0],[12,0],[15,0],[18,0],[20,30]].forEach(([h,m],i)=>[0,1].forEach(dd=>out.push({id:7030+i+dd*5,at:at(now,h,m,dd),title,body:'A customer is waiting for your answer. Tap to open Orders.',route:'orders'})));
+  }
+  // 12:30 PM: low or out of stock (id 7040, 7041 tomorrow)
+  if(typeof window.stockState==='function'){
+   const low=(d.products||[]).filter(p=>p.productType!=='supplier'&&window.stockState(p)!=='ok');
+   if(low.length){const outN=low.filter(p=>window.stockState(p)==='out').length;
+    const body=low.slice(0,3).map(p=>p.name||'Product').join(', ')+(low.length>3?` and ${low.length-3} more`:'')+'. Tap to see your stock.';
+    const title=outN?`${plural(outN,'product')} out of stock`+(low.length>outN?`, ${low.length-outN} low`:''):`${plural(low.length,'product')} low in stock`;
+    [0,1].forEach(dd=>out.push({id:7040+dd,at:at(now,12,30,dd),title,body,route:'stock'}));}
+  }
+  // 5:00 PM: today's charging income (ids 7045-7047)
+  if(chg){
+   if(!chToday)out.push({id:7045,at:at(now,17,0),title:"Today's charging income",body:'Not recorded yet. Tap to record it.',route:'recordCharging'});
+   for(let k=1;k<=AHEAD;k++)out.push({id:7045+k,at:at(now,17,0,k),title:"Today's charging income",body:'Remember to record it before you close.',route:'recordCharging'});
+  }
+  // 9:30 PM: close the day (ids 7050-7053)
+  if(pos||chg){
+   if(cd.any){const parts=[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ')||'records';
+    out.push({id:7050,at:at(now,21,30),title:'Close the day',body:`Today's ${parts} ${parts.includes(' and ')?'are':'is'} not recorded yet. It takes one minute.`,route:'closeDay'});}
+   for(let k=1;k<=AHEAD;k++)out.push({id:7050+k,at:at(now,21,30,k),title:'Close the day',body:'Record the POS closing and charging income. It takes one minute.',route:'closeDay'});
   }
   if(!owner())return out;
-  // 9:00 PM tonight: today's summary
+  // 10:00 PM: today's summary (ids 7060-7063; days ahead: plain text, the numbers come when the app opens)
   if(H&&typeof H.daily==='function'&&typeof H.sum==='function'){
    const s=H.sum(H.daily(),T,T),bits=[];
-   if(can('pos.read'))bits.push(`POS ${cash(s.pos)}`);bits.push(`Charging ${cash(s.ch)}`);bits.push(`Products ${cash(s.p)}${s.sales?` (${s.sales} sale${s.sales===1?'':'s'})`:''}`);
+   if(can('pos.read'))bits.push(`POS ${cash(s.pos)}`);bits.push(`Charging ${cash(s.ch)}`);bits.push(`Products ${cash(s.p)}${s.sales?` (${plural(s.sales,'sale')})`:''}`);
    if(s.exp)bits.push(`Expenses ${cash(-s.exp)}`);
-   out.push({id:7002,at:at(now,21,0),title:`Today ${cash(s.net)} ${s.net>=0?'gain':'loss'}`,body:bits.join(' · ')+(cd.any?' · Some records are still open.':''),route:'home'});
+   out.push({id:7060,at:at(now,22,0),title:`Today ${cash(s.net)} ${s.net>=0?'gain':'loss'}`,body:bits.join(' · ')+(cd.any?' · Some records are still open.':''),route:'home'});
   }
-  // 9:00 AM tomorrow: today's closing still missing
-  const pos=(d.posRecords||[]).find(r=>dayOf(r.date)===T),posClosed=pos&&pos.closing!==null&&pos.closing!==undefined&&pos.closing!=='';
-  const ch=(d.chargingRecords||[]).some(r=>dayOf(r.date)===T);
-  const miss=[!posClosed?'POS closing':'',!ch?'charging income':''].filter(Boolean);
-  if(miss.length)out.push({id:7003,at:at(now,9,0,1),title:`Yesterday's ${miss.join(' and ')} ${miss.length>1?'are':'is'} missing`,body:'Tap to record it now, so your reports stay correct.',route:'yesterday'});
+  for(let k=1;k<=AHEAD;k++)out.push({id:7060+k,at:at(now,22,0,k),title:"Today's summary",body:'Tap to see how the shop did today.',route:'home'});
+  // Monday 9:00 AM: weekly health check
+  {const hn=window.BURHAN_HEALTH?.bellNote?.();if(hn)out.push({id:7070,at:at(now,9,0),title:'Weekly health check',body:`${plural(hn,'thing')} in your records to look at. Tap to see.`,route:'health'});}
+  // Noon: cloud space getting full
+  {let sl=null;try{sl=JSON.parse(localStorage.getItem('burhan_storage_level')||'null');}catch(e){}
+   if(sl&&sl.pct>=70)out.push({id:7071,at:at(now,12,0,now.getHours()>=12?1:0),title:sl.pct>=90?'Cloud space almost full':'Cloud space getting full',body:`${sl.pct}% used. Tap to free up space.`,route:'storage'});}
   return out;
  }
  let t=0,last='';
@@ -72,8 +110,18 @@
   if(route==='orders'&&window.BURHAN_STORE?.openOrders)return window.BURHAN_STORE.openOrders('all');
   if(route==='closeDay'&&window.BURHAN_CLOSEDAY?.open)return window.BURHAN_CLOSEDAY.open();
   if(route==='yesterday'&&H?._record){const y=new Date();y.setDate(y.getDate()-1);return H._record('pos',ymd(y));}
+  if(route==='recordPos'&&H?._record)return H._record('pos',ymd(new Date()));
+  if(route==='recordCharging'&&H?._record)return H._record('charging',ymd(new Date()));
+  if(route==='stock'&&H?.openStock)return H.openStock();
+  if(route==='health'&&window.BURHAN_HEALTH?.open)return window.BURHAN_HEALTH.open();
+  if(route==='storage'&&window.BURHAN_LUX?.go)return window.BURHAN_LUX.go('storageManager');
   H?.go?.('home');
  };
  function setOff(v){try{localStorage.setItem(OFF,v?'1':'0');}catch(e){}last='';return refresh(!v);}
- window.BURHAN_NOTIFY={plan,refresh,setOff,isOff:off};
+ // "Test reminder": the phone itself rings in 5 seconds (no cloud), to check the phone's settings
+ async function test(){
+  if(typeof window.BURHAN_NOTIFY_TEST!=='function')return {error:'Only in the Android app.'};
+  return window.BURHAN_NOTIFY_TEST();
+ }
+ window.BURHAN_NOTIFY={plan,refresh,setOff,isOff:off,test};
 })();
