@@ -37,13 +37,14 @@
   packaging:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/>',
   supplies:'<path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/>',
   food:'<path d="M5 3v8a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/>',
+  personal:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   rent:'<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',
   restock:'<path d="M4 4h4l2 12h9l2-8H8"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>',
   other:'<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'
  };
- const catKey=c=>{const s=String(c||'').toLowerCase();return /electric|light|power|fuel|diesel|gen/.test(s)?'electricity':/transport|transp|delivery|fare/.test(s)?'transportation':/mainten|repair/.test(s)?'maintenance':/pack/.test(s)?'packaging':/suppl/.test(s)?'supplies':/food/.test(s)?'food':/rent/.test(s)?'rent':/restock|stock/.test(s)?'restock':'other';};
+ const catKey=c=>{const s=String(c||'').toLowerCase();return /electric|light|power|fuel|diesel|gen/.test(s)?'electricity':/transport|transp|delivery|fare/.test(s)?'transportation':/mainten|repair/.test(s)?'maintenance':/pack/.test(s)?'packaging':/suppl/.test(s)?'supplies':/food/.test(s)?'food':/rent/.test(s)?'rent':/personal|self|family|house/.test(s)?'personal':/restock|stock/.test(s)?'restock':'other';};
  const catIc=(c,e)=>{const k=e&&isRestock(e)?'restock':catKey(c);return `<span class="bze-cat c-${k}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k]}</svg></span>`;};
- const cats=()=>{const s=$('expenseCategory');const o=s?[...s.options].map(x=>x.value||x.textContent):[];return o.length?o:['Food','Electricity','Transportation','Shop maintenance','Packaging','Business supplies','Rent','Other'];};
+ const cats=()=>{const s=$('expenseCategory');const o=s?[...s.options].map(x=>x.value||x.textContent):[];return o.length?o:['Food','Electricity','Transportation','Shop maintenance','Packaging','Business supplies','Rent','Personal','Other'];};
 
  let tab='overview',srcFilter='all',q='',busy=false,drawing=false;
  const blank=()=>({id:'',date:ymd(new Date()),name:'',cat:cats()[0],src:'POS',amt:'',desc:''});

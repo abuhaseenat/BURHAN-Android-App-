@@ -132,7 +132,7 @@
   return `${last&&!w.name&&!w.dirty?`<button type="button" class="bza-copy" data-act="copy">${ic('restock')}<span><b>Copy last product</b><small>${esc(last.name)}: same category, sizes, colours and prices</small></span></button>`:''}
   <section class="bzx-card"><h3>Photos <small>Up to 4. The first one is the cover.</small></h3>${photosHTML(w)}</section>
   <section class="bzx-card">
-   ${field('name','Product title <small>optional</small>',`<input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off">`)}
+   ${field('name','Product title <small>optional</small>',`<div class="bza-title"><input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off"><button type="button" class="bza-paste" data-act="pasteName">${ic('copy')}Paste</button></div>`)}
    <div class="bza-label">Category${req}</div>
    <div class="bza-chips" role="group" aria-label="Category">${MAINS().map(m=>`<button type="button" data-main="${esc(m)}" class="${w.main===m?'on':''}">${esc(m)}</button>`).join('')}</div>
    <div class="bza-label">Sub category <small>optional</small></div>
@@ -149,7 +149,9 @@
   const sel=new Set(list.map(x=>x.toLowerCase()));
   const extra=list.filter(x=>!presets.some(p=>p.toLowerCase()===x.toLowerCase()));
   const sw=c=>kind==='color'?swatch(c):'';
-  return `<div class="bza-chips wrap">${[...presets,...extra].map(x=>`<button type="button" data-${kind}="${esc(x)}" class="${sel.has(x.toLowerCase())?'on':''}">${sw(x)}${esc(x)}</button>`).join('')}<span class="bza-addchip"><input data-new="${kind}" placeholder="${kind==='size'?'Other size':'Other colour'}" maxlength="24"><button type="button" data-addchip="${kind}" aria-label="Add">${ic('plus')}</button></span></div>`;
+  let all=[...presets,...extra];
+  if(kind==='size'){const num=x=>/^\d+(\.\d+)?$/.test(String(x).trim());if(all.every(num))all=all.slice().sort((a,b)=>Number(a)-Number(b));}
+  return `<div class="bza-chips wrap">${all.map(x=>`<button type="button" data-${kind}="${esc(x)}" class="${sel.has(x.toLowerCase())?'on':''}">${sw(x)}${esc(x)}</button>`).join('')}<span class="bza-addchip"><input data-new="${kind}" placeholder="${kind==='size'?'Other size':'Other colour'}" maxlength="24"><button type="button" data-addchip="${kind}" aria-label="Add">${ic('plus')}</button></span></div>`;
  }
  function step2(w){
   if(sup(w))return `<section class="bzx-card"><p class="bza-empty">Supplier products are not in your shop, so there is no stock to count. Tap Next.</p></section>`;
@@ -235,7 +237,7 @@
  function addChip(kind){
   const inp=$('bzAdd')?.querySelector(`[data-new="${kind}"]`);const v=String(inp?.value||'').trim();if(!v)return;
   const w=W(),list=kind==='size'?w.sizes:w.colors;if(!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v);
-  try{const c=custom();if(kind==='size'){const l=c.sizes[w.main]=c.sizes[w.main]||[];if(!sizesFor(w.main).some(x=>x.toLowerCase()===v.toLowerCase()))l.push(v);}else if(!COLOURS_LIST().some(x=>x.toLowerCase()===v.toLowerCase()))c.colors.push(v);if(typeof window.save==='function')window.save();}catch(e){}
+  try{const c=custom();if(kind==='size'){const l=c.sizes[w.main]=c.sizes[w.main]||[];if(!sizesFor(w.main).some(x=>x.toLowerCase()===v.toLowerCase())){l.push(v);toast(`Size ${v} saved. It will be in your size list next time.`);}}else if(!COLOURS_LIST().some(x=>x.toLowerCase()===v.toLowerCase()))c.colors.push(v);if(typeof window.save==='function')window.save();}catch(e){}
   delete shown.var;changed();render();
  }
  function toggleChip(kind,v){
@@ -260,11 +262,13 @@
   const q=t.closest('[data-q]');if(q){const k=q.dataset.rk;w.q[k]=Math.max(0,n(w.q[k])+ +q.dataset.q);delete shown.var;changed();render();return;}
   const ph=t.closest('[data-ph]');if(ph){photo(ph.dataset.ph,+ph.dataset.i);return;}
   const a=t.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='next'){['size','color'].forEach(k=>{if(String($('bzAdd')?.querySelector(`[data-new="${k}"]`)?.value||'').trim())addChip(k);});}
   if(act==='next')return goStep(w.step+(w.step===1&&sup(w)?2:1));
   if(act==='prev'){shown={};w.step=Math.max(1,w.step-(w.step===3&&sup(w)?2:1));render();window.scrollTo({top:0});return;}
   if(act==='save')return save();
   if(act==='copy')return copyLast();
   if(act==='paste')return pasteDesc();
+  if(act==='pasteName')return pasteName();
   if(act==='cats')return typeof window.showTab==='function'&&window.showTab('categories');
   if(act==='fill'){const v=$('bzaFillN')?.value;if(String(v).trim()===''||!Number.isInteger(n(v))||n(v)<0)return toast('Type a whole number first');rows(w).forEach(r=>{w.q[r.k]=n(v);});delete shown.var;changed();render();return;}
   if(act==='discard')return discard();
@@ -313,6 +317,22 @@
  function lastProduct(){const ps=(DB().products||[]).slice();if(!ps.length)return null;ps.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));return ps[0];}
 // Paste button under the description: reads the phone's clipboard (Android app: native clipboard;
 // browser: the web clipboard). Adds the text after what is already typed.
+async function clip(){
+ try{
+  if(typeof window.BURHAN_CLIPBOARD_READ==='function')return String(await window.BURHAN_CLIPBOARD_READ()||'');
+  if(navigator.clipboard?.readText)return String(await navigator.clipboard.readText()||'');
+ }catch(e){}
+ return '';
+}
+// Paste button in the title: puts the copied text in the title (one line, up to 90 letters).
+async function pasteName(){
+ const box=document.querySelector('.bza-title input[data-k="name"]');if(!box)return;
+ const text=(await clip()).replace(/\s+/g,' ').trim();
+ if(!text){box.focus();toast('Nothing to paste. Copy the title first.');return;}
+ const cur=box.value.trim(),next=(cur?cur+' ':'')+text;
+ box.value=next.slice(0,90);box.dispatchEvent(new Event('input',{bubbles:true}));
+ toast(next.length>90?'Pasted. The end was cut to fit 90 letters.':'Title pasted');
+}
 async function pasteDesc(){
  const box=document.querySelector('.bza-desc textarea[data-k="desc"]');if(!box)return;
  let text='';

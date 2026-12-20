@@ -1292,3 +1292,13 @@ Next steps, safest first (measure each before doing it):
 - "Check later": bell item and a 7:35 AM reminder (ids 7024–7026) until settled. Reports (Service) show POS losses,
   missing money and money still to check. Test: `tools/design-tests/posday-test.js`.
 - Product title is optional (owner: "if I leave it empty it stays empty"). No automatic name. Test: `notitle-test.js`.
+
+## 74. Total business money, Personal expenses, sizes, title paste (2026-12-20, APK 416)
+- `www/burhan-worth.js` (owner only): for POS, Charging, Products = money in it now + money lent out from it still owed
+  (+ credit customers owe, for Products) − money kept there for other people. Loans are split by their funding source.
+  Lent from Personal/custom shows as "Other money" and counts in the grand total. Home card "Total business money"
+  (Money section) and a "Total with money lent" line on each business page hero; both open the sheet `#bzWorth`. Test: `worth-test.js`.
+- Expenses: new category "Personal" (person icon, blue).
+- Add product: sizes show in number order (a new size like 33 shows first); a size typed in "Other size" is saved
+  to the list even without tapping +, with a message. Sizes are kept in `db.customVariants` on the phone.
+- Paste button inside the product title box (native clipboard). Test: `extras-test.js`.

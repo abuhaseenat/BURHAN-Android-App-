@@ -3255,3 +3255,8 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bz3-hero .bzw-line b{color:#F2C25B}
 @P :not(#bz4) .bz3-hero .bzw-line i{color:rgba(255,255,255,.7)}
 @P :not(#bz4) .bz3-hero .bzw-line>span{align-self:center;line-height:1.3}
+@P :not(#bz4) .bza-title{position:relative;display:block}
+@P :not(#bz4) .bza-title input{padding-right:96px;width:100%}
+@P :not(#bz4) .bza-title .bza-paste{top:50%;bottom:auto;transform:translateY(-50%);min-height:32px}
+@P :not(#bz4) .bze-cat.c-personal{background:#E8F1FD;color:#1D5FB8}
+@P[data-bz-theme="night"] :not(#bz4) .bze-cat.c-personal{background:rgba(96,165,250,.15);color:#93C5FD}
