@@ -3164,17 +3164,17 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#
 /* APK 410: soft shine on the big Home card now and then (owner's choice, like the first app); tap glow */
 html body #bzHome .bzh-shine,html body .bz-tapfx{display:none}
 @P6 #bzHome .bzh-shine{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none;border-radius:inherit;overflow:hidden}
-@P6 #bzHome .bzh-shine::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:18%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.20) 35%,rgba(255,240,205,.34) 50%,rgba(255,240,205,.20) 65%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzhShine 4.2s ease-in-out 1s infinite alternate;will-change:transform}
+@P6 #bzHome .bzh-shine::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:10%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.07) 35%,rgba(255,240,205,.13) 50%,rgba(255,240,205,.07) 65%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzhShine 6.6s ease-in-out 1s infinite alternate;will-change:transform}
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-shine::before{opacity:.7}
-@keyframes bzhShine{0%{transform:translateX(-120%) skewX(-14deg)}100%{transform:translateX(330%) skewX(-14deg)}}
+@keyframes bzhShine{0%{transform:translateX(-160%) skewX(-14deg)}100%{transform:translateX(1050%) skewX(-14deg)}}
 @P6 .bz-tapfx{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
 @P6 .bz-tapfx i{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:radial-gradient(circle,rgba(255,224,160,.5),rgba(255,224,160,0) 70%)}
 html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) .bz-tapfx i{background:radial-gradient(circle,rgba(200,140,40,.3),rgba(200,140,40,0) 70%)}
 /* APK 411: other cards shine once now and then, at random (burhan-motion.js adds .bz-sweep for 1.6 s) */
 html body .bz-sweep{display:none}
 @P6 .bz-sweep{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none;border-radius:inherit;overflow:hidden}
-@P6 .bz-sweep::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:22%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.18) 35%,rgba(255,240,205,.30) 50%,rgba(255,240,205,.18) 65%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzSweepOnce 1.5s ease-in-out both;will-change:transform}
-@keyframes bzSweepOnce{0%{transform:translateX(-130%) skewX(-14deg)}100%{transform:translateX(560%) skewX(-14deg)}}
+@P6 .bz-sweep::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:13%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.08) 35%,rgba(255,240,205,.15) 50%,rgba(255,240,205,.08) 65%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzSweepOnce 1.5s ease-in-out both;will-change:transform}
+@keyframes bzSweepOnce{0%{transform:translateX(-160%) skewX(-14deg)}100%{transform:translateX(900%) skewX(-14deg)}}
 /* APK 411: like the owner's first app. Each card's coloured edge breathes slowly (opacity only, on the phone's graphics chip),
    with a soft coloured glow around it; the big card's inner glow drifts; the tall bar glows. Nothing is added or removed while scrolling. */
 @P7 :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card){box-shadow:0 4px 14px rgba(0,0,0,.25),0 0 16px rgba(var(--acc,224,150,58),.20)}
