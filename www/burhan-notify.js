@@ -8,6 +8,7 @@
  *  - 5:00 PM: today's charging income not recorded yet.
  *  - 9:30 PM: close the day (POS closing and charging income) if still open.
  *  - 10:00 PM (owner): today's summary.
+ *  - Friday 6:00 PM (owner): pay the partner share from charging (unless paused, ended or paid).
  *  - Monday 9:00 AM (owner): weekly health check found something. Noon (owner): cloud space getting full.
  * Texts come from the records on this phone and are worked out again after every save and every
  * time the app opens, so a record saved later removes or updates the reminder. The fixed daily ones
@@ -83,6 +84,11 @@
    out.push({id:7060,at:at(now,22,0),title:`Today ${cash(s.net)} ${s.net>=0?'gain':'loss'}`,body:bits.join(' · ')+(cd.any?' · Some records are still open.':''),route:'home'});
   }
   for(let k=1;k<=AHEAD;k++)out.push({id:7060+k,at:at(now,22,0,k),title:"Today's summary",body:'Tap to see how the shop did today.',route:'home'});
+  // Friday 6:00 PM: partner share from charging (ids 7072 this Friday, 7073 next Friday)
+  {const r=window.BURHAN_SHARE?.reminder?.(now);
+   if(r){const fri=new Date(now);fri.setDate(fri.getDate()+((5-fri.getDay()+7)%7));
+    if(!r.next)out.push({id:7072,at:at(fri,18,0),title:`Pay ${r.name}'s share`,body:r.amount>0?`This week: ${cash(r.amount)} from charging. Tap to pay.`:'Tap to see this week\'s share.',route:'share'});
+    out.push({id:7073,at:at(fri,18,0,7),title:`Pay ${r.name}'s share`,body:'Payday today. Tap to see this week\'s share.',route:'share'});}}
   // Monday 9:00 AM: weekly health check
   {const hn=window.BURHAN_HEALTH?.bellNote?.();if(hn)out.push({id:7070,at:at(now,9,0),title:'Weekly health check',body:`${plural(hn,'thing')} in your records to look at. Tap to see.`,route:'health'});}
   // Noon: cloud space getting full
@@ -115,6 +121,7 @@
   if(route==='stock'&&H?.openStock)return H.openStock();
   if(route==='health'&&window.BURHAN_HEALTH?.open)return window.BURHAN_HEALTH.open();
   if(route==='storage'&&window.BURHAN_LUX?.go)return window.BURHAN_LUX.go('storageManager');
+  if(route==='share'){H?.go?.('chargingOverview');return setTimeout(()=>window.BURHAN_SHARE?.openPay?.(),700);}
   H?.go?.('home');
  };
  function setOff(v){try{localStorage.setItem(OFF,v?'1':'0');}catch(e){}last='';return refresh(!v);}

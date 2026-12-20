@@ -1236,3 +1236,12 @@ Next steps, safest first (measure each before doing it):
 - New channel `burhan-reminders` (importance 4, pops up) replaces `burhan-daily`. Cap raised to 40.
 - Menu → Reminders: new "Test reminder" (the phone rings by itself in 5 s; says if notifications or a category are blocked; offers the "Alarms and reminders" setting so reminders ring on time).
 - Test: `tools/design-tests/notify-test.js` (in run-all.sh).
+
+## 67. Partner share from charging (2026-12-20, APK 408)
+- Owner: their brother put money in; every week he gets a percentage (about 15%) of ALL charging money, paid on Friday. It continues until he collects his money; then it stops. No tab of unpaid weeks. Must be able to pause (e.g. after a loss). Suggested amount rounded DOWN to whole thousands (4,600 → 4,000). Show monthly totals in the charging summary.
+- New `www/burhan-share.js` (loaded after burhan-records.js). Data: `db.partnerShare` {name, pct, invested, start, paused, pauses[], collected, paid[{week, expenseId, with}], pctLog[]} (phone + backups).
+- Week = Saturday to Friday (key = the Friday). Suggest = floor to 1,000 (under 1,000: to 100).
+- Paying saves a normal Charging expense, category "Partner share" (through the expense form, like trip costs), so balance, reports and cloud stay right. A payment counts only while its expense exists.
+- Charging page card (owner only): this week + Pay, this month, paid so far, his money, last 4 months; "Statement and settings": monthly list, payments, WhatsApp statement, change %, pause/resume, "He collected his money" (a money move from the chosen money to Personal, not a cost; ends the share).
+- Friday 6 PM reminder (ids 7072/7073 in burhan-notify.js) unless paused, ended or already paid.
+- Test: `tools/design-tests/share-test.js` (in run-all.sh).

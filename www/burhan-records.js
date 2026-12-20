@@ -45,7 +45,8 @@
    const vals=days.map(d=>d.v||0),signedMode=days.some(d=>(d.v||0)<0)||days.signedMode,tot=vals.reduce((a,v)=>a+v,0),hasAny=days.some(d=>d.v);
    const sg=v=>(v<0?'−':'')+cash(Math.abs(v));
    const pts=days.map(d=>({l:d.label,v:d.v||0,on:d.cur,tip:`<b>${d.full}</b><span>${d.v===null||d.v===undefined?'No record':sg(d.v||0)}</span>`}));
-   const head=`<div class="bz3-chartsum"><span>7-day total <b class="${days.signedMode?tone(tot):''}">${sg(tot)}</b></span><span>Daily average <b>${sg(Math.round(tot/7))}</b></span></div>`;
+   // average over the days that have a record (a day with no record is not a ₦0 day)
+   const head=`<div class="bz3-chartsum"><span>7-day total <b class="${days.signedMode?tone(tot):''}">${sg(tot)}</b></span><span>Daily average <b>${sg(Math.round(tot/Math.max(1,days.filter(d=>d.v!==null&&d.v!==undefined).length)))}</b></span></div>`;
    return hasAny?head+C.bars(pts,{signed:days.signedMode,label:'Last 7 days'}):`<p class="bz3-empty">No records in the last 7 days yet.</p>`;
   }
   const max=Math.max(1,...days.map(d=>Math.abs(d.v||0)));
@@ -126,6 +127,7 @@
    </section>`:''}
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Income each day</small></div>${bars(week(k=>{const v=inc(k);return v||null;}))}</section>
    <section class="bz3-pair three"><div class="bz3-mini"><small>Income this month</small><b class="${mIn>0?'gain':'zero'}">${cash(mIn)}</b></div><div class="bz3-mini"><small>Spent this month</small><b class="${mOut>0?'loss':'zero'}">${cash(mOut)}</b></div></section>
+   ${window.BURHAN_SHARE?.cardHTML?.()||''}
    <section class="bz3-card"><div class="bz3-head"><h3>Recent activity</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
     ${items.length?`<div class="bz3-list">${items.map(x=>`<div class="bz3-row"><span><b>${esc(x.t)}</b><small>${nice(x.d)} · ${x.k==='in'?'Income':x.k==='out'?'Expense':'Money move'}</small></span><b class="bz3-amt ${x.k==='in'?'gain':x.k==='out'?'loss':'zero'}">${x.a>=0?'+':'−'}${cash(Math.abs(x.a))}</b></div>`).join('')}</div>`:`<p class="bz3-empty">No charging records yet. Tap Record today's income to start.</p>`}
    </section>
