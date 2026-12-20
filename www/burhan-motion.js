@@ -119,16 +119,27 @@
    try{el.animate([{opacity:.35,filter:'brightness(1.35)'},{opacity:1,filter:'brightness(1.35)',offset:.45},{opacity:1,filter:'none'}],{duration:1100,delay,easing:'ease-out',fill:'backwards',pseudoElement:'::before'});}catch(e){}
   });
  }
+ /* now and then one card on screen shines once (not the big Home card: it has its own light) */
+ let lastScroll=0;addEventListener('scroll',()=>{lastScroll=performance.now();},{passive:true,capture:true});
+ function sweep(){
+  setTimeout(sweep,2500+Math.random()*3500);
+  if(document.hidden||performance.now()-lastScroll<500)return;
+  const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(!v)return;
+  const list=[...v.querySelectorAll('.bzh-card,.bzh-mini,.bzs-card,.bzm-card,.bz3-card')].filter(el=>{if(el.querySelector('.bz-sweep'))return false;const r=el.getBoundingClientRect();return r.width>40&&r.top>40&&r.bottom<innerHeight-60;});
+  if(!list.length)return;
+  const el=list[Math.floor(Math.random()*list.length)],s=document.createElement('span');s.className='bz-sweep';s.setAttribute('aria-hidden','true');el.appendChild(s);setTimeout(()=>s.remove(),1600);
+ }
+ setTimeout(sweep,4000);
  window.BURHAN_HOME_RISE=()=>{rose=false;riseOnce();};
  document.addEventListener('pointerdown',e=>{
   const el=e.target.closest&&e.target.closest(TAP);if(!el||!el.animate)return;
-  el.animate([{transform:'none'},{transform:'scale(.975)',offset:.35},{transform:'none'}],{duration:280,easing:'ease-out'});
-  try{el.animate([{filter:'none'},{filter:'brightness(1.3)',offset:.3},{filter:'none'}],{duration:600,easing:'ease-out',pseudoElement:'::before'});}catch(x){}
+  el.animate([{transform:'none'},{transform:'scale(.975)',offset:.3},{transform:'none'}],{duration:420,easing:'ease-out'});
+  try{el.animate([{filter:'none'},{filter:'brightness(1.6)',offset:.3},{filter:'none'}],{duration:950,easing:'ease-out',pseudoElement:'::before'});}catch(x){}
   const r=el.getBoundingClientRect(),w=document.createElement('span');w.className='bz-tapfx';w.setAttribute('aria-hidden','true');
   const d=document.createElement('i');d.style.left=(e.clientX-r.left)+'px';d.style.top=(e.clientY-r.top)+'px';w.appendChild(d);el.appendChild(w);
   const s=Math.max(r.width,r.height)/12;
-  d.animate([{transform:'scale(1)',opacity:1},{transform:`scale(${s.toFixed(1)})`,opacity:0}],{duration:560,easing:'ease-out',fill:'forwards'}).onfinish=()=>w.remove();
-  setTimeout(()=>w.remove(),900);
+  d.animate([{transform:'scale(1)',opacity:1},{transform:`scale(${s.toFixed(1)})`,opacity:0}],{duration:900,easing:'ease-out',fill:'forwards'}).onfinish=()=>w.remove();
+  setTimeout(()=>w.remove(),1300);
  },{passive:true});
 
  function start(){watchViews();watchLit();setTimeout(riseOnce,300);const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
