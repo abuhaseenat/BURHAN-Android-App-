@@ -24,7 +24,7 @@
  const P=()=>acc().permissions||{};
  const canPos=()=>!staff()||P()['pos.write']===true;
  const canCh=()=>!staff()||P()['charging.write']===true;
- const posGain=r=>r&&r.closing!==null&&r.closing!==undefined&&r.closing!==''?n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn):null;
+ const posGain=r=>{if(!r||r.closing===null||r.closing===undefined||r.closing==='')return null;return typeof window.posResult==='function'?n(window.posResult(r)):n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);};
 
  let st=null;
  function todayRecs(day){
@@ -80,8 +80,11 @@
  function closingNow(){return st.split?n(st.cashPart)+n(st.acctPart):(st.closing===''?null:n(st.closing));}
  function posRes(){
   const el=$('bzcPosRes');if(!el)return;const c=closingNow();if(c===null||st.opening===''){el.innerHTML='';return;}
-  const g=c-n(st.opening)-n(st.added)+n(st.withdrawn);
-  el.className='bzc-res '+(g<0?'loss':'gain');el.innerHTML=`<span>POS ${g<0?'loss':'gain'} today</span><b>${cash(g)}</b>`;
+  // expected = opening + float added − taken out − POS expenses today ± money moves (shared rule in index.html)
+  const prev=todayRecs(st.day).pos,tmp={date:st.day,opening:n(st.opening),added:n(st.added),withdrawn:n(st.withdrawn),closing:c,closedAt:prev&&prev.closing!==null&&prev.closing!==undefined&&prev.closing!==''?prev.closedAt:''};
+  const PD=window.BURHAN_POSDAY,exp=typeof window.posExpected==='function'?window.posExpected(tmp):n(st.opening)+n(st.added)-n(st.withdrawn),g=Math.round((c-exp)*100)/100;
+  el.className='bzc-res '+(g<-0.5?'loss':'gain');
+  el.innerHTML=(PD?PD.breakdownHTML(tmp):'')+`<div class="bzc-resline"><span>${g<-0.5?'Short by':'POS gain today'}</span><b>${g<-0.5?'−'+cash(-g):cash(g)}</b></div>`;
   const sum=$('bzcSum');if(sum)sum.textContent=cash(c);
  }
  function onInput(e){
@@ -128,7 +131,7 @@
   const lines=[];
   if(!staff())lines.push(['Product profit',cash(prof),prof<0?'loss':prof>0?'gain':'']);
   lines.push([`Sales (${sales.length})`,cash(paid),'']);
-  lines.push(['POS',r.pos?(posGain(r.pos)===null?'Not closed':cash(pg)):'Not recorded',r.pos&&posGain(r.pos)!==null?(pg<0?'loss':pg>0?'gain':''):'wait']);
+  lines.push(['POS',r.pos?(posGain(r.pos)===null?'Not closed':cash(pg)+(r.pos.missingStatus?' · '+(window.BURHAN_POSDAY?.label(r.pos.missingStatus)||'').toLowerCase():'')):'Not recorded',r.pos&&posGain(r.pos)!==null?(pg<0?'loss':pg>0?'gain':''):'wait']);
   lines.push(['Charging',r.ch?cash(ch):'Not recorded',r.ch?(ch>0?'gain':''):'wait']);
   if(!staff())lines.push(['Expenses',exp?'−'+cash(exp).replace('−',''):'₦0',exp?'loss':'']);
   return {net,lines,prof,paid,pg,ch,exp,sales:sales.length,r};
@@ -147,7 +150,13 @@
   if(c==='whole'||c==='split'){if(c==='split'&&!st.split&&st.closing!==''){st.cashPart=st.closing;st.acctPart='';}if(c==='whole'&&st.split){const t=n(st.cashPart)+n(st.acctPart);st.closing=t||'';}st.split=c==='split';return draw();}
   if(c==='skip')return next();
   if(c==='back'){st.step=Math.max(0,st.step-1);return draw();}
-  if(c==='savepos'){if(savePos()){try{navigator.vibrate?.(15);}catch(err){}next();}return;}
+  if(c==='savepos'){
+   window.__bzPosAsking=true;let ok=false;try{ok=savePos();}finally{window.__bzPosAsking=false;}
+   if(!ok)return;try{navigator.vibrate?.(15);}catch(err){}
+   const r=todayRecs(st.day).pos;
+   // money short: ask what happened before moving on (Count again keeps this step open)
+   if(r&&r.missingStatus==='check'&&window.BURHAN_POSDAY){window.BURHAN_POSDAY.openShort(r.id,{again:true,onDone:ch=>{if(ch!=='again')next();else{setTimeout(()=>$('bzcClose')?.select?.(),250);}}});return;}
+   next();return;}
   if(c==='savech'){if(saveCh()){try{navigator.vibrate?.(15);}catch(err){}next();}return;}
   if(c==='wa'){window.burhanOpenWhatsApp('',waText());}
  }

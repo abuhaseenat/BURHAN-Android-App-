@@ -22,7 +22,7 @@
  function prevPos(date){return (DB().posRecords||[]).filter(r=>dayOf(r.date)<date).sort((a,b)=>dayOf(b.date).localeCompare(dayOf(a.date)))[0]||null;}
  function prevCh(date){return (DB().chargingRecords||[]).filter(r=>dayOf(r.date)<date).sort((a,b)=>dayOf(b.date).localeCompare(dayOf(a.date)))[0]||null;}
  const closed=r=>r&&r.closing!==null&&r.closing!==undefined&&r.closing!=='';
- const gainOf=r=>n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);
+ const gainOf=r=>(typeof window.posResult==='function'?n(window.posResult(r)):n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn));
 
  function head(){
   const m=$('luxRecordEntryModal');if(!m)return;
@@ -37,8 +37,10 @@
   const prevHtml=pr&&closed(pr)?`<div class="bzrf-prev"><span>${ic('clock')}<span>Last day (${esc(dayName(dayOf(pr.date)))}): closed at <b>${cash(pr.closing)}</b> · ${gainOf(pr)>=0?'gain':'loss'} ${cash(Math.abs(gainOf(pr)))}</span></span>${!String($('posOpening')?.value||'').trim()?`<button type="button" data-rf="useLast">Use as opening</button>`:''}</div>`:'';
   let res;
   if(String(cl).trim()===''){res=`<div class="bzrf-res wait">${ic('pos')}<span><b>Gain or loss shows here</b><small>Type the closing float in the evening.</small></span></div>`;}
-  else{const g=n(cl)-op-ad+wd,t=g>0?'gain':g<0?'loss':'zero';
-   res=`<div class="bzrf-res ${t}"><small>${g>0?'Gain':g<0?'Loss':'No gain or loss'} ${esc(dayName(date).toLowerCase()==='today'?'today':'this day')}</small><b>${g<0?'−':''}${cash(Math.abs(g))}</b><span>Closing ${cash(cl)} − opening ${cash(op)}${ad?` − float added ${cash(ad)}`:''}${wd?` + taken out ${cash(wd)}`:''}</span></div>`;}
+  else{const ed=$('posRecordEditId')?.value,old=ed?(DB().posRecords||[]).find(x=>x.id===ed):null;
+   const tmp={date,opening:op,added:ad,withdrawn:wd,closing:n(cl),closedAt:old&&closed(old)?old.closedAt:''};
+   const exp=typeof window.posExpected==='function'?window.posExpected(tmp):op+ad-wd,g=Math.round((n(cl)-exp)*100)/100,t=g>0?'gain':g<0?'loss':'zero';
+   res=`<div class="bzrf-res ${t}"><small>${g>0?'Gain':g<-0.5?'Short':'No gain or loss'} ${esc(dayName(date).toLowerCase()==='today'?'today':'this day')}</small><b>${g<0?'−':''}${cash(Math.abs(g))}</b><span>Closing ${cash(cl)} − expected ${cash(exp)}</span></div>`+(window.BURHAN_POSDAY?window.BURHAN_POSDAY.breakdownHTML(tmp):'');}
   const float=ad||wd?`<p class="bzrf-float">${ic('pos')}<span>Float this day: added <b>${cash(ad)}</b> · taken out <b>${cash(wd)}</b></span></p>`:'';
   box.innerHTML=prevHtml+float+res;head();
  }

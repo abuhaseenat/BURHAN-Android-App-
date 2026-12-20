@@ -50,7 +50,7 @@
  const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
  /* ---------- Figures ---------- */
- const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);};
+ const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return (typeof window.posResult==='function'?n(window.posResult(r)):n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn));};
  const saleProfit=s=>s.cancelled?0:n(s.total)-(s.items||[]).reduce((a,x)=>a+n(x.qty)*n(x.unitCost),0);
  function daily(){
   const m={};const at=k=>m[k]||(m[k]={p:0,pos:0,ch:0,exp:0,sales:0,paid:0,posRec:null,chRec:false});
@@ -449,6 +449,8 @@
   if(yd.posRec&&!yd.posRec.closed&&can('pos.read','pos.write'))out.push(['closeYesterday','loss',"Yesterday's POS closing is missing",'Tap to record it']);
   if(!td.posRec&&can('pos.read','pos.write'))out.push(['recordPos','wait',"Today's POS opening not recorded",'Tap to record it']);
   if(!yd.chRec&&ydHadWork(m)&&can('charging.read','charging.write'))out.push(['recordCharging','wait',"Yesterday's charging income is missing",'Tap to record it']);
+  // POS money short and not settled yet: stays here until found, saved as a loss or as missing
+  if(can('pos.read','pos.write'))(window.BURHAN_POSDAY?.toCheck?.()||[]).forEach(r=>{const d=new Date(String(r.date).slice(0,10)+'T12:00:00');out.unshift(['posShort:'+r.id,'loss',`POS money short ${cash(r.missingAmount)}`,`${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · tap to check and settle it`]);});
   {const hn=window.BURHAN_HEALTH?.bellNote?.();if(hn)out.push(['health','wait','Weekly health check',`${hn} thing${hn===1?'':'s'} in your records to look at`]);}
   {let sl=null;try{sl=JSON.parse(localStorage.getItem('burhan_storage_level')||'null');}catch(e){}if(sl&&sl.pct>=70&&window.BURHAN_ACCESS?.role==='owner')out.push(['storage',sl.pct>=90?'loss':'wait',sl.pct>=90?'Cloud space almost full':'Cloud space getting full',`${sl.pct}% used · tap to free up space`]);}
   if(hr>=18&&window.BURHAN_CLOSEDAY?.pending?.().any)out.unshift(['closeDay','wait','Close the day','POS closing and charging income, in one minute']);
@@ -473,7 +475,7 @@
  function watchBell(){
   const panel=$('burhanTopNotifications'),badge=$('burhanNotificationBadge');
   if(panel&&!panel.__bzn){panel.__bzn=true;new MutationObserver(()=>{if(!panel.querySelector('.bzn-todo'))bell();}).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden']});
-   panel.addEventListener('click',e=>{const r=e.target.closest('[data-todo]');if(!r)return;window.BURHAN_TOP?.toggleNotifications?.(false);ACT[r.dataset.todo]?.();});}
+   panel.addEventListener('click',e=>{const r=e.target.closest('[data-todo]');if(!r)return;window.BURHAN_TOP?.toggleNotifications?.(false);const k=r.dataset.todo;if(k.startsWith('posShort:'))return window.BURHAN_POSDAY?.openShort?.(k.slice(9));ACT[k]?.();});}
   if(badge&&!badge.__bzn){badge.__bzn=true;new MutationObserver(()=>bell()).observe(badge,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});}
   bell();
  }

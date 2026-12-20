@@ -26,7 +26,7 @@
  const perm=k=>!staff()||acc().permissions?.[k]===true;
  const glossy=k=>window.BURHAN_HOME?.glossy?`<span class="bzg acc-${k}">${window.BURHAN_HOME.glossy(k)}</span>`:'';
  const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
- const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn);};
+ const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return (typeof window.posResult==='function'?n(window.posResult(r)):n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn));};
  const openForm=k=>window.BURHAN_STAGE36_RECORDS?.openForm?.(k);
  // Open the record for that day if it exists (so the morning opening is kept), else a new one.
  function openDay(kind,dayKey){
@@ -86,13 +86,15 @@
     <div class="bz3-head"><h3>Today</h3><span class="bz3-chip ${closed?'gain':today?'wait':'muted'}">${closed?'Day closed':today?'Waiting for closing':'Not started'}</span></div>
     <div class="bz3-steps">${step(!!today,'Morning opening',today?cash(today.opening):'Not recorded')}${step(closed,'Evening closing',closed?cash(today.closing):'Not recorded')}</div>
     ${yRec&&posResult(yRec)===null?`<div class="bz3-warn">${ic('alert')}Yesterday's closing is missing</div>`:''}
+    ${today&&!closed&&typeof window.posExpected==='function'?`<div class="bz3-expect"><span>Expected in POS now</span><b>${cash(window.posExpected(today))}</b><small>Opening, float moves and POS expenses today</small></div>`:''}
+    ${(window.BURHAN_POSDAY?.toCheck?.()||[]).map(r=>`<button type="button" class="bz3-warn bz3-short" data-posshort="${esc(r.id)}">${ic('alert')}<span>${nice(r.date)}: POS short ${cash(r.missingAmount)} · tap to settle</span></button>`).join('')}
     <button type="button" class="bzx-main" data-bz3="posForm">${ic(closed?'edit':'plus')}${closed?'Edit today’s record':today?'Record closing':'Record opening'}</button>
     ${!staff()&&window.BURHAN_BANK?`<div class="bz3-float"><button type="button" data-bz3="floatIn">${ic('plus')}Add float</button><button type="button" data-bz3="floatOut">${ic('minus')}Withdraw float</button></div><small class="bz3-float-note">Any time. The float goes up or down at once and the gain stays right.</small>`:''}
    </section>`:''}
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet,true))}</section>
    <section class="bz3-pair"><div class="bz3-mini"><small>Gains this month</small><b class="gain">${cash(gains)}</b></div><div class="bz3-mini"><small>Losses this month</small><b class="${losses<0?'loss':'zero'}">${cash(Math.abs(losses))}</b></div></section>
    <section class="bz3-card"><div class="bz3-head"><h3>Recent records</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
-    ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
+    ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}${r.missingStatus?' · '+esc(window.BURHAN_POSDAY?.label(r.missingStatus)||''):''}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
    </section>
   </div>`;
  }

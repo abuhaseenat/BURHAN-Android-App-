@@ -1888,7 +1888,7 @@ html.burhan-android-app main{
 <div class="panel">
 <form id="productForm">
 <input id="editId" type="hidden"/>
-<div><label for="pname">Product name *</label><input id="pname" maxlength="90" placeholder="e.g. Classic black shoe" required=""/></div>
+<div><label for="pname">Product name (optional)</label><input id="pname" maxlength="90" placeholder="e.g. Classic black shoe"/></div>
 <div class="burhan-product-category-fields"><div><label for="pMainCategory">Main category *</label><select id="pMainCategory" required onchange="burhanUpdateSubcategoryPicker()"><option value="Shoes">Shoes</option><option value="Bags">Bags</option><option value="Accessories">Accessories</option><option value="Other Products">Other Products</option></select></div><div><label for="pcat">Subcategory (optional)</label><select id="pcat"><option value="">No subcategory</option></select></div><button class="btn secondary small" type="button" onclick="showTab('categories')">＋ Add / Edit Categories</button></div>
 <div><label for="productType">Product type *</label><select id="productType" onchange="toggleSupplierProductFields()"><option value="regular">Regular inventory product</option><option value="supplier">Supplier-sourced product (not in my stock)</option></select></div>
 <div><label for="supplierName">Supplier name</label><div class="burhan-supplier-picker"><input aria-autocomplete="list" aria-controls="burhanSupplierMenu" aria-expanded="false" autocapitalize="words" autocomplete="off" id="supplierName" maxlength="100" placeholder="Choose or enter supplier name" type="text"/><div aria-label="Saved suppliers" class="burhan-supplier-menu hidden" id="burhanSupplierMenu" role="listbox"></div></div><small class="meta">Shared supplier list for regular and supplier-sourced products.</small></div>
@@ -2605,7 +2605,7 @@ async function burhanPersistStyleHubProductFlags(product){
 }
 let productSaveBusy=false;
 document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();if(productSaveBusy)return;productSaveBusy=true;const saveButton=document.getElementById('saveProduct');if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving...';}try{let id=document.getElementById('editId').value,old=db.products.find(p=>p.id===id),name=document.getElementById('pname').value.trim(),category=document.getElementById('pcat').value,mainCategory=document.getElementById('pMainCategory').value,productType=document.getElementById('productType').value,supplierName=document.getElementById('supplierName').value.trim(),supplierAvailability=document.getElementById('supplierAvailability').value,cost=num('cost'),price=num('price'),qty=num('qty'),threshold=Math.max(0,num('threshold'));
- if(!name||!BURHAN_MAIN_CATEGORIES.includes(mainCategory)||(category&&db.subcategoryParents[category]!==mainCategory)||!Number.isFinite(price)||price<0||(productType==='supplier'&&!supplierName)||(productType!=='supplier'&&[cost,qty].some(x=>!Number.isFinite(x)||x<0)))return toast('Please check required fields');if(productType!=='supplier'&&!Number.isInteger(qty))return toast('Quantity must be a whole number');if(productType==='supplier'){cost=0;qty=0;threshold=0;}
+ if(!BURHAN_MAIN_CATEGORIES.includes(mainCategory)||(category&&db.subcategoryParents[category]!==mainCategory)||!Number.isFinite(price)||price<0||(productType==='supplier'&&!supplierName)||(productType!=='supplier'&&[cost,qty].some(x=>!Number.isFinite(x)||x<0)))return toast('Please check required fields');if(productType!=='supplier'&&!Number.isInteger(qty))return toast('Quantity must be a whole number');if(productType==='supplier'){cost=0;qty=0;threshold=0;}
  let enabled=productType!=='supplier'&&document.getElementById('enableVariants').checked,variants=[];
  if(enabled){if(!variantDraft.length)return toast('Add at least one variation');let seen=new Set();for(let v of variantDraft){let color=String(v.color||'').trim(),size=String(v.size||'').trim(),n=Number(v.qty);if(!color&&!size)return toast('Enter a colour or size for each variation');if(!Number.isInteger(n)||n<0)return toast('Variation quantities must be whole numbers');let key=JSON.stringify([color.toLowerCase(),size.toLowerCase()]);if(seen.has(key))return toast('Duplicate colour and size combination');seen.add(key);variants.push({id:v.id||uid(),color,size,qty:n})}if(variants.reduce((a,v)=>a+v.qty,0)!==qty)return toast('Variation stock must equal total opening quantity');}
  if(old&&hasVariants(old)&&!enabled)return toast('To protect stock history, keep variations enabled for this product');if(old&&hasVariants(old)){let oldIds=new Set(old.variants.map(v=>v.id)),newIds=new Set(variants.map(v=>v.id));let used=new Set((db.sales||[]).flatMap(s=>(s.items||[]).filter(x=>x.productId===old.id&&x.variantId).map(x=>x.variantId)));for(let id of oldIds){if(!newIds.has(id)&&used.has(id))return toast('Cannot remove a variation used in previous sales');}}
@@ -3587,10 +3587,11 @@ function renderExpenses(){
 /* POS day (APK 415): money that left or came into the POS during the day is part of the expected closing.
    Expected = opening + float added − taken out − POS expenses that day + money moves into POS that day (loans out are negative).
    Only what was recorded before the closing was counted (closedAt) belongs to that day; later records count against the next balance. */
+function posCut(r){const has=!!r&&r.closing!==null&&r.closing!==undefined&&r.closing!=='';return has?String(r.closedAt||r.updatedAt||r.savedAt||''):'';}
 function posDayFlows(r){
  const out={spent:0,moved:0};if(!r)return out;
  const day=String(r.date||'').slice(0,10),has=r.closing!==null&&r.closing!==undefined&&r.closing!=='';
- const cut=has?String(r.closedAt||''):'';
+ const cut=posCut(r);
  const ok=x=>{if(String(x?.date||'').slice(0,10)!==day)return false;if(!cut)return true;const st=String(x.createdAt||x.updatedAt||'');return !st||st<=cut;};
  const isPos=v=>String(v??'').trim().toLowerCase().replace(/[ _-]/g,'')==='pos';
  (db.expenses||[]).forEach(e=>{if(isPos(e.source)&&ok(e))out.spent+=Number(e.amount)||0;});
@@ -3599,7 +3600,7 @@ function posDayFlows(r){
 }
 function posExpected(r){const f=posDayFlows(r);return Math.round(((Number(r?.opening)||0)+(Number(r?.added)||0)-(Number(r?.withdrawn)||0)-f.spent+f.moved)*100)/100;}
 function posResult(r){if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return Math.round(((Number(r.closing)||0)-posExpected(r))*100)/100;}
-window.posDayFlows=posDayFlows;window.posExpected=posExpected;window.posResult=posResult;
+window.posCut=posCut;window.posDayFlows=posDayFlows;window.posExpected=posExpected;window.posResult=posResult;
 
 
 
@@ -4816,8 +4817,9 @@ window.BURHAN_financeBalance=function(key){
   // Before the first daily record, use the configured POS source opening balance.
   const configuredOpening=Number(ml.sourceAccounts?.find(a=>a.key==='pos')?.openingBalance)||0;
   const base=latest?(latest.closing!==null&&latest.closing!==undefined&&latest.closing!==''?Number(latest.closing)||0:(Number(latest.opening)||0)+(Number(latest.added)||0)-(Number(latest.withdrawn)||0)):configuredOpening;
-  const baseDate=String(latest?.date||''),snapshot=String(latest?.savedAt||latest?.updatedAt||'');
-  const afterSnapshot=x=>{const d=String(x.date||'');if(!baseDate)return true;if(d>baseDate)return true;if(d<baseDate)return false;const stamp=String(x.createdAt||x.updatedAt||'');return !!snapshot&&!!stamp&&stamp>snapshot;};
+  // same cut-off as the day's gain (posCut): the day's money before the closing count is inside the closing; after it, it comes off the balance
+  const baseDate=String(latest?.date||'').slice(0,10),snapshot=latest?posCut(latest):'';
+  const afterSnapshot=x=>{const d=String(x.date||'').slice(0,10);if(!baseDate)return true;if(d>baseDate)return true;if(d<baseDate)return false;if(!snapshot)return true;const stamp=String(x.createdAt||x.updatedAt||'');return !!stamp&&stamp>snapshot;};
   const spent=movementTotal((db.expenses||[]).filter(e=>matchesSource(e.source,'pos')&&afterSnapshot(e)));
   const lending=movementTotal(moves.filter(x=>matchesSource(x.sourceKey,'pos')&&afterSnapshot(x)));
   return moneyRound(base-spent+lending-held);
@@ -6423,8 +6425,8 @@ window.BURHAN_V3_NAV={history:function(){
    if(existing)Object.assign(existing,rec);else db.posRecords.push(rec);
    { // money missing: a closing below the expected amount is "to check" until it is found or saved as missing
      const t=existing||rec,res=posResult(t);
-     if(res!==null&&res<-0.5){t.missingAmount=Math.round(-res*100)/100;if(t.missingStatus!=='missing'||window.__bzPosMissingChoice)t.missingStatus=window.__bzPosMissingChoice||'check';}
-     else{t.missingStatus='';t.missingAmount=0;}
+     if(res!==null&&res<-0.5){const amt=Math.round(-res*100)/100,keep=(t.missingStatus==='loss'||t.missingStatus==='missing')&&Math.abs((Number(t.missingAmount)||0)-amt)<0.5;t.missingAmount=amt;if(!keep)t.missingStatus='check';}
+     else{t.missingStatus='';t.missingAmount=0;t.missingReason='';}
    }
    db.posRecords.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
    if(!saveSucceeded())return;
@@ -8298,7 +8300,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 <script src="burhan-receipt.js"></script>
 <script src="burhan-notify.js"></script>
 <script src="burhan-records.js"></script>
-<script src="burhan-share.js"></script>
+<script src="burhan-share.js"></script><script src="burhan-posday.js"></script>
 <script src="burhan-more.js"></script>
 <script src="burhan-reports.js"></script>
 <script src="burhan-lending.js"></script>

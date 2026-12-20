@@ -1280,3 +1280,15 @@ Next steps, safest first (measure each before doing it):
 - Owner: the 5 PM charging reminder didn't ring. The plan is right (simulator: 7045 at 17:00 today + 3 days ahead). Likely cause: on Android 12+ an app needs "Alarms and reminders" (exact alarms) to ring on time; without it the phone may delay or drop them (battery saving). local-notifications 8.3 falls back to inexact.
 - Fix: the build adds `USE_EXACT_ALARM` (granted by itself on Android 13+, fine for an app not on the Play Store) and `SCHEDULE_EXACT_ALARM` to the manifest (build-android.yml, Order alerts step).
 - New menu row "Reminders check" (replaces the "Test reminder" row; the test button is inside it): shows notifications allowed, on-time reminders, reminder sound on, the battery tip, and the next reminders saved on the phone with day and time (`BURHAN_NOTIFY_STATUS` in android-shell.js). Ask the owner for a screenshot of it when reminders are missed.
+
+## 73. POS day: expected money, gain, short money (2026-12-20, APK 415)
+- Owner's rule: expected in POS = opening + float added − withdrawn − POS expenses that day + money moved into POS that day.
+  Closing above expected = gain. Below = short.
+- Code: `posCut`, `posDayFlows`, `posExpected`, `posResult` in `www/index.html` (all on `window`). Every screen uses `window.posResult`.
+  An expense stamped after the day was closed does not change that day's gain; it comes off the POS balance instead.
+- Short money: `www/burhan-posday.js` sheet "Money is short". Choices: Count again, I found it (adds to closing),
+  Loss (with a reason), Missing (no reason), Check later. Record fields: `closedAt`, `missingStatus` (check/loss/missing),
+  `missingAmount`, `missingReason`. Missing counts as a loss.
+- "Check later": bell item and a 7:35 AM reminder (ids 7024–7026) until settled. Reports (Service) show POS losses,
+  missing money and money still to check. Test: `tools/design-tests/posday-test.js`.
+- Product title is optional (owner: "if I leave it empty it stays empty"). No automatic name. Test: `notitle-test.js`.

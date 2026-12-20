@@ -50,6 +50,10 @@
    out.push({id:7021,at:at(now,7,30,1),title:'Good morning',body:(pos?"Record today's POS opening.":'Have a good day.')+(miss.length?` Yesterday's ${miss.join(' and ')} ${miss.length>1?'are':'is'} missing.`:''),route:miss.length?'yesterday':'recordPos'});
    for(let k=2;k<=AHEAD;k++)out.push({id:7020+k,at:at(now,7,30,k),title:'Good morning',body:pos?"Record today's POS opening before the first customer.":'Have a good day.',route:'recordPos'});
   }
+  // POS money short and not settled: every morning at 7:35 until it is found, saved as a loss or as missing (ids 7024-7026)
+  if(pos){const short=(window.BURHAN_POSDAY?.toCheck?.()||[]);
+   if(short.length){const tot=short.reduce((a,r)=>a+n(r.missingAmount),0),body=`${short.length===1?'One POS day is':short.length+' POS days are'} short by ${cash(tot)}. Count again, then settle it in the app.`;
+    for(let k=0;k<3;k++)out.push({id:7024+k,at:at(now,7,35,k),title:'POS money short',body,route:'posShort'});}}
   // Pending website orders: 9:00, 12:00, 15:00, 18:00, 20:30, today and tomorrow (ids 7030-7039)
   const po=Array.isArray(window.BURHAN_PENDING_ORDERS)?window.BURHAN_PENDING_ORDERS.length:0;
   if(po&&can('orders.read')){
@@ -121,6 +125,7 @@
   if(route==='stock'&&H?.openStock)return H.openStock();
   if(route==='health'&&window.BURHAN_HEALTH?.open)return window.BURHAN_HEALTH.open();
   if(route==='storage'&&window.BURHAN_LUX?.go)return window.BURHAN_LUX.go('storageManager');
+  if(route==='posShort'){const r=window.BURHAN_POSDAY?.toCheck?.()[0];if(r)return setTimeout(()=>window.BURHAN_POSDAY.openShort(r.id),600);return;}
   if(route==='share'){H?.go?.('chargingOverview');return setTimeout(()=>window.BURHAN_SHARE?.openPay?.(),700);}
   H?.go?.('home');
  };

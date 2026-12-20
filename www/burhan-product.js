@@ -98,7 +98,7 @@
  // ---- validation ---------------------------------------------------------
  function problems(w,step){
   const p={};
-  if(step===1){if(!w.name.trim())p.name='Type the product name';if(sup(w)&&!w.supplier.trim())p.supplier='Type the supplier name';}
+  if(step===1){if(sup(w)&&!w.supplier.trim())p.supplier='Type the supplier name';}
   if(step===2&&!sup(w)){
    if(w.hasVar){const r=rows(w);if(!r.length)p.var='Tap at least one size or colour';else if(!w.editId&&total(w)<=0)p.var='Type how many you have for at least one size';
     if(r.some(x=>!Number.isInteger(x.qty)||x.qty<0))p.var='Stock must be whole numbers';}
@@ -132,7 +132,7 @@
   return `${last&&!w.name&&!w.dirty?`<button type="button" class="bza-copy" data-act="copy">${ic('restock')}<span><b>Copy last product</b><small>${esc(last.name)}: same category, sizes, colours and prices</small></span></button>`:''}
   <section class="bzx-card"><h3>Photos <small>Up to 4. The first one is the cover.</small></h3>${photosHTML(w)}</section>
   <section class="bzx-card">
-   ${field('name','Product title',`<input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off">`,{required:true})}
+   ${field('name','Product title <small>optional</small>',`<input data-k="name" value="${esc(w.name)}" maxlength="90" placeholder="e.g. Classic black loafer" autocomplete="off">`)}
    <div class="bza-label">Category${req}</div>
    <div class="bza-chips" role="group" aria-label="Category">${MAINS().map(m=>`<button type="button" data-main="${esc(m)}" class="${w.main===m?'on':''}">${esc(m)}</button>`).join('')}</div>
    <div class="bza-label">Sub category <small>optional</small></div>
@@ -190,7 +190,7 @@
   const line=(a,b,cls='')=>`<div class="bzx-line"><span>${a}</span><b class="${cls}">${b}</b></div>`;
   const edit=s=>`<button type="button" class="bza-edit" data-go="${s}">${ic('edit')}Change</button>`;
   return `<section class="bza-review">
-   <div class="bza-rv-top">${w.photos[0]?`<img src="${esc(w.photos[0])}" alt="">`:`<span class="bza-rv-nop">${ic('products')}</span>`}<div><b>${esc(w.name)}</b><small>${esc(w.main)}${w.sub?' · '+esc(w.sub):''}${sup(w)?' · Supplier: '+esc(w.supplier):''}</small><small>${w.photos.length} photo${w.photos.length===1?'':'s'}</small></div>${edit(1)}</div>
+   <div class="bza-rv-top">${w.photos[0]?`<img src="${esc(w.photos[0])}" alt="">`:`<span class="bza-rv-nop">${ic('products')}</span>`}<div><b>${w.name.trim()?esc(w.name):'<i>No title</i>'}</b><small>${esc(w.main)}${w.sub?' · '+esc(w.sub):''}${sup(w)?' · Supplier: '+esc(w.supplier):''}</small><small>${w.photos.length} photo${w.photos.length===1?'':'s'}</small></div>${edit(1)}</div>
   </section>
   ${sup(w)?'':`<section class="bzx-card"><h3>Stock ${edit(2)}</h3>${line('Total',t.toLocaleString('en-NG'))}${r.length?`<div class="bza-rv-chips">${r.map(x=>`<span>${esc([x.c,x.s].filter(Boolean).join(' / '))} <b>${x.qty}</b></span>`).join('')}</div>`:''}${line('Warn at',w.threshold===''?'No warning':esc(w.threshold))}</section>`}
   <section class="bzx-card"><h3>Price ${edit(3)}</h3>${sup(w)?'':line('You paid',cash(w.cost))}${line('Selling price',cash(w.price))}${!sup(w)&&seeProfit()?line('Profit on one',cash(each),each>0?'gain':each<0?'neg':''):''}${owner()?line('On the Hub',w.online?(w.featured?'Published · Featured':'Published'):'Hidden'):''}</section>
@@ -358,7 +358,8 @@ async function pasteDesc(){
    form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
    await new Promise(r=>setTimeout(r,30));
    for(let i=0;i<600;i++){let b=false;try{b=productSaveBusy;}catch(e){}if(!b)break;await new Promise(r=>setTimeout(r,100));}
-   const ok=!String($('pname')?.value||'').trim();
+   // saved: a new product appeared, or the edit form was reset (the title may be empty now, so not the name field)
+   const ok=w.editId?!String($('editId')?.value||''):(DB().products||[]).some(p=>!idsBefore.has(String(p.id)));
    if(ok&&canPay(w)&&w.payPf!==false){try{window.BURHAN_BANK.payNewStock(w.name.trim(),stockCost(w),w.supplier.trim());}catch(e){console.warn('Product money payment skipped',e);}}
    if(ok&&w.trip&&!w.editId){const np=(DB().products||[]).find(p=>!idsBefore.has(String(p.id)));try{window.BURHAN_TRIP?.newSaved?.(w.trip,np||null);}catch(e){console.warn('Market trip sort failed',e);}}
    if(ok){slot[slotName]=null;if(slotName==='edit')cur='new';store();shown={};}
