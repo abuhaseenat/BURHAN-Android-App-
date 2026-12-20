@@ -1302,3 +1302,11 @@ Next steps, safest first (measure each before doing it):
 - Add product: sizes show in number order (a new size like 33 shows first); a size typed in "Other size" is saved
   to the list even without tapping +, with a message. Sizes are kept in `db.customVariants` on the phone.
 - Paste button inside the product title box (native clipboard). Test: `extras-test.js`.
+
+## 75. Freeze fix: bell with nothing to do (2026-12-20, APK 417)
+- APK 416 froze after saving charging income in Close the day, and then on every opening. Cause: when the bell's
+  to-do list became empty, `bell()` in `www/burhan-home.js` set `badge.hidden=true` again; setting `hidden` writes the
+  attribute even when it is already there, which woke its own MutationObserver → endless loop. Before, there was
+  always at least one to-do, so it never showed. Fix: only change `hidden` when it differs, and the observer ignores
+  changes made by bell() itself. Test: `tools/design-tests/bellzero-test.js` (the owner's real day).
+- Lesson: never set an attribute inside a MutationObserver's own callback path without checking it changed.
