@@ -3081,3 +3081,14 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsh .bzsh-acts{display:
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsh-card .bzsh-mini{grid-template-columns:1fr 1fr 1fr!important;gap:8px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsh-card .bzsh-mini .bz3-mini{padding:10px 10px!important;min-width:0!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzsh-card .bzsh-mini .bz3-mini b{font-size:15px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+
+/* APK 410: no light runs all the time on cards (the spinning edge light and breathing made phones flicker while scrolling).
+   The edge is now a still glass edge in the card's colour. */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{content:""!important;display:block!important;position:absolute!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;aspect-ratio:auto!important;margin:0!important;transform:none!important;rotate:none!important;animation:none!important;will-change:auto!important;border-radius:inherit!important;opacity:1!important;background:linear-gradient(150deg,rgba(var(--acc,224,150,58),.95) 0%,rgba(var(--acc,224,150,58),.32) 26%,rgba(var(--acc,224,150,58),.07) 52%,rgba(var(--acc,224,150,58),.10) 74%,rgba(var(--acc,224,150,58),.55) 100%)!important}
+html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{opacity:.8!important}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-hero::before{--acc:242,194,91!important}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome.bzh-seen .bzh-bars2 span i{animation:none!important}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-fx{animation:none!important;will-change:auto!important;transform:translate(-4%,-3%)!important}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bz3-hero,.bzw-hero)::after{animation:none!important;will-change:auto!important}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1!important}

@@ -98,7 +98,8 @@
  const LIT='#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card';
  const seenLit=new Set();let litT=0;
  const io=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{es.forEach(en=>{const r=en.boundingClientRect;/* a page that is only hidden (size 0) keeps its light: turning it off and on made the edges blink on return */if(!en.isIntersecting&&!r.width&&!r.height)return;en.target.classList.toggle('bz-lit',en.isIntersecting);if(en.isIntersecting)litSync(en.target);});},{rootMargin:'320px 0px'}):null;
- function watchLit(){if(!io)return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
+ /* APK 410: the edge light no longer moves, so nothing needs switching on and off while scrolling */
+ function watchLit(){return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
 
  function start(){watchViews();watchLit();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);

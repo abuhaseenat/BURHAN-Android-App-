@@ -1252,3 +1252,10 @@ Next steps, safest first (measure each before doing it):
 - Fix in `load()` (index.html): wait for DOMContentLoaded before the first draw; a draw error no longer shows the photo message.
 - New test `tools/design-tests/empty-start-test.js` (empty shop, and nothing saved) in run-all.sh.
 - Lesson: when removing an "old copy" of a function, check the kept copy is in the same or an earlier script block, and always test an empty shop.
+
+## 69. No running light on cards (2026-12-20, APK 410)
+- Owner's video on 409: cards still flicker while scrolling; icons in "Quick actions" and "Online store" vanished for a frame. Owner: "if this animation is the problem can't we use a different one".
+- Cause: always-running animations: the spinning edge light (`bzSpin`, a 200%-size rotating layer behind every card: 7 on Home), the Home bars breathing (`bzBreathe`, 7), the hero glow drift (`bzDrift`), and button shines repeating every few seconds. The phone redraws them all while scrolling.
+- Change (end of burhan-stage2.css / stage2.src.css, `:not(#bz6)` rules): every card's edge is now a still gradient in its own colour (same look, no motion); bars, hero glow and page hero glow are still; button shine runs once. Left running: only the tiny LIVE dot. burhan-motion.js no longer switches `bz-lit` while scrolling.
+- Running animations: Home 16 → 1, POS 5 → 0, Stock 4 → 0.
+- Rule from now on: no infinite animation on cards, lists or anything that scrolls.

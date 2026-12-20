@@ -48,7 +48,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Final app: **APK 406**. The owner says it is ready.
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
-- Lesson: never make every card's animation always present (APK 404/405 flicker). Test flicker fixes on the owner's phone.
+- Lesson: no infinite animation on cards, lists or anything that scrolls (APK 404/405/409 flicker). Since APK 410 card edges are still (no spinning light). Test flicker fixes on the owner's phone.
 - **Test data deleted (19 Dec 2026, owner's order, no backup)**: all products, sales, orders, money records,
   activity, sync history, backups and every storage file (141 photos, 40 backups). Kept: the business, the 2 staff/owner
   logins, the website settings, and 5 real categories (Male Foreign Shoes, Female Shoes, Bags, Jewellery, Uncategorised; 5 junk test ones deleted). Owner cleared the phone and signed in: cloud stayed empty. The one-time cloud job `storage-wipe-once` was switched off

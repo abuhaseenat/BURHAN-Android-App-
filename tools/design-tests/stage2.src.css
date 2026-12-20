@@ -3149,3 +3149,14 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#
 @P .bzsh-card .bzsh-mini{grid-template-columns:1fr 1fr 1fr;gap:8px}
 @P .bzsh-card .bzsh-mini .bz3-mini{padding:10px 10px;min-width:0}
 @P .bzsh-card .bzsh-mini .bz3-mini b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* APK 410: no light runs all the time on cards (the spinning edge light and breathing made phones flicker while scrolling).
+   The edge is now a still glass edge in the card's colour. */
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{content:"";display:block;position:absolute;left:0;top:0;right:0;bottom:0;width:auto;height:auto;aspect-ratio:auto;margin:0;transform:none;rotate:none;animation:none;will-change:auto;border-radius:inherit;opacity:1;background:linear-gradient(150deg,rgba(var(--acc,224,150,58),.95) 0%,rgba(var(--acc,224,150,58),.32) 26%,rgba(var(--acc,224,150,58),.07) 52%,rgba(var(--acc,224,150,58),.10) 74%,rgba(var(--acc,224,150,58),.55) 100%)}
+html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{opacity:.8}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-hero::before{--acc:242,194,91}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome.bzh-seen .bzh-bars2 span i{animation:none}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-fx{animation:none;will-change:auto;transform:translate(-4%,-3%)}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bz3-hero,.bzw-hero)::after{animation:none;will-change:auto}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1}
