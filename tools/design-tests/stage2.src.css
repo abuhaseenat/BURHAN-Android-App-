@@ -3152,7 +3152,7 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#
 
 /* APK 410: no light runs all the time on cards (the spinning edge light and breathing made phones flicker while scrolling).
    The edge is now a still glass edge in the card's colour. */
-html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{content:"";display:block;position:absolute;left:0;top:0;right:0;bottom:0;width:auto;height:auto;aspect-ratio:auto;margin:0;transform:none;rotate:none;animation:none;will-change:auto;border-radius:inherit;opacity:1;background:linear-gradient(150deg,rgba(var(--acc,224,150,58),.95) 0%,rgba(var(--acc,224,150,58),.32) 26%,rgba(var(--acc,224,150,58),.07) 52%,rgba(var(--acc,224,150,58),.10) 74%,rgba(var(--acc,224,150,58),.55) 100%)}
+html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{content:"";display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:-3;pointer-events:none;width:auto;height:auto;aspect-ratio:auto;margin:0;transform:none;rotate:none;animation:none;will-change:auto;border-radius:inherit;opacity:1;background:linear-gradient(150deg,rgba(var(--acc,224,150,58),.95) 0%,rgba(var(--acc,224,150,58),.32) 26%,rgba(var(--acc,224,150,58),.07) 52%,rgba(var(--acc,224,150,58),.10) 74%,rgba(var(--acc,224,150,58),.55) 100%)}
 html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{opacity:.8}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-hero::before{--acc:242,194,91}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome.bzh-seen .bzh-bars2 span i{animation:none}
@@ -3160,3 +3160,13 @@ html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bz3-hero,.bzw-hero)::after{animation:none;will-change:auto}
 html.bz-motion[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) :is(.bzx-main,.bzx-cartbar)::after{animation-iteration-count:1}
+
+/* APK 410: soft shine on the big Home card now and then (owner's choice, like the first app); tap glow */
+html body #bzHome .bzh-shine,html body .bz-tapfx{display:none}
+@P6 #bzHome .bzh-shine{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none;border-radius:inherit;overflow:hidden}
+@P6 #bzHome .bzh-shine::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:34%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.10) 40%,rgba(255,240,205,.15) 50%,rgba(255,240,205,.10) 60%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzhShine 4.2s ease-in-out 1s infinite alternate;will-change:transform}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) #bzHome .bzh-shine::before{opacity:.7}
+@keyframes bzhShine{0%{transform:translateX(-120%) skewX(-14deg)}100%{transform:translateX(330%) skewX(-14deg)}}
+@P6 .bz-tapfx{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
+@P6 .bz-tapfx i{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:radial-gradient(circle,rgba(255,224,160,.24),rgba(255,224,160,0) 70%)}
+html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6) .bz-tapfx i{background:radial-gradient(circle,rgba(200,140,40,.16),rgba(200,140,40,0) 70%)}

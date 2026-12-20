@@ -1259,3 +1259,5 @@ Next steps, safest first (measure each before doing it):
 - Change (end of burhan-stage2.css / stage2.src.css, `:not(#bz6)` rules): every card's edge is now a still gradient in its own colour (same look, no motion); bars, hero glow and page hero glow are still; button shine runs once. Left running: only the tiny LIVE dot. burhan-motion.js no longer switches `bz-lit` while scrolling.
 - Running animations: Home 16 → 1, POS 5 → 0, Stock 4 → 0.
 - Rule from now on: no infinite animation on cards, lists or anything that scrolls.
+- Owner then chose (with a video of their first app): all 3 touches, dimmer. Cards rise once when the app opens (after the opening and the lock screen); a soft light moves back and forth on the big "Today's gain" card only (`.bzh-shine`, 4.2 s each way, transform only: the one allowed loop besides the LIVE dot); a soft glow and small press when a card is tapped (`.bz-tapfx`). Code: end of burhan-motion.js and burhan-stage2.css.
+- Bug found by the tests: the still edge layer sat above buttons on some cards (taps missed). Fixed with `z-index:-3; pointer-events:none`.

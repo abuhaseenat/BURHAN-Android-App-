@@ -101,8 +101,37 @@
  /* APK 410: the edge light no longer moves, so nothing needs switching on and off while scrolling */
  function watchLit(){return;seenLit.forEach(el=>{if(!el.isConnected){io.unobserve(el);seenLit.delete(el);}});document.querySelectorAll(LIT).forEach(el=>{if(seenLit.has(el))return;seenLit.add(el);io.observe(el);});}
  window.BURHAN_MOTION_LIT=watchLit;
+ /* APK 410: three light, one-off touches the owner chose (like the first app): the cards rise once
+    when the app opens, the big card shines now and then (CSS .bzh-shine), and a card glows softly when tapped.
+    All transform/opacity on the phone's graphics chip: no layer is added or removed while scrolling. */
+ const CARDS='#bzHome .bzh-hero,#bzHome .bzh-card,#bzHome .bzh-mini';
+ const TAP='.bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzm-card,.bz3-card';
+ let rose=false;
+ function riseOnce(){
+  if(rose)return;
+  const root=document.getElementById('bzHome'),b=document.body;
+  const ready=root&&root.getClientRects().length&&!document.getElementById('burhanAndroidReveal')&&!b.classList.contains('burhan-lock-active')&&!document.getElementById('burhanAndroidLock')&&root.querySelector('.bzh-hero');
+  if(!ready){if(performance.now()<30000)setTimeout(riseOnce,150);return;}
+  rose=true;
+  [...document.querySelectorAll(CARDS)].filter(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}).forEach((el,i)=>{
+   if(!el.animate)return;const delay=i*65;
+   el.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'none'}],{duration:520,delay,easing:EASE,fill:'backwards'});
+   try{el.animate([{opacity:.35,filter:'brightness(1.35)'},{opacity:1,filter:'brightness(1.35)',offset:.45},{opacity:1,filter:'none'}],{duration:1100,delay,easing:'ease-out',fill:'backwards',pseudoElement:'::before'});}catch(e){}
+  });
+ }
+ window.BURHAN_HOME_RISE=()=>{rose=false;riseOnce();};
+ document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest&&e.target.closest(TAP);if(!el||!el.animate)return;
+  el.animate([{transform:'none'},{transform:'scale(.975)',offset:.35},{transform:'none'}],{duration:280,easing:'ease-out'});
+  try{el.animate([{filter:'none'},{filter:'brightness(1.3)',offset:.3},{filter:'none'}],{duration:600,easing:'ease-out',pseudoElement:'::before'});}catch(x){}
+  const r=el.getBoundingClientRect(),w=document.createElement('span');w.className='bz-tapfx';w.setAttribute('aria-hidden','true');
+  const d=document.createElement('i');d.style.left=(e.clientX-r.left)+'px';d.style.top=(e.clientY-r.top)+'px';w.appendChild(d);el.appendChild(w);
+  const s=Math.max(r.width,r.height)/12;
+  d.animate([{transform:'scale(1)',opacity:1},{transform:`scale(${s.toFixed(1)})`,opacity:0}],{duration:560,easing:'ease-out',fill:'forwards'}).onfinish=()=>w.remove();
+  setTimeout(()=>w.remove(),900);
+ },{passive:true});
 
- function start(){watchViews();watchLit();const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
+ function start(){watchViews();watchLit();setTimeout(riseOnce,300);const v=[...document.querySelectorAll('section.view')].find(x=>!x.classList.contains('hidden'));if(v)setTimeout(()=>enter(v),150);
   // pages added later (Store, Products online…) are watched too
   let wt=0;new MutationObserver(()=>{clearTimeout(wt);wt=setTimeout(watchViews,120);if(!litT)litT=setTimeout(()=>{litT=0;watchLit();},150);}).observe(document.body,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
