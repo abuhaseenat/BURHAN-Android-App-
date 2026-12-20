@@ -3234,3 +3234,24 @@ html body bz-comet{display:none}
 @P:not(#bz4) .bz3-expect small{font-size:11.5px;color:var(--bz-text2)}
 @P:not(#bz4) button.bz3-short{width:100%;border:0;text-align:left;font:inherit;font-size:13px;font-weight:800}
 @P:not(#bz4) .bzr-short{margin:4px 0 8px}
+@P :not(#bz4) #bzHome .bzw-home{width:100%;margin:0 0 10px;text-align:left;align-items:flex-start}
+@P :not(#bz4) #bzHome .bzw-home b{font-size:22px}
+@P :not(#bz4) #bzHome .bzw-home em{font-style:normal;font-size:11.5px;color:var(--bz-text2)}
+@P :not(#bz4) .bz3-hero .bzw-line{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px solid var(--bz-line);background:rgba(127,127,127,.10);color:var(--bz-text);font:inherit;text-align:left}
+@P :not(#bz4) .bz3-hero .bzw-line span{flex:1;font-size:12.5px;font-weight:600;color:var(--bz-text2)}
+@P :not(#bz4) .bz3-hero .bzw-line b{font-size:15px;font-weight:800;color:var(--bz-gold)}
+@P :not(#bz4) .bz3-hero .bzw-line i{font-style:normal;color:var(--bz-text2)}
+@P :not(#bz4) #bzWorth .bzw-biz{margin:0 0 12px}
+@P :not(#bz4) #bzWorth .bzw-biz h4{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--bz-text)}
+@P :not(#bz4) #bzWorth .bzw-biz.focus .bzpd-exp{border-color:var(--bz-gold)}
+@P :not(#bz4) #bzWorth .bzw-grand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;padding:12px 14px;border-radius:14px;background:rgba(242,194,91,.12);border:1px solid rgba(242,194,91,.45)}
+@P :not(#bz4) #bzWorth .bzw-grand span{font-weight:800;color:var(--bz-text)}
+@P :not(#bz4) #bzWorth .bzw-grand b{font-size:20px;font-weight:900;color:var(--bz-gold)}
+@P :not(#bz4) #bzWorth .bzw-grand small{flex-basis:100%;font-size:12px;color:var(--bz-text2)}
+@P :not(#bz4) .bz3-hero .bzw-line>span{background:none;border:0;box-shadow:none;padding:0;min-height:0;border-radius:0;text-align:left;display:block}
+@P :not(#bz4) #bzWorth .bzpd-exp>div b{white-space:nowrap}
+@P :not(#bz4) .bz3-hero .bzw-line{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff}
+@P :not(#bz4) .bz3-hero .bzw-line>span{color:rgba(255,255,255,.82)}
+@P :not(#bz4) .bz3-hero .bzw-line b{color:#F2C25B}
+@P :not(#bz4) .bz3-hero .bzw-line i{color:rgba(255,255,255,.7)}
+@P :not(#bz4) .bz3-hero .bzw-line>span{align-self:center;line-height:1.3}

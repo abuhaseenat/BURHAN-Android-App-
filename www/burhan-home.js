@@ -204,7 +204,7 @@
   const money=[];
   if(!staff)money.push(`<button type="button" class="bzh-mini acc-lending" data-bzh="lent"><small>Money lent · outstanding</small><b class="bzh-money">${cash(lentOutstanding())}</b></button>`);
   if(can('debts.read','debts.write'))money.push(`<button type="button" class="bzh-mini acc-credit" data-bzh="credit"><small>Credit given · outstanding</small><b class="bzh-money">${cash(creditOutstanding())}</b></button>`);
-  if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div><div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
+  if(money.length)html+=`<section class="bzh-sec"><div class="bzh-sec-head"><h3>Money</h3><button type="button" class="bzh-link" data-bzh="money">Open Money ›</button></div>${staff?'':(window.BURHAN_WORTH?.homeCard?.()||'')}<div class="bzh-money-row${money.length===1?' one':''}">${money.join('')}</div></section>`;
   // Close the day: a card in the evening while today's records are still open
   const cd=window.BURHAN_CLOSEDAY?.pending?.();
   if(cd&&cd.any&&now.getHours()>=16)html+=`<button type="button" class="bzh-closeday" data-bzh="closeDay"><span class="bzh-cdico">${tile('moon')}</span><span class="bzh-otx"><b>Close the day</b><small>${[cd.posOpen?'POS closing':'',cd.chOpen?'charging income':''].filter(Boolean).join(' and ')} still to record · 1 minute</small></span><span class="bzh-ogo">›</span></button>`;

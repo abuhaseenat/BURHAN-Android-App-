@@ -79,7 +79,7 @@
     <div class="bz3-hero-top"><span class="bz3-kicker">CURRENT FLOAT</span>${glossy('pos')}</div>
     <strong class="bz3-big">${cash(balance('pos'))}</strong>
     <small class="bz3-sub">Started this month with ${cash(first?first.opening:0)}</small>
-    ${held('pos')}
+    ${held('pos')}${window.BURHAN_WORTH?.pageLine?.('pos')||''}
     <div class="bz3-split"><span><small>Today</small><b class="${tNet===null?'zero':tone(tNet)}">${tNet===null?'No record':signed(tNet)}</b></span><span><small>This month</small><b class="${tone(net)}">${signed(net)}</b></span><span><small>Records</small><b class="zero">${month.length}</b></span></div>
    </section>
    ${perm('pos.write')||!staff()?`<section class="bz3-card bz3-today">
@@ -119,7 +119,7 @@
     <div class="bz3-hero-top"><span class="bz3-kicker">AVAILABLE BALANCE</span>${glossy('charging')}</div>
     <strong class="bz3-big">${cash(balance('charging'))}</strong>
     <small class="bz3-sub">Money in the charging business now</small>
-    ${held('charging')}
+    ${held('charging')}${window.BURHAN_WORTH?.pageLine?.('charging')||''}
     <div class="bz3-split"><span><small>In today</small><b class="${inc(T)>0?'gain':'zero'}">${inc(T)>0?'+':''}${cash(inc(T))}</b></span><span><small>Out today</small><b class="${out(T)>0?'loss':'zero'}">${out(T)>0?'−':''}${cash(out(T))}</b></span><span><small>Month net</small><b class="${tone(net)}">${signed(net)}</b></span></div>
    </section>
    ${perm('charging.write')||!staff()?`<section class="bz3-card bz3-today">
@@ -164,7 +164,7 @@
     <div class="bz3-hero-top"><span class="bz3-kicker">PRODUCT BALANCE</span>${glossy('products')}</div>
     <strong class="bz3-big">${cash(bal)}</strong>
     <small class="bz3-sub">Money in the product business now</small>
-    ${held('product')}
+    ${held('product')}${window.BURHAN_WORTH?.pageLine?.('products')||''}
     <div class="bz3-split"><span><small>Sales today</small><b class="${sT>0?'gain':'zero'}">${sT>0?'+':''}${cash(sT)}</b></span><span><small>Spent today</small><b class="${spentT>0?'loss':'zero'}">${spentT>0?'−':''}${cash(spentT)}</b></span><span><small>Month profit</small><b class="${tone(mProfit)}">${signed(mProfit)}</b></span></div>
    </section>
    <section class="bz3-card bz3-pract">

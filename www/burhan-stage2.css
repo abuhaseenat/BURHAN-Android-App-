@@ -3166,3 +3166,24 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-expect b{f
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-expect small{font-size:11.5px!important;color:var(--bz-text2)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) button.bz3-short{width:100%!important;border:0!important;text-align:left!important;font:inherit!important;font-size:13px!important;font-weight:800!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzr-short{margin:4px 0 8px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzw-home{width:100%!important;margin:0 0 10px!important;text-align:left!important;align-items:flex-start!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzw-home b{font-size:22px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzHome .bzw-home em{font-style:normal!important;font-size:11.5px!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;margin:10px 0 0!important;padding:9px 12px!important;border-radius:12px!important;border:1px solid var(--bz-line)!important;background:rgba(127,127,127,.10)!important;color:var(--bz-text)!important;font:inherit!important;text-align:left!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line span{flex:1!important;font-size:12.5px!important;font-weight:600!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line b{font-size:15px!important;font-weight:800!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line i{font-style:normal!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-biz{margin:0 0 12px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-biz h4{margin:0 0 6px!important;font-size:14px!important;font-weight:800!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-biz.focus .bzpd-exp{border-color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-grand{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;align-items:baseline!important;gap:4px 10px!important;padding:12px 14px!important;border-radius:14px!important;background:rgba(242,194,91,.12)!important;border:1px solid rgba(242,194,91,.45)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-grand span{font-weight:800!important;color:var(--bz-text)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-grand b{font-size:20px!important;font-weight:900!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzw-grand small{flex-basis:100%!important;font-size:12px!important;color:var(--bz-text2)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line>span{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;border-radius:0!important;text-align:left!important;display:block!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) #bzWorth .bzpd-exp>div b{white-space:nowrap!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important;color:#fff!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line>span{color:rgba(255,255,255,.82)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line b{color:#F2C25B!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line i{color:rgba(255,255,255,.7)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bz3-hero .bzw-line>span{align-self:center!important;line-height:1.3!important}
