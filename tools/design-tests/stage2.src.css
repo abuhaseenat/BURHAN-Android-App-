@@ -3175,3 +3175,17 @@ html body .bz-sweep{display:none}
 @P6 .bz-sweep{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none;border-radius:inherit;overflow:hidden}
 @P6 .bz-sweep::before{content:"";position:absolute;top:-25%;bottom:-25%;left:0;width:22%;background:linear-gradient(100deg,rgba(255,240,205,0),rgba(255,240,205,.18) 35%,rgba(255,240,205,.30) 50%,rgba(255,240,205,.18) 65%,rgba(255,240,205,0));transform:translateX(-130%) skewX(-14deg);animation:bzSweepOnce 1.5s ease-in-out both;will-change:transform}
 @keyframes bzSweepOnce{0%{transform:translateX(-130%) skewX(-14deg)}100%{transform:translateX(560%) skewX(-14deg)}}
+/* APK 411: like the owner's first app. Each card's coloured edge breathes slowly (opacity only, on the phone's graphics chip),
+   with a soft coloured glow around it; the big card's inner glow drifts; the tall bar glows. Nothing is added or removed while scrolling. */
+@P7 :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card){box-shadow:0 4px 14px rgba(0,0,0,.25),0 0 16px rgba(var(--acc,224,150,58),.20)}
+@P7 #bzHome .bzh-hero{box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 26px rgba(242,194,91,.22)}
+@P7 :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{animation:bzEdgeBreathe 3.6s ease-in-out infinite alternate;will-change:opacity}
+@P7 :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-card,.bz3-card):nth-child(2n)::before{animation-delay:-1.2s}
+@P7 :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-card,.bz3-card):nth-child(3n)::before{animation-delay:-2.4s}
+@P7 :is(.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-card,.bz3-card):nth-child(5n)::before{animation-delay:-3.0s}
+@keyframes bzEdgeBreathe{from{opacity:.45}to{opacity:1}}
+html.bz-motion[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4):not(#bz5):not(#bz6):not(#bz7) :is(#bzHome .bzh-hero,.bzh-card,.bzh-mini,.bzs-card,.bzx-prod,.bzm-list,.bzm-card,.bz3-card)::before{animation-name:bzEdgeBreatheDay}
+@keyframes bzEdgeBreatheDay{from{opacity:.4}to{opacity:.8}}
+@P7 #bzHome .bzh-fx{animation:bzDrift 14s ease-in-out infinite alternate;will-change:transform}
+@P7 #bzHome .bzh-bars2 span.cur i{animation:bzBarPulse 1.8s ease-in-out infinite alternate}
+@keyframes bzBarPulse{from{opacity:.72}to{opacity:1}}
