@@ -2227,8 +2227,11 @@ function load(){
   db=x;
   window.BURHAN_STORAGE_LOAD_ERROR='';
   window.BURHAN_PHOTO_STORAGE_READY_DONE=false;
-  window.BURHAN_PHOTO_STORAGE_READY=burhanHydrateProductPhotos().then(()=>{
-   if(typeof renderAll==='function')renderAll();
+  window.BURHAN_PHOTO_STORAGE_READY=burhanHydrateProductPhotos().then(async()=>{
+   // Draw only after every script on the page has loaded: with no product photos this step
+   // finishes at once, before later scripts define what the screens need (owner's empty start, APK 408).
+   if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+   try{if(typeof renderAll==='function')renderAll();}catch(e){console.error('BURHAN first draw failed:',e);}
    return true;
   }).catch(error=>{
    console.error('BURHAN product photo storage migration failed:',error);

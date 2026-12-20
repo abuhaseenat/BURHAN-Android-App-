@@ -16,6 +16,7 @@ echo "audit 360 $(VW=360 timeout 400 node audit.js $H $OUT/au owner day 2>&1 | g
 echo "journey $(timeout 300 node journey.js $H $OUT/j night 2>&1 | grep -i 'error' | tail -1)"
 for f in trip-test float-test charts-test reports-filter-test storage-test share-test; do echo "$f $(timeout 300 node $f.js $H $OUT/x night 2>&1 | grep -i 'error' | tail -1)"; done
 echo "home return $(timeout 120 node home-return.js $H 2>&1 | grep -A2 'from sell' | tail -1)"
+echo "empty start $(timeout 120 node empty-start-test.js $H 2>&1 | tail -1) $(timeout 120 node empty-start-test.js $H none 2>&1 | tail -1)"
 echo "notify $(timeout 120 node notify-test.js $H 2>&1 | grep -E "^count|^errors" | tr "\n" " ")"
 echo "scroll light $(timeout 120 node scroll-light.js $H 2>&1 | tail -1)"
 cd $R; echo "tripback $(node tools/design-tests/sim/back.js $H tools/design-tests/sim/scen-tripback.js night 2>&1 | grep errors)"

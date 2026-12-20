@@ -1245,3 +1245,10 @@ Next steps, safest first (measure each before doing it):
 - Charging page card (owner only): this week + Pay, this month, paid so far, his money, last 4 months; "Statement and settings": monthly list, payments, WhatsApp statement, change %, pause/resume, "He collected his money" (a money move from the chosen money to Personal, not a cost; ends the share).
 - Friday 6 PM reminder (ids 7072/7073 in burhan-notify.js) unless paused, ended or already paid.
 - Test: `tools/design-tests/share-test.js` (in run-all.sh).
+
+## 68. Startup error on an empty shop (2026-12-20, APK 409)
+- Owner's phone (no products yet) showed "Product photo storage could not be prepared…" on start.
+- Cause: cleanup step 1 removed an early copy of `posResult` (script 5); the kept copy is in script 6. With no product photos, the photo step finishes at once and drew the screens before script 6 loaded, so `renderDashboardPhase5` failed, and the photo step's catch showed the wrong message. Tests used seed data with photos, which hid it.
+- Fix in `load()` (index.html): wait for DOMContentLoaded before the first draw; a draw error no longer shows the photo message.
+- New test `tools/design-tests/empty-start-test.js` (empty shop, and nothing saved) in run-all.sh.
+- Lesson: when removing an "old copy" of a function, check the kept copy is in the same or an earlier script block, and always test an empty shop.
