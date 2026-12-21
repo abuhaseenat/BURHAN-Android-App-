@@ -48,7 +48,7 @@
    ?`<div class="bzs-actions two"><button type="button" data-act="editProduct"${dis}>${ic('edit')}<span>Edit</span></button><button type="button" data-act="convertSupplierProduct"${dis}>${ic('restock')}<span>Add to stock</span></button></div>`
    :`<div class="bzs-actions"><button type="button" data-act="restock"${dis}>${ic('restock')}<span>Restock</span></button><button type="button" data-act="adjust"${dis}>${ic('adjust')}<span>Adjust</span></button><button type="button" data-act="historyView">${ic('history')}<span>History</span></button><button type="button" data-act="editProduct"${dis}>${ic('edit')}<span>Edit</span></button></div>`;
   const meta=`${esc(mainCat(p))}${p.category&&p.category!==mainCat(p)?' · '+esc(p.category):''}${own&&!sup?` · Cost ${cash(p.cost)}`:''}`;
-  return `<article class="bzs-card ${st==='out'&&!sup?'is-out':''}" data-id="${esc(p.id)}"><div class="bzs-photo" data-act="photo">${photo}${flags}</div><div class="bzs-body" data-act="open"><b class="bzs-name">${esc(p.name)}</b><small class="bzs-meta">${meta}</small><div class="bzs-price"><strong>${cash(p.price)}</strong>${chip}</div>${sizeRow}</div>${actions}</article>`;
+  return `<article class="bzs-card ${st==='out'&&!sup?'is-out':''}" data-id="${esc(p.id)}"><div class="bzs-photo" data-act="photo">${photo}${flags}</div><div class="bzs-body" data-act="open"><b class="bzs-name">${window.BURHAN_CODES?.label?.(p)?`<span class="bzx-code">${window.BURHAN_CODES.label(p)}</span> `:''}${esc(p.name)}</b><small class="bzs-meta">${meta}</small><div class="bzs-price"><strong>${cash(p.price)}</strong>${chip}</div>${sizeRow}</div>${actions}</article>`;
  }
  function render(){
   const sec=$('stock');if(!sec)return;
@@ -85,6 +85,7 @@
    if(cat&&mainCat(p)!==cat)return false;
    if(fs&&(fs==='attention'?state(p)==='ok'||p.productType==='supplier':state(p)!==fs||p.productType==='supplier'))return false;
    if(!qq)return true;
+   const cd=window.BURHAN_CODES?.asCode?.(qq);if(cd)return String(window.BURHAN_CODES.num(p))===String(parseInt(cd,10));
    const v=Array.isArray(p.variants)?p.variants.map(x=>`${x.color||''} ${x.size||''}`).join(' '):'';
    return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);
   });

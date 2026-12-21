@@ -3260,3 +3260,6 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bza-title .bza-paste{top:50%;bottom:auto;transform:translateY(-50%);min-height:32px}
 @P :not(#bz4) .bze-cat.c-personal{background:#E8F1FD;color:#1D5FB8}
 @P[data-bz-theme="night"] :not(#bz4) .bze-cat.c-personal{background:rgba(96,165,250,.15);color:#93C5FD}
+@P :not(#bz4) .bzx-code{display:inline-block;padding:1px 6px;margin-right:2px;border-radius:7px;font-size:.82em;font-weight:800;letter-spacing:.2px;color:var(--bz-gold);background:rgba(242,194,91,.14);border:1px solid rgba(242,194,91,.35);vertical-align:1px}
+@P :not(#bz4) .bzx-chips.bzx-sizes{align-items:center}
+@P :not(#bz4) .bzx-chips.bzx-sizes .bzx-szl{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--bz-text2);margin-right:2px}

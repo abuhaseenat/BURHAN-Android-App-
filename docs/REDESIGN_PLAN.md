@@ -1319,3 +1319,12 @@ Next steps, safest first (measure each before doing it):
   Sorted products stay locked (they are already in stock).
 - WhatsApp button in a shop (its phone, or the saved supplier's phone) and on each supplier's page.
 - Old trips have no discount/adj fields and work as before. Test: `tools/design-tests/discount-test.js`.
+
+## 77. Short product numbers and size filter in Sell (2026-12-21, APK 419)
+- `www/burhan-codes.js`: every product gets `productCode` (101, 102, …). Old products are numbered oldest first
+  (createdAt, then id), so every phone gives the same numbers; new ones get the next number on save (it wraps `window.save`).
+  The number is inside the product record, so it syncs through `legacy_data`. Shown as a gold "#104" chip on Sell and Stock cards;
+  after adding a product a message says "Write #106 on the box".
+- Search: typing 104 or #104 in Sell puts that product first; in Stock it shows only that product.
+- Sell: "Size" chips (sizes that still have stock in the chosen group). A product opened while a size is chosen starts on that size.
+- Owner chose not to add voice search or photo search (photo search would add about 8 MB and work on the phone). Test: `codes-test.js`.

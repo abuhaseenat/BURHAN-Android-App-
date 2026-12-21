@@ -29,7 +29,7 @@
  const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const when=d=>{const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return `${d.getDate()} ${MONS[d.getMonth()]} ${d.getFullYear()}, ${h%12||12}:${m} ${h>=12?'PM':'AM'}`;};
  const PAY=[['Cash','Cash'],['POS','POS'],['Transfer / OPay','Transfer'],['Split payment','Split'],['Credit','Part / Credit']];
- let tab='sell',cat='',q='',step='pick',received=null,receivedTouched=false;
+ let tab='sell',cat='',sz='',q='',step='pick',received=null,receivedTouched=false;
 
  /* ---------- Section ---------- */
  function ensure(){
@@ -73,8 +73,9 @@
   const html=header('New Sale','home')+offlineNote()+`
    <div class="bzx-tabs"><button type="button" data-tab="sell" class="${tab==='sell'?'on':''}">Sell</button><button type="button" data-tab="held" class="${tab==='held'?'on':''}">Held sales (${held})</button><button type="button" data-a="recent">Recent sales</button></div>
    ${tab==='held'?`<div id="bzxHeld" class="bzx-held"></div>`:`
-   <label class="bzx-search">${ic('search')}<input id="bzxSearch" type="search" placeholder="Search product, colour, size…" value="${esc(q)}" autocomplete="off"></label>
+   <label class="bzx-search">${ic('search')}<input id="bzxSearch" type="search" placeholder="Search number, product, colour, size…" value="${esc(q)}" autocomplete="off"></label>
    <div class="bzx-chips"><button type="button" data-cat="" class="${!cat?'on':''}">All</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
+   ${(()=>{const S=sizesInStock();if(sz&&!S.includes(sz))sz='';return S.length>1?`<div class="bzx-chips bzx-sizes"><span class="bzx-szl">Size</span><button type="button" data-sz="" class="${!sz?'on':''}">Any</button>${S.map(x=>`<button type="button" data-sz="${esc(x)}" class="${sz===x?'on':''}">${esc(x)}</button>`).join('')}</div>`:'';})()}
    <div id="bzxGrid" class="bzx-grid"></div>`}
    `;
   // same page as last time: keep it, so photos do not reload and flicker
@@ -82,16 +83,24 @@
   if(tab==='held')renderHeld();else grid();
   cartBar();slide(sec,'pick');
  }
+ // sizes that still have stock, in the chosen group (number order)
+ function sizesInStock(){
+  const set=new Set();(DB().products||[]).forEach(p=>{if(cat&&mainCat(p)!==cat)return;(p.variants||[]).forEach(v=>{const k=String(v.size||'').trim();if(k&&n(v.qty)>0)set.add(k);});});
+  const a=[...set];return a.every(x=>!isNaN(parseFloat(x)))?a.sort((x,y)=>parseFloat(x)-parseFloat(y)):a.sort();
+ }
+ const hasSize=(p,k)=>(p.variants||[]).some(v=>String(v.size||'').trim()===k&&n(v.qty)>0);
  function grid(){
   const box=$('bzxGrid');if(!box)return;const best=bestSellers(),qq=q.trim().toLowerCase();
-  let ps=(DB().products||[]).filter(p=>{if(cat&&mainCat(p)!==cat)return false;if(!qq)return true;const v=(p.variants||[]).map(x=>`${x.color||''} ${x.size||''}`).join(' ');return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);});
-  ps=ps.map((p,i)=>({p,i,a:avail(p)&&price(p)>0?1:0,b:best[p.id]||0,t:Date.parse(p.createdAt||p.savedAt||'')||0})).sort((x,y)=>(y.a-x.a)||(y.b-x.b)||(y.t-x.t)||(x.i-y.i));
+  const code=window.BURHAN_CODES?.asCode?.(qq)||'';
+  let ps=(DB().products||[]).filter(p=>{if(cat&&mainCat(p)!==cat)return false;if(sz&&!hasSize(p,sz))return false;if(!qq)return true;if(code&&String(window.BURHAN_CODES.num(p))===String(parseInt(code,10)))return true;const v=(p.variants||[]).map(x=>`${x.color||''} ${x.size||''}`).join(' ');return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);});
+  const exact=p=>code&&String(window.BURHAN_CODES.num(p))===String(parseInt(code,10))?1:0;
+  ps=ps.map((p,i)=>({p,i,e:exact(p),a:avail(p)&&price(p)>0?1:0,b:best[p.id]||0,t:Date.parse(p.createdAt||p.savedAt||'')||0})).sort((x,y)=>(y.e-x.e)||(y.a-x.a)||(y.b-x.b)||(y.t-x.t)||(x.i-y.i));
   const inCart={};CART().forEach(x=>{inCart[x.productId]=(inCart[x.productId]||0)+n(x.qty);});
   const html=ps.length?ps.map(({p,a,b})=>{
    const sup=p.productType==='supplier',ph=photos(p)[0];
    const stock=sup?'Supplier order':a?`${n(p.qty).toLocaleString('en-NG')} left`:(price(p)>0?'Sold out':'Price missing');
    return `<div class="bzx-prod ${a?'':'off'}" data-id="${esc(p.id)}"><button type="button" class="bzx-ph" data-a="sheet">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" decoding="async">`:`<span>${ic('products')}</span>`}${b>=2&&a?'<em class="bzx-hot">Best seller</em>':''}${inCart[p.id]?`<em class="bzx-incart">${inCart[p.id]} in cart</em>`:''}</button>
-    <div class="bzx-pinfo" data-a="sheet"><b>${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong>${inCart[p.id]?`<span class="bzx-step"><button type="button" data-a="cminus" aria-label="One less ${esc(p.name)}">${ic('minus')}</button><b>${inCart[p.id]}</b><button type="button" data-a="quick" ${a?'':'disabled'} aria-label="One more ${esc(p.name)}">${ic('plus')}</button></span>`:`<button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button>`}</div></div></div>`;
+    <div class="bzx-pinfo" data-a="sheet"><b>${window.BURHAN_CODES?.label?.(p)?`<span class="bzx-code">${window.BURHAN_CODES.label(p)}</span> `:''}${esc(p.name)}</b><small class="${a?'':'out'}">${stock}</small><div class="bzx-prow"><strong>${price(p)>0?cash(price(p)):'—'}</strong>${inCart[p.id]?`<span class="bzx-step"><button type="button" data-a="cminus" aria-label="One less ${esc(p.name)}">${ic('minus')}</button><b>${inCart[p.id]}</b><button type="button" data-a="quick" ${a?'':'disabled'} aria-label="One more ${esc(p.name)}">${ic('plus')}</button></span>`:`<button type="button" class="bzx-plus" data-a="quick" ${a?'':'disabled'} aria-label="Add ${esc(p.name)}">${ic('plus')}</button>`}</div></div></div>`;
   }).join(''):'<div class="bzx-empty">No products found.</div>';
   if(box.__h===html&&box.childElementCount)return;box.__h=html;box.innerHTML=html;
  }
@@ -117,7 +126,7 @@
   if(sizes.every(s=>!isNaN(parseFloat(s))))sizes.sort((a,b)=>parseFloat(a)-parseFloat(b));
   sheet={id:p.id,color:'',size:'',qty:1,photo:0};
   const firstIn=vs.find(v=>n(v.qty)>0);
-  if(colors.length===1)sheet.color=colors[0];if(sizes.length===1)sheet.size=sizes[0];
+  if(colors.length===1)sheet.color=colors[0];if(sizes.length===1)sheet.size=sizes[0];if(sz&&sizes.includes(sz))sheet.size=sz;
   if(vs.length&&firstIn&&!colors.length&&!sizes.length)sheet.vid=firstIn.id;
   drawSheet();
  }
@@ -346,6 +355,7 @@
  function onClick(e){
   const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;return renderPick();}
   const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;return renderPick();}
+  const zb=e.target.closest('[data-sz]');if(zb){sz=zb.dataset.sz;return renderPick();}
   const p=e.target.closest('[data-pay]');if(p){setField('salePayment',p.dataset.pay,'change');receivedTouched=false;$('bzSale').querySelectorAll('[data-pay]').forEach(b=>b.classList.toggle('on',b===p));payFields();renderCheckoutHead();return;}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   const prod=b.closest('.bzx-prod')?.dataset.id;const row=b.closest('.bzx-item');const i=row?+row.dataset.i:-1;

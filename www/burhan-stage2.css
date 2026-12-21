@@ -3192,3 +3192,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bza-title inpu
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bza-title .bza-paste{top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;min-height:32px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bze-cat.c-personal{background:#E8F1FD!important;color:#1D5FB8!important}
 html[data-bz-theme="night"] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bze-cat.c-personal{background:rgba(96,165,250,.15)!important;color:#93C5FD!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-code{display:inline-block!important;padding:1px 6px!important;margin-right:2px!important;border-radius:7px!important;font-size:.82em!important;font-weight:800!important;letter-spacing:.2px!important;color:var(--bz-gold)!important;background:rgba(242,194,91,.14)!important;border:1px solid rgba(242,194,91,.35)!important;vertical-align:1px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-chips.bzx-sizes{align-items:center!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-chips.bzx-sizes .bzx-szl{flex:0 0 auto!important;font-size:12px!important;font-weight:700!important;color:var(--bz-text2)!important;margin-right:2px!important}
