@@ -43,7 +43,7 @@
  const S=(t,id)=>(t?.shops||[]).find(s=>s.id===id)||null;
  const I=(s,id)=>(s?.items||[]).find(i=>i.id===id)||null;
  const itemTotal=i=>Math.round(n(i.qty)*n(i.cost)*100)/100;
- const shopTotal=s=>(s.items||[]).reduce((a,i)=>a+itemTotal(i),0);
+ const shopTotal=s=>Math.round(((s.items||[]).reduce((a,i)=>a+itemTotal(i),0)-n(s.adj))*100)/100;
  const paidAtShop=s=>s.paid===null||s.paid===undefined?shopTotal(s):Math.min(n(s.paid),shopTotal(s));
  const paidLater=s=>(s.payLater||[]).reduce((a,p)=>a+n(p.amount),0);
  const owed=s=>Math.max(0,Math.round((shopTotal(s)-paidAtShop(s)-paidLater(s))*100)/100);
@@ -224,15 +224,17 @@
   const tile=i=>`<button type="button" class="bzmk-tile${i.sorted?' sorted':''}" data-m="item" data-id="${i.id}">${picTag(i,'sq')}<span class="bzmk-tt"><b>${cash(itemTotal(i))}</b><small>${n(i.qty)} × ${cash(i.cost)}</small>${i.name?`<small class="nm">${esc(i.name)}</small>`:''}</span>${i.sorted?`<em class="bzmk-tick">${ic('check')}</em>`:''}</button>`;
   const items=s.items||[];
   const paidLine=s.done?`<div class="bzmk-stats"><div><small>Paid at shop${s.paidWith?' · '+esc(s.paidWith):''}</small><b>${cash(paidAtShop(s))}</b></div><div><small>Paid later</small><b>${cash(paidLater(s))}</b></div><div><small>You owe</small><b class="${ow?'loss':''}">${cash(ow)}</b></div></div>`:'';
-  const body=`<div class="bzmk-hero"><small>${s.done?'Shop total':'Total in this shop'}</small><b class="bzmk-big">${cash(st)}</b>${paidLine}
+  const body=`<div class="bzmk-hero"><small>${s.done?'Shop total':'Total in this shop'}</small><b class="bzmk-big">${cash(st)}</b>${n(s.discount)?`<p class="bzmk-sub">Discount ${cash(s.discount)} taken off</p>`:''}${paidLine}
     ${!s.done&&T(cur.trip)?.budget?(()=>{const m=sums(t);return `<p class="bzmk-sub ${m.left<0?'loss':''}">${m.left<0?'Over budget by '+cash(-m.left):cash(m.left)+' left of your trip money'}</p>`;})():''}</div>
-   ${s.done&&unsorted(s).length?`<p class="bzmk-note gold">${ic('alert')}<span>Tap a product to sort it into stock.</span></p>`:''}
+   ${s.done&&unsorted(s).length?`<p class="bzmk-note gold">${ic('alert')}<span>Tap a product to sort it into stock, or to fix its price.</span></p>`:''}
    <div class="bzmk-h"><span>${items.length} item${items.length===1?'':'s'}</span>${s.done?'':`<button type="button" data-m="gallery">${ic('image')}From gallery</button>`}</div>
    ${items.length?`<div class="bzmk-grid">${items.map(tile).join('')}</div>`:`<p class="bzmk-empty">${ic('camera')}<span>Snap the first product. Then type its price and how many.</span></p>`}
    ${s.done?`<div class="bzmk-h"><span>Receipt</span></div>${s.receipt?`<button type="button" class="bzmk-receipt" data-m="viewReceipt">${picTag(s.receipt,'wide')}</button><div class="bzmk-acts"><button type="button" data-m="receipt">${ic('camera')}Change receipt</button></div>`:`<div class="bzmk-acts"><button type="button" data-m="receipt">${ic('receipt')}Snap the shop's receipt</button></div>`}`:''}
    <div class="bzmk-acts">
     ${s.done&&ow?`<button type="button" class="gold" data-m="payBal">${ic('products')}Pay balance · ${cash(ow)}</button>`:''}
+    ${shopPhone(s)?`<button type="button" data-m="waShop">${ic('whatsapp')}WhatsApp ${esc(s.name)}</button>`:''}
     ${s.done?`<button type="button" data-m="editShop">${ic('edit')}Change paid amount or name</button>`:''}
+    ${s.done?`<button type="button" data-m="addMore">${ic('camera')}Add a product I forgot</button>`:''}
     ${s.done&&unsorted(s).length>1?`<button type="button" data-m="sortAll">${ic('restock')}Sort one by one</button>`:''}
     <button type="button" class="danger" data-m="delShop">${ic('trash')}Delete shop</button>
    </div>`;
@@ -248,9 +250,10 @@
   draft={id:'',pic,picPath:'',qty:1,cost:'',name:'',note:'',pack:{on:false,packs:1,per:'6',price:''},data:pic};
   drawItem();
  }
- function editItem(id){
+ function editItem(id,force){
   const s=S(T(cur.trip),cur.shop),i=I(s,id);if(!i)return;
-  if(s.done){return sortSheet(id);}
+  if(s.done&&!force){return sortSheet(id);}
+  if(i.sorted)return toast('This product is already sorted into stock. It cannot change now.');
   draft={id:i.id,pic:i.pic||'',picPath:i.picPath||'',qty:n(i.qty)||1,cost:String(n(i.cost)||''),name:i.name||'',note:i.note||'',pack:i.pack?{on:true,packs:i.pack.packs,per:i.pack.per,price:i.pack.price}:{on:false,packs:1,per:'6',price:''},data:''};
   drawItem();
  }
@@ -308,6 +311,7 @@
   sheet('bzmFin',headT(s.name,edit?'Change shop':'Finish shop'),`
    <div class="bzmk-hero"><small>Shop total</small><b class="bzmk-big">${cash(st)}</b><p class="bzmk-sub">${(s.items||[]).length} item${(s.items||[]).length===1?'':'s'}</p></div>
    ${edit?`<label class="bzsu-f">Shop name<input id="bzmFName" maxlength="80" value="${esc(s.name)}"></label><label class="bzsu-f">Phone <small>optional</small><input id="bzmFPhone" inputmode="tel" maxlength="20" value="${esc(s.phone||'')}"></label>`:''}
+   ${(s.items||[]).some(i=>i.sorted)?(n(s.discount)?`<p class="bzmk-note">${ic('check')}<span>Discount ${cash(s.discount)} already taken off.</span></p>`:''):`<label class="bzsu-f">Got a discount? Final price (₦) <small>optional</small><input id="bzmFFinal" inputmode="decimal" autocomplete="off" placeholder="${esc(st)}"></label><p class="bzmk-note" id="bzmFinSay" hidden></p>${n(s.discount)?`<p class="bzmk-note">${ic('check')}<span>Discount so far: ${cash(s.discount)}</span></p>`:''}`}
    <div class="bzmk-h"><span>How much did you pay?</span></div>
    <div class="bzmk-seg"><button type="button" class="${part?'':'on'}" data-m="paidAll">Paid all</button><button type="button" class="${part?'on':''}" data-m="paidPart">Paid part</button></div>
    <div id="bzmPartBox" ${part?'':'hidden'}><label class="bzsu-f">Amount paid (₦)<input id="bzmFPaid" inputmode="decimal" autocomplete="off" value="${part?esc(n(s.paid)):''}" placeholder="0"></label><p class="bzmk-note" id="bzmOweSay">${ic('alert')}<span>The rest is saved as money you owe ${esc(s.name)}.</span></p></div>
@@ -316,9 +320,25 @@
    ${!edit&&!s.receipt?`<div class="bzmk-acts"><button type="button" data-m="receipt">${ic('receipt')}Snap the receipt <small>optional</small></button></div>`:''}`,
    `<button type="button" class="bzmk-main" data-m="${edit?'saveShopEdit':'doFinishShop'}">${ic('check')}${edit?'Save':'Finish shop'}</button>`);
  }
- function readPaid(s){
+ // final price after bargaining: every product's price goes down by the same share (only before any is sorted)
+ function readFinal(s){
+  const raw=String($('bzmFFinal')?.value||'').replace(/,/g,'').trim();if(!raw)return {ok:true,fin:null};
+  const v=n(raw),st=shopTotal(s);
+  if(!(v>0))return {ok:false,msg:'Type the final price, or leave it empty.'};
+  if(v>=st)return v===st?{ok:true,fin:null}:{ok:false,msg:`The final price must be less than ${cash(st)}.`};
+  if((s.items||[]).some(i=>i.sorted))return {ok:false,msg:'Some products are already sorted. The price cannot change now.'};
+  if(paidLater(s)>v)return {ok:false,msg:`You already paid ${cash(paidLater(s))} later. That is more than ${cash(v)}.`};
+  return {ok:true,fin:v};
+ }
+ function applyFinal(s,fin){
+  const st=shopTotal(s);if(fin===null||!(st>0))return;const f=fin/st;
+  (s.items||[]).forEach(i=>{if(i.listCost===undefined)i.listCost=n(i.cost);i.cost=Math.round(n(i.cost)*f*100)/100;if(i.pack)i.pack.price=Math.round(n(i.pack.price)*f*100)/100;});
+  s.adj=0;s.adj=Math.round((shopTotal(s)-fin)*100)/100;
+  s.discount=Math.round((n(s.discount)+st-fin)*100)/100;
+ }
+ function readPaid(s,total){
   const part=!$('bzmPartBox')?.hidden;if(!part)return {ok:true,paid:null};
-  const v=n($('bzmFPaid')?.value),st=shopTotal(s);
+  const v=n($('bzmFPaid')?.value),st=total??shopTotal(s);
   if(String($('bzmFPaid')?.value||'').trim()===''||v<0)return {ok:false,msg:'Type how much you paid.'};
   if(v>st)return {ok:false,msg:`That is more than the shop total (${cash(st)}).`};
   return {ok:true,paid:v>=st?null:v};
@@ -330,18 +350,18 @@
   if(s.phone&&!r.phone)r.phone=s.phone;
  }
  function doFinishShop(){
-  const s=S(T(cur.trip),cur.shop);if(!s)return;const p=readPaid(s);if(!p.ok)return toast(p.msg);
-  s.paid=p.paid;s.done=true;s.doneAt=new Date().toISOString();s.paidWith=readWith('bzmFWith');localStorage.setItem('burhan_trip_paywith',s.paidWith);
+  const s=S(T(cur.trip),cur.shop);if(!s)return;const f=readFinal(s);if(!f.ok)return toast(f.msg);const p=readPaid(s,f.fin);if(!p.ok)return toast(p.msg);
+  applyFinal(s,f.fin);s.paid=p.paid;s.done=true;s.doneAt=new Date().toISOString();s.paidWith=readWith('bzmFWith');localStorage.setItem('burhan_trip_paywith',s.paidWith);
   if($('bzmFSup')?.checked)saveSupplier(s);
   if(!saveDb()){s.done=false;return toast('Not saved. Please try again.');}
   close('bzmFin');drawShop();drawTrip();toast(`${s.name} saved · ${cash(shopTotal(s))}${owed(s)?' · you owe '+cash(owed(s)):''}`);
   if(cur.thenFinish){cur.thenFinish=false;close('bzmShop');setTimeout(finishTrip,250);}
  }
  function saveShopEdit(){
-  const s=S(T(cur.trip),cur.shop);if(!s)return;const p=readPaid(s);if(!p.ok)return toast(p.msg);
+  const s=S(T(cur.trip),cur.shop);if(!s)return;const f=readFinal(s);if(!f.ok)return toast(f.msg);const p=readPaid(s,f.fin);if(!p.ok)return toast(p.msg);
   const name=String($('bzmFName')?.value||'').trim();if(!name)return toast('Type the shop name.');
   if(p.paid!==null&&p.paid<taken(s))return toast(`${cash(taken(s))} was already taken when sorting. Paid cannot be less.`);
-  s.name=name;s.phone=String($('bzmFPhone')?.value||'').trim();s.paid=p.paid;s.paidWith=readWith('bzmFWith');
+  applyFinal(s,f.fin);s.name=name;s.phone=String($('bzmFPhone')?.value||'').trim();s.paid=p.paid;s.paidWith=readWith('bzmFWith');
   saveDb();close('bzmFin');drawShop();drawTrip();
  }
  async function snapReceipt(){
@@ -358,6 +378,8 @@
  }
 
  // ---- 6. pay what is owed -------------------------------------------------------------------------
+ function shopPhone(s){if(s.phone)return s.phone;const r=(DB().suppliers||[]).find(x=>x&&low(x.name)===low(s.name));return r&&r.phone||'';}
+ function waShop(){const s=S(T(cur.trip),cur.shop);if(!s)return;const ph=shopPhone(s);if(!ph)return toast('No phone number for this shop.');const intl=typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):ph;window.burhanOpenWhatsApp?.(intl||ph,'');}
  function payBalSheet(){
   const s=S(T(cur.trip),cur.shop);if(!s)return;const ow=owed(s);
   sheet('bzmPay',headT(s.name,'Pay balance'),`<div class="bzmk-hero"><small>You owe</small><b class="bzmk-big loss">${cash(ow)}</b></div>
@@ -395,6 +417,7 @@
  function drawSort(){
   const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt?.item);if(!i){close('bzmSort');return;}
   const amt=toTake(s,i),st=sortSt;let body=`<div class="bzmk-sorthead">${picTag(i,'sq')}<div><b>${esc(i.name||'Product from '+s.name)}</b><small>${n(i.qty)} × ${cash(i.cost)}${i.pack?` · ${i.pack.packs} pack${i.pack.packs===1?'':'s'} of ${i.pack.per}`:''}</small><strong>${cash(itemTotal(i))}</strong></div></div>`;
+  if(!i.sorted)body+=`<div class="bzmk-acts"><button type="button" data-m="fixItem">${ic('edit')}Fix price, number or photo</button></div>`;
   let foot='';
   if(st.mode==='view'){
    const p=(DB().products||[]).find(x=>String(x.id)===String(i.sorted.productId));
@@ -605,6 +628,9 @@
   if(a==='item')return editItem(b.dataset.id);
   if(a==='finishShop')return finishShopSheet(false);
   if(a==='editShop')return finishShopSheet(true);
+  if(a==='waShop')return waShop();
+  if(a==='fixItem'){const id=sortSt?.item;close('bzmSort');return editItem(id,true);}
+  if(a==='addMore')return snap(true);
   if(a==='paidAll'||a==='paidPart'){const box=$('bzmPartBox');if(box)box.hidden=a==='paidAll';b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(a==='paidPart')setTimeout(()=>$('bzmFPaid')?.focus(),50);return;}
   if(a==='doFinishShop')return doFinishShop();
   if(a==='saveShopEdit')return saveShopEdit();
@@ -642,6 +668,7 @@
    if(k==='cost')draft.cost=f.value;if(k==='qty')draft.qty=f.value;if(k==='name')draft.name=f.value;
    if(k==='packs')draft.pack.packs=f.value;if(k==='per')draft.pack.per=f.value;if(k==='packPrice')draft.pack.price=f.value;
    return itemTot();}
+   if(f.id==='bzmFFinal'){const sh=S(T(cur.trip),cur.shop),el=$('bzmFinSay');if(sh&&el){const v=n(String(f.value).replace(/,/g,'')),st=shopTotal(sh);el.hidden=!(v>0&&v<st);if(!el.hidden)el.innerHTML=`${ic('check')}<span>Discount ${cash(st-v)}. Each product's price goes down by the same share.</span>`;}return;}
   if(f.closest('#bzmSort')&&sortSt){
    if(f.id==='bzmFind'){sortSt.find=f.value;const box=$('bzmFindList');if(box){const q=low(f.value),list=(DB().products||[]).filter(x=>x.productType!=='supplier'&&(!q||low(x.name).includes(q)||low(x.category).includes(q))).slice(0,40);box.innerHTML=list.map(x=>`<button type="button" class="bzmk-prow" data-m="pickP" data-id="${esc(x.id)}">${prodPic(x)}<span><b>${esc(x.name)}</b><small>${esc(x.category||'')} · ${n(x.qty)} in stock · cost ${cash(x.cost)}</small></span>${ic('chev')}</button>`).join('')||'<p class="bzmk-empty small">No product found.</p>';}return;}
    if(f.id==='bzmSPrice'){sortSt.price=f.value;const i=I(S(T(cur.trip),cur.shop),sortSt.item),pr=n(f.value),el=$('bzmProfit');if(el&&i)el.innerHTML=pr>0?`Profit on one: <b class="${pr-n(i.cost)<0?'loss':'gain'}">${cash(pr-n(i.cost))}</b>`:'';return;}

@@ -1310,3 +1310,12 @@ Next steps, safest first (measure each before doing it):
   always at least one to-do, so it never showed. Fix: only change `hidden` when it differs, and the observer ignores
   changes made by bell() itself. Test: `tools/design-tests/bellzero-test.js` (the owner's real day).
 - Lesson: never set an attribute inside a MutationObserver's own callback path without checking it changed.
+
+## 76. Market trip: discount, fix a finished shop, WhatsApp suppliers (2026-12-21, APK 418)
+- Finish shop / Change shop: "Got a discount? Final price". Every product's price in that shop goes down by the same share
+  (`applyFinal` in `www/burhan-trip.js`); the first price stays in `item.listCost`, the discount adds up in `shop.discount`,
+  tiny rounding is kept in `shop.adj` so the shop total is exact. Not allowed once any product of the shop is sorted.
+- A finished shop can still be fixed: tap a product (not yet sorted) → "Fix price, number or photo"; "Add a product I forgot".
+  Sorted products stay locked (they are already in stock).
+- WhatsApp button in a shop (its phone, or the saved supplier's phone) and on each supplier's page.
+- Old trips have no discount/adj fields and work as before. Test: `tools/design-tests/discount-test.js`.

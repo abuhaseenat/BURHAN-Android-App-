@@ -67,7 +67,7 @@
   const recent=x.restocks.slice().sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,8);
   const body=`
    <div class="bzq-stats"><div><small>Spent, 30 days</small><b>${cash(x.spent30)}</b></div><div><small>Spent, all time</small><b>${cash(x.spent)}</b></div><div><small>Stock value</small><b>${cash(stockVal)}</b></div></div>
-   <div class="bzq-cbtns">${ph?`<a href="tel:${encodeURIComponent(ph)}">${ic('user')}Call</a>`:''}${x.reorder.length?`<button type="button" data-su="order">${ic('whatsapp')}Send order</button>`:''}${owner()&&window.BURHAN_BANK?`<button type="button" data-su="pay">${ic('restock')}Pay</button>`:''}<button type="button" data-su="edit">${ic('edit')}${ph?'Edit details':'Add phone'}</button></div>
+   <div class="bzq-cbtns">${ph?`<a href="tel:${encodeURIComponent(ph)}">${ic('user')}Call</a><button type="button" data-su="wa">${ic('whatsapp')}WhatsApp</button>`:''}${x.reorder.length?`<button type="button" data-su="order">${ic('whatsapp')}Send order</button>`:''}${owner()&&window.BURHAN_BANK?`<button type="button" data-su="pay">${ic('restock')}Pay</button>`:''}<button type="button" data-su="edit">${ic('edit')}${ph?'Edit details':'Add phone'}</button></div>
    ${note?`<p class="bzk-intro">${esc(note)}</p>`:''}
    ${x.reorder.length?`<h4 class="bzq-h4">To reorder</h4>${x.reorder.map(r=>`<div class="bzk-row"><div><b>${esc(r.p.name)}</b><small>${r.qty<=0?'<em class="out">None left</em>':`<em class="low">${r.qty} left</em>`} · ${r.rate} sold in 30 days</small></div><strong>× ${r.suggest}</strong></div>`).join('')}`:''}
    <h4 class="bzq-h4">Items from ${esc(x.name)}</h4>
@@ -112,6 +112,7 @@
   if(a==='edit')return edit();
   if(a==='pay'){const name=current&&current.name;window.BURHAN_BANK?.openPay(name);return;}
   if(a==='save')return saveDetails();
+  if(a==='wa'){const ph=current&&current.rec&&current.rec.phone;const intl=ph&&typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):'';window.burhanOpenWhatsApp(intl||ph||'','');return;}
   if(a==='order'){const ph=current&&current.rec&&current.rec.phone;const intl=ph&&typeof window.burhanWhatsAppNumber==='function'?window.burhanWhatsAppNumber(ph):'';window.burhanOpenWhatsApp(intl||'',orderText());return;}
   if(a==='prod'){['bzSupEdit','bzSupOne','bzSup'].forEach(id=>$(id)?.remove());setTimeout(()=>window.openItemInfo?.(b.dataset.id,'details'),60);}
  }

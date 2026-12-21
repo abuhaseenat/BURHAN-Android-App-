@@ -45,7 +45,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
 ## State on 20 Dec 2026
-- Latest app: **APK 417** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
+- Latest app: **APK 418** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
 - Card animations (owner's choice, plan sections 69–71, code at the end of `www/burhan-motion.js` and `www/burhan-stage2.css`):
@@ -63,6 +63,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
   found / loss (with reason) / missing, or 'check later' (bell + 7:35 AM reminder). Product title is optional and stays empty if left empty.
 - Total business money (APK 416, plan section 74): Home card + a line on each business page, `www/burhan-worth.js`. Expenses have a Personal category. Product title has a Paste button.
 - APK 417 fixed a freeze (plan section 75): the bell looped forever when its to-do list became empty. Never re-set an attribute a MutationObserver watches without checking it changed.
+- Market trip (APK 418, plan section 76): final price after discount per shop, fix products of a finished shop, WhatsApp to shops and suppliers.
 - Phone reminders (APK 407): 7:30 AM morning, orders 5 times a day, stock 12:30, charging 5 PM, close the day 9:30 PM, summary 10 PM; all in `www/burhan-notify.js`. New website orders ring at once through Firebase (`public-order-create` → FCM).
 - Partner share (APK 408): brother gets a weekly % of all charging money, paid Fridays, rounded down to thousands; pause/resume; ends when he collects his money. `www/burhan-share.js`, plan section 67.
 - Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new
