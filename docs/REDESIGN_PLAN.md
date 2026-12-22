@@ -1351,3 +1351,14 @@ Next steps, safest first (measure each before doing it):
 - APK 422 fixes: pull-down now works from anywhere in a window when it is scrolled to the top (the owner swiped mid-window,
   not on the small handle); it does not close while the window is scrolled down. Sort window: tap the photo to see it big.
   Add product: Sizes and Colours are marked optional; a colour alone is fine (bags); clearer messages.
+
+## 80. Credit sales refused by the cloud; stock went up after each refusal (2026-12-22, APK 423)
+- Cause 1 (cloud, fixed at once by migration `20261222160000_debt_payment_short_ids.sql`): a part-payment credit sale makes a debt
+  with a deposit payment whose id is a short app id (uid()); `debt_payments.id` is a uuid, so the whole sale batch failed (HTTP 400).
+  `burhan_sync_write_record` now turns a non-uuid payment id into a fixed uuid (md5 of business, debt and id).
+- Cause 2 (app): after a refused sale, completeSale put the old data back with localStorage.setItem, and the storage journal
+  sent that as a new change: products UPDATE "+N stock" (added stock in the cloud for each refusal: bag #146 went 3 → 5),
+  plus a sales DELETE that the uploader refuses forever. Fix: `burhanRestoreQuietly` (sync queue setRemoteApplying while restoring).
+  The uploader now clears a queued sales DELETE when that sale is not in the cloud (left behind by older apps).
+- Suppliers: "Spent" now counts new products bought from the supplier (new_stock payments) as well as restocks.
+- Test: `tools/design-tests/refused-sale-test.js` (old code queued products:UPDATE, sales:DELETE, activity_history:DELETE).

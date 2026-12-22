@@ -33,6 +33,8 @@
   ((d.productFinance&&d.productFinance.movements)||[]).forEach(m=>{
    if(!m||!m.supplier||m.oneTime||(m.type!=='supplier_pay'&&m.type!=='new_stock'))return;const x=get(m.supplier);if(!x)return;
    const t=Date.parse(m.date)||0;x.payments=x.payments||[];x.payments.push(m);x.paid=(x.paid||0)+Math.abs(n(m.amount));x.last=Math.max(x.last,t);
+   // new products bought from this supplier count as spent too (before APK 423 only restocks were counted)
+   if(m.type==='new_stock'){const v=Math.abs(n(m.amount));x.spent+=v;if(t>=since)x.spent30+=v;}
   });
   const buy=window.BURHAN_STOCKTOOLS?.buyList?.()||[];
   Object.values(map).forEach(x=>{const ids=new Set(x.products.map(p=>p.id));x.reorder=buy.filter(b=>ids.has(b.p.id));});

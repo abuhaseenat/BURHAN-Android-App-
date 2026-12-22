@@ -699,7 +699,13 @@
     const businessId=a.businessId, r=op.record_data||{}, table=op.table_name;
     if(op.operation==='DELETE'){
       if(a.role!=='owner')throw new Error('Only the business owner can delete cloud records.');
-      if(table==='sales')throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
+      if(table==='sales'){
+        // A sale the cloud refused never reached it; older apps still queued a delete for it. Nothing to delete: clear it.
+        const {data:found,error:findError}=await c.from('sales').select('id').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
+        if(findError)throw findError;
+        if(!found)return;
+        throw new Error('Sale deletion is held for owner review; use the sale cancellation workflow instead.');
+      }
       return {command:makeBatchCommand(a,op,'record_write',{
         table_name:table,record_id:String(op.record_id),operation:'DELETE',
         after_change_id:Math.max(Number(cursor)||0,Number(op.acceptedRemoteChangeId)||0),

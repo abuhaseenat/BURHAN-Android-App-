@@ -45,7 +45,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
 ## State on 20 Dec 2026
-- Latest app: **APK 422** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
+- Latest app: **APK 423** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
 - Card animations (owner's choice, plan sections 69–71, code at the end of `www/burhan-motion.js` and `www/burhan-stage2.css`):
@@ -67,6 +67,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Product numbers (APK 419, plan section 77): `productCode` 101, 102… for writing on boxes, typed in Sell/Stock search; Sell has a size filter. `www/burhan-codes.js`.
 - Cloud backups (APK 420, plan section 78): automatic at first open each day + a midday one after 1 PM. Trips, money lent, suppliers, share and sizes are only in these backups (not live tables).
 - Sorting (APK 421, plan section 79): undo a sort, split into styles, skip for now; photo camera/gallery choice; pull windows down to close (`www/burhan-sheetdrag.js`).
+- Refused credit sales (APK 423, plan section 80): debt payment ids made uuid in the cloud; a refused sale is put back without sending '+stock' to the cloud. Never restore business data with plain localStorage.setItem: use `burhanRestoreQuietly`.
 - Phone reminders (APK 407): 7:30 AM morning, orders 5 times a day, stock 12:30, charging 5 PM, close the day 9:30 PM, summary 10 PM; all in `www/burhan-notify.js`. New website orders ring at once through Firebase (`public-order-create` → FCM).
 - Partner share (APK 408): brother gets a weekly % of all charging money, paid Fridays, rounded down to thousands; pause/resume; ends when he collects his money. `www/burhan-share.js`, plan section 67.
 - Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new

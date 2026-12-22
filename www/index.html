@@ -2411,6 +2411,9 @@ async function burhanRemoveLocalProductPhotos(product){
   window.BURHAN_PRODUCT_PHOTO_ORIGINALS?.delete(String(product.id));return true;
  }catch(error){console.warn('BURHAN local photo cleanup deferred:',error);return false;}
 }
+// Putting the shop back after a sale the cloud refused is not a new change: it must not be sent to the cloud
+// (it used to be sent as "+N stock", which added stock in the cloud for every refused sale).
+function burhanRestoreQuietly(fn){const q=window.BURHAN_SYNC_QUEUE;const was=q?.isRemoteApplying?.()===true;try{q?.setRemoteApplying?.(true);fn();}finally{q?.setRemoteApplying?.(was);}}
 async function deleteProduct(id){
  if(window.BURHAN_ACCESS?.role!=='owner'){toast('Only the business owner can delete products.');return;}
  const index=db.products.findIndex(x=>String(x.id)===String(id));if(index<0)return;
@@ -3378,7 +3381,7 @@ async function completeSale(confirmed=false){
   if(paid>0&&typeof window.BURHAN_addProductMoneyMovement==='function')window.BURHAN_addProductMoneyMovement(paid,'sale_receipt',`Sale received · ${sale.id}`,sale.id);
   if(!save())throw new Error('The business account did not accept the sale save.');
  }catch(saveError){
-  try{db=JSON.parse(beforeDb);if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);renderAll();}
+  try{db=JSON.parse(beforeDb);burhanRestoreQuietly(()=>{if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);});if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);renderAll();}
   catch(rollbackError){console.error('BURHAN sale rollback needs recovery:',rollbackError);}
   console.error('BURHAN sale was not committed:',saveError);saleCommitInProgress=false;releaseCheckoutButton();
   return toast('Sale was not saved. Your cart and stock have been restored; please try again.');
@@ -3414,7 +3417,7 @@ async function completeSale(confirmed=false){
   }
   try{
    db=JSON.parse(beforeDb);
-   if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);
+   burhanRestoreQuietly(()=>{if(beforeStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,beforeStored);});
    if(beforeSyncMeta===null)localStorage.removeItem(KEY+'_syncMeta');else localStorage.setItem(KEY+'_syncMeta',beforeSyncMeta);
    window.BURHAN_SYNC_QUEUE?.discardOperations?.(checkoutOperationIds);
    renderAll();
