@@ -1335,3 +1335,16 @@ Next steps, safest first (measure each before doing it):
   `dailyCheck` in the cloud backup script of `www/index.html`; re-checked when the app comes back to the screen and every
   20 minutes after 1 PM until done (`localStorage burhan_bk_midday`). Both are kind 'automatic', so the keep rule (7 days, then weekly, monthly) is unchanged.
 - Owner turned down an evening backup: it would hold the same records as the next morning's.
+
+## 79. Sorting: undo, split, skip; camera choice; pull down to close (2026-12-22, APK 421)
+- Undo a sort (`unsort` in `www/burhan-trip.js`): restock → the pieces come off the product (and its sizes), cost/price
+  go back if the sort changed them, the money goes back (product money movement 'trip_undo', then moved back to POS/Charging/
+  Personal if it came from there). New product → the product is deleted (only if not sold or changed) and the money goes back.
+  Blocked when some were sold. Restocks sorted before APK 421 on products with sizes cannot be undone (the size split was not kept).
+  `item.sorted` now keeps qty, vars, prevCost, prevPrice.
+- Split into different styles: one trip product (same price) becomes 2+ products with their own numbers of pieces, each sorted on its own;
+  the photo is copied to each. Shop total does not change.
+- Skip for now while sorting one by one: the product stays unsorted for later.
+- Add product photo: a choice "Take a photo" / "From gallery" (a multi-photo box opens only the gallery on newer Android).
+- `www/burhan-sheetdrag.js`: pull any bottom window down by its handle (or title row) to close it; it presses the window's own ✕.
+- Test: `tools/design-tests/resort-test.js`.

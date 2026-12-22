@@ -45,7 +45,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
 ## State on 20 Dec 2026
-- Latest app: **APK 420** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
+- Latest app: **APK 421** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
 - Card animations (owner's choice, plan sections 69–71, code at the end of `www/burhan-motion.js` and `www/burhan-stage2.css`):
@@ -66,6 +66,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Market trip (APK 418, plan section 76): final price after discount per shop, fix products of a finished shop, WhatsApp to shops and suppliers.
 - Product numbers (APK 419, plan section 77): `productCode` 101, 102… for writing on boxes, typed in Sell/Stock search; Sell has a size filter. `www/burhan-codes.js`.
 - Cloud backups (APK 420, plan section 78): automatic at first open each day + a midday one after 1 PM. Trips, money lent, suppliers, share and sizes are only in these backups (not live tables).
+- Sorting (APK 421, plan section 79): undo a sort, split into styles, skip for now; photo camera/gallery choice; pull windows down to close (`www/burhan-sheetdrag.js`).
 - Phone reminders (APK 407): 7:30 AM morning, orders 5 times a day, stock 12:30, charging 5 PM, close the day 9:30 PM, summary 10 PM; all in `www/burhan-notify.js`. New website orders ring at once through Firebase (`public-order-create` → FCM).
 - Partner share (APK 408): brother gets a weekly % of all charging money, paid Fridays, rounded down to thousands; pause/resume; ends when he collects his money. `www/burhan-share.js`, plan section 67.
 - Later (optional): slowly clean the big `www/index.html` (old wrappers still in it), phone alerts for new

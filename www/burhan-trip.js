@@ -421,8 +421,10 @@
   let foot='';
   if(st.mode==='view'){
    const p=(DB().products||[]).find(x=>String(x.id)===String(i.sorted.productId));
-   body+=`<p class="bzmk-note green">${ic('check')}<span>Sorted ${i.sorted.how==='new'?'as a new product':'into stock'}${p?`: <b>${esc(p.name)}</b>`:''}. ${n(i.sorted.amount)?cash(i.sorted.amount)+' from '+esc(srcName(i.sorted.source))+'.':'No money taken.'}</span></p>`;
+   body+=`<p class="bzmk-note green">${ic('check')}<span>Sorted ${i.sorted.how==='new'?'as a new product':'into stock'}${p?`: <b>${esc(p.name)}</b>`:''}. ${n(i.sorted.amount)?cash(i.sorted.amount)+' from '+esc(srcName(i.sorted.source))+'.':'No money taken.'}</span></p>
+    <div class="bzmk-acts"><button type="button" data-m="unsort">${ic('restock')}Undo this sort and sort again</button></div>`;
   }else if(!st.mode){
+   if(n(i.qty)>=2||st.queue)body+=`<div class="bzmk-acts">${st.queue?`<button type="button" data-m="skipSort">${ic('chev')}Skip for now</button>`:''}${n(i.qty)>=2?`<button type="button" data-m="split">${ic('plus')}Split into different styles</button>`:''}</div>`;
    body+=`<div class="bzmk-h"><span>What is this?</span></div>
     <button type="button" class="bzmk-opt" data-m="mode" data-mo="new"><span class="bzmk-oico">${ic('plus')}</span><span><b>New product</b><small>Add product opens with the photo, cost and quantity filled in.</small></span>${ic('chev')}</button>
     <button type="button" class="bzmk-opt" data-m="mode" data-mo="restock"><span class="bzmk-oico">${ic('restock')}</span><span><b>Add to a product I have</b><small>The quantity and cost go into its stock.</small></span>${ic('chev')}</button>
@@ -482,10 +484,77 @@
   const ok=await takeMoney(ref.src,amt,product.name);
   if(ok&&amt>0)BANK()?.payNewStock?.(product.name,amt,/^shop \d+$/i.test(s.name)?'':s.name);
   if(!i.name)i.name=product.name;
-  i.sorted={how:'new',productId:product.id,source:ok?ref.src:'',amount:ok?amt:0,at:new Date().toISOString()};
+  i.sorted={how:'new',productId:product.id,source:ok?ref.src:'',amount:ok?amt:0,at:new Date().toISOString(),qty:n(product.qty)};
   saveDb();
   toast(ok?`${product.name} added${amt?' · '+cash(amt)+' from '+srcName(ref.src):''}`:`${product.name} added. The money was not taken; record it in Product money.`);
   cur.trip=t.id;cur.shop=s.id;setTimeout(()=>{drawHome(true);openTripSheet(t.id);openShopSheet(s.id);if(Array.isArray(ref.queue)){sortSt={queue:ref.queue};setTimeout(nextInQueue,350);}},700);
+ }
+ // ---- undo a sort: stock and money go back, the product can be sorted again ----
+ async function unsort(){
+  const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt?.item);if(!i||!i.sorted)return;
+  const so=i.sorted,d=DB(),p=(d.products||[]).find(x=>String(x.id)===String(so.productId));const amt=n(so.amount);
+  const qty=Math.round(n(so.qty||i.qty));
+  let msg='';
+  if(so.how==='restock'){
+   if(p){
+    if(n(p.qty)<qty)return toast(`Only ${n(p.qty)} of ${p.name} are left. Some were sold, so this sort cannot be undone.`);
+    const hasVars=Array.isArray(p.variants)&&p.variants.length;
+    if(hasVars&&!so.vars)return toast('This was sorted before undo was possible. Fix it with Adjust on the product.');
+    if(hasVars&&Object.entries(so.vars||{}).some(([vid,q])=>{const v=p.variants.find(x=>x.id===vid);return !v||n(v.qty)<q;}))return toast('Some of these sizes were already sold. This sort cannot be undone.');
+   }
+   msg=`${qty} come off ${p?esc(p.name):'the product'}${amt?` and ${cash(amt)} goes back to ${srcName(so.source||'products')}`:''}. Then you can sort it again.`;
+  }else{
+   if(p&&n(p.qty)!==n(so.qty||i.qty))return toast(`${p.name} was sold or changed since. Fix it on the product instead.`);
+   if(p&&(d.sales||[]).some(x=>(x.items||[]).some(it=>String(it.productId)===String(p.id))))return toast(`${p.name} was already sold. This sort cannot be undone.`);
+   msg=`${p?'The product “'+esc(p.name||'without a title')+'” is deleted':'The product is already gone'}${amt?` and ${cash(amt)} goes back to ${srcName(so.source||'products')}`:''}. Then you can sort it again.`;
+  }
+  if(!await confirmBox({title:'Undo this sort?',message:msg,confirmText:'Undo sort'}))return;
+  // stock back
+  if(so.how==='restock'&&p){
+   p.qty=n(p.qty)-qty;
+   if(so.vars)Object.entries(so.vars).forEach(([vid,q])=>{const v=p.variants.find(x=>x.id===vid);if(v)v.qty=n(v.qty)-q;});
+   if(so.costChanged&&so.prevCost!==undefined)p.cost=n(so.prevCost);if(so.priceChanged&&so.prevPrice!==undefined)p.price=n(so.prevPrice);
+   if(typeof window.log==='function')window.log(p,'Adjustment',-qty,`Market trip sort undone (${s.name}): ${qty} units taken off`);
+  }
+  let removed=null;
+  if(so.how==='new'&&p){const ix=d.products.indexOf(p);if(ix>=0){removed=p;d.products.splice(ix,1);}}
+  // money back: into product money, then back to where it came from
+  if(amt>0)window.BURHAN_addProductMoneyMovement?.(amt,'trip_undo',`Market trip sort undone: ${p?.name||'product'} · ${s.name}`);
+  const keep=i.sorted;i.sorted=null;
+  if(!saveDb()){i.sorted=keep;if(removed)d.products.push(removed);return toast('Not saved. Please try again.');}
+  if(removed&&typeof window.burhanRemoveLocalProductPhotos==='function'){try{await window.burhanRemoveLocalProductPhotos(removed);}catch(e){}}
+  if(amt>0&&so.source&&so.source!=='products'&&BANK()?.move){await BANK().move('products',so.source,amt,`Market trip sort undone · ${p?.name||'product'}`);}
+  window.BURHAN_renderProductFinance?.();
+  toast('Sort undone. You can sort it again now.');
+  sortSheet(i.id,sortSt?.queue||null);drawShop();drawTrip();
+ }
+
+ // ---- split one product into different styles (same price), each sorted on its own ----
+ function splitSheet(){
+  const s=S(T(cur.trip),cur.shop),i=I(s,sortSt?.item);if(!i||i.sorted)return;const q=Math.round(n(i.qty));
+  const rows=sortSt.split||(sortSt.split=[Math.ceil(q/2),Math.floor(q/2)]);const sum=rows.reduce((a,x)=>a+Math.round(n(x)),0);
+  sheet('bzmSplit',headT(s.name,'Split into styles'),`
+   <div class="bzmk-sorthead">${picTag(i,'sq')}<div><b>${q} × ${cash(i.cost)}</b><small>Share the ${q} pieces between the styles. Each style becomes its own product to sort, with the same price.</small></div></div>
+   ${rows.map((x,k)=>`<label class="bzsu-f">Style ${k+1} · how many?<input inputmode="numeric" data-split="${k}" value="${esc(x)}"></label>`).join('')}
+   <div class="bzmk-acts"><button type="button" data-m="splitAdd">${ic('plus')}Add another style</button>${rows.length>2?`<button type="button" data-m="splitLess">${ic('minus')}One style less</button>`:''}</div>
+   <p class="bzmk-note ${sum===q?'green':''}" id="bzmSplitSay">${ic(sum===q?'check':'alert')}<span>${sum===q?`All ${q} shared.`:`Shared ${sum} of ${q}.`}</span></p>
+   <p class="bzmk-note">${ic('camera')}<span>Each style keeps this photo for now. Change it to the right style's photo when you add it.</span></p>`,
+   `<button type="button" class="bzmk-main" data-m="doSplit">${ic('check')}Split</button>`);
+ }
+ async function doSplit(){
+  const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt?.item);if(!i||i.sorted)return;const q=Math.round(n(i.qty));
+  const rows=(sortSt.split||[]).map(x=>Math.round(n(x))).filter(x=>x>0);
+  if(rows.length<2)return toast('Type at least 2 styles.');
+  const sum=rows.reduce((a,x)=>a+x,0);if(sum!==q)return toast(`Share all ${q} pieces (now ${sum}).`);
+  const data=await picGet(i.pic)||(i.picPath?await dataFromCloud(i.picPath):'');
+  const add=[];for(let k=1;k<rows.length;k++){const ni={id:uid(),at:new Date().toISOString(),sorted:null,qty:rows[k],cost:n(i.cost),name:i.name?`${i.name} (style ${k+1})`:'',note:i.note||'',pack:null,pic:'',picPath:''};
+   if(data){const key='trip:'+ni.id;try{await picPut(key,data);ni.pic=key;}catch(e){}}add.push(ni);}
+  const before={qty:i.qty,pack:i.pack,name:i.name};
+  i.qty=rows[0];i.pack=null;if(i.name)i.name=`${i.name} (style 1)`;
+  const at=s.items.indexOf(i);s.items.splice(at+1,0,...add);
+  if(!saveDb()){Object.assign(i,before);s.items=s.items.filter(x=>!add.includes(x));return toast('Not saved. Please try again.');}
+  if(Array.isArray(sortSt.queue)){const k=sortSt.queue.indexOf(i.id);sortSt.queue.splice(k>=0?k+1:sortSt.queue.length,0,...add.map(x=>x.id));}
+  upSoon();sortSt.split=null;close('bzmSplit');toast(`Split into ${rows.length} styles. Sort each one now.`);sortSheet(i.id,sortSt.queue);drawShop();drawTrip();
  }
  async function doRestock(btn){
   const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt.item),p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));if(!i||!p)return;
@@ -496,13 +565,13 @@
   const amt=toTake(s,i);btn.disabled=true;
   localStorage.setItem('burhan_trip_src',sortSt.src);
   const ok=await takeMoney(sortSt.src,amt,p.name);if(!ok){btn.disabled=false;return;}
-  const old=n(p.qty),prevCost=n(p.cost),prevPrice=n(p.price);
-  if(vars)vars.forEach(v=>{const q=Math.round(n(sortSt.q[v.id]));if(q>0)v.qty=n(v.qty)+q;});
+  const old=n(p.qty),prevCost=n(p.cost),prevPrice=n(p.price),varAdds={};
+  if(vars)vars.forEach(v=>{const q=Math.round(n(sortSt.q[v.id]));if(q>0){v.qty=n(v.qty)+q;varAdds[v.id]=q;}});
   p.qty=old+qty;if(sortSt.newCost)p.cost=n(i.cost);if(price!==null)p.price=price;
   if(amt>0)window.BURHAN_addProductMoneyMovement?.(-amt,'restock',`Restock: ${p.name} · ${qty} units · ${cash(i.cost)} each · market trip, ${s.name}`);
   if(typeof window.log==='function')window.log(p,'Restock',qty,`Added ${qty} units from market trip (${s.name}). Previous qty ${old}, new qty ${p.qty}; unit cost ${cash(i.cost)}; restock total ${cash(itemTotal(i))}; Product Balance contribution ${cash(amt)}${label?'; '+label:''}${sortSt.newCost&&prevCost!==n(i.cost)?`; cost changed ${cash(prevCost)} → ${cash(i.cost)}`:''}${price!==null?`; selling price changed ${cash(prevPrice)} → ${cash(price)}`:''}`);
   if(!i.name)i.name=p.name;
-  i.sorted={how:'restock',productId:p.id,source:sortSt.src,amount:amt,at:new Date().toISOString()};
+  i.sorted={how:'restock',productId:p.id,source:sortSt.src,amount:amt,at:new Date().toISOString(),qty,vars:vars?varAdds:null,prevCost,prevPrice,costChanged:!!sortSt.newCost,priceChanged:price!==null};
   if(!saveDb()){btn.disabled=false;return toast('Not saved. Please try again.');}
   window.BURHAN_renderProductFinance?.();
   toast(`${qty} added to ${p.name}${amt?' · '+cash(amt)+' from '+srcName(sortSt.src):''}`);
@@ -646,6 +715,12 @@
   if(a==='goNew')return goNew();
   if(a==='pickP'){sortSt.pid=b.dataset.id||'';sortSt.q={};const p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));const i=I(S(T(cur.trip),cur.shop),sortSt.item);if(p){sortSt.price=String(Math.max(n(p.price),suggest(n(i.cost),sortSt.m)));if(Array.isArray(p.variants)&&p.variants.length===1)sortSt.q[p.variants[0].id]=n(i.qty);}return drawSort();}
   if(a==='doRestock')return doRestock(b);
+  if(a==='unsort')return unsort();
+  if(a==='skipSort'){const q=sortSt?.queue;if(q){const k=q.indexOf(sortSt.item);if(k>=0)q.splice(k,1);}toast('Skipped. It stays in the list to sort later.');return nextInQueue();}
+  if(a==='split'){sortSt.split=null;return splitSheet();}
+  if(a==='splitAdd'){sortSt.split.push(0);return splitSheet();}
+  if(a==='splitLess'){sortSt.split.pop();return splitSheet();}
+  if(a==='doSplit')return doSplit();
   if(a==='newCost')return costSheet();
   if(a==='pw'){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   if(a==='kind'){costKind=b.dataset.mo;$('bzmKinds')?.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
@@ -669,6 +744,7 @@
    if(k==='packs')draft.pack.packs=f.value;if(k==='per')draft.pack.per=f.value;if(k==='packPrice')draft.pack.price=f.value;
    return itemTot();}
    if(f.id==='bzmFFinal'){const sh=S(T(cur.trip),cur.shop),el=$('bzmFinSay');if(sh&&el){const v=n(String(f.value).replace(/,/g,'')),st=shopTotal(sh);el.hidden=!(v>0&&v<st);if(!el.hidden)el.innerHTML=`${ic('check')}<span>Discount ${cash(st-v)}. Each product's price goes down by the same share.</span>`;}return;}
+  if(f.dataset.split!==undefined&&sortSt?.split){sortSt.split[+f.dataset.split]=f.value;const s=S(T(cur.trip),cur.shop),i=I(s,sortSt.item),q=Math.round(n(i?.qty)),sum=sortSt.split.reduce((a,x)=>a+Math.round(n(x)),0),el=$('bzmSplitSay');if(el){el.className='bzmk-note '+(sum===q?'green':'');el.innerHTML=`${ic(sum===q?'check':'alert')}<span>${sum===q?`All ${q} shared.`:`Shared ${sum} of ${q}.`}</span>`;}return;}
   if(f.closest('#bzmSort')&&sortSt){
    if(f.id==='bzmFind'){sortSt.find=f.value;const box=$('bzmFindList');if(box){const q=low(f.value),list=(DB().products||[]).filter(x=>x.productType!=='supplier'&&(!q||low(x.name).includes(q)||low(x.category).includes(q))).slice(0,40);box.innerHTML=list.map(x=>`<button type="button" class="bzmk-prow" data-m="pickP" data-id="${esc(x.id)}">${prodPic(x)}<span><b>${esc(x.name)}</b><small>${esc(x.category||'')} · ${n(x.qty)} in stock · cost ${cash(x.cost)}</small></span>${ic('chev')}</button>`).join('')||'<p class="bzmk-empty small">No product found.</p>';}return;}
    if(f.id==='bzmSPrice'){sortSt.price=f.value;const i=I(S(T(cur.trip),cur.shop),sortSt.item),pr=n(f.value),el=$('bzmProfit');if(el&&i)el.innerHTML=pr>0?`Profit on one: <b class="${pr-n(i.cost)<0?'loss':'gain'}">${cash(pr-n(i.cost))}</b>`:'';return;}

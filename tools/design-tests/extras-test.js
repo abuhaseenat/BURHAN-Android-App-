@@ -12,6 +12,7 @@ const log=(...a)=>console.log(...a);const O=process.argv[3];
 await p.evaluate(()=>{window.BURHAN_CLIPBOARD_READ=async()=>'Ladies   gold sandal';});
 await p.evaluate(()=>window.BURHAN_HOME.product('add'));await p.waitForTimeout(800);
 await p.locator('#bzAdd [data-act="pasteName"]').click();await p.waitForTimeout(400);
+await p.locator('#bzAdd [data-ph="add"]').first().click();await p.waitForTimeout(400);log('photo choice',await p.locator('#bzPhotoPick [data-pp="cam"]').count(),await p.locator('#bzPhotoPick [data-pp="gal"]').count());if(!(await p.locator('#bzPhotoPick [data-pp="cam"]').count()))errs.push('no camera choice');await p.screenshot({path:O+'/0-photo.png'});await p.locator('#bzPhotoPick [data-pp="close"]').click();await p.waitForTimeout(300);
 log('title',await p.inputValue('#bzAdd input[data-k="name"]'));await p.screenshot({path:O+'/1-title.png'});
 await p.evaluate(()=>{const st=window.BURHAN_PRODUCT_WIZARD.state();const w=st.slot[st.cur];w.hasVar=true;w.step=2;window.BURHAN_PRODUCT_WIZARD.render();});await p.waitForTimeout(500);
 await p.fill('#bzAdd [data-new="size"]','33');

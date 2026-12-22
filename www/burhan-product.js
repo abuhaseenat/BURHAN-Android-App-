@@ -300,10 +300,24 @@
  // ---- photos (the app's own photo tools) ---------------------------------
  function photo(kind,i){
   const w=W();push(w);
-  if(kind==='add'){const inp=$('photo');if(!inp)return;if(w.photos.length>=4)return toast('You can add up to 4 photos');inp.disabled=false;inp.click();return;}
+  if(kind==='add'){const inp=$('photo');if(!inp)return;if(w.photos.length>=4)return toast('You can add up to 4 photos');inp.disabled=false;return photoChoice(inp);}
   if(kind==='edit'&&typeof window.openProductPhotoEditor==='function')return window.openProductPhotoEditor(i);
   if(kind==='left'&&typeof window.moveProductPhoto==='function')return window.moveProductPhoto(i,-1);
   if(kind==='del'&&typeof window.removeProductPhoto==='function')return window.removeProductPhoto(i);
+ }
+ // Take a photo or pick from the gallery (newer Android phones open only the gallery for a multi-photo box).
+ function photoChoice(inp){
+  $('bzPhotoPick')?.remove();
+  const el=document.createElement('div');el.id='bzPhotoPick';el.className='bzk-back';
+  el.innerHTML=`<div class="bzd-sheet bzk-sheet" role="dialog" aria-modal="true" aria-label="Add a photo"><div class="bzd-grab"></div><div class="bzd-head"><div><small>Product photo</small><b>Add a photo</b></div><button type="button" class="bzd-x" data-pp="close" aria-label="Close">✕</button></div>
+   <div class="bzk-body"><div class="bzpd-choices"><button type="button" data-pp="cam"><b>${ic('camera')} Take a photo</b><small>Open the camera</small></button><button type="button" data-pp="gal"><b>${ic('image')} From gallery</b><small>Pick up to 4 photos you already have</small></button></div></div></div>`;
+  const shut=()=>{el.classList.add('closing');setTimeout(()=>el.remove(),180);};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(e.target===el||b?.dataset.pp==='close')return shut();if(!b)return;shut();
+   if(b.dataset.pp==='gal')return inp.click();
+   const cam=document.createElement('input');cam.type='file';cam.accept='image/*';cam.setAttribute('capture','environment');cam.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(cam);
+   cam.addEventListener('change',()=>{const f=cam.files&&cam.files[0];cam.remove();if(!f)return;try{const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));}catch(err){toast('The photo could not be added. Try From gallery.');}});
+   cam.click();});
+  document.body.appendChild(el);
  }
  function photosChanged(){
   if(busy||saving||resetting||inEdit||!slot[cur])return;
