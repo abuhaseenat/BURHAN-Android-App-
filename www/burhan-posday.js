@@ -2,7 +2,9 @@
  * Expected = opening + float added − taken out − POS expenses that day + money moved into POS that day
  * (posExpected / posResult in index.html). When the closing is below it, the day is "to check" until the owner
  * chooses: I found it (fix the closing), Loss with a reason, or Missing (no reason). Loss and missing both reduce
- * that day's gain. Records keep: missingStatus ('check' | 'loss' | 'missing' | ''), missingAmount, missingReason.
+ * that day's gain. Records keep: missingStatus ('check' | 'loss' | 'missing' | 'miscalc' | ''), missingAmount, missingReason.
+ * Miscalculated (APK 425): 'miscalc' keeps the short as less gain; 'clean' lowers the opening by the short
+ * (it was counted wrong), keeps the first opening in openingWas, and the day is no longer short.
  */
 (function(){
  'use strict';
@@ -31,9 +33,9 @@
   const b=breakdown(r);
   return `<div class="bzpd-exp">${b.rows.map(([l,v,s])=>`<div><span>${l}</span><b>${s}${cash(v)}</b></div>`).join('')}<div class="tot"><span>Expected in POS</span><b>${cash(b.expected)}</b></div></div>`;
  }
- const label=s=>s==='loss'?'Loss':s==='missing'?'Missing':s==='check'?'Short, to check':'';
+ const label=s=>s==='loss'?'Loss':s==='missing'?'Missing':s==='miscalc'?'Miscalculated':s==='check'?'Short, to check':'';
  function toCheck(){return (DB().posRecords||[]).filter(r=>closed(r)&&r.missingStatus==='check').sort((a,b)=>String(a.date).localeCompare(String(b.date)));}
- function totals(recs){const t={loss:0,missing:0,check:0};(recs||[]).forEach(r=>{if(closed(r)&&t[r.missingStatus]!==undefined)t[r.missingStatus]+=n(r.missingAmount);});return t;}
+ function totals(recs){const t={loss:0,missing:0,check:0,miscalc:0};(recs||[]).forEach(r=>{if(closed(r)&&t[r.missingStatus]!==undefined)t[r.missingStatus]+=n(r.missingAmount);});return t;}
 
  function persist(r){
   r.updatedAt=new Date().toISOString();
@@ -54,6 +56,14 @@
    if(res!==null&&res<-0.5){r.missingAmount=n(-res);r.missingStatus='check';}else{r.missingAmount=0;r.missingStatus='';r.missingReason='';}
   }else if(how==='loss'){r.missingStatus='loss';r.missingReason=String(extra||'').trim().slice(0,120);}
   else if(how==='missing'){r.missingStatus='missing';r.missingReason='';}
+  else if(how==='miscalc'){r.missingStatus='miscalc';r.missingReason='Miscalculated';}
+  else if(how==='clean'){
+   const res=window.posResult?.(r);const short=res!==null&&res<-0.5?n(-res):0;if(!short)return false;
+   if(n(r.opening)-short<0)return false;
+   if(r.openingWas===undefined||r.openingWas===null)r.openingWas=n(r.opening);
+   r.opening=n(n(r.opening)-short);r.openingFixedAt=new Date().toISOString();
+   r.missingAmount=0;r.missingStatus='';r.missingReason='';
+  }
   else return false;
   return persist(r);
  }
@@ -71,14 +81,20 @@
    let body=`<div class="bzk-body">${breakdownHTML(r)}<div class="bzpd-exp"><div><span>You counted</span><b>${cash(r.closing)}</b></div><div class="tot ${short?'short':''}"><span>${short?'Short by':'Difference'}</span><b>${short?'−'+cash(short):cash(n(res))}</b></div></div>`;
    if(!short){body+=`<p class="bzk-intro">The money is all there. Nothing to settle.</p></div><div class="bzd-quick"><button type="button" class="bzt-save" data-p="close">Done</button></div>`;}
    else if(mode==='found'){body+=`<label class="bzc-f big"><span>How much did you find? (₦)</span><input id="bzpdFound" inputmode="numeric" placeholder="0"></label><small class="bzk-note">It is added back to this day's closing.</small></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button><button type="button" class="bzt-save" data-p="foundSave">Save</button></div>`;}
+   else if(mode==='mis'){body+=`<p class="bzk-intro">A counting or typing mistake. What should happen to the ${cash(short)}?</p>
+     <div class="bzpd-choices">
+      <button type="button" data-p="misGain"><b>Take it off today's gain</b><small>The day shows ${cash(short)} less gain. No more reminders.</small></button>
+      <button type="button" data-p="misClean"${n(r.opening)-short<0?' disabled':''}><b>Clean the record</b><small>${n(r.opening)-short<0?'Not possible: the opening is smaller than the short amount.':`The opening float is corrected from ${cash(r.opening)} to ${cash(n(r.opening)-short)}. The day is not short and the gain does not change.`}</small></button>
+     </div></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button></div>`;}
    else if(mode==='loss'){body+=`<label class="bzc-f"><span>Why was it lost?</span><input id="bzpdWhy" maxlength="120" placeholder="e.g. bank charges, failed transfer, wrong change" value="${esc(r.missingReason||'')}"></label></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button><button type="button" class="bzt-save" data-p="lossSave">Save as loss</button></div>`;}
    else{
-    body+=`<p class="bzk-intro">${r.missingStatus==='loss'?`Saved as a loss: ${esc(r.missingReason||'no reason')}. You can change it.`:r.missingStatus==='missing'?'Saved as missing. You can change it.':'Please count the POS money again. If it is still short, choose what happened. Until then it stays "to check" and the app reminds you every morning.'}</p>
+    body+=`<p class="bzk-intro">${r.missingStatus==='loss'?`Saved as a loss: ${esc(r.missingReason||'no reason')}. You can change it.`:r.missingStatus==='missing'?'Saved as missing. You can change it.':r.missingStatus==='miscalc'?'Saved as miscalculated (taken off the gain). You can change it.':'Please count the POS money again. If it is still short, choose what happened. Until then it stays "to check" and the app reminds you every morning.'}</p>
      <div class="bzpd-choices">
       ${opts.again?`<button type="button" data-p="again"><b>Count again</b><small>Go back and change the closing amount</small></button>`:''}
       <button type="button" data-p="found"><b>I found it</b><small>Add the money you found back to this day</small></button>
       <button type="button" data-p="loss"><b>Loss, I know why</b><small>e.g. bank charges, a failed transfer</small></button>
       <button type="button" data-p="missing"><b>Missing, I don't know why</b><small>Saved as missing money</small></button>
+      <button type="button" data-p="mis"><b>Miscalculated</b><small>A counting or typing mistake</small></button>
       ${r.missingStatus==='check'||!r.missingStatus?`<button type="button" data-p="later"><b>Check later</b><small>The app reminds you every morning</small></button>`:''}
      </div></div>`;
    }
@@ -91,7 +107,9 @@
    if(!b)return;const p=b.dataset.p;
    if(p==='again'){shut();opts.onDone?.('again');return;}
    if(p==='later'){shut();window.toast?.('Saved as "to check". The app will remind you in the morning.');opts.onDone?.('later');return;}
-   if(p==='found'||p==='loss'){mode=p;draw();return;}
+   if(p==='found'||p==='loss'||p==='mis'){mode=p;draw();return;}
+   if(p==='misGain'){settle(r.id,'miscalc');window.toast?.('Saved as miscalculated. Taken off the gain.');shut();opts.onDone?.('miscalc');return;}
+   if(p==='misClean'){if(!settle(r.id,'clean')){window.toast?.('This could not be cleaned. Choose "Take it off today\'s gain".');return;}window.toast?.('Record cleaned. The opening float was corrected.');shut();opts.onDone?.('clean');return;}
    if(p==='back'){mode='';draw();return;}
    if(p==='missing'){settle(r.id,'missing');window.toast?.('Saved as missing money');shut();opts.onDone?.('missing');return;}
    if(p==='lossSave'){const why=String($('bzpdWhy')?.value||'').trim();if(why.length<2){window.toast?.('Type the reason, e.g. bank charges.');return;}settle(r.id,'loss',why);window.toast?.('Saved as a loss');shut();opts.onDone?.('loss');return;}

@@ -50,7 +50,7 @@ eq('balance after closing',await p.evaluate(()=>Math.round(window.BURHAN_finance
 eq('late expense lowers balance',Math.round((await p.evaluate(()=>window.BURHAN_financeBalance('pos')))-b0),-700);
 // missing on yesterday via settle()
 await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='py');r.closing=46000;r.missingStatus='check';r.missingAmount=1000;window.BURHAN_POSDAY.settle('py','missing');});
-eq('totals',await p.evaluate(()=>window.BURHAN_POSDAY.totals(db.posRecords)),{loss:1500,missing:1000,check:0});
+eq('totals',await p.evaluate(()=>window.BURHAN_POSDAY.totals(db.posRecords)),{loss:1500,missing:1000,check:0,miscalc:0});
 await p.evaluate(()=>window.BURHAN_HOME.go('reports'));await p.waitForTimeout(1200);await p.evaluate(()=>window.BURHAN_REPORTS_V4.open('service'));await p.waitForTimeout(1500);
 const rep=await p.evaluate(()=>[...document.querySelectorAll('.bzr-short .bzr-line span')].map(x=>x.textContent));eq('reports lines',rep,['POS losses (reason known)','Missing money']);
 await p.locator('.bzr-short').first().scrollIntoViewIfNeeded().catch(()=>{});await shot('05-reports');
@@ -62,5 +62,13 @@ await p.evaluate(()=>{document.getElementById('posClosing').value='90000';window
 eq('form path sheet',await p.locator('#bzPosShort').count(),1);
 eq('form path status',await p.evaluate(()=>db.posRecords.find(r=>r.id==='pt').missingStatus),'check');
 await shot('06-form-short');
+// Miscalculated → take it off the gain
+await p.locator('#bzPosShort [data-p="mis"]').click();await p.waitForTimeout(300);await shot('07-miscalc');
+await p.locator('#bzPosShort [data-p="misGain"]').click();await p.waitForTimeout(500);
+eq('miscalc gain',await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt');return [r.missingStatus,r.missingAmount,posResult(r),window.BURHAN_POSDAY.toCheck().length];}),['miscalc',5000,-5000,0]);
+// Miscalculated → clean the record: opening corrected down, day not short
+await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt');r.missingStatus='check';window.BURHAN_POSDAY.openShort('pt');});await p.waitForTimeout(400);
+await p.locator('#bzPosShort [data-p="mis"]').click();await p.waitForTimeout(200);await p.locator('#bzPosShort [data-p="misClean"]').click();await p.waitForTimeout(500);
+eq('miscalc clean',await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt');return [r.missingStatus,r.missingAmount,posResult(r),r.openingWas-r.opening,r.closing];}),['',0,0,5000,90000]);
 log('errors',JSON.stringify(errs.concat(bad)));
 await b.close();})();

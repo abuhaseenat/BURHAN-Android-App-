@@ -6428,7 +6428,7 @@ window.BURHAN_V3_NAV={history:function(){
    if(existing)Object.assign(existing,rec);else db.posRecords.push(rec);
    { // money missing: a closing below the expected amount is "to check" until it is found or saved as missing
      const t=existing||rec,res=posResult(t);
-     if(res!==null&&res<-0.5){const amt=Math.round(-res*100)/100,keep=(t.missingStatus==='loss'||t.missingStatus==='missing')&&Math.abs((Number(t.missingAmount)||0)-amt)<0.5;t.missingAmount=amt;if(!keep)t.missingStatus='check';}
+     if(res!==null&&res<-0.5){const amt=Math.round(-res*100)/100,keep=(t.missingStatus==='loss'||t.missingStatus==='missing'||t.missingStatus==='miscalc')&&Math.abs((Number(t.missingAmount)||0)-amt)<0.5;t.missingAmount=amt;if(!keep)t.missingStatus='check';}
      else{t.missingStatus='';t.missingAmount=0;t.missingReason='';}
    }
    db.posRecords.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));

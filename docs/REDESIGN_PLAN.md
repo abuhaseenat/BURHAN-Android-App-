@@ -1392,3 +1392,5 @@ Next steps, safest first (measure each before doing it):
   the full price), then 'deposit_used' takes the deposit back out of products money so it is not counted twice.
   Cancel: give all back / part back ('deposit_refund') / keep. Bell + 11 AM reminder (id 7080) for requests
   waiting 3+ days or items here not collected 2+ days. Owner chose phone-only (not shared with staff) for now.
+- POS short money: new choice "Miscalculated" (APK 425): take it off today's gain (status 'miscalc', shown in Reports)
+  or clean the record (opening lowered by the short; first opening kept in `openingWas`; day not short, gain unchanged).
