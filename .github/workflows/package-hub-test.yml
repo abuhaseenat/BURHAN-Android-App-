@@ -1,13 +1,8 @@
 name: Package BURHAN Style Hub test HTML
 
 on:
-  push:
-    branches:
-      - burhan-business-hub-phase
-    paths:
-      - www/style-hub.html
-      - hub-site/index.html
-      - .github/workflows/package-hub-test.yml
+  # Runs only when started by hand (to save the free monthly build minutes).
+  workflow_dispatch:
 
 permissions:
   contents: read

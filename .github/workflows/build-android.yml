@@ -6,14 +6,7 @@ name: Build BURHAN Android APK
 # Package the latest Hub branch head after 8-second live-stock refresh and homepage-pick fixes.
 
 on:
-  push:
-    branches:
-      - android-experience-complete
-      - fix/product-persistence-navigation-dec2
-      - staff-sync-phase
-      - owner-finance-whatsapp
-      - sync-redesign-safe-work
-      - burhan-business-hub-phase
+  # Runs only when started by hand (to save the free monthly build minutes).
   workflow_dispatch:
 
 permissions:

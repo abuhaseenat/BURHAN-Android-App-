@@ -1,18 +1,7 @@
 name: BURHAN sync syntax and startup validation
 
 on:
-  push:
-    branches:
-      - android-experience-complete
-      - staff-sync-phase
-      - burhan-business-hub-phase
-      - owner-finance-whatsapp
-      - sync-redesign-safe-work
-  pull_request:
-    branches:
-      - android-experience-complete
-      - staff-sync-phase
-      - owner-finance-whatsapp
+  # Runs only when started by hand (to save the free monthly build minutes).
   workflow_dispatch:
 
 permissions:
