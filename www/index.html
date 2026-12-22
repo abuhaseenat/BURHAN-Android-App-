@@ -3286,8 +3286,8 @@ async function completeSale(confirmed=false){
  if(payment!=='Credit'&&paid<=0)return toast('Enter the amount paid');
  if(payment==='Split payment'&&paid<=0)return toast('Enter at least one split payment amount');
  if(num('cartDiscount')<0||num('cartDiscount')>cartSubtotal())return toast('Sale discount cannot be negative or exceed the cart subtotal.');
- if(payment==='Credit'&&(!customer||!phone))return toast('Customer name and phone are required for credit');
- if(paid<total&&(!customer||!phone))return toast('Customer name and phone are required for a remaining balance');
+ if(payment==='Credit'&&!customer)return toast('Type the customer\'s name for a credit sale. Phone is optional.');
+ if(paid<total&&!customer)return toast('Type the customer\'s name for the balance. Phone is optional.');
  if(payment==='Credit'&&num('creditLimit')<0)return toast('Credit limit cannot be negative.');
  if(payment==='Credit'&&num('creditLimit')>0&&total>num('creditLimit'))return toast('Sale exceeds customer credit limit');
  for(const x of cart){
@@ -8316,6 +8316,7 @@ html.burhan-android-app #saleCategoryTiles.hidden{display:none!important}
 <script src="burhan-lendfix.js"></script>
 <script src="burhan-return.js"></script>
 <script src="burhan-photoview.js"></script>
+<script src="burhan-requests.js"></script>
 <script src="burhan-credit.js"></script>
 <script src="burhan-expenses.js"></script>
 <script src="burhan-settings.js"></script>

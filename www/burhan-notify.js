@@ -93,6 +93,8 @@
    if(r){const fri=new Date(now);fri.setDate(fri.getDate()+((5-fri.getDay()+7)%7));
     if(!r.next)out.push({id:7072,at:at(fri,18,0),title:`Pay ${r.name}'s share`,body:r.amount>0?`This week: ${cash(r.amount)} from charging. Tap to pay.`:'Tap to see this week\'s share.',route:'share'});
     out.push({id:7073,at:at(fri,18,0,7),title:`Pay ${r.name}'s share`,body:'Payday today. Tap to see this week\'s share.',route:'share'});}}
+  // 11:00 AM: customer requests waiting (owner)
+  {const w=window.BURHAN_ACCESS?.role==='owner'?window.BURHAN_REQUESTS?.waiting?.():null;if(w&&w.count)out.push({id:7080,at:at(now,11,0,now.getHours()>=11?1:0),title:w.here?'Customer items not collected':'Customer requests waiting',body:w.here?`${w.here} item${w.here>1?'s are':' is'} here. Tap to tell the customer.`:`${w.count} request${w.count>1?'s':''} waiting 3 days or more. Tap to see.`,route:'requests'});}
   // Monday 9:00 AM: weekly health check
   {const hn=window.BURHAN_HEALTH?.bellNote?.();if(hn)out.push({id:7070,at:at(now,9,0),title:'Weekly health check',body:`${plural(hn,'thing')} in your records to look at. Tap to see.`,route:'health'});}
   // Noon: cloud space getting full
@@ -126,6 +128,7 @@
   if(route==='health'&&window.BURHAN_HEALTH?.open)return window.BURHAN_HEALTH.open();
   if(route==='storage'&&window.BURHAN_LUX?.go)return window.BURHAN_LUX.go('storageManager');
   if(route==='posShort'){const r=window.BURHAN_POSDAY?.toCheck?.()[0];if(r)return setTimeout(()=>window.BURHAN_POSDAY.openShort(r.id),600);return;}
+  if(route==='requests'&&window.BURHAN_REQUESTS?.open)return window.BURHAN_REQUESTS.open();
   if(route==='share'){H?.go?.('chargingOverview');return setTimeout(()=>window.BURHAN_SHARE?.openPay?.(),700);}
   H?.go?.('home');
  };

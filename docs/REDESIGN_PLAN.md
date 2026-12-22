@@ -1378,3 +1378,17 @@ Next steps, safest first (measure each before doing it):
   `#mlFixOf` in the form); closing the form changes nothing. A payback can be moved to another loan/person.
   Test: `tools/design-tests/lendfix-test.js` (in run-all).
 - Charging reminder moved from 5 PM to 9 PM (owner, APK 424).
+
+## 82. Returns, full-screen photos, customer requests and shop needs (2026-12-22, APK 425)
+- Return items or cancel a sale (`www/burhan-return.js`), from the receipt. Owner: part or full return, money back
+  from products, POS or charging. Staff: only cancel a whole sale they made (the cloud accepts a staff stock
+  return only when the sale is cancelled). Part returns go to the cloud as a plain owner product_write.
+- Full-screen product photos (`www/burhan-photoview.js`): Stock card photo, checkout cart thumbnail, the Sell
+  product window and the old product info photo. Swipe, double-tap/+ to zoom, Back closes.
+- Credit sale / balance: only the customer's name is required now, phone optional.
+- Customer requests + Shop needs (`www/burhan-requests.js`), owner only, `db.shopRequests` (phone + daily cloud
+  backups; photos phone-only in IndexedDB `burhan_req_photos_v1`). Deposit → products money ('customer_deposit').
+  "Sell to customer" opens Sell; checkout takes the deposit off what the customer pays now (sale.paid still counts
+  the full price), then 'deposit_used' takes the deposit back out of products money so it is not counted twice.
+  Cancel: give all back / part back ('deposit_refund') / keep. Bell + 11 AM reminder (id 7080) for requests
+  waiting 3+ days or items here not collected 2+ days. Owner chose phone-only (not shared with staff) for now.

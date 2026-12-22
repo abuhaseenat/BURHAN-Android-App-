@@ -220,10 +220,11 @@
  function payment(){return field('salePayment')?.value||'Cash';}
  let webWas=false;
  const doneLabel=()=>window.BURHAN_ACTIVE_WEBSITE_ORDER?'Complete online order':'Complete Sale';
+ const reqDep=()=>{try{return n(window.BURHAN_REQUESTS?.pendingDeposit?.())||0;}catch(e){return 0;}};
  function renderCheckout(){
   const sec=ensure();if(!CART().length){step='pick';return renderPick();}
   const pay=payment();const t=total();const web=window.BURHAN_ACTIVE_WEBSITE_ORDER;webWas=!!web;
-  sec.innerHTML=header(web?'Online order':'Checkout','pick')+offlineNote()+(web?`<div class="bzx-weborder">${ic('cart')}<span><b>Order ${esc(web.order_number||'')}</b> · ${esc(web.customer_name||'Customer')}. Items and prices are locked as the customer ordered them.</span></div>`:'')+`
+  sec.innerHTML=header(web?'Online order':'Checkout','pick')+offlineNote()+(()=>{const rq=window.BURHAN_REQUESTS?.pendingInfo?.();return rq&&!web?`<div class="bzx-weborder bzx-reqdep">${ic('tag')}<span><b>${esc(rq.customer||'Customer')}'s request</b>${rq.deposit>0?` · ${cash(rq.deposit)} deposit already paid. It is taken off what they pay now.`:' · this sale finishes the request.'}</span><button type="button" data-a="nodep">Not this sale</button></div>`:'';})()+(web?`<div class="bzx-weborder">${ic('cart')}<span><b>Order ${esc(web.order_number||'')}</b> · ${esc(web.customer_name||'Customer')}. Items and prices are locked as the customer ordered them.</span></div>`:'')+`
    <div class="bzx-steps"><span class="done">${ic('check')}Cart</span><i></i><span class="on">Payment</span><i></i><span>Done</span></div>
    <div id="bzxItems" class="bzx-items"></div>
    ${web?'':`<button type="button" class="bzx-addmore" data-a="pick">${ic('plus')}Add more products</button>`}
@@ -271,10 +272,10 @@
    box.innerHTML=`<div class="bzx-three"><label>Cash (₦)<input id="bzxSplitCash" inputmode="numeric" value="${esc(n(field('splitCash')?.value)||'')}" placeholder="0"></label><label>Transfer (₦)<input id="bzxSplitTransfer" inputmode="numeric" value="${esc(n(field('splitTransfer')?.value)||'')}" placeholder="0"></label><label>POS (₦)<input id="bzxSplitPos" inputmode="numeric" value="${esc(n(field('splitPos')?.value)||'')}" placeholder="0"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
   }else if(pay==='Credit'){
    const m=field('creditDepositMethod')?.value||'Cash';
-   box.innerHTML=`<div class="bzx-two"><label>Paid now (₦)<input id="bzxDeposit" inputmode="numeric" value="${esc(n(field('creditDeposit')?.value)||'')}" placeholder="0"></label><label>Paid by<select id="bzxDepMethod">${['Cash','POS','Transfer / OPay'].map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></label></div>
+   box.innerHTML=`<div class="bzx-two"><label>Paid now (₦)<input id="bzxDeposit" inputmode="numeric" value="${esc(Math.max(0,n(field('creditDeposit')?.value)-reqDep())||'')}" placeholder="0"></label><label>Paid by<select id="bzxDepMethod">${['Cash','POS','Transfer / OPay'].map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></label></div>
     <div class="bzx-two"><label>Due date<input id="bzxDue" type="date" value="${esc(field('creditDue')?.value||'')}"></label><label>Credit limit (optional)<input id="bzxLimit" inputmode="numeric" value="${esc(field('creditLimit')?.value||'')}" placeholder="No limit"></label></div><div id="bzxPayNote" class="bzx-note"></div>`;
   }else{
-   box.innerHTML=`<label class="bzx-recv">Amount received (₦)<input id="bzxReceived" inputmode="numeric" value="${esc(F(receivedTouched&&received!==null?received:t))}"></label><div id="bzxPayNote" class="bzx-note"></div>`;
+   box.innerHTML=`<label class="bzx-recv">Amount received (₦)<input id="bzxReceived" inputmode="numeric" value="${esc(F(receivedTouched&&received!==null?received:Math.max(0,t-reqDep())))}"></label>${reqDep()>0?`<small class="bzx-depnote">Deposit ${cash(reqDep())} is added to what you receive now.</small>`:''}<div id="bzxPayNote" class="bzx-note"></div>`;
   }
   syncPay();
  }
@@ -284,18 +285,18 @@
   if(pay==='Split payment'){
    const parts=['Cash','Transfer','Pos'].map(k=>n($('bzxSplit'+k)?.value));
    setField('splitCash',String(parts[0]));setField('splitTransfer',String(parts[1]));setField('splitPos',String(parts[2]));
-   const s=parts[0]+parts[1]+parts[2];
-   if(note)note.innerHTML=s>t?`<span class="loss">Payments add up to ${cash(s)}, more than the total.</span>`:s<t?`<span class="wait">Balance ${cash(t-s)} will be recorded as credit. Name and phone needed.</span>`:`<span class="gain">Fully paid.</span>`;
+   const s=parts[0]+parts[1]+parts[2]+reqDep();
+   if(note)note.innerHTML=s>t?`<span class="loss">Payments add up to ${cash(s)}, more than the total.</span>`:s<t?`<span class="wait">Balance ${cash(t-s)} will be recorded as credit. Customer name needed.</span>`:`<span class="gain">Fully paid.</span>`;
   }else if(pay==='Credit'){
-   const d=n($('bzxDeposit')?.value);setField('creditDeposit',String(d));
+   const d=n($('bzxDeposit')?.value)+reqDep();setField('creditDeposit',String(d));
    if($('bzxDepMethod'))setField('creditDepositMethod',$('bzxDepMethod').value,'change');
    if($('bzxDue'))setField('creditDue',$('bzxDue').value);
    if($('bzxLimit'))setField('creditLimit',$('bzxLimit').value);
    if(note)note.innerHTML=d>t?`<span class="loss">Paid now is more than the total.</span>`:`<span class="wait">Customer will owe ${cash(Math.max(0,t-d))}.</span>`;
   }else{
-   const raw=$('bzxReceived')?.value;const r=raw===undefined||String(raw).trim()===''?0:n(raw);
+   const raw=$('bzxReceived')?.value;const r=(raw===undefined||String(raw).trim()===''?0:n(raw))+reqDep();
    setField('salePaid',String(Math.min(r,t)));
-   if(note)note.innerHTML=r>t?`<span class="gain big">Change to give: ${cash(r-t)}</span>`:r<t?(r<=0?`<span class="wait">Enter the amount received.</span>`:`<span class="wait">Balance ${cash(t-r)} will be recorded as credit. Name and phone needed.</span>`):`<span class="gain">Fully paid.</span>`;
+   if(note)note.innerHTML=r>t?`<span class="gain big">Change to give: ${cash(r-t)}</span>`:r<t?(r<=0?`<span class="wait">Enter the amount received.</span>`:`<span class="wait">Balance ${cash(t-r)} will be recorded as credit. Customer name needed.</span>`):`<span class="gain">Fully paid.</span>`;
   }
  }
  function mirrorButton(){
@@ -364,6 +365,7 @@
   if(a==='held'){step='pick';tab='held';return renderPick();}
   if(a==='recent')return window.BURHAN_HOME?.product('sales');
   if(a==='checkout'){step='checkout';receivedTouched=false;return renderCheckout();}
+  if(a==='nodep'){window.BURHAN_REQUESTS?.clearPending?.();receivedTouched=false;return renderCheckout();}
   if(a==='sheet'&&prod)return openSheet(prod);
   if(a==='cminus'&&prod){const c=CART();let i=-1;for(let k=c.length-1;k>=0;k--)if(String(c[k].productId)===String(prod)){i=k;break;}if(i>=0){window.changeCartQty?.(i,-1);refresh();}return;}
   if(a==='quick'&&prod){const pr=(DB().products||[]).find(x=>String(x.id)===String(prod));if(!pr)return;if((pr.variants||[]).length)return openSheet(prod);if(addToCart(pr.id,null,1)!==false){refresh();}return;}

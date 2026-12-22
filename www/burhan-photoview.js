@@ -18,7 +18,12 @@
  let idx=0,list=[];
  function open(id,start){
   const p=(DB().products||[]).find(x=>String(x.id)===String(id));
-  list=p?sources(p):[];
+  return show(p?sources(p):[],start,p?.name);
+ }
+ function openUrls(urls,start,title){return show((urls||[]).filter(Boolean),start,title);}
+ function show(urls,start,title){
+  const p={name:title||''};
+  list=urls;
   if(!list.length)return toast('No photo for this product yet.');
   idx=Math.max(0,Math.min(list.length-1,Number(start)||0));
   document.getElementById('bzPhotoFull')?.remove();
@@ -69,5 +74,5 @@
  // the old small photo box (product information window) opens this viewer instead
  function hook(){const old=window.viewProductImage;if(typeof old!=='function'||old.__bzpv)return;const w=function(id){try{return open(id,0);}catch(e){return old.apply(this,arguments);}};w.__bzpv=true;window.viewProductImage=w;}
  hook();setTimeout(hook,1500);
- window.BURHAN_PHOTOVIEW={open,close};
+ window.BURHAN_PHOTOVIEW={open,openUrls,close};
 })();
