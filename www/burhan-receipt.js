@@ -19,7 +19,8 @@
  const store=()=>(window.BURHAN_ACCESS||{}).businessName||'BURHAN Business Store';
  function info(s){
   const bal=n(s.balance),paid=n(s.paid),cancelled=!!s.cancelled;
-  const state=cancelled?{t:'Cancelled',k:'bad'}:bal>0?(paid>0?{t:'Part paid',k:'part'}:{t:'On credit',k:'part'}):{t:'Successful',k:'ok'};
+  const rets=Array.isArray(s.returns)?s.returns:[];
+  const state=cancelled?{t:rets.length?'Returned':'Cancelled',k:'bad'}:rets.length?{t:'Part returned',k:'part'}:bal>0?(paid>0?{t:'Part paid',k:'part'}:{t:'On credit',k:'part'}):{t:'Successful',k:'ok'};
   const items=(Array.isArray(s.items)?s.items:[]).map(x=>{const q=n(x.qty),u=n(x.unitPrice),dsc=n(x.discount);return {name:String(x.name||'Product')+(x.variantLabel?' · '+x.variantLabel:''),q,u,dsc,amt:q*(u-dsc)};});
   const rows=[['Receipt no.',s.receiptNo||s.id],['Date',stamp(s.date)],['Customer',s.customer||'Walk-in customer'],...(s.phone?[['Phone',s.phone]]:[]),['Payment method',s.method||'—'],
    ...(s.source==='Website Order'?[['Sales channel','Website order'],['Online order',s.orderNumber||'—'],...(s.deliveryAddress?[['Delivery address',s.deliveryAddress]]:[])]:[]),
@@ -42,11 +43,13 @@
     <div class="bzrc-amount"><small>Amount</small><strong>${cash(s.total)}</strong><span class="bzrc-state ${I.state.k}">${I.state.k==='ok'?ic('check'):''}${I.state.t}</span><em>${esc(stamp(s.date))}</em></div>
     <div class="bzrc-sec">${I.rows.map(([k,x])=>`<div class="bzrc-row"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}</div>
     <div class="bzrc-sec"><h4>Items · ${I.items.length}</h4>${I.items.map(x=>`<div class="bzrc-item"><div><b>${esc(x.name)}</b><small>${x.q} × ${cash(x.u)}${x.dsc?` · ${cash(x.dsc)} off each`:''}</small></div><strong>${cash(x.amt)}</strong></div>`).join('')||'<small class="bzrc-none">No items</small>'}</div>
+    ${(Array.isArray(s.returns)&&s.returns.length)?`<div class="bzrc-sec bzrc-rets"><h4>Returned</h4>${s.returns.map(r=>`<div class="bzrc-item"><div><b>${esc((r.items||[]).map(x=>`${x.qty} × ${x.name||'Product'}${x.variantLabel?' · '+x.variantLabel:''}`).join(', '))}</b><small>${esc(stamp(r.date))}${r.reason?' · '+esc(r.reason):''}${n(r.debtCut)?` · debt −${cash(r.debtCut)}`:''}</small></div><strong>${n(r.refund)?'−'+cash(r.refund):'—'}</strong></div>`).join('')}</div>`:''}
     <div class="bzrc-sec bzrc-sum">${I.sums.map(([k,x],i)=>`<div class="bzrc-row${k==='Balance to pay'?' due':''}"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}<div class="bzrc-row total"><span>Total</span><b>${cash(s.total)}</b></div></div>
     <div class="bzrc-foot"><p>${esc(c.footer)}</p>${c.phone||c.address?`<small>${esc([c.phone,c.address].filter(Boolean).join(' · '))}</small>`:''}</div>
     <i class="bzrc-edge" aria-hidden="true"></i>
    </div>
    <div class="bzrc-btns"><button type="button" class="bzrc-share" data-r="img">${ic('share')}Share receipt</button><button type="button" class="bzrc-wa" data-r="wa">${ic('whatsapp')}WhatsApp</button></div>
+   ${window.BURHAN_RETURN?.can?.(s.id)?`<button type="button" class="bzrc-return" data-r="return">${ic('back')}Return items or cancel</button>`:''}
   </div>`;
   el.addEventListener('click',e=>{
    if(e.target===el)return window.closeReceiptModal?.();
@@ -54,6 +57,7 @@
    if(a==='close')return window.closeReceiptModal?.();
    if(a==='img')return window.shareReceiptImage?.(s.id,false);
    if(a==='wa')return window.shareReceipt?.(s.id);
+   if(a==='return')return window.BURHAN_RETURN?.open?.(s.id);
   });
   document.body.appendChild(el);
   window.__burhanReceiptPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';

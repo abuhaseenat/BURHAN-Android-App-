@@ -3268,3 +3268,38 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bzl-fixbar button{flex:1;min-height:46px;border-radius:14px;font-weight:800;font-size:14px;margin:0}
 @P :not(#bz4) .bzl-fixbar .bzl-fix{background:var(--bz-action-soft);color:var(--bz-text);border:1px solid var(--bz-gold)}
 @P :not(#bz4) .bzl-fixbar .bzl-del{flex:0 0 34%;background:transparent;color:var(--bz-loss);border:1px solid var(--bz-loss)}
+@P :not(#bz4) .bzl-fixbar .bzl-del{flex:0 0 34%;background:transparent;color:var(--bz-loss);border:1px solid var(--bz-loss)}
+@P :not(#bz4) .bzrt-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--bz-line)}
+@P :not(#bz4) .bzrt-item b{display:block;color:var(--bz-text);font-size:14px}
+@P :not(#bz4) .bzrt-item small{color:var(--bz-muted);font-size:12px}
+@P :not(#bz4) .bzrt-step{display:flex;align-items:center;gap:10px;flex:none}
+@P :not(#bz4) .bzrt-step button{width:38px;height:38px;min-height:0;border-radius:12px;margin:0;padding:0;font-size:20px;font-weight:800;background:var(--bz-card2);color:var(--bz-text);border:1px solid var(--bz-line2)}
+@P :not(#bz4) .bzrt-step span{min-width:22px;text-align:center;font-weight:800;font-size:16px;color:var(--bz-text)}
+@P :not(#bz4) .bzrt-all{width:100%;margin:12px 0 4px;min-height:42px;border-radius:12px;background:transparent;color:var(--bz-gold);border:1px dashed var(--bz-gold);font-weight:700}
+@P :not(#bz4) .bzrt-sum{margin:12px 0;padding:4px 14px;border-radius:14px;background:var(--bz-card2);border:1px solid var(--bz-line)}
+@P :not(#bz4) .bzrt-give strong{color:var(--bz-loss);font-size:17px}
+@P :not(#bz4) .bzrt-note,@P :not(#bz4) .bzrt-hint{font-size:12px;color:var(--bz-muted);margin:8px 0}
+@P :not(#bz4) .bzrt-pots{display:flex;gap:8px;flex-wrap:wrap}
+@P :not(#bz4) .bzrt-pots button{flex:1 1 30%;min-height:42px;margin:0;border-radius:12px;font-size:13px;font-weight:700;background:var(--bz-card2);color:var(--bz-text2);border:1px solid var(--bz-line2)}
+@P :not(#bz4) .bzrt-pots button.on{background:var(--bz-action-soft);color:var(--bz-text);border-color:var(--bz-gold)}
+@P :not(#bz4) .bzrt-reason{display:block;margin-top:14px;font-size:12px;color:var(--bz-muted)}
+@P :not(#bz4) .bzrt-reason input{width:100%;margin-top:6px}
+@P :not(#bz4) .bzrt-save{width:100%;min-height:50px;margin:10px 0 6px;border-radius:14px;font-weight:800;font-size:15px;background:var(--bz-action-grad);color:#fff;border:0}
+@P :not(#bz4) .bzrc-return{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);margin:4px 16px 16px;min-height:44px;border-radius:14px;background:transparent;color:var(--bz-loss);border:1px solid var(--bz-loss);font-weight:700}
+@P :not(#bz4) .bzrc-return .bzi{width:18px;height:18px}
+@P :not(#bz4) .bzrt-step[hidden]{display:none}
+@P :not(#bz4) .bzpv{position:fixed;inset:0;z-index:10100;background:#000;display:flex;flex-direction:column}
+@P :not(#bz4) .bzpv-top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;background:linear-gradient(#000c,#0000);color:#fff;font-size:14px}
+@P :not(#bz4) .bzpv-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@P :not(#bz4) .bzpv-x{width:44px;height:44px;min-height:0;margin:0;padding:0;border-radius:50%;background:#ffffff26;color:#fff;border:0;font-size:18px;flex:none}
+@P :not(#bz4) .bzpv-strip{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+@P :not(#bz4) .bzpv-strip::-webkit-scrollbar{display:none}
+@P :not(#bz4) .bzpv-page{flex:0 0 100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;overflow:hidden}
+@P :not(#bz4) .bzpv-page img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+@P :not(#bz4) .bzpv-page.zoom{overflow:auto;display:block}
+@P :not(#bz4) .bzpv-page.zoom img{max-width:none;max-height:none;width:250%;height:auto}
+@P :not(#bz4) .bzpv-dots{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:0;right:0;display:flex;justify-content:center;gap:7px;pointer-events:none}
+@P :not(#bz4) .bzpv-dots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+@P :not(#bz4) .bzpv-dots i.on{background:#fff;width:18px;border-radius:4px}
+@P :not(#bz4) .bzpv-zoom{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:46px;height:46px;min-height:0;margin:0;padding:0;border-radius:50%;background:#ffffff26;color:#fff;border:0;font-size:22px}
+@P :not(#bz4) .bzs-card .bzs-photo img,@P :not(#bz4) .bzx-item .bzx-ithumb img{cursor:zoom-in}
