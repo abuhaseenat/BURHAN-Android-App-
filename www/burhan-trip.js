@@ -416,7 +416,7 @@
  }
  function drawSort(){
   const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt?.item);if(!i){close('bzmSort');return;}
-  const amt=toTake(s,i),st=sortSt;let body=`<div class="bzmk-sorthead">${picTag(i,'sq')}<div><b>${esc(i.name||'Product from '+s.name)}</b><small>${n(i.qty)} × ${cash(i.cost)}${i.pack?` · ${i.pack.packs} pack${i.pack.packs===1?'':'s'} of ${i.pack.per}`:''}</small><strong>${cash(itemTotal(i))}</strong></div></div>`;
+  const amt=toTake(s,i),st=sortSt;let body=`<div class="bzmk-sorthead"><button type="button" class="bzmk-zoom" data-m="viewItemPic" aria-label="See the photo big">${picTag(i,'sq')}</button><div><b>${esc(i.name||'Product from '+s.name)}</b><small>${n(i.qty)} × ${cash(i.cost)}${i.pack?` · ${i.pack.packs} pack${i.pack.packs===1?'':'s'} of ${i.pack.per}`:''}</small><strong>${cash(itemTotal(i))}</strong></div></div>`;
   if(!i.sorted)body+=`<div class="bzmk-acts"><button type="button" data-m="fixItem">${ic('edit')}Fix price, number or photo</button></div>`;
   let foot='';
   if(st.mode==='view'){
@@ -534,7 +534,7 @@
   const s=S(T(cur.trip),cur.shop),i=I(s,sortSt?.item);if(!i||i.sorted)return;const q=Math.round(n(i.qty));
   const rows=sortSt.split||(sortSt.split=[Math.ceil(q/2),Math.floor(q/2)]);const sum=rows.reduce((a,x)=>a+Math.round(n(x)),0);
   sheet('bzmSplit',headT(s.name,'Split into styles'),`
-   <div class="bzmk-sorthead">${picTag(i,'sq')}<div><b>${q} × ${cash(i.cost)}</b><small>Share the ${q} pieces between the styles. Each style becomes its own product to sort, with the same price.</small></div></div>
+   <div class="bzmk-sorthead"><button type="button" class="bzmk-zoom" data-m="viewItemPic" aria-label="See the photo big">${picTag(i,'sq')}</button><div><b>${q} × ${cash(i.cost)}</b><small>Share the ${q} pieces between the styles. Each style becomes its own product to sort, with the same price.</small></div></div>
    ${rows.map((x,k)=>`<label class="bzsu-f">Style ${k+1} · how many?<input inputmode="numeric" data-split="${k}" value="${esc(x)}"></label>`).join('')}
    <div class="bzmk-acts"><button type="button" data-m="splitAdd">${ic('plus')}Add another style</button>${rows.length>2?`<button type="button" data-m="splitLess">${ic('minus')}One style less</button>`:''}</div>
    <p class="bzmk-note ${sum===q?'green':''}" id="bzmSplitSay">${ic(sum===q?'check':'alert')}<span>${sum===q?`All ${q} shared.`:`Shared ${sum} of ${q}.`}</span></p>
@@ -704,6 +704,7 @@
   if(a==='doFinishShop')return doFinishShop();
   if(a==='saveShopEdit')return saveShopEdit();
   if(a==='receipt')return snapReceipt();
+  if(a==='viewItemPic'){const i=I(S(T(cur.trip),cur.shop),sortSt?.item);if(i&&(i.pic||i.picPath))viewPic(i);return;}
   if(a==='viewReceipt'){const s=S(T(cur.trip),cur.shop);if(s?.receipt)viewPic(s.receipt);return;}
   if(a==='payBal')return payBalSheet();
   if(a==='doPay')return doPay(b);

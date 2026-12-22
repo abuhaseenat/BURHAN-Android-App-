@@ -1348,3 +1348,6 @@ Next steps, safest first (measure each before doing it):
 - Add product photo: a choice "Take a photo" / "From gallery" (a multi-photo box opens only the gallery on newer Android).
 - `www/burhan-sheetdrag.js`: pull any bottom window down by its handle (or title row) to close it; it presses the window's own ✕.
 - Test: `tools/design-tests/resort-test.js`.
+- APK 422 fixes: pull-down now works from anywhere in a window when it is scrolled to the top (the owner swiped mid-window,
+  not on the small handle); it does not close while the window is scrolled down. Sort window: tap the photo to see it big.
+  Add product: Sizes and Colours are marked optional; a colour alone is fine (bags); clearer messages.

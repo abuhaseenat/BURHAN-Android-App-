@@ -45,7 +45,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
 ## State on 20 Dec 2026
-- Latest app: **APK 421** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
+- Latest app: **APK 422** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";
   no order editing after a customer orders (reject and let them reorder); keep the current opening animation.
 - Card animations (owner's choice, plan sections 69–71, code at the end of `www/burhan-motion.js` and `www/burhan-stage2.css`):

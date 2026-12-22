@@ -53,6 +53,7 @@ const after=await p.evaluate(()=>{const x=db.products.find(z=>z.id==='p1');retur
 // ---- undo the sort ----
 await p.evaluate(()=>{window.burhanConfirm=async()=>true;});
 await tap('#bzmShop .bzmk-tile >> nth=0');log('undo btn',await p.locator('#bzmSort [data-m="unsort"]').count());await shot('r1-view');
+await tap('#bzmSort [data-m="viewItemPic"]');await p.waitForTimeout(600);log('big photo',await p.locator('#bzPhotoView img').count());if(!(await p.locator('#bzPhotoView img').count()))errs.push('no big photo');await shot('r1b-photo');await p.locator('#bzPhotoView').click();await p.waitForTimeout(300);
 await tap('#bzmSort [data-m="unsort"]');await p.waitForTimeout(1500);
 const undone=await p.evaluate(()=>{const x=db.products.find(z=>z.id==='p1');return {qty:x.qty,cost:x.cost,vars:(x.variants||[]).map(v=>v.qty),pf:window.BURHAN_productAvailableBalance(),pos:window.BURHAN_BANK.balance('pos'),sorted:window.BURHAN_TRIP._test.trips()[0].shops[0].items[0].sorted};});
 log('after undo',JSON.stringify(undone));
@@ -77,10 +78,16 @@ await tap('#bzmSort [data-m="skipSort"]');await p.waitForTimeout(700);
 const head2=await p.locator('#bzmSort .bzmk-sorthead small').first().innerText().catch(()=>'none');log('skip',head1,'->',head2);if(head1===head2||head2==='none')errs.push('skip did not move on');
 await p.evaluate(()=>document.querySelectorAll('#bzmSort').forEach(x=>x.remove()));
 log('still to sort',await p.evaluate(()=>window.BURHAN_TRIP._test.sums(window.BURHAN_TRIP._test.trips()[0]).itemsLeft));
-// ---- pull the window down by its handle ----
-const g=await p.locator('#bzmShop .bzd-grab').boundingBox();const cdp=await ctx.newCDPSession(p);
-const tp=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:g.x+g.width/2,y}]});
-await tp('touchStart',g.y+2);for(let k=1;k<=10;k++){await tp('touchMove',g.y+2+k*30);await p.waitForTimeout(16);}await tp('touchEnd',0);await p.waitForTimeout(900);
+// ---- pull the window down from the middle (scrolled to top closes; scrolled down does not) ----
+const cdp=await ctx.newCDPSession(p);
+const pull=async(x,y)=>{const tp=(type,yy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:yy}]});await tp('touchStart',y);for(let k=1;k<=10;k++){await tp('touchMove',y+k*30);await p.waitForTimeout(16);}await tp('touchEnd',0);await p.waitForTimeout(900);};
+const sb=await p.locator('#bzmShop .bzk-body').boundingBox();
+await p.evaluate(()=>{const b=document.querySelector('#bzmShop .bzk-body');b.scrollTop=200;});
+log('scrolled',await p.evaluate(()=>document.querySelector('#bzmShop .bzk-body').scrollTop));
+await pull(sb.x+sb.width/2,sb.y+sb.height/2);
+const stay=await p.locator('#bzmShop:not(.closing)').count();log('open after pull while scrolled',stay);
+await p.evaluate(()=>{document.querySelector('#bzmShop .bzk-body').scrollTop=0;});await p.waitForTimeout(200);
+await pull(sb.x+sb.width/2,sb.y+sb.height/2);
 log('shop open after pull',await p.locator('#bzmShop:not(.closing)').count());if(await p.locator('#bzmShop:not(.closing)').count())errs.push('pull down did not close');
 log('trip still open',await p.locator('#bzmTrip').count());
 console.log('errors',JSON.stringify(errs.slice(0,15)));await b.close();})();

@@ -100,7 +100,7 @@
   const p={};
   if(step===1){if(sup(w)&&!w.supplier.trim())p.supplier='Type the supplier name';}
   if(step===2&&!sup(w)){
-   if(w.hasVar){const r=rows(w);if(!r.length)p.var='Tap at least one size or colour';else if(!w.editId&&total(w)<=0)p.var='Type how many you have for at least one size';
+   if(w.hasVar){const r=rows(w);if(!r.length)p.var='Tap a size or a colour. A size is not needed: a colour alone is fine.';else if(!w.editId&&total(w)<=0)p.var='Type how many you have below.';
     if(r.some(x=>!Number.isInteger(x.qty)||x.qty<0))p.var='Stock must be whole numbers';}
    else{if(String(w.qty).trim()==='')p.qty='Type how many you have';else if(!Number.isInteger(n(w.qty))||n(w.qty)<0)p.qty='Stock must be a whole number';}
   }
@@ -161,8 +161,8 @@
   return `<section class="bzx-card">
    <label class="bza-switch"><span><b>This product has sizes or colours</b><small>Turn off for items that come in one type only.</small></span><input type="checkbox" data-k="hasVar" ${w.hasVar?'checked':''}><i></i></label>
   </section>
-  ${w.hasVar?`<section class="bzx-card${shown.var?' bad':''}"><h3>Sizes</h3>${chipSet('size',w.sizes,sizesFor(w.main),w)}
-   <h3 class="bza-h3b">Colours</h3>${chipSet('color',w.colors,COLOURS_LIST(),w)}</section>
+  ${w.hasVar?`<section class="bzx-card${shown.var&&!rows(w).length?' bad':''}"><h3>Sizes <small>optional</small></h3><p class="bza-hint">Pick a size, a colour, or both. Bags can have a colour only.</p>${chipSet('size',w.sizes,sizesFor(w.main),w)}
+   <h3 class="bza-h3b">Colours <small>optional</small></h3>${chipSet('color',w.colors,COLOURS_LIST(),w)}</section>
    <section class="bzx-card${shown.var?' bad':''}"><h3>Stock for each <small>Leave 0 for ones you don't have</small></h3>${grid||'<p class="bza-empty">Tap the sizes and colours you have above. The list will appear here.</p>'}${shown.var?`<small class="bza-err">${ic('alert')}${esc(shown.var)}</small>`:''}</section>`
   :`<section class="bzx-card">${field('qty','How many do you have?',`<input data-k="qty" type="number" inputmode="numeric" min="0" step="1" value="${esc(w.qty)}" placeholder="0">`,{required:true})}</section>`}
   <div class="bza-total"><span>Total stock</span><b>${t.toLocaleString('en-NG')}</b></div>`;
