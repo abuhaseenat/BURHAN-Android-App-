@@ -1328,3 +1328,10 @@ Next steps, safest first (measure each before doing it):
 - Search: typing 104 or #104 in Sell puts that product first; in Stock it shows only that product.
 - Sell: "Size" chips (sizes that still have stock in the chosen group). A product opened while a size is chosen starts on that size.
 - Owner chose not to add voice search or photo search (photo search would add about 8 MB and work on the phone). Test: `codes-test.js`.
+
+## 78. Midday cloud backup (2026-12-22, APK 420)
+- Besides the first-open-of-the-day automatic backup, the app makes a second automatic backup the first time it is open
+  (owner, online) after 1 PM, so the morning's work (trips, money lent, suppliers: records only in backups) is saved the same day.
+  `dailyCheck` in the cloud backup script of `www/index.html`; re-checked when the app comes back to the screen and every
+  20 minutes after 1 PM until done (`localStorage burhan_bk_midday`). Both are kind 'automatic', so the keep rule (7 days, then weekly, monthly) is unchanged.
+- Owner turned down an evening backup: it would hold the same records as the next morning's.
