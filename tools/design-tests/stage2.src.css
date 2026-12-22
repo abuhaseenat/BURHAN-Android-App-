@@ -3264,3 +3264,7 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bzx-chips.bzx-sizes{align-items:center}
 @P :not(#bz4) .bzx-chips.bzx-sizes .bzx-szl{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--bz-text2);margin-right:2px}
 @P :not(#bz4) .bzmk-zoom{all:unset;display:block;position:relative;cursor:zoom-in;flex:none;border-radius:14px}@P :not(#bz4) .bzmk-zoom::after{content:'⤢';position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:24px;text-align:center}@P :not(#bz4) .bzmk-zoom:has(.none)::after{display:none}
+@P :not(#bz4) .bzl-fixbar{display:flex;gap:10px;margin:16px 0 4px}
+@P :not(#bz4) .bzl-fixbar button{flex:1;min-height:46px;border-radius:14px;font-weight:800;font-size:14px;margin:0}
+@P :not(#bz4) .bzl-fixbar .bzl-fix{background:var(--bz-action-soft);color:var(--bz-text);border:1px solid var(--bz-gold)}
+@P :not(#bz4) .bzl-fixbar .bzl-del{flex:0 0 34%;background:transparent;color:var(--bz-loss);border:1px solid var(--bz-loss)}

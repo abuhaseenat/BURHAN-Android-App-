@@ -5,7 +5,7 @@
  *  - 9:00, 12:00, 15:00, 18:00 and 20:30: pending website orders, until they are answered.
  *    (A brand-new website order rings at once through the cloud: Order alerts.)
  *  - 12:30 PM: products that are low or out of stock.
- *  - 5:00 PM: today's charging income not recorded yet.
+ *  - 9:00 PM: today's charging income not recorded yet.
  *  - 9:30 PM: close the day (POS closing and charging income) if still open.
  *  - 10:00 PM (owner): today's summary.
  *  - Friday 6:00 PM (owner): pay the partner share from charging (unless paused, ended or paid).
@@ -68,10 +68,10 @@
     const title=outN?`${plural(outN,'product')} out of stock`+(low.length>outN?`, ${low.length-outN} low`:''):`${plural(low.length,'product')} low in stock`;
     [0,1].forEach(dd=>out.push({id:7040+dd,at:at(now,12,30,dd),title,body,route:'stock'}));}
   }
-  // 5:00 PM: today's charging income (ids 7045-7047)
+  // 9:00 PM: today's charging income (ids 7045-7047)
   if(chg){
-   if(!chToday)out.push({id:7045,at:at(now,17,0),title:"Today's charging income",body:'Not recorded yet. Tap to record it.',route:'recordCharging'});
-   for(let k=1;k<=AHEAD;k++)out.push({id:7045+k,at:at(now,17,0,k),title:"Today's charging income",body:'Remember to record it before you close.',route:'recordCharging'});
+   if(!chToday)out.push({id:7045,at:at(now,21,0),title:"Today's charging income",body:'Not recorded yet. Tap to record it.',route:'recordCharging'});
+   for(let k=1;k<=AHEAD;k++)out.push({id:7045+k,at:at(now,21,0,k),title:"Today's charging income",body:'Remember to record it before you close.',route:'recordCharging'});
   }
   // 9:30 PM: close the day (ids 7050-7053)
   if(pos||chg){

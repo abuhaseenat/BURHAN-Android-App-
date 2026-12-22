@@ -125,9 +125,12 @@
    <div class="bzl-rec-amt ${r.k==='loan'?'loss':r.k==='held'?'':'gain'}">${r.k==='loan'?'−':'+'}${cash(Math.abs(r.a))}</div>
    ${b?`<button type="button" class="bzk-row bzl-rec-person" data-bid="${esc(b.id)}"><div><small>Person</small><b>${esc(b.name)}</b></div><strong>Open ›</strong></button>`:''}
    ${line('Date',nice(r.d)+(tm(x)?' · '+tm(x):''))}${extra}${x.note?`<h4 class="bzq-h4">Note</h4><p class="bzk-intro">${esc(x.note)}</p>`:''}${by?line('Recorded by',esc(by)):''}
+   ${window.BURHAN_LENDFIX?.canEdit?.(r.type)?`<div class="bzl-fixbar"><button type="button" class="bzl-fix" data-fix="1">Fix this record</button><button type="button" class="bzl-del" data-del="1">Delete</button></div>`:''}
   </div></div>`;
   el.addEventListener('click',e=>{
    if(e.target===el||e.target.closest('.bzd-x'))return el.remove();
+   if(e.target.closest('[data-fix]'))return window.BURHAN_LENDFIX?.fix(r.type,x.id);
+   if(e.target.closest('[data-del]'))return window.BURHAN_LENDFIX?.del(r.type,x.id);
    const pb=e.target.closest('.bzl-rec-person');if(pb){el.remove();window.ML?.borrowerDetail?.(pb.dataset.bid);}
   });
   document.body.appendChild(el);

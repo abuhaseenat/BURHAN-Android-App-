@@ -1362,3 +1362,19 @@ Next steps, safest first (measure each before doing it):
   The uploader now clears a queued sales DELETE when that sale is not in the cloud (left behind by older apps).
 - Suppliers: "Spent" now counts new products bought from the supplier (new_stock payments) as well as restocks.
 - Test: `tools/design-tests/refused-sale-test.js` (old code queued products:UPDATE, sales:DELETE, activity_history:DELETE).
+
+## 81. Full cloud check + fix Money lent records (2026-12-22, APK 424)
+- Cloud check (owner's order, no data changed): the real app (test copy with 3 real products) made each
+  action, and its upload was replayed in the real cloud inside a transaction that was always undone.
+  All passed: cash sale with size, part credit + discount, full credit, split, POS, transfer, credit then
+  payback, expense from POS, charging day, new product, price edit, restock, delete. Cloud last change
+  stayed 4104 afterwards. Tools are private (scratchpad), not in the repo.
+- Finding, not changed (ask owner): "Cancel sale" refuses any sale with money paid or debt, so a paid
+  sale cannot be undone and there is no return/refund path.
+- Money lent History: tap a loan or payback → "Fix this record" / "Delete" (owner only), `www/burhan-lendfix.js`.
+  Delete removes the record and its money moves (sourceMoves with refId), so POS/charging/products balances
+  are right again. A loan with paybacks, credit used or credit lots must have those fixed first.
+  Fix opens the normal form filled in; the old record is replaced only if the new one saves (hidden
+  `#mlFixOf` in the form); closing the form changes nothing. A payback can be moved to another loan/person.
+  Test: `tools/design-tests/lendfix-test.js` (in run-all).
+- Charging reminder moved from 5 PM to 9 PM (owner, APK 424).
