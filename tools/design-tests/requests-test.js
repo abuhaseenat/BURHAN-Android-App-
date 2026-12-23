@@ -62,6 +62,22 @@ await q('#bzReq [data-q="tick"]');await w(200);
 const need=await p.evaluate(()=>window.BURHAN_REQUESTS._test.list().find(r=>r.kind==='need'));
 await q('#bzReq [data-q="old"]');await w(100);
 await p.screenshot({path:OUT+'/6-needs.png'});
+// share: ask a supplier (with phone) and share on WhatsApp
+const sh=await p.evaluate(async()=>{const sent=[];window.burhanOpenWhatsApp=(n,t)=>{sent.push([n,t]);return true;};window.open=(u)=>{sent.push(['open',u]);};try{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});}catch(e){}
+ db.suppliers=[{name:'Kano Shoes',phone:'08031234567'},{name:'No Phone Ltd'}];
+ window.BURHAN_REQUESTS.close();window.BURHAN_REQUESTS.open('need');await new Promise(r=>setTimeout(r,200));
+ document.querySelector('#bzReq [data-q="old"]')?.click();await new Promise(r=>setTimeout(r,100));
+ document.querySelector('#bzReq .bzrq-row.need [data-q="detail"]')?.click();await new Promise(r=>setTimeout(r,200));
+ const hasBtns=!!document.querySelector('#bzReq [data-q="askSup"]')&&!!document.querySelector('#bzReq [data-q="shareWa"]');
+ document.querySelector('#bzReq [data-q="askSup"]')?.click();await new Promise(r=>setTimeout(r,200));
+ const rows=document.querySelectorAll('#bzReq [data-q="supSend"]').length;
+ document.querySelector('#bzReq [data-q="supSend"][data-i="0"]')?.click();await new Promise(r=>setTimeout(r,300));
+ window.BURHAN_REQUESTS.back();await new Promise(r=>setTimeout(r,100));
+ document.querySelector('#bzReq [data-q="shareWa"]')?.click();await new Promise(r=>setTimeout(r,300));
+ return {hasBtns,rows,sent};});
+log('share',JSON.stringify(sh));
+const shOk=sh.hasBtns&&sh.rows>=3&&sh.sent.length===2&&/^234/.test(sh.sent[0][0])&&/I need: Nylon bags/.test(sh.sent[0][1])&&sh.sent[1][0]==='open'&&/wa\.me/.test(sh.sent[1][1]);
+if(!shOk)errs.unshift('requests share FAIL');
 // waiting reminder
 const wait=await p.evaluate(()=>{const r=window.BURHAN_REQUESTS._test.list();r.push({id:'old1',kind:'request',status:'open',title:'Sandal',customer:'Ali',createdAt:new Date(Date.now()-4*864e5).toISOString(),deposit:0});return window.BURHAN_REQUESTS.waiting();});
 const r={qa,opened,pm0,pm1,backToList,pend,co,sold,pm2,pm3,need:need&&need.status,wait};

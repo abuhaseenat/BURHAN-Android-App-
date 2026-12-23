@@ -98,6 +98,7 @@
    if(r.status==='cancelled')row('Cancelled',`${ago(r.doneAt)}${n(r.refund)>0?' · gave back '+cash(r.refund):''}${n(r.kept)>0?' · kept '+cash(r.kept):''}`);}
   else{row('How many',r.qty>1?String(r.qty):'');row('Status',r.status==='bought'?'Bought '+ago(r.doneAt):'Not bought yet');}
   row('Note',esc(r.note||''));row('Added',ago(r.createdAt));
+  if((r.askedSuppliers||[]).length){const l=r.askedSuppliers[r.askedSuppliers.length-1];row('Asked',`${esc(l.name)} · ${ago(l.at)}${r.askedSuppliers.length>1?` (+${r.askedSuppliers.length-1})`:''}`);}
   const btn=(q,label,cls='')=>`<button type="button" class="bzrq-act ${cls}" data-q="${q}" data-id="${esc(r.id)}">${label}</button>`;
   return `<div class="bzrq-detail">
    ${r.photoKey?`<button type="button" class="bzrq-big" data-q="view" data-id="${esc(r.id)}"><img data-pk="${esc(r.photoKey)}" alt="" hidden><i>${ic('camera')}</i></button>`:''}
@@ -106,6 +107,8 @@
     ${!need&&live?btn('sell',`${ic('cart')}Sell to customer${n(r.deposit)>0?' · deposit '+cash(r.deposit)+' off':''}`,'main'):''}
     ${!need&&r.status==='open'?btn('here','Item is here (bought)'):''}
     ${!need&&r.phone?btn('wa',`${ic('whatsapp')}WhatsApp ${esc(r.customer||'customer')}`):''}
+    ${(need||live)?btn('askSup',`${ic('user')}Ask a supplier`):''}
+    ${btn('shareWa',`${ic('whatsapp')}Share on WhatsApp`)}
     ${need?btn('tick',r.status==='bought'?'Mark not bought':`${ic('check')}Mark bought`,r.status==='bought'?'':'main'):''}
     ${(need||live)?btn('edit',`${ic('edit')}Change`):''}
     ${!need&&live?btn('cancel','Cancel request','danger'):''}
@@ -124,13 +127,48 @@
    <label class="bzrq-f">Reason (optional)<input data-c="why" value="${esc(v.why||'')}" placeholder="e.g. customer changed mind"></label>
    <button type="button" class="bzrq-save danger" data-q="doCancel">Cancel the request</button></div>`;
  }
+ // ---- sharing: to a supplier, or anywhere on WhatsApp (with the photo when there is one) ----
+ function suppliers(){
+  const d=DB(),m=new Map();
+  (d.suppliers||[]).forEach(x=>{const nm=String(x&&x.name||'').trim();if(nm)m.set(nm.toLowerCase(),{name:nm,phone:String(x.phone||'').trim()});});
+  return [...m.values()].sort((a,b)=>(!!b.phone-!!a.phone)||a.name.localeCompare(b.name));
+ }
+ function supView(v){
+  const list=suppliers();
+  return `<div class="bzrq-form"><p class="bzrq-hint">Choose who to ask. The message${find(v.id)?.photoKey?' and the photo':''} go${find(v.id)?.photoKey?'':'es'} to their WhatsApp.</p>
+   ${list.length?`<div class="bzrq-list">${list.map((x,i)=>`<button type="button" class="bzrq-row" data-q="supSend" data-i="${i}" ${x.phone?'':'disabled'}><span class="bzrq-pic none">${ic('user')}</span><span class="bzrq-main"><b>${esc(x.name)}</b><small>${x.phone?esc(x.phone):'No phone saved · add it in Suppliers'}</small></span></button>`).join('')}</div>`:'<p class="bzrq-hint">No suppliers with a phone yet. Type a number below.</p>'}
+   <label class="bzrq-f">Or type a number<input data-c="supNum" inputmode="tel" placeholder="080…" value="${esc(v.num||'')}"></label>
+   <button type="button" class="bzrq-save" data-q="supSend" data-i="-1">Send on WhatsApp</button></div>`;
+ }
+ function supText(r,name){
+  const what=`${r.title}${r.size?` (size ${r.size})`:''}${r.qty>1?` · ${r.qty} pieces`:''}`;
+  return `Hello${name?' '+name:''}, this is BURHAN Business Store. ${r.kind==='need'?'I need':'Do you have'}: ${what}${r.kind==='need'?'. Do you have it?':'?'} Please send me the price.${r.note&&r.kind==='need'?' Note: '+r.note:''}`;
+ }
+ function anyText(r){
+  return r.kind==='need'?`BURHAN Business Store needs: ${r.title}${r.qty>1?` · ${r.qty} pieces`:''}.${r.note?' '+r.note+'.':''}`
+   :`Looking for: ${r.title}${r.size?` · size ${r.size}`:''}. Who has it? Send me the price. BURHAN Business Store.`;
+ }
+ function toPng(u){return new Promise(res=>{if(!u)return res('');if(/^data:image\/png/.test(u))return res(u);const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);res(c.toDataURL('image/png'));}catch(e){res('');}};im.onerror=()=>res('');im.src=u;});}
+ async function send(r,phone,text){
+  const num=phone?window.burhanWhatsAppNumber?.(phone):'';
+  if(phone&&!num)return toast('This phone number does not look right, like 0803 123 4567.');
+  const photo=r.photoKey?await toPng(await picGet(r.photoKey)):'';
+  if(photo&&typeof window.BURHAN_ANDROID_SHARE_RECEIPT==='function'){
+   try{await window.BURHAN_ANDROID_SHARE_RECEIPT({dataUrl:photo,direct:!!num,phone:num||'',text,filename:`BURHAN-request-${r.id}.png`});return true;}
+   catch(e){if(e&&e.name==='AbortError')return false;console.warn('photo share',e);}
+  }
+  if(num)return window.burhanOpenWhatsApp?.(num,text);
+  try{if(navigator.share){await navigator.share({text});return true;}}catch(e){if(e&&e.name==='AbortError')return false;}
+  try{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}catch(e){}
+  return true;
+ }
  function draw(){
   if(!st)return;
   let el=$('bzReq');
   if(!el){el=document.createElement('div');el.id='bzReq';el.className='bzk-back';document.body.appendChild(el);el.addEventListener('click',onClick);el.addEventListener('input',onInput);el.addEventListener('change',onInput);}
   const v=top();
-  const title=!v?'Requests & needs':v.v==='form'?(v.id?'Change':v.f.kind==='need'?'Add a shop need':'New customer request'):v.v==='cancel'?'Cancel request':(find(v.id)?.kind==='need'?'Shop need':'Customer request');
-  const body=!v?listView():v.v==='form'?formView(v):v.v==='cancel'?cancelView(v):detailView(v);
+  const title=!v?'Requests & needs':v.v==='form'?(v.id?'Change':v.f.kind==='need'?'Add a shop need':'New customer request'):v.v==='cancel'?'Cancel request':v.v==='sup'?'Ask a supplier':(find(v.id)?.kind==='need'?'Shop need':'Customer request');
+  const body=!v?listView():v.v==='form'?formView(v):v.v==='cancel'?cancelView(v):v.v==='sup'?supView(v):detailView(v);
   el.innerHTML=`<div class="bzd-sheet bzk-sheet bzrq" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bzd-grab"></div>
    <div class="bzd-head"><div>${v?'<small>Requests & needs</small>':'<small>Owner only</small>'}<b>${esc(title)}</b></div><button type="button" class="bzd-x" data-q="x" aria-label="${v?'Close this step':'Close'}">${v?'‹':'×'}</button></div>
    <div class="bzd-body">${body}</div></div>`;
@@ -143,6 +181,7 @@
    if(['price','deposit','qty'].includes(t.dataset.f)&&e.type==='input'){const p=t.selectionStart,len=t.value.length;t.value=F(n(t.value))||'';try{t.setSelectionRange(p+t.value.length-len,p+t.value.length-len);}catch(_){}}}
   if(t.dataset.c==='amt'){v.amt=n(t.value);const p=t.selectionStart,len=t.value.length;t.value=F(v.amt)||'';try{t.setSelectionRange(p+t.value.length-len,p+t.value.length-len);}catch(_){}}
   if(t.dataset.c==='why')v.why=t.value;
+  if(t.dataset.c==='supNum')v.num=t.value;
  }
  async function onClick(e){
   const el=$('bzReq');if(!st)return;
@@ -166,6 +205,10 @@
    const msg=r.status==='here'?`Hello ${r.customer||''}, good news from BURHAN Business Store. The ${r.title}${r.size?' (size '+r.size+')':''} you asked for is here.${n(r.deposit)>0?` You paid ${cash(r.deposit)} deposit${r.price?`, the balance is ${cash(Math.max(0,n(r.price)-n(r.deposit)))}`:''}.`:''} You can come and collect it.`:`Hello ${r.customer||''}, this is BURHAN Business Store about the ${r.title}${r.size?' (size '+r.size+')':''} you asked for.`;
    return window.burhanOpenWhatsApp?.(num,msg);}
   if(q==='sell')return sell(id);
+  if(q==='askSup'){st.stack.push({v:'sup',id,num:''});return draw();}
+  if(q==='supSend'){const r=find(v?.id);if(!r)return;const i=Number(b.dataset.i);const x=i>=0?suppliers()[i]:null;const ph=x?x.phone:String(v.num||'').trim();if(!ph)return toast('Choose a supplier or type a number.');
+   if(await send(r,ph,supText(r,x?x.name:''))!==false){r.askedSuppliers=[...(r.askedSuppliers||[]),{name:x?x.name:ph,at:new Date().toISOString()}].slice(-10);save();}return;}
+  if(q==='shareWa'){const r=find(id);if(r)send(r,'',anyText(r));return;}
   if(q==='cancel'){st.stack.push({v:'cancel',id,how:n(find(id)?.deposit)>0?'all':'',amt:0,why:''});return draw();}
   if(q==='how'){v.how=b.dataset.k;return draw();}
   if(q==='doCancel')return doCancel(v);

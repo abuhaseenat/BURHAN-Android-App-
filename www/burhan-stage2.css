@@ -3299,3 +3299,4 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzc-hrow .bzc-
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzsh-fix{display:flex!important;gap:6px!important;flex:none!important;margin-left:8px!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzsh-fix button{min-height:30px!important;margin:0!important;padding:0 9px!important;border-radius:9px!important;font-size:12px!important;font-weight:700!important;background:transparent!important;color:var(--bz-gold)!important;border:1px solid var(--bz-gold)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzsh-fix button.del{color:var(--bz-loss)!important;border-color:var(--bz-loss)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzrq-row[disabled]{opacity:.5!important}
