@@ -153,6 +153,46 @@
   refresh();toast('Move cancelled. The money is back where it was.');return true;
  }
 
+ // change the amount of a move: only the difference is applied (POS record and product money stay in step)
+ function fixMove(id,amount,note){
+  const t=list().find(x=>String(x.id)===String(id));if(!t)return 'This move is no longer here.';
+  amount=n(amount);if(!(amount>0))return 'Type an amount above ₦0.';
+  const delta=amount-n(t.amount);const snap=JSON.stringify(t);
+  const rec=t.pos?(DB().posRecords||[]).find(r=>String(r.id)===String(t.pos.id)):null;const recSnap=rec?JSON.stringify(rec):null;
+  const m=pf().movements.find(x=>x.refId===t.id);const mSnap=m?JSON.stringify(m):null;
+  if(rec){const sign=t.pos.field==='added'?1:-1;rec[t.pos.field]=Math.max(0,n(rec[t.pos.field])+delta);
+   if(t.pos.closing&&rec.closing!==null&&rec.closing!==undefined&&rec.closing!=='')rec.closing=Math.max(0,n(rec.closing)+sign*delta);
+   rec.notes=[String(rec.notes||'').trim(),`move changed ${plain(t.amount)} → ${plain(amount)}`].filter(Boolean).join(' · ');rec.updatedAt=new Date().toISOString();}
+  if(m)m.amount=t.from==='products'?-amount:amount;
+  t.amount=amount;if(note!==undefined)t.note=String(note||'').trim().slice(0,120);t.fixedAt=new Date().toISOString();
+  if(!saveOk()){Object.assign(t,JSON.parse(snap));if(rec)Object.assign(rec,JSON.parse(recSnap));if(m)Object.assign(m,JSON.parse(mSnap));return 'Could not save. Nothing was changed.';}
+  refresh();return '';
+ }
+ function fixPay(refId,amount,name){
+  const m=pf().movements.find(x=>x.refId===refId||x.id===refId);if(!m)return 'This payment is no longer here.';
+  amount=n(amount);if(!(amount>0))return 'Type an amount above ₦0.';
+  const snap=JSON.stringify(m);name=String(name||m.supplier||'').trim()||'One-time supplier';
+  m.amount=-amount;if(m.type==='supplier_pay'){m.supplier=name;m.note=`Paid ${name}`;}m.fixedAt=new Date().toISOString();
+  if(!saveOk()){Object.assign(m,JSON.parse(snap));return 'Could not save. Nothing was changed.';}
+  refresh();return '';
+ }
+ // one window for both: change the amount, or cancel / delete
+ let fixing=null;
+ function openFix(kind,id){
+  if(!owner())return toast('Only the owner can change money records.');
+  if(kind==='move'){const t=list().find(x=>String(x.id)===String(id));if(!t)return;fixing={kind,id};
+   shell('bzBankFix',`<div><small>${niceDay(dayOf(t.date))}</small><b>${POTS[t.from]} → ${POTS[t.to]}</b></div>`,
+    `<label class="bzsu-f">Right amount (₦)<input id="bzbFixAmt" inputmode="decimal" autocomplete="off" value="${esc(String(n(t.amount)))}"></label>
+     <label class="bzsu-f">Note <small>optional</small><input id="bzbFixNote" maxlength="120" autocomplete="off" value="${esc(t.note||'')}"></label>
+     <small class="bzk-note">Wrong businesses? Cancel this move and record it again.</small>`,
+    `<div class="bzd-quick"><button type="button" class="ghost danger" data-bk="fixUndo">Cancel the move</button><button type="button" class="bzt-save" data-bk="fixSave">${ic('check')}Save</button></div>`);return;}
+  const m=pf().movements.find(x=>x.refId===id||x.id===id);if(!m)return;fixing={kind,id};
+  shell('bzBankFix',`<div><small>${niceDay(dayOf(m.date))}</small><b>${m.type==='new_stock'?'New product payment':'Supplier payment'}</b></div>`,
+   `${m.type==='supplier_pay'?`<label class="bzsu-f">Supplier<input id="bzbFixName" maxlength="100" autocomplete="off" value="${esc(m.supplier||'')}"></label>`:''}
+    <label class="bzsu-f">Right amount (₦)<input id="bzbFixAmt" inputmode="decimal" autocomplete="off" value="${esc(String(Math.abs(n(m.amount))))}"></label>`,
+   `<div class="bzd-quick"><button type="button" class="ghost danger" data-bk="fixDel">Delete</button><button type="button" class="bzt-save" data-bk="fixSave">${ic('check')}Save</button></div>`);
+ }
+
  // ---- supplier payments -------------------------------------------------------------
  function supplierNames(){
   const d=DB(),set=new Map();
@@ -288,7 +328,10 @@
    if(form.from===form.to){const keys=Object.keys(POTS).filter(k=>k!==form[b.dataset.which]);if(b.dataset.which==='from')form.to=keys[0];else form.from=keys[0];}
    return drawMove(true);}
   if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value);b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
-  if(a==='undo'){if(await undoMove(b.dataset.id))drawMove(true);return;}
+  if(a==='undo'){close(el);return openFix('move',b.dataset.id);}
+  if(a==='fixSave'&&fixing){const amt=$('bzbFixAmt')?.value;const why=fixing.kind==='move'?fixMove(fixing.id,amt,$('bzbFixNote')?.value):fixPay(fixing.id,amt,$('bzbFixName')?.value);if(why)return toast(why);close(el);fixing=null;window.BURHAN_HOME?.refresh?.();return toast('Saved.');}
+  if(a==='fixUndo'&&fixing){if(await undoMove(fixing.id)){close(el);fixing=null;window.BURHAN_HOME?.refresh?.();}return;}
+  if(a==='fixDel'&&fixing){if(await deleteMovement(fixing.id)){close(el);fixing=null;window.BURHAN_HOME?.refresh?.();}return;}
   if(a==='supPick'){const i=$('bzbSup');if(i)i.value=b.dataset.name;return;}
   if(a==='doPay'){b.disabled=true;const name=$('bzbSup')?.value,amt=$('bzbAmt')?.value;const r=await paySupplier(name,amt,$('bzbNote')?.value,!!$('bzbOnce')?.checked);b.disabled=false;if(r){close(el);done(`${cash(amt)} paid`,String(name||'').trim()||'One-time supplier');if($('bzSupOne'))window.BURHAN_SUPPLIERS?.one?.(String(name||'').trim().toLowerCase());}return;}
   if(a==='stMode')return openStatement(b.dataset.mode);
@@ -297,8 +340,8 @@
   if(a==='pdf')return sharePdf();
   if(a==='row'){
    const t=b.dataset.type,ref=b.dataset.ref;
-   if(['deposit','withdraw','transfer_in','transfer_out'].includes(t)){if(await undoMove(ref))openStatement();return;}
-   if(t==='supplier_pay'||t==='new_stock'){if(await deleteMovement(ref))openStatement();return;}
+   if(['deposit','withdraw','transfer_in','transfer_out'].includes(t))return openFix('move',ref);
+   if(t==='supplier_pay'||t==='new_stock')return openFix('pay',ref);
    if(t==='sale_receipt'&&ref&&typeof window.showReceiptModal==='function')return window.showReceiptModal(ref);
   }
  }
@@ -397,7 +440,7 @@
   }catch(e){if(e&&e.name==='AbortError')return;console.warn('Statement PDF failed',e);toast('The PDF could not be made. Please try again.');}
  }
 
- window.BURHAN_BANK={personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
+ window.BURHAN_BANK={fixMove,fixPay,openFix,personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
   _test:{makePdf,rows,buildPdf,drawPages}};
  window.BURHAN_BANK_BACK=()=>{for(const id of ['bzBankMove','bzBankPay','bzBankSt']){const el=$(id);if(el&&!el.classList.contains('closing')){close(el);return true;}}return false;};
 })();

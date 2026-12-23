@@ -372,10 +372,10 @@
   if(a==='move'){window.BURHAN_BANK?.open?.();return;}
   if(a==='personal'){Promise.resolve(window.BURHAN_BANK?.setPersonal?.()).then(()=>renderMoney());return;}
   const mvr=e.target.closest('[data-mv]');
-  if(mvr){const t=(window.BURHAN_BANK?.moves?.()||[]).find(x=>String(x.id)===mvr.dataset.mv);if(t)Promise.resolve(window.BURHAN_BANK.undoMove(t.id)).then(()=>renderMoney());}
+  if(mvr){const t=(window.BURHAN_BANK?.moves?.()||[]).find(x=>String(x.id)===mvr.dataset.mv);if(t)window.BURHAN_BANK.openFix?window.BURHAN_BANK.openFix('move',t.id):Promise.resolve(window.BURHAN_BANK.undoMove(t.id)).then(()=>renderMoney());}
  });
  // Money Lent / Credit windows change the numbers: redraw the page when they close
- new MutationObserver(ms=>{if($('bzMoney')&&!$('bzMoney').classList.contains('hidden')&&ms.some(m=>[...m.removedNodes].some(x=>x.id==='mlModal')))renderMoney();}).observe(document.body,{childList:true});
+ new MutationObserver(ms=>{if($('bzMoney')&&!$('bzMoney').classList.contains('hidden')&&ms.some(m=>[...m.removedNodes].some(x=>x.id==='mlModal'||x.id==='bzBankFix')))renderMoney();}).observe(document.body,{childList:true});
  function showMoney(){renderMoney();if(typeof window.showTab==='function')window.showTab('bzMoney');}
 
  /* ---------- Bottom bar ---------- */

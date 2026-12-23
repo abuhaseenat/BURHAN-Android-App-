@@ -1,0 +1,33 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const [,,HTML,OUT,THEME]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const {db:db0}=require('./seed.js');const db=JSON.parse(JSON.stringify(db0));{const pad=x=>String(x).padStart(2,'0'),d=new Date(),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;db.productFinance={openingBalance:300000,movements:[]};db.posRecords=[{id:'pr1',date:k,opening:80000,added:0,withdrawn:0,closing:null}];db.chargingRecords=[];}
+const IMG=require('path').resolve(__dirname,'../../assets/burhan-logo.png');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d,t])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abu Haseenat',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:'owner',permissions:{}};},[JSON.stringify(db),THEME||'']);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));});
+await p.goto("file://"+HTML);await p.waitForTimeout(4500);
+const log=(...a)=>console.log(...a);
+await p.evaluate(()=>{window.burhanConfirm=async()=>true;});
+const r=await p.evaluate(async()=>{
+ const B=window.BURHAN_BANK;const pos0=B.balance('pos'),pm0=B.balance('products');
+ const t=await B.move('products','pos',10000,'test');await new Promise(r=>setTimeout(r,200));
+ const a=[B.balance('pos')-pos0,B.balance('products')-pm0];
+ B.openFix('move',t.id);await new Promise(r=>setTimeout(r,200));
+ const sheet=!!document.getElementById('bzBankFix');
+ document.getElementById('bzbFixAmt').value='7000';document.querySelector('#bzBankFix [data-bk="fixSave"]').click();await new Promise(r=>setTimeout(r,300));
+ const b=[B.balance('pos')-pos0,B.balance('products')-pm0];
+ B.openFix('move',t.id);await new Promise(r=>setTimeout(r,200));document.querySelector('#bzBankFix [data-bk="fixUndo"]').click();await new Promise(r=>setTimeout(r,400));
+ const c=[B.balance('pos')-pos0,B.balance('products')-pm0];
+ await B.paySupplier('Ali',5000,'',false);const m=db.productFinance.movements.find(x=>x.type==='supplier_pay');
+ const d=B.balance('products')-pm0;
+ B.openFix('pay',m.refId);await new Promise(r=>setTimeout(r,200));document.getElementById('bzbFixAmt').value='4000';document.getElementById('bzbFixName').value='Aliyu';document.querySelector('#bzBankFix [data-bk="fixSave"]').click();await new Promise(r=>setTimeout(r,300));
+ const e=[B.balance('products')-pm0,m.supplier];
+ B.openFix('pay',m.refId);await new Promise(r=>setTimeout(r,200));document.querySelector('#bzBankFix [data-bk="fixDel"]').click();await new Promise(r=>setTimeout(r,400));
+ const f=B.balance('products')-pm0;
+ return {a,sheet,b,c,d,e,f};
+});
+log(JSON.stringify(r));
+const ok=r.a[0]===10000&&r.a[1]===-10000&&r.sheet&&r.b[0]===7000&&r.b[1]===-7000&&r.c[0]===0&&r.c[1]===0&&r.d===-5000&&r.e[0]===-4000&&r.e[1]==='Aliyu'&&r.f===0;
+log('movefix',ok?'PASS':'FAIL');if(!ok)errs.unshift('movefix FAIL');console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();
