@@ -1,0 +1,29 @@
+name: BURHAN sync syntax and startup validation
+
+on:
+  # Runs only when started by hand (to save the free monthly build minutes).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  startup-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Android shell module syntax
+        run: node --input-type=module --check < www/android-shell.js
+      - name: Check record sync processor syntax
+        run: node --check www/record-sync-processor.js
+      - name: Run startup and packaged-app regression checks
+        run: node scripts/check-android-startup.mjs
+      - name: Check atomic stock-rejection handling
+        run: node scripts/check-sync-atomic-rejection.mjs
+      - name: Check online checkout stock guard
+        run: node scripts/check-online-checkout-guard.mjs

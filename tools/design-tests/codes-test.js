@@ -1,0 +1,32 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const [,,HTML,OUT,THEME]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const {db:db0}=require('./seed.js');const db=JSON.parse(JSON.stringify(db0));{const pad=x=>String(x).padStart(2,'0'),d=new Date(),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;db.productFinance={openingBalance:300000,movements:[]};db.posRecords=[{id:'pr1',date:k,opening:80000,added:0,withdrawn:0,closing:null}];db.chargingRecords=[];}
+const IMG=require('path').resolve(__dirname,'../../assets/burhan-logo.png');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d,t])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abu Haseenat',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:'owner',permissions:{}};},[JSON.stringify(db),THEME||'']);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));});
+await p.goto("file://"+HTML);await p.waitForTimeout(4500);
+const log=(...a)=>console.log(...a);const O=process.argv[3];
+await p.waitForTimeout(3000);
+const codes=await p.evaluate(()=>db.products.map(p=>p.productCode+':'+(p.name||'').slice(0,12)+':'+String(p.createdAt||'').slice(0,10)));log('codes',JSON.stringify(codes));
+if(codes.some(c=>c.startsWith('undefined')))errs.push('product without number');
+log('stored',await p.evaluate(()=>JSON.parse(localStorage.getItem('burhan_business_build1')).products.every(p=>p.productCode)));
+await p.evaluate(()=>window.BURHAN_SALE.open());await p.waitForTimeout(1200);
+await p.screenshot({path:O+'/1-sell.png'});
+const c2=await p.evaluate(()=>db.products[1].productCode);
+await p.fill('#bzxSearch',c2);await p.waitForTimeout(700);
+const first=await p.evaluate(()=>[...document.querySelectorAll('#bzxGrid .bzx-prod')].map(x=>x.querySelector('.bzx-code')?.textContent).join(','));log('search '+c2,first);
+if(!first.startsWith('#'+c2))errs.push('number search not first');
+await p.screenshot({path:O+'/2-search.png'});
+await p.fill('#bzxSearch','');await p.waitForTimeout(500);
+const sizes=await p.evaluate(()=>[...document.querySelectorAll('.bzx-sizes [data-sz]')].map(b=>b.dataset.sz).join(','));log('sizes',sizes);
+const pick=sizes.split(',').filter(Boolean)[1];if(pick){await p.locator(`.bzx-sizes [data-sz="${pick}"]`).click();await p.waitForTimeout(600);
+ const shown=await p.evaluate(k=>[...document.querySelectorAll('#bzxGrid .bzx-prod')].map(x=>{const pr=db.products.find(z=>String(z.id)===x.dataset.id);return (pr.variants||[]).some(v=>String(v.size).trim()===k&&Number(v.qty)>0);}),pick);log('size '+pick,JSON.stringify(shown));if(!shown.length||shown.some(x=>!x))errs.push('size filter wrong');
+ await p.screenshot({path:O+'/3-size.png'});
+ await p.locator('#bzxGrid .bzx-prod .bzx-ph').first().click();await p.waitForTimeout(700);log('sheet size on',await p.evaluate(()=>document.querySelector('[data-s="size"].on')?.dataset.v));await p.screenshot({path:O+'/4-sheet.png'});}
+await p.evaluate(()=>{document.querySelectorAll('.bzx-sheet,.bzk-back').forEach(x=>x.remove());window.BURHAN_STOCK.open();});await p.waitForTimeout(1000);
+await p.fill('#bzStock input[type="search"], #bzsSearch',c2).catch(e=>log('stock search box?',e.message.slice(0,60)));await p.waitForTimeout(700);
+log('stock found',await p.evaluate(()=>[...document.querySelectorAll('#bzsList .bzs-card .bzx-code')].map(x=>x.textContent).join(',')));await p.screenshot({path:O+'/5-stock.png'});
+console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();

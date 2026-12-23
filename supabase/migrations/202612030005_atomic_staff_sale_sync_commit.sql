@@ -1,0 +1,87 @@
+
+create or replace function public.burhan_sync_commit_sale(
+  p_business_id uuid,
+  p_sale jsonb,
+  p_items jsonb default '[]'::jsonb,
+  p_payments jsonb default '[]'::jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_sale_id text;
+  v_existing_creator uuid;
+  v_item jsonb;
+  v_payment jsonb;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if p_business_id is null or not private.has_business_permission(p_business_id, 'sales.create') then
+    raise exception 'Active sales permission required';
+  end if;
+  if jsonb_typeof(p_sale) <> 'object' or jsonb_typeof(coalesce(p_items,'[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_payments,'[]'::jsonb)) <> 'array' then raise exception 'Invalid sale payload'; end if;
+  v_sale_id := nullif(p_sale->>'id','');
+  if v_sale_id is null then raise exception 'Sale ID is required'; end if;
+  select created_by into v_existing_creator from public.sales
+  where business_id=p_business_id and id=v_sale_id for update;
+  if found and v_existing_creator is distinct from auth.uid() then
+    raise exception 'Sale belongs to another user or is a legacy record';
+  end if;
+  insert into public.sales (
+    id,business_id,date,subtotal,discount,surplus,total,paid,balance,method,
+    customer,phone,due_date,cancelled,customer_name,customer_phone,receipt_no,status,created_by,legacy_data
+  ) values (
+    v_sale_id,p_business_id,p_sale->>'date',
+    coalesce(nullif(p_sale->>'subtotal','')::numeric,0),coalesce(nullif(p_sale->>'discount','')::numeric,0),
+    coalesce(nullif(p_sale->>'surplus','')::numeric,0),coalesce(nullif(p_sale->>'total','')::numeric,0),
+    coalesce(nullif(p_sale->>'paid','')::numeric,0),coalesce(nullif(p_sale->>'balance','')::numeric,0),
+    p_sale->>'method',p_sale->>'customer',p_sale->>'phone',p_sale->>'dueDate',
+    coalesce((p_sale->>'cancelled')::boolean,false),p_sale->>'customer',p_sale->>'phone',
+    p_sale->>'receiptNo',p_sale->>'status',auth.uid(),p_sale
+  )
+  on conflict (id) do update set
+    date=excluded.date,subtotal=excluded.subtotal,discount=excluded.discount,surplus=excluded.surplus,
+    total=excluded.total,paid=excluded.paid,balance=excluded.balance,method=excluded.method,
+    customer=excluded.customer,phone=excluded.phone,due_date=excluded.due_date,cancelled=excluded.cancelled,
+    customer_name=excluded.customer_name,customer_phone=excluded.customer_phone,
+    receipt_no=coalesce(excluded.receipt_no,sales.receipt_no),status=excluded.status,legacy_data=excluded.legacy_data
+  where sales.business_id=p_business_id and sales.created_by=auth.uid();
+  if not found then raise exception 'Sale could not be safely written'; end if;
+  for v_item in select value from jsonb_array_elements(coalesce(p_items,'[]'::jsonb)) loop
+    if nullif(v_item->>'id','') is null then raise exception 'Every sale item needs a stable UUID'; end if;
+    insert into public.sale_items (
+      id,business_id,sale_id,product_id,line_number,name,photo_path,qty,unit_price,unit_cost,
+      discount,surplus,category,cost_snapshot,discount_per_unit,line_total,variant_id,variant_label,legacy_data
+    ) values (
+      (v_item->>'id')::uuid,p_business_id,v_sale_id,v_item->>'productId',
+      nullif(v_item->>'lineNumber','')::integer,v_item->>'name',v_item->>'photoPath',
+      coalesce(nullif(v_item->>'qty','')::numeric,0),coalesce(nullif(v_item->>'unitPrice','')::numeric,0),
+      coalesce(nullif(v_item->>'unitCost','')::numeric,0),coalesce(nullif(v_item->>'discount','')::numeric,0),
+      coalesce(nullif(v_item->>'surplus','')::numeric,0),v_item->>'category',
+      coalesce(nullif(v_item->>'unitCost','')::numeric,0),nullif(v_item->>'discountPerUnit','')::numeric,
+      nullif(v_item->>'lineTotal','')::numeric,v_item->>'variantId',v_item->>'variantLabel',v_item
+    )
+    on conflict (id) do update set qty=excluded.qty,unit_price=excluded.unit_price,unit_cost=excluded.unit_cost,
+      discount=excluded.discount,surplus=excluded.surplus,line_total=excluded.line_total,legacy_data=excluded.legacy_data
+    where sale_items.business_id=p_business_id and sale_items.sale_id=v_sale_id;
+    if not found then raise exception 'Sale item ID conflict'; end if;
+  end loop;
+  for v_payment in select value from jsonb_array_elements(coalesce(p_payments,'[]'::jsonb)) loop
+    if nullif(v_payment->>'id','') is null then raise exception 'Every sale payment needs a stable UUID'; end if;
+    insert into public.sale_payments (id,business_id,sale_id,amount,method,paid_at,legacy_data)
+    values ((v_payment->>'id')::uuid,p_business_id,v_sale_id,
+      coalesce(nullif(v_payment->>'amount','')::numeric,0),v_payment->>'method',
+      coalesce(v_payment->>'paidAt',v_payment->>'date'),v_payment)
+    on conflict (id) do update set amount=excluded.amount,method=excluded.method,
+      paid_at=excluded.paid_at,legacy_data=excluded.legacy_data
+    where sale_payments.business_id=p_business_id and sale_payments.sale_id=v_sale_id;
+    if not found then raise exception 'Sale payment ID conflict'; end if;
+  end loop;
+  return jsonb_build_object('ok',true,'sale_id',v_sale_id,
+    'items',jsonb_array_length(coalesce(p_items,'[]'::jsonb)),
+    'payments',jsonb_array_length(coalesce(p_payments,'[]'::jsonb)));
+end;
+$$;
+revoke all on function public.burhan_sync_commit_sale(uuid,jsonb,jsonb,jsonb) from public, anon;
+grant execute on function public.burhan_sync_commit_sale(uuid,jsonb,jsonb,jsonb) to authenticated;

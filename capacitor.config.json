@@ -11,5 +11,29 @@
       "wa.me",
       "api.whatsapp.com"
     ]
-  }
+  },
+  "plugins": {
+    "App": {
+      "disableBackButtonHandler": false
+    },
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": false,
+      "backgroundColor": "#061D2B",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_burhan",
+      "iconColor": "#E8650E"
+    }
+  },
+  "backgroundColor": "#00000000"
 }

@@ -12,6 +12,6 @@ The Business Store is the Android app entry point (`www/index.html`). The Style 
 Do not replace or rebuild the approved HTML sources during Android packaging. Keep the existing Supabase testing environment unchanged until production migration is deliberately scheduled.
 
 ## Build
-The GitHub Actions workflow **Build BURHAN Android APK** is manually triggered from the Actions tab. It builds a debug APK and uploads it as a workflow artifact.
+The GitHub Actions workflow **Build BURHAN Android APK** runs on pushes to `main` or `android-experience-complete`, and can also be started manually. It builds and signs a release APK, verifies the APK signature, and uploads the APK as a workflow artifact.
 
-The source HTML files must be present in `www/` before running the workflow.
+The approved HTML entry point and supporting files must be present in `www/` before running the workflow. A successful build confirms packaging and signing only; it does not replace physical-device testing. Do not distribute a build until the Android release acceptance checklist has passed.

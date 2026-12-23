@@ -1,0 +1,51 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const [,,HTML,OUT,THEME]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const {db:db0}=require('./seed.js');const db=JSON.parse(JSON.stringify(db0));{const pad=x=>String(x).padStart(2,'0'),d=new Date(),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;db.productFinance={openingBalance:300000,movements:[]};db.posRecords=[{id:'pr1',date:k,opening:80000,added:0,withdrawn:0,closing:null}];db.chargingRecords=[];}
+const IMG=require('path').resolve(__dirname,'../../assets/burhan-logo.png');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d,t])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abu Haseenat',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:'owner',permissions:{}};},[JSON.stringify(db),THEME||'']);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));});
+await p.goto('file://'+HTML);await p.waitForTimeout(4500);
+const shot=async n=>{await p.waitForTimeout(450);await p.screenshot({path:`${OUT}/${n}.png`});};
+const tap=async sel=>{await p.locator(sel).last().click();await p.waitForTimeout(350);};
+const snapWith=async sel=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.locator(sel).last().click()]);await fc.setFiles(IMG);await p.waitForTimeout(900);};
+const log=(...a)=>console.log(...a);
+await p.evaluate(()=>{window.__wa=[];window.burhanOpenWhatsApp=(n,t)=>{window.__waPh=n;window.__wa.push(t);};});
+await p.evaluate(()=>window.BURHAN_STOCK.open());await p.waitForTimeout(1200);
+log('stock btn',await p.locator('#bzStock [data-act="trip"]').count());
+await tap('#bzStock [data-act="trip"]');await shot('01-home');
+await tap('[data-m="newTrip"]');await p.fill('#bzmTBudget','100000');await shot('02-new');
+await tap('[data-m="startTrip"]');await p.waitForTimeout(400);await shot('03-shopnew');
+await p.fill('#bzmSName','Kano Shoes');await p.fill('#bzmSPhone','08011112222');await tap('[data-m="startShop"]');await shot('04-shop-empty');
+await snapWith('#bzmShop [data-m="snap"]');await shot('05-item');
+await p.fill('#bzmItem [data-f="cost"]','5000');await tap('#bzmItem [data-m="qty"][data-d="1"]');await tap('#bzmItem [data-m="qty"][data-d="1"]');
+await p.fill('#bzmItem [data-f="name"]','Black loafers');await shot('06-item-filled');log('btn',await p.evaluate(()=>{const b=document.querySelector('#bzmItem .bzmk-ghost');const cs=getComputedStyle(b);return cs.height+' '+cs.minHeight+' '+cs.padding;}));
+log('calc',JSON.stringify(await p.evaluate(()=>window.BURHAN_TRIP._test.calc())));
+await snapWith('#bzmItem [data-m="saveNext"]');
+await p.locator('#bzmItem [data-f="packOn"]').check({force:true});await p.waitForTimeout(300);
+await p.fill('#bzmItem [data-f="packs"]','2');await p.fill('#bzmItem [data-f="per"]','6');await p.fill('#bzmItem [data-f="packPrice"]','12000');await shot('07-pack');
+log('calc2',JSON.stringify(await p.evaluate(()=>window.BURHAN_TRIP._test.calc())));
+await tap('#bzmItem [data-m="saveItem"]');await p.waitForTimeout(800);await shot('08-shop-2items');
+const before=await p.evaluate(()=>{const s=window.BURHAN_TRIP._test.trips()[0].shops[0];return {total:window.BURHAN_TRIP._test.shopTotal(s),costs:s.items.map(i=>i.cost)};});log('before',JSON.stringify(before));
+log('wa btn',await p.locator('#bzmShop [data-m="waShop"]').count());
+await tap('#bzmShop [data-m="waShop"]');log('wa phone',JSON.stringify(await p.evaluate(()=>window.__waPh)));
+await tap('#bzmShop [data-m="finishShop"]');await p.fill('#bzmFFinal',String(before.total-2000));await p.waitForTimeout(200);log('say',await p.locator('#bzmFinSay').innerText());await shot('d1-finish');
+await tap('#bzmFin [data-m="doFinishShop"]');await shot('d2-done');
+const after=await p.evaluate(()=>{const s=window.BURHAN_TRIP._test.trips()[0].shops[0];return {total:window.BURHAN_TRIP._test.shopTotal(s),costs:s.items.map(i=>i.cost),list:s.items.map(i=>i.listCost),disc:s.discount,owed:window.BURHAN_TRIP._test.owed(s)};});log('after',JSON.stringify(after));
+if(after.total!==before.total-2000)errs.push('total not exact '+after.total);
+// edit with another discount
+await tap('#bzmShop [data-m="editShop"]');await p.fill('#bzmFFinal',String(Math.round(after.total-1000)));await tap('#bzmFin [data-m="saveShopEdit"]');
+const after2=await p.evaluate(()=>{const s=window.BURHAN_TRIP._test.trips()[0].shops[0];return {total:window.BURHAN_TRIP._test.shopTotal(s),disc:s.discount,list:s.items.map(i=>i.listCost)};});log('after2',JSON.stringify(after2));
+if(Math.abs(after2.disc-3000)>1)errs.push('discount sum wrong');
+// fix a product after the shop is finished
+await tap('#bzmShop .bzmk-tile >> nth=0');log('fix btn',await p.locator('#bzmSort [data-m="fixItem"]').count());await tap('#bzmSort [data-m="fixItem"]');
+await p.fill('#bzmItem [data-f="cost"]','4000');await tap('#bzmItem [data-m="saveItem"]');await shot('d3-fixed');
+log('after fix',JSON.stringify(await p.evaluate(()=>{const s=window.BURHAN_TRIP._test.trips()[0].shops[0];return {total:window.BURHAN_TRIP._test.shopTotal(s),costs:s.items.map(i=>i.cost),owed:window.BURHAN_TRIP._test.owed(s),sheets:[...document.querySelectorAll('.bzk-back')].map(x=>x.id)};})));
+await snapWith('#bzmShop [data-m="addMore"]');await p.fill('#bzmItem [data-f="cost"]','1500');await tap('#bzmItem [data-m="saveItem"]');
+log('after add',JSON.stringify(await p.evaluate(()=>{const s=window.BURHAN_TRIP._test.trips()[0].shops[0];return {n:s.items.length,total:window.BURHAN_TRIP._test.shopTotal(s)};})));await shot('d4-added');
+// suppliers page WhatsApp
+await p.evaluate(()=>{document.querySelectorAll('.bzk-back').forEach(x=>x.remove());});
+const supOk=await p.evaluate(async()=>{const o=window.BURHAN_SUPPLIERS||window.BURHAN_SUP;return !!o;});log('sup api',supOk);
+console.log('errors',JSON.stringify(errs.slice(0,15)));await b.close();})();

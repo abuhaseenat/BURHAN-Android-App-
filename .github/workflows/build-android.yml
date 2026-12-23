@@ -1,14 +1,16 @@
 name: Build BURHAN Android APK
 # Signed APK build using the permanent BURHAN upload key.
+# Rebuild requested after the December 2 Product save and Android Back fixes.
+# Trigger final signed APK build from merged, fully updated source.
+# Verify updated product photo regression assertions.
+# Package the latest Hub branch head after 8-second live-stock refresh and homepage-pick fixes.
 
 on:
+  # Runs only when started by hand (to save the free monthly build minutes).
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -25,46 +27,478 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run Android startup and packaged-app regression tests
+        run: |
+          node --input-type=module --check < www/android-shell.js
+          node scripts/check-android-startup.mjs
+          node scripts/check-sync-atomic-rejection.mjs
+          node scripts/check-online-checkout-guard.mjs
+          node scripts/check-sale-price-regression.mjs
       - name: Install dependencies
         run: npm install
       - name: Generate Android project
         run: npx cap add android
-      - name: Prepare BURHAN launcher icon
+      - name: Order alerts (Firebase file, small alert icon, manifest)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          python -m pip install --quiet pillow
-          if [ -f assets/burhan-logo.png ]; then
-            python scripts/generate_icons.py
-          else
-            echo "Launcher logo not uploaded yet; using default icon for this build."
-          fi
-      - name: Correct Android WebView viewport sizing
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          raw = (os.environ.get("GOOGLE_SERVICES_JSON") or "").strip()
+          enabled = False
+          if raw:
+              try:
+                  data = json.loads(raw)
+              except Exception:
+                  raise SystemExit("The GOOGLE_SERVICES_JSON secret is not valid JSON. Copy the whole google-services.json text again.")
+              names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
+              if "com.burhan.businessstore" not in names:
+                  raise SystemExit("google-services.json is for " + ", ".join(map(str, names)) + ", not com.burhan.businessstore.")
+              Path("android/app/google-services.json").write_text(json.dumps(data))
+              enabled = True
+              print("Firebase file added for project " + str(data.get("project_info", {}).get("project_id")) + ".")
+          else:
+              print("::warning::GOOGLE_SERVICES_JSON secret is missing: this build has no order alerts.")
+          Path("www/burhan-push-config.js").write_text(
+              "/* Written by the Android build. */\nwindow.BURHAN_PUSH_CONFIG={enabled:%s};\n" % ("true" if enabled else "false"))
+          # White shopping-bag icon for the status bar (alerts and reminders)
+          res = Path("android/app/src/main/res/drawable"); res.mkdir(parents=True, exist_ok=True)
+          (res / "ic_stat_burhan.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n'
+              '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n'
+              '<path android:fillColor="#FFFFFFFF" android:pathData="M7,7V6a5,5 0,0 1,10 0v1h2.2a1,1 0,0 1,1 0.92l1,12.5A1.5,1.5 0,0 1,19.7 22H4.3a1.5,1.5 0,0 1,-1.5 -1.58l1,-12.5A1,1 0,0 1,4.8 7H7zM9,7h6V6a3,3 0,0 0,-6 0v1z"/>\n'
+              '</vector>\n')
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+          mp = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(mp); app = tree.getroot().find("application")
+          if app is None: raise SystemExit("Android application element not found.")
+          for name, attr, value in [
+              ("com.google.firebase.messaging.default_notification_icon", "resource", "@drawable/ic_stat_burhan"),
+              ("com.google.firebase.messaging.default_notification_channel_id", "value", "burhan-orders"),
+          ]:
+              el = ET.SubElement(app, "meta-data"); el.set("{%s}name" % ns, name); el.set("{%s}%s" % (ns, attr), value)
+          # reminders ring on time: Android 13+ grants USE_EXACT_ALARM by itself (no settings screen)
+          root = tree.getroot()
+          have = {el.get("{%s}name" % ns) for el in root.findall("uses-permission")}
+          for perm in ["android.permission.USE_EXACT_ALARM", "android.permission.SCHEDULE_EXACT_ALARM"]:
+              if perm not in have:
+                  el = ET.Element("uses-permission"); el.set("{%s}name" % ns, perm); root.insert(0, el)
+          tree.write(mp, encoding="utf-8", xml_declaration=True)
+          print("Order alerts: " + ("ON" if enabled else "OFF") + "; status-bar icon and manifest set.")
+          PY
+      - name: Normalize native WebView viewport and text scale
         run: |
           python - <<'PY'
           from pathlib import Path
-          p = Path("www/index.html")
-          html = p.read_text()
-          old = """<style>
-          html.burhan-android-app {
-            zoom: 0.90;
-            -webkit-text-size-adjust: 100%;
-            text-size-adjust: 100%;
+          import re
+          candidates = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one generated MainActivity.java, found {len(candidates)}")
+          p = candidates[0]
+          source = p.read_text()
+          package_match = re.search(r"^package\s+([\w.]+);", source, re.M)
+          if not package_match:
+              raise SystemExit("Generated MainActivity.java has no package declaration.")
+          package = package_match.group(1)
+          p.write_text(f'''package {package};
+
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.view.ViewGroup;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {{
+              @Override
+              public void onCreate(Bundle savedInstanceState) {{
+                  registerPlugin(WhatsAppReceiptPlugin.class);
+                  super.onCreate(savedInstanceState);
+                  WebView webView = getBridge().getWebView();
+                  if (webView != null) {{
+                      webView.setBackgroundColor(Color.rgb(6, 29, 43));
+                      WebSettings settings = webView.getSettings();
+                      settings.setUseWideViewPort(true);
+                      settings.setLoadWithOverviewMode(false);
+                      settings.setTextZoom(100);
+                      ViewGroup.LayoutParams params = webView.getLayoutParams();
+                      if (params != null) {{
+                          params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                          params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                          webView.setLayoutParams(params);
+                      }}
+                  }}
+              }}
+          }}
+          ''')
+          print(f"Configured full-size WebView, viewport-meta support and 100% text scale in {p}.")
+          plugin_source = """package __PACKAGE__;
+
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.net.Uri;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.JSObject;
+          import java.io.File;
+
+          @CapacitorPlugin(name = "WhatsAppReceipt")
+          public class WhatsAppReceiptPlugin extends Plugin {
+              @PluginMethod
+              public void shareToChat(PluginCall call) {
+                  String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
+                  String fileUri = call.getString("fileUri", "");
+                  String message = call.getString("text", "Thank you for shopping with BURHAN Business Store.");
+                  if (phone.length() < 10 || phone.length() > 15) {
+                      call.reject("A valid international customer number is required.");
+                      return;
+                  }
+                  if (fileUri.isEmpty()) {
+                      call.reject("The receipt image is missing.");
+                      return;
+                  }
+                  try {
+                      Uri source = Uri.parse(fileUri);
+                      Uri contentUri;
+                      if ("content".equals(source.getScheme())) {
+                          contentUri = source;
+                      } else {
+                          File image = new File(source.getPath());
+                          if (!image.isFile()) {
+                              call.reject("The receipt image could not be found.");
+                              return;
+                          }
+                          contentUri = FileProvider.getUriForFile(
+                              getContext(),
+                              getContext().getPackageName() + ".fileprovider",
+                              image
+                          );
+                      }
+                      String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                      for (String target : packages) {
+                          Intent intent = new Intent(Intent.ACTION_SEND);
+                          intent.setType("image/png");
+                          intent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                          intent.putExtra(Intent.EXTRA_TEXT, message);
+                          // WhatsApp's undocumented recipient hint. It is honoured
+                          // only when WhatsApp can resolve an existing chat thread.
+                          intent.putExtra("jid", phone + "@s.whatsapp.net");
+                          intent.setPackage(target);
+                          intent.setClipData(ClipData.newUri(
+                              getContext().getContentResolver(), "BURHAN receipt", contentUri
+                          ));
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                          try {
+                              getActivity().grantUriPermission(
+                                  target, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                              );
+                              getActivity().startActivity(intent);
+                              JSObject result = new JSObject();
+                              result.put("target", target);
+                              result.put("recipientHinted", true);
+                              call.resolve(result);
+                              return;
+                          } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                              getContext().revokeUriPermission(
+                                  contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                              );
+                          }
+                      }
+                      call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+                  } catch (Exception error) {
+                      call.reject("Could not prepare the WhatsApp receipt.", error);
+                  }
+              }
+
+              @PluginMethod
+              public void shareTextAny(PluginCall call) {
+                  String message = call.getString("text", "");
+                  String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                  for (String target : packages) {
+                      Intent intent = new Intent(Intent.ACTION_SEND);
+                      intent.setType("text/plain");
+                      intent.putExtra(Intent.EXTRA_TEXT, message);
+                      intent.setPackage(target);
+                      try {
+                          getActivity().startActivity(intent);
+                          JSObject result = new JSObject();
+                          result.put("target", target);
+                          call.resolve(result);
+                          return;
+                      } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                          // Try the other installed WhatsApp client.
+                      }
+                  }
+                  call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+              }
+
+              @PluginMethod
+              public void shareTextToChat(PluginCall call) {
+                  String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
+                  String message = call.getString("text", "");
+                  if (phone.length() < 10 || phone.length() > 15) {
+                      call.reject("A valid international customer number is required.");
+                      return;
+                  }
+                  try {
+                      Uri chatUri = Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(message));
+                      String[] packages = {"com.whatsapp", "com.whatsapp.w4b"};
+                      for (String target : packages) {
+                          Intent intent = new Intent(Intent.ACTION_VIEW, chatUri);
+                          intent.setPackage(target);
+                          try {
+                              getActivity().startActivity(intent);
+                              JSObject result = new JSObject();
+                              result.put("target", target);
+                              result.put("directChat", true);
+                              call.resolve(result);
+                              return;
+                          } catch (android.content.ActivityNotFoundException | SecurityException ignored) {
+                              // Try the other installed WhatsApp client.
+                          }
+                      }
+                      call.reject("WhatsApp or WhatsApp Business is not available on this device.");
+                  } catch (Exception error) {
+                      call.reject("Could not open the WhatsApp conversation.", error);
+                  }
+              }
           }
-          </style>"""
-          new = """<style>
-          html.burhan-android-app {
-            zoom: 1;
-            -webkit-text-size-adjust: 100%;
-            text-size-adjust: 100%;
-          }
-          </style>"""
-          count = html.count(old)
-          if count != 1:
-              raise SystemExit(f"Expected exactly one Android 90% zoom block; found {count}. No automatic edit applied.")
-          p.write_text(html.replace(old, new, 1))
-          print("Verified: Android-only 90% page zoom removed; browser styling unchanged.")
+          """
+          plugin_path = p.parent / "WhatsAppReceiptPlugin.java"
+          plugin_path.write_text(plugin_source.replace("__PACKAGE__", package))
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = manifest_path.read_text()
+          if "com.whatsapp.w4b" not in manifest:
+              import re
+              manifest = re.sub(
+                  r"(<manifest\b[^>]*>)",
+                  r'\1\n    <queries>\n        <package android:name="com.whatsapp" />\n        <package android:name="com.whatsapp.w4b" />\n    </queries>',
+                  manifest,
+                  count=1
+              )
+              manifest_path.write_text(manifest)
+          print("Registered native WhatsApp receipt plugin and package visibility for WhatsApp and WhatsApp Business.")
           PY
+      - name: Verify Android app source calibration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("www/index.html").read_text()
+          shell = Path("www/android-shell.js").read_text()
+          if "zoom: 0.90" in html:
+              raise SystemExit("Android 90% zoom remains in source.")
+          if html.index("android-shell.bundle.js") > html.index("<body"):
+              raise SystemExit("Android startup shell must load in the document head.")
+          if "brandRevealPromise" not in shell or "waitForBusinessAccess" not in shell or "BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store'" not in shell:
+              raise SystemExit("Coordinated Android startup and direct native fingerprint unlock are missing.")
+          if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
+              raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
+          if "BiometricAuth.authenticate({reason:'Unlock BURHAN Business Store'" not in shell or "burhanFingerprintAccess" in shell:
+              raise SystemExit("Direct native fingerprint unlock must be present without the intermediate card.")
+          if "function waitForRouteRendered(" not in shell or "brandRevealPromise.then(layer=>" not in shell:
+              raise SystemExit("Android startup must not block on auth readiness and must wait for a rendered dashboard.")
+          if 'id="burhan-android-normal-scroll-rule"' not in html:
+              raise SystemExit("The Android BURHAN Normal Scroll Rule is missing.")
+          if "waitForRouteSelection" not in shell or "restoreRouteBeforeUnlock" not in shell:
+              raise SystemExit("Dashboard route restoration must be verified before the security layer is removed.")
+
+          if "addEventListener('animationend',onAnimationEnd)" not in shell or "setTimeout(finish,Math.max(300,4500-(Date.now()-t0)))" not in shell:
+              raise SystemExit("The branded reveal must finish on its final animation event with a bounded fallback.")
+          if "openSaleMainCategory" not in html or "renderSaleSubcategories" not in html:
+              raise SystemExit("Hierarchical main-category and subcategory sale selection is missing.")
+          if "saleProductsArea" not in shell or "backToSaleCategories" not in shell:
+              raise SystemExit("Android Back must return through the nested Record Sale category flow before leaving Sales.")
+          if '<script src="android-shell.bundle.js"></script>' not in html:
+              raise SystemExit("Bundled Android shell script is not loaded.")
+          package = Path("package.json").read_text()
+          if "burhanAndroidBackInstalled" not in shell or "closeTopmostOverlay" not in shell or "visibleRoute()" not in shell or "window.BURHAN_LUX.go" not in shell or "burhanQuickAdd" not in shell:
+              raise SystemExit("Android Back must track the visible BURHAN router and dismiss app overlays.")
+          if "@capacitor/network" not in package or "setupNetworkIndicator" not in shell:
+              raise SystemExit("Native network feedback is not fully configured.")
+          if "Suggestions appear as you type" in html:
+              raise SystemExit("Obsolete variation helper text remains in the product editor.")
+          photo_checks = Path("scripts/check-android-startup.mjs").read_text()
+          if "new automatic product-photo manager" not in photo_checks or "four clear photo slots" not in photo_checks or "640px" not in photo_checks or "old visible canvas adjustment system" not in photo_checks or "two-finger pinch zoom" not in photo_checks or "dragging to reposition" not in photo_checks or "optimized square crop" not in photo_checks:
+              raise SystemExit("New four-photo manager and pinch/drag editor regression checks are missing.")
+          if "@capacitor/status-bar" not in package or "setOverlaysWebView({ overlay: false })" not in shell or "StatusBar.setBackgroundColor" not in shell or "StatusBarStyle.Dark" not in shell or "'#FFFFFF'" not in shell:
+              raise SystemExit("Native status-bar separation is missing.")
+          if "function burhanWhatsAppNumber" not in html or "https://wa.me/" not in html or "function shareReceiptImage" not in html or "Send via WhatsApp" not in html:
+              raise SystemExit("WhatsApp receipt handoff or separate image sharing is missing.")
+          if "@capacitor/filesystem" not in package or "@capacitor/share" not in package or "BURHAN_ANDROID_SHARE_RECEIPT" not in shell or "Filesystem.writeFile" not in shell or "Share.share" not in shell or "BURHAN_ANDROID_SHARE_RECEIPT" not in html:
+              raise SystemExit("Native Android receipt-image sharing is not fully connected.")
+          if "document.addEventListener('focusin'" not in html or "el.setSelectionRange(0,el.value.length)" not in html:
+              raise SystemExit("Default-zero replacement behaviour is missing from numeric fields.")
+          print("Source checks passed: viewport zoom, instant branded reveal, Android shell, dark status-bar icons on white, dashboard-root Back navigation, WhatsApp receipt handoff, network feedback, variation layout, product images and numeric entry.")
+          PY
+      - name: Bundle native Capacitor bridge
+        run: npx esbuild www/android-shell.js --bundle --format=iife --target=es2020 --outfile=www/android-shell.bundle.js
       - name: Sync web app and native plugins
         run: npx cap sync android
+      - name: Set BURHAN Android build version
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path("android/app/build.gradle")
+          source = p.read_text()
+          version_code = max(1, int(os.environ["GITHUB_RUN_NUMBER"]))
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
+          source, name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.0.{version_code}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely update the generated Android versionCode/versionName.")
+          p.write_text(source)
+          print(f"Android package version set to 1.0.{version_code} (versionCode {version_code}).")
+          PY
+      - name: Set BURHAN launcher icon manifest references
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          ET.register_namespace("android","http://schemas.android.com/apk/res/android")
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          tree=ET.parse(p)
+          root=tree.getroot()
+          ns="{http://schemas.android.com/apk/res/android}"
+          app=root.find("application")
+          if app is None: raise SystemExit("Android application element not found.")
+          app.set(ns+"icon","@mipmap/ic_launcher")
+          app.set(ns+"roundIcon","@mipmap/ic_launcher_round")
+          tree.write(p,encoding="utf-8",xml_declaration=True)
+          print("Android manifest explicitly references the generated BURHAN launcher icons.")
+          PY
+      - name: Launch screen with the BURHAN logo (no black or white gap before the opening)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          res=Path("android/app/src/main/res")
+          (res/"drawable-nodpi").mkdir(parents=True,exist_ok=True)
+          shutil.copy("www/burhan-logo-reveal.webp",res/"drawable-nodpi"/"burhan_splash_logo.webp")
+          # window background while Android starts the web page: navy light + the logo in the
+          # middle, where the opening's first frame starts (it then lifts the logo into place)
+          (res/"drawable"/"burhan_launch_bg.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape><gradient android:type="radial" android:centerX="0.5" android:centerY="0.42" android:gradientRadius="75%p" android:startColor="#123B50" android:centerColor="#0A2638" android:endColor="#030E18"/></shape></item>
+              <item android:gravity="center" android:width="160dp" android:height="160dp" android:drawable="@drawable/burhan_splash_logo"/>
+          </layer-list>
+          '''.replace("\n          ","\n"))
+          # Android 12+ system splash: the same logo, 160 dp (288 dp icon area, no icon background)
+          (res/"drawable"/"burhan_splash_icon.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/burhan_splash_logo" android:inset="64dp"/>
+          '''.replace("\n          ","\n"))
+          p=res/"values"/"styles.xml"
+          x=p.read_text()
+          def add_items(x,name,items):
+              m=re.search(r'<style name="'+re.escape(name)+r'"[^>]*>', x)
+              if not m: raise SystemExit("Theme not found: "+name)
+              end=x.index("</style>",m.end())
+              body=x[m.end():end]
+              for k,v in items:
+                  body=re.sub(r'\s*<item name="'+re.escape(k)+r'">[^<]*</item>','',body)
+                  body+=f'\n        <item name="{k}">{v}</item>'
+              return x[:m.end()]+body.rstrip()+"\n    "+x[end:]
+          x=add_items(x,"AppTheme.NoActionBarLaunch",[
+              ("windowSplashScreenBackground","#061D2B"),
+              ("android:windowSplashScreenBackground","#061D2B"),
+              ("windowSplashScreenAnimatedIcon","@drawable/burhan_splash_icon"),
+              ("android:background","@drawable/burhan_launch_bg"),
+              ("android:windowBackground","@drawable/burhan_launch_bg")])
+          x=add_items(x,"AppTheme.NoActionBar",[("android:windowBackground","@drawable/burhan_launch_bg")])
+          p.write_text(x)
+          print(x)
+          PY
+      - name: Generate and verify BURHAN launcher icons
+        run: |
+          python -m pip install --quiet pillow
+          python scripts/generate_icons.py
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import re
+          res=Path("android/app/src/main/res")
+          for density,size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder=res/f"mipmap-{density}"
+              for name in ("ic_launcher.png","ic_launcher_round.png"):
+                  p=folder/name
+                  if not p.exists(): raise SystemExit(f"Missing launcher resource: {p}")
+                  im=Image.open(p).convert("RGBA")
+                  if im.size!=(size,size): raise SystemExit(f"Wrong size for {p}: {im.size}")
+                  if name=="ic_launcher.png" and im.getpixel((0,0))[3]!=255: raise SystemExit(f"Launcher icon must have its branded opaque background: {p}")
+                  if name=="ic_launcher_round.png" and im.getpixel((0,0))[3]!=0: raise SystemExit(f"Round launcher icon must retain circular transparent corners: {p}")
+                  if im.getpixel((size//2,size//2))[3]==0: raise SystemExit(f"Launcher medallion is missing: {p}")
+              fg=Image.open(folder/"ic_launcher_foreground.png").convert("RGBA")
+              if fg.size!=(int(size*2.25),int(size*2.25)): raise SystemExit(f"Wrong adaptive foreground size in {folder}")
+              if fg.getpixel((0,0))[3]!=0: raise SystemExit(f"Adaptive foreground must have transparent corners and contain only the emblem: {folder}")
+              if fg.getpixel((fg.width//2,fg.height//2))[3]==0: raise SystemExit(f"Adaptive foreground emblem is missing: {folder}")
+          manifest=Path("android/app/src/main/AndroidManifest.xml")
+          xml=manifest.read_text()
+          app=re.search(r"<application\b[^>]*>",xml,re.S)
+          if not app: raise SystemExit("Android application element not found.")
+          tag=app.group(0)
+          if 'android:icon="@mipmap/ic_launcher"' not in tag or 'android:roundIcon="@mipmap/ic_launcher_round"' not in tag:
+              raise SystemExit("Android manifest is not wired to the generated BURHAN launcher icons.")
+          adaptive=res/"mipmap-anydpi-v26"
+          if not (adaptive/"ic_launcher.xml").exists() or not (adaptive/"ic_launcher_round.xml").exists():
+              raise SystemExit("Adaptive launcher icon XML resources are missing.")
+          adaptive_xml=(adaptive/"ic_launcher.xml").read_text()
+          if '@drawable/ic_launcher_background' not in adaptive_xml:
+              raise SystemExit("Adaptive launcher icon is not wired to the generated white/gold background drawable.")
+          bg=Path("android/app/src/main/res/drawable/ic_launcher_background.xml").read_text()
+          for colour in ("#FFFFFFFF","#FFFFF4D8","#FFE2A32B"):
+              if colour not in bg:
+                  raise SystemExit(f"Adaptive launcher background is missing approved white/gold gradient colour {colour}.")
+          if "#061D2B" in bg:
+              raise SystemExit("Adaptive launcher background must not contain the old navy tile.")
+          print("Launcher verification passed: transparent emblem-only foreground and separate white/gold background; no navy tile remains.")
+          PY
+      - name: Configure password recovery deep link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text()
+          marker = 'android:name=".MainActivity"'
+          pos = xml.find(marker)
+          if pos < 0:
+              raise SystemExit("MainActivity declaration not found in AndroidManifest.xml.")
+          start = xml.rfind("<activity", 0, pos)
+          open_end = xml.find(">", pos)
+          close = xml.find("</activity>", open_end)
+          if start < 0 or open_end < 0 or close < 0:
+              raise SystemExit("Could not identify MainActivity element boundaries.")
+          block = xml[start:close]
+          if "com.burhan.businessstore" not in block:
+              intent = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.burhan.businessstore" android:host="auth" android:path="/recovery" />
+                      </intent-filter>
+          """
+              xml = xml[:close] + intent + xml[close:]
+          # Resize the WebView when the Android keyboard opens so form fields
+          # and action buttons can move into the visible area.
+          activity_close = xml.find("</activity>", start)
+          activity_open_end = xml.find(">", start, activity_close)
+          if activity_open_end < 0:
+              raise SystemExit("Could not locate MainActivity opening tag.")
+          activity_tag = xml[start:activity_open_end + 1]
+          import re
+          if "android:windowSoftInputMode=" in activity_tag:
+              activity_tag = re.sub(r'android:windowSoftInputMode="[^"]*"', 'android:windowSoftInputMode="adjustResize"', activity_tag)
+          else:
+              activity_tag = activity_tag[:-1] + ' android:windowSoftInputMode="adjustResize">'
+          xml = xml[:start] + activity_tag + xml[activity_open_end + 1:]
+          p.write_text(xml)
+          print("Password recovery deep link registered; MainActivity uses adjustResize for keyboard visibility.")
+          PY
       - name: Configure permanent Android signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -158,3 +592,63 @@ jobs:
           name: burhan-business-store-signed-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 14
+        # Artifact storage can fill up; the GitHub release below always carries the APK.
+        continue-on-error: true
+      - name: Prepare standalone Hub HTML test file
+        run: |
+          mkdir -p release-test
+          cp android/app/build/outputs/apk/release/app-release.apk release-test/BURHAN_Business_Store_Update.apk
+          cp www/style-hub.html release-test/BURHAN_Style_Hub_Test_Updated.html
+          test -s release-test/BURHAN_Style_Hub_Test_Updated.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("release-test/BURHAN_Style_Hub_Test_Updated.html").read_text()
+          scripts = [m for m in re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", source, re.I) if m.strip()]
+          if not scripts:
+              raise SystemExit("Hub application script was not found.")
+          for i, part in enumerate(scripts):
+              Path(f"/tmp/burhan-style-hub-check-{i}.js").write_text(part)
+          checks = {
+              "no 15-second full reload": "setInterval(refreshCatalogueAutomatically,15000)" not in source,
+              "8-second background refresh": "setInterval(refreshCatalogueAutomatically,8000)" in source,
+              "homepage picks refresh when catalogue changes": "if(signature!==lastRenderedCatalogueSignature){buildHomepagePicks();" in source,
+              "owner-controlled featured products": "p.is_featured===true" in source,
+              "registration-date arrivals": "Date.parse(b.created_at)-Date.parse(a.created_at)" in source,
+              "out-of-stock cart": "outOfStockCart.push(...removed)" in source,
+              "pre-order stock verification": "const verified=await load({silent:true})" in source,
+              "stable image versioning": "p.image_version" in source,
+              "preserve unchanged image elements": "newImage.replaceWith(oldImage)" in source,
+              "keyed product rendering": "patchProductGrid" in source,
+          }
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if not all(checks.values()):
+              raise SystemExit("One or more Style Hub regression checks failed.")
+          PY
+          for f in /tmp/burhan-style-hub-check-*.js; do node --check "$f"; done
+          echo "Prepared and checked the APK and standalone Hub HTML from this commit."
+      - name: Upload APK and standalone Hub HTML test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-business-test-files
+          path: release-test/*
+          if-no-files-found: error
+          retention-days: 14
+        continue-on-error: true
+      - name: Publish APK and Hub HTML as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          TAG="apk-build-${{ github.run_number }}"
+          # Tag the default branch: tagging a commit that adds workflow files needs extra permission.
+          gh release create "$TAG" release-test/BURHAN_Business_Store_Update.apk release-test/BURHAN_Style_Hub_Test_Updated.html \
+            --repo "${{ github.repository }}" --prerelease \
+            --title "BURHAN APK build ${{ github.run_number }} ($BRANCH)" \
+            --notes "Signed APK (version 1.0.${{ github.run_number }}) and Style Hub HTML built from $BRANCH at ${{ github.sha }}. Test on a real device before sharing."
+          # Keep only the 5 newest APK build releases.
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | test("^apk-build-[0-9]+$"))] | sort_by(.tagName | ltrimstr("apk-build-") | tonumber) | reverse | .[5:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" --repo "${{ github.repository }}" --yes --cleanup-tag; done

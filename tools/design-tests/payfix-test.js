@@ -1,0 +1,37 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const [,,HTML,OUT,THEME]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const {db:db0}=require('./seed.js');const db=JSON.parse(JSON.stringify(db0));{const pad=x=>String(x).padStart(2,'0'),d=new Date(),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;db.productFinance={openingBalance:300000,movements:[]};db.posRecords=[{id:'pr1',date:k,opening:80000,added:0,withdrawn:0,closing:null}];db.chargingRecords=[];}
+const IMG=require('path').resolve(__dirname,'../../assets/burhan-logo.png');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d,t])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abu Haseenat',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:'owner',permissions:{}};},[JSON.stringify(db),THEME||'']);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));});
+await p.goto("file://"+HTML);await p.waitForTimeout(4500);
+const log=(...a)=>console.log(...a);
+await p.evaluate(()=>{window.burhanConfirm=async()=>true;});
+const r=await p.evaluate(async()=>{
+ db.sales.unshift({id:'PF-1',date:new Date().toISOString(),items:[{productId:'p1',name:'X',qty:1,unitPrice:10000,unitCost:5000,discount:0}],subtotal:10000,discount:0,total:10000,paid:2000,balance:8000,method:'Credit (deposit: Cash)',customer:'Musa',cancelled:false});
+ db.debts.unshift({id:'D-PF',saleId:'PF-1',customer:'Musa',total:10000,paid:5000,balance:5000,payments:[{id:'pay1',amount:3000,method:'Cash',date:new Date().toISOString()}],date:new Date().toISOString()});
+ db.sales[0].paid=5000;db.sales[0].balance=5000;save();
+ const pm0=window.BURHAN_productAvailableBalance();
+ window.BURHAN_HOME?.go?.('creditOverview');await new Promise(r=>setTimeout(r,800));
+ window.BURHAN_CREDIT?.setTab?.('credits');await new Promise(r=>setTimeout(r,500));
+ const det=document.querySelector('[data-card="D-PF"] details');if(det)det.open=true;
+ const btn=document.querySelector('[data-pfix="D-PF"]');const hasBtn=!!btn;btn?.click();await new Promise(r=>setTimeout(r,300));
+ const sheet=!!document.getElementById('bzPayFix');
+ const i=document.getElementById('bzpfAmt');i.value='2500';i.dispatchEvent(new Event('input',{bubbles:true}));
+ document.querySelector('#bzPayFix [data-pf="m"][data-m="POS"]').click();
+ document.querySelector('#bzPayFix [data-pf="save"]').click();await new Promise(r=>setTimeout(r,300));
+ const d=db.debts.find(x=>x.id==='D-PF'),s=db.sales.find(x=>x.id==='PF-1');
+ const a={amt:d.payments[0].amount,m:d.payments[0].method,paid:d.paid,bal:d.balance,spaid:s.paid,sbal:s.balance,pm:window.BURHAN_productAvailableBalance()-pm0};
+ const tooBig=window.BURHAN_PAYFIX.apply('D-PF','pay1',99999);
+ window.BURHAN_PAYFIX.open('D-PF','pay1');await new Promise(r=>setTimeout(r,200));
+ document.querySelector('#bzPayFix [data-pf="del"]').click();await new Promise(r=>setTimeout(r,300));
+ const b={n:d.payments.length,paid:d.paid,bal:d.balance,spaid:s.paid,sbal:s.balance,pm:window.BURHAN_productAvailableBalance()-pm0};
+ const acc=window.BURHAN_ACCESS;window.BURHAN_ACCESS={...acc,role:'staff'};const staff=window.BURHAN_PAYFIX.canEdit();window.BURHAN_ACCESS=acc;
+ return {hasBtn,sheet,a,tooBig,b,staff};
+});
+log(JSON.stringify(r));
+const ok=r.hasBtn&&r.sheet&&r.a.amt===2500&&r.a.m==='POS'&&r.a.paid===4500&&r.a.bal===5500&&r.a.spaid===4500&&r.a.sbal===5500&&r.a.pm===-500&&!!r.tooBig&&r.b.n===0&&r.b.paid===2000&&r.b.bal===8000&&r.b.spaid===2000&&r.b.sbal===8000&&r.b.pm===-3000&&r.staff===false;
+log('payfix',ok?'PASS':'FAIL');if(!ok)errs.unshift('payfix FAIL');console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();

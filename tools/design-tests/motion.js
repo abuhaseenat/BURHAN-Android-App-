@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');const {db}=require('./seed.js');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d])=>{localStorage.setItem('burhan_business_build1',d);localStorage.setItem('burhan_theme_mode','night');window.BURHAN_ACCESS={userId:'u1',email:'o@e.com',displayName:'Abu',businessId:'1',role:'owner',permissions:{}};},[JSON.stringify(db)]);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+process.argv[2]);await p.waitForTimeout(3500);
+await p.waitForTimeout(1500);const before=await p.evaluate(()=>[...document.querySelectorAll('.b2-finance-card strong,.b2-finance-card b,.b2-performance strong')].map(e=>e.textContent.trim()).join('|'));
+await p.locator('#burhanLuxuryNav button',{hasText:'POS'}).click();await p.waitForTimeout(120);await p.screenshot({path:'../mo1.png'});
+const mid=await p.evaluate(()=>[...document.querySelectorAll('#posOverview .v41-pos-balance strong')].map(e=>e.textContent+' op='+getComputedStyle(e.closest('.v41-pos-balance')).opacity).join('|'));
+await p.waitForTimeout(1200);await p.screenshot({path:'../mo2.png'});
+await p.locator('#burhanLuxuryNav button',{hasText:'Dashboard'}).click();await p.waitForTimeout(1500);
+const after=await p.evaluate(()=>[...document.querySelectorAll('.b2-finance-card strong,.b2-finance-card b,.b2-performance strong')].map(e=>e.textContent.trim()).join('|'));
+console.log('same values after animation:',before===after);console.log(before);console.log(after);console.log('mid',mid);console.log('errs',errs);await b.close();})();
