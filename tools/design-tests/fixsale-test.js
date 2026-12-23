@@ -1,0 +1,30 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const [,,HTML,OUT,THEME]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const {db:db0}=require('./seed.js');const db=JSON.parse(JSON.stringify(db0));{const pad=x=>String(x).padStart(2,'0'),d=new Date(),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;db.productFinance={openingBalance:300000,movements:[]};db.posRecords=[{id:'pr1',date:k,opening:80000,added:0,withdrawn:0,closing:null}];db.chargingRecords=[];}
+const IMG=require('path').resolve(__dirname,'../../assets/burhan-logo.png');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await ctx.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+await ctx.route(/supabase\.co/,r=>r.abort());
+await ctx.addInitScript(([d,t])=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);if(t)localStorage.setItem('burhan_theme_mode',t);window.BURHAN_ACCESS={userId:'u1',email:'owner@example.com',displayName:'Abu Haseenat',businessId:'11111111-1111-4111-8111-111111111111',businessName:'BURHAN Business Store',role:'owner',permissions:{}};},[JSON.stringify(db),THEME||'']);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)+' @ '+String(e.stack).split('\n').slice(1,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));});
+await p.goto("file://"+HTML);await p.waitForTimeout(4500);
+const log=(...a)=>console.log(...a);
+await p.evaluate(()=>{window.burhanConfirm=async()=>true;});
+const r=await p.evaluate(async()=>{
+ const pr=db.products.find(x=>x.id==='p1');const v=(pr.variants||[]).find(x=>Number(x.qty)>=2);
+ v.qty-=1;pr.qty-=1;
+ db.sales.unshift({id:'FX-1',date:new Date().toISOString(),items:[{productId:pr.id,variantId:v.id,variantLabel:'Black / 38',name:pr.name,qty:1,unitPrice:8500,unitCost:4000,discount:0}],subtotal:8500,discount:1000,total:7500,paid:7000,balance:500,method:'Credit (deposit: Cash)',customer:'Maryam',phone:'',dueDate:'',cancelled:false,performedByUserId:'u1'});
+ db.debts.unshift({id:'D-FX',saleId:'FX-1',customer:'Maryam',total:7500,paid:7000,balance:500,payments:[],date:new Date().toISOString()});
+ window.BURHAN_addProductMoneyMovement(7000,'sale_receipt','Sale received · FX-1','FX-1');save();
+ const pm0=window.BURHAN_productAvailableBalance(),q0=pr.qty,vq0=v.qty;
+ window.showReceiptModal('FX-1');await new Promise(r=>setTimeout(r,300));
+ const btn=!!document.querySelector('#saleReceiptModal [data-r="fix"]');
+ document.querySelector('#saleReceiptModal [data-r="fix"]').click();await new Promise(r=>setTimeout(r,1500));
+ const s=db.sales.find(x=>x.id==='FX-1');
+ const co={step:!!document.getElementById('bzxComplete'),cart:cart.map(x=>[x.productId,x.variantId,x.qty,x.unitPrice]),cust:document.getElementById('saleCustomer').value,disc:document.getElementById('cartDiscount').value,pay:document.getElementById('salePayment').value,dep:document.getElementById('creditDeposit').value,depIn:document.getElementById('bzxDeposit')?.value,total:document.querySelector('#bzxComplete span')?.textContent};
+ return {btn,cancelled:s.cancelled,paid:s.paid,debt:db.debts.find(d=>d.id==='D-FX').balance,stock:[pr.qty-q0,v.qty-vq0],pm:window.BURHAN_productAvailableBalance()-pm0,co,vid:v.id};
+});
+log(JSON.stringify(r));
+await p.screenshot({path:OUT+'/fix-checkout.png'});
+const ok=r.btn&&r.cancelled===true&&r.paid===0&&r.debt===0&&r.stock[0]===1&&r.stock[1]===1&&r.pm===-7000&&r.co.step&&r.co.cart.length===1&&r.co.cart[0][1]===r.vid&&r.co.cart[0][3]===8500&&r.co.cust==='Maryam'&&Number(String(r.co.disc).replace(/,/g,""))===1000&&r.co.pay==='Credit'&&Number(String(r.co.dep).replace(/,/g,""))===7000&&/7,500/.test(r.co.total||'');
+log('fixsale',ok?'PASS':'FAIL');if(!ok)errs.unshift('fixsale FAIL');console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();

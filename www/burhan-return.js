@@ -101,14 +101,15 @@
 
  // ---- saving ----------------------------------------------------------------------
  let busy=false;
- async function commit(){
+async function commit(opt){
+  opt=opt||{};
   if(busy||!st)return;
   const s=sale(st.id);const why=blocker(s);if(why)return toast(why);
   const w=work(s,st.qty);if(!w.count)return toast('Tap + on each item that came back.');
   if(!isOwner()&&!w.all)return toast('Staff can only cancel the whole sale. Ask the owner to return some items.');
   const from=w.refund>0?st.from:'none';
   const msg=`${w.all?'Cancel this sale and put everything back in stock?':`Put ${w.count} item${w.count>1?'s':''} back in stock?`}${w.debtCut>0?` The debt goes down by ${cash(w.debtCut)}.`:''}${w.refund>0?` Give the customer ${cash(w.refund)} from ${from==='pos'?'POS float':from==='charging'?'charging money':'products money'}.`:''}`;
-  if(!await window.burhanConfirm?.({title:w.all?'Cancel the sale?':'Return items?',message:msg,confirmText:w.all?'Cancel sale':'Return',danger:true}))return;
+  if(!opt.fix&&!await window.burhanConfirm?.({title:w.all?'Cancel the sale?':'Return items?',message:msg,confirmText:w.all?'Cancel sale':'Return',danger:true}))return;
   busy=true;
   const d=DB();
   const before={sale:JSON.parse(JSON.stringify(s)),products:new Map(),history:(d.history||[]).slice(),debts:JSON.parse(JSON.stringify(d.debts||[])),pf:JSON.parse(JSON.stringify(d.productFinance||null))};
@@ -173,8 +174,44 @@
   try{window.closeReceiptModal?.();}catch(e){}
   try{window.renderAll?.();}catch(e){}
   try{Promise.resolve(window.BURHAN_RECORD_SYNC?.run?.({allowUpload:true})).catch(()=>{});}catch(e){}
-  toast(w.all?'Sale cancelled. Stock is back.':`Return saved. ${w.count} item${w.count>1?'s':''} back in stock.`);
+  if(!opt.fix)toast(w.all?'Sale cancelled. Stock is back.':`Return saved. ${w.count} item${w.count>1?'s':''} back in stock.`);
   return true;
  }
- window.BURHAN_RETURN={open,close,blocker,work,can:id=>!blocker(sale(id))};
+ // ---- Fix this sale: cancel it (the tested return path), then the same sale opens again in checkout ----
+ // to be changed and completed. Money: the old sale's money leaves products money, the new sale brings it back.
+ function fixBlocker(s){
+  const b=blocker(s);if(b)return b;
+  if(s.source==='Website Order')return 'Website orders cannot be fixed here. Return it, then sell again.';
+  if((Array.isArray(s.returns)?s.returns:[]).length)return 'Part of this sale was returned. Return the rest, then sell again.';
+  if(!navigator.onLine)return 'Connect to the internet first. Sales are saved online.';
+  try{if(Array.isArray(cart)&&cart.length)return 'Finish or clear the sale in the cart first.';}catch(e){}
+  return '';
+ }
+ function payBack(s){
+  const m=String(s.method||'Cash'),f={pay:'Cash'};
+  if(/^Credit/.test(m)){f.pay='Credit';f.deposit=n(s.paid);const k=(m.match(/deposit:\s*([^)]+)/)||[])[1]||'Cash';f.depMethod=/pos/i.test(k)?'POS':/transfer|opay/i.test(k)?'Transfer / OPay':'Cash';f.due=s.dueDate||'';}
+  else if(/^Split/.test(m)){f.pay='Split payment';const num=re=>{const x=(m.match(re)||[])[1];return x?n(x.replace(/[^0-9.]/g,'')):0;};f.split=[num(/Cash\s*([^;]+)/),num(/Transfer\s*([^;]+)/),num(/POS\s*([^;]+)/)];}
+  else if(/pos/i.test(m))f.pay='POS';else if(/transfer|opay/i.test(m))f.pay='Transfer / OPay';
+  return f;
+ }
+ async function fix(id){
+  const s=sale(id);const why=fixBlocker(s);if(why)return toast(why);
+  if(!await window.burhanConfirm?.({title:'Fix this sale?',message:'This sale is cancelled and opens again in checkout with the same items, prices, customer and payment. Change what was wrong, then tap Complete Sale. Until you complete it, the items stay back in stock.',confirmText:'Fix the sale'}))return;
+  const items=JSON.parse(JSON.stringify(s.items||[])),f=payBack(s),keep={customer:s.customer||'',phone:s.phone||'',discount:n(s.discount),id:s.id};
+  st={id:s.id,qty:(s.items||[]).map(x=>n(x.qty)),from:'products',reason:'Fixing the sale'};
+  const ok=await commit({fix:true});
+  if(!ok){st=null;return;}
+  st=null;
+  const set=(fid,v,ev='input')=>{const e=$(fid);if(e){e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}));}};
+  try{cart.length=0;items.forEach(x=>{const it={...x};delete it.surplus;cart.push(it);});}catch(e){return toast('The sale was cancelled, but the cart could not be filled. Sell it again from Sell.');}
+  set('saleCustomer',keep.customer);set('salePhone',keep.phone);set('cartDiscount',keep.discount?String(keep.discount):'');
+  set('salePayment',f.pay,'change');
+  if(f.pay==='Credit'){set('creditDeposit',String(f.deposit||''));set('creditDepositMethod',f.depMethod,'change');set('creditDue',f.due||'');}
+  if(f.split){set('splitCash',String(f.split[0]));set('splitTransfer',String(f.split[1]));set('splitPos',String(f.split[2]));}
+  try{window.persistSaleDraft?.();window.renderCart?.();}catch(e){}
+  window.BURHAN_SALE?.open?.();
+  setTimeout(()=>{window.BURHAN_SALE?.checkout?.();toast('Change what was wrong, then tap Complete Sale.');},250);
+  return true;
+ }
+ window.BURHAN_RETURN={open,close,blocker,work,fix,fixBlocker,can:id=>!blocker(sale(id)),canFix:id=>!fixBlocker(sale(id))};
 })();

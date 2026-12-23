@@ -451,7 +451,8 @@
   const old=document.querySelector('#sellingPanel button[onclick="completeSale()"]');
   if(old)new MutationObserver(mirrorButton).observe(old,{attributes:true,childList:true,characterData:true,subtree:true});
  }
- window.BURHAN_SALE={icon:'',open,refresh,done,_test:{addToCart,openSheet,complete,syncPay}};
+ function goCheckout(){if(!CART().length)return;step='checkout';receivedTouched=false;received=null;renderCheckout();}
+ window.BURHAN_SALE={icon:'',open,refresh,done,checkout:goCheckout,_test:{addToCart,openSheet,complete,syncPay}};
  window.BURHAN_SALE.icon=ic('products');
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

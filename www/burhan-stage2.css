@@ -3292,3 +3292,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-reqdep{dis
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-reqdep span{flex:1!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-reqdep button{flex:none!important;min-height:34px!important;margin:0!important;padding:0 10px!important;border-radius:10px!important;font-size:12px!important;font-weight:700!important;background:transparent!important;color:var(--bz-text2)!important;border:1px solid var(--bz-line2)!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzx-depnote{display:block!important;margin-top:6px!important;font-size:12px!important;color:var(--bz-gold)!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzrc-fixrow{display:flex!important;gap:8px!important;margin:4px 16px 16px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzrc-fixrow .bzrc-return{flex:1!important;width:auto!important;margin:0!important;padding:0 8px!important;font-size:14px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzrc-fixrow .bzrc-fix{color:var(--bz-gold)!important;border-color:var(--bz-gold)!important}

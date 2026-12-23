@@ -49,7 +49,7 @@
     <i class="bzrc-edge" aria-hidden="true"></i>
    </div>
    <div class="bzrc-btns"><button type="button" class="bzrc-share" data-r="img">${ic('share')}Share receipt</button><button type="button" class="bzrc-wa" data-r="wa">${ic('whatsapp')}WhatsApp</button></div>
-   ${window.BURHAN_RETURN?.can?.(s.id)?`<button type="button" class="bzrc-return" data-r="return">${ic('back')}Return items or cancel</button>`:''}
+   ${window.BURHAN_RETURN?.can?.(s.id)?`<div class="bzrc-fixrow">${s.source!=='Website Order'&&!(s.returns||[]).length?`<button type="button" class="bzrc-return bzrc-fix" data-r="fix">${ic('edit')}Fix this sale</button>`:''}<button type="button" class="bzrc-return" data-r="return">${ic('back')}Return or cancel</button></div>`:''}
   </div>`;
   el.addEventListener('click',e=>{
    if(e.target===el)return window.closeReceiptModal?.();
@@ -58,6 +58,7 @@
    if(a==='img')return window.shareReceiptImage?.(s.id,false);
    if(a==='wa')return window.shareReceipt?.(s.id);
    if(a==='return')return window.BURHAN_RETURN?.open?.(s.id);
+   if(a==='fix')return window.BURHAN_RETURN?.fix?.(s.id);
   });
   document.body.appendChild(el);
   window.__burhanReceiptPreviousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
