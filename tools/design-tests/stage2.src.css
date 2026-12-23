@@ -132,8 +132,6 @@
 @P .bz-head-right .burhan-header-control{position:relative;margin:0}
 @P .bz-eye svg.bzi{width:22px;height:22px}
 /* Hide amounts */
-html.bz-hide-amounts body [data-bz-m]:not(input):not(textarea){filter:blur(7px)!important;-webkit-user-select:none;user-select:none}
-html.bz-hide-amounts body #bzEye [data-bz-m]{filter:none!important}
 
 /* Light press feedback */
 @P #bzHome .bzh-card:active,@P #bzHome .bzh-mini:active,@P #bzHome .bzh-qa button:active,@P #bzHome .bzh-hero:active,@P #bzMoney .bzm-row:active{transform:scale(.98)}
@@ -3369,4 +3367,3 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bzsh-fix button{min-height:30px;margin:0;padding:0 9px;border-radius:9px;font-size:12px;font-weight:700;background:transparent;color:var(--bz-gold);border:1px solid var(--bz-gold)}
 @P :not(#bz4) .bzsh-fix button.del{color:var(--bz-loss);border-color:var(--bz-loss)}
 @P :not(#bz4) .bzrq-row[disabled]{opacity:.5}
-html.bz-hide-amounts body label[data-bz-m],html.bz-hide-amounts body [data-bz-m]:has(input,textarea,select){filter:none;-webkit-user-select:auto;user-select:auto}

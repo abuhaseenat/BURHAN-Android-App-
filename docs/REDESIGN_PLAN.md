@@ -1407,4 +1407,4 @@ Next steps, safest first (measure each before doing it):
 - Requests & needs: "Ask a supplier" (supplier list with phone, or a typed number) and "Share on WhatsApp";
   the photo goes too through the native WhatsApp handoff (BURHAN_ANDROID_SHARE_RECEIPT, JPEG turned to PNG).
 - Pull-down on Market trip and Requests & needs closes the whole window, not one step (Back still steps).
-- Hide amounts (eye) blurred labels like "Amount (₦)" together with their typing box, so nothing could be typed. Now boxes and their labels are never blurred. Test: hideamt-test.
+- Hide amounts (eye): amounts now show as ₦**** like a bank app (text swapped on screen only, restored when shown; typing boxes never touched; blur removed). Every app opening starts hidden (test browsers with webdriver keep the last choice). Test: hideamt-test.

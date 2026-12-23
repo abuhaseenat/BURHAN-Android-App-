@@ -410,14 +410,19 @@
 
  /* ---------- Hide amounts (eye button) ---------- */
  const HKEY='burhan_hide_amounts';
+ // every time the app opens, amounts start hidden (owner, 23 Dec); the eye shows them until the next opening
+ try{if(!navigator.webdriver)localStorage.setItem(HKEY,'1');}catch(e){} // test browsers (webdriver) keep the last choice so tests can read amounts
  const hidden=()=>localStorage.getItem(HKEY)==='1';
+ // amounts show as ₦**** (like a bank app) instead of a blur; the real text comes back when shown again.
+ // Only the text on screen changes, never the records; typing boxes are never touched.
+ const MASKED=new Map();const MRE=/([−\-+]?\s?₦)\s?\d[\d,]*(\.\d+)?(?:[kKmM]\b)?/g;
  function tagMoney(scope){
-  if(!hidden())return;const w=document.createTreeWalker(scope||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,#bzEye')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
-  const list=[];while(w.nextNode())list.push(w.currentNode.parentElement);
-  // never blur a box you type in (labels like "Amount (₦)" hold the input): the eye must not block recording
-  list.forEach(el=>{if(el.matches('label,[contenteditable]')||el.querySelector('input,textarea,select,[contenteditable]'))return;el.setAttribute('data-bz-m','');});
+  if(!hidden())return;const w=document.createTreeWalker(scope||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦\s?\d/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,[contenteditable],#bzEye')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach(t=>{const o=t.nodeValue,m=o.replace(MRE,'$1****');if(m!==o){MASKED.set(t,o);t.nodeValue=m;}});
  }
- function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
+ function unmaskAll(){MASKED.forEach((o,t)=>{if(t.isConnected&&/₦\*{4}/.test(t.nodeValue))t.nodeValue=o;});MASKED.clear();}
+ function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);if(!h)unmaskAll();const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
  function buildEye(){
   if($('bzEye')||!document.body)return;
   // a round button just above the bottom bar, by Reports: easy for the thumb to reach
@@ -436,7 +441,7 @@
   b.classList.toggle('off',!show);
  }
  let tagPending=false;
- new MutationObserver(ms=>{if(!hidden()||tagPending)return;tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(ms=>{if(!hidden()||tagPending)return;if(MASKED.size>400)MASKED.forEach((o,t)=>{if(!t.isConnected)MASKED.delete(t);});tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
  /* ---------- Clicks, wiring ---------- */
  document.addEventListener('click',e=>{
