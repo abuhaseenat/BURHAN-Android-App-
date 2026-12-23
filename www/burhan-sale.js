@@ -436,8 +436,16 @@
  function start(){
   ensure();wrap();setTimeout(wrap,900);
   // while the keyboard is up in checkout, keep the pay bar out of the way of the boxes
-  document.addEventListener('focusin',e=>{const t=e.target;if(t.closest?.('#bzSale')&&t.matches('input:not([type=checkbox]),textarea,select'))document.documentElement.classList.add('bzx-typing');});
-  document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest?.('#bzSale')&&a.matches('input:not([type=checkbox]),textarea,select')))document.documentElement.classList.remove('bzx-typing');},120));
+  // Android can close the keyboard without leaving the box (Back or swipe): then the box stays focused,
+  // so "typing" is also ended when the screen grows back to full height (the keyboard went away).
+  const inBox=()=>{const a=document.activeElement;return !!(a&&a.closest?.('#bzSale')&&a.matches('input:not([type=checkbox]),textarea,select'));};
+  let tall=innerHeight,kbSeen=false;
+  const vh=()=>Math.min(window.visualViewport?.height||innerHeight,innerHeight);
+  const kb=()=>{const h=vh();tall=Math.max(tall,h);const up=h<tall*0.8;if(up)kbSeen=true;
+   document.documentElement.classList.toggle('bzx-typing',inBox()&&up);};
+  document.addEventListener('focusin',e=>{const t=e.target;if(t.closest?.('#bzSale')&&t.matches('input:not([type=checkbox]),textarea,select')){kbSeen=false;document.documentElement.classList.add('bzx-typing');setTimeout(()=>{if(!kbSeen&&vh()>=tall*0.8)document.documentElement.classList.remove('bzx-typing');},900);}});
+  document.addEventListener('focusout',()=>setTimeout(()=>{if(!inBox())document.documentElement.classList.remove('bzx-typing');},120));
+  window.visualViewport?.addEventListener('resize',kb);window.addEventListener('resize',kb);
   window.addEventListener('online',refresh);window.addEventListener('offline',()=>{const s=$('bzSale');if(s&&!s.classList.contains('hidden')){step==='checkout'?renderCheckout():renderPick();}});
   window.addEventListener('online',()=>{const s=$('bzSale');if(s&&!s.classList.contains('hidden')){step==='checkout'?renderCheckout():renderPick();}});
   const old=document.querySelector('#sellingPanel button[onclick="completeSale()"]');
