@@ -1421,3 +1421,5 @@ Next steps, safest first (measure each before doing it):
   eye, add its class to `CARDS`. Count-up animation (`burhan-polish.js`) skips hidden cards. Test: hideamt-test.
 - Amounts outside the cards (product prices, receipts, pop-up windows) are always shown.
 - Tests run on 2026-12-23: run-all, except the Back test (esbuild could not be installed in that session).
+- Customer WhatsApp messages (receipts, credit statement/reminder/payment notice, order updates, requests, new
+  arrivals) now end with the Hub link (`burhanWithHub` in `www/burhan-wa.js`). Not supplier or money-lent messages.

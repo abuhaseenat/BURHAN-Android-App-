@@ -21,7 +21,7 @@
 
  function text(o,kind){
   const hi=`Hello${first(o.name)?' '+first(o.name):''},`,ref=o.number?` ${o.number}`:'',tot=n(o.total)>0?` (${cash(o.total)})`:'';
-  const end=`\n\nThank you,\n${store()}`;
+  const end=`\n\nThank you,\n${store()}\n\nSee our shop online: https://burhan-style-hub.pages.dev`;
   switch(kind){
    case 'accepted':return `${hi}\n\nYour order${ref}${tot} has been accepted. We are preparing it now. We will let you know when it is ready.${n(o.due)>0?`\n\nAmount to pay: ${cash(o.due)}\n${PAY}\n\n${RECEIPT}`:''}${o.pickup?`\n\nShop pickup: ${HOURS}.`:''}${o.track?'\n\nYou can follow it on "Track my order" on our website.':''}${end}`;
    case 'ready':return `${hi}\n\nGood news! Your order${ref} is ready for pickup.${n(o.due)>0?` Amount to pay: ${cash(o.due)}.`:''} You can come to the shop any day from ${HOURS}.${n(o.due)>0?`\n\n${PAY}\n\n${RECEIPT}`:''}${end}`;

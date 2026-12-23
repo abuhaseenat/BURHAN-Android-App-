@@ -203,7 +203,7 @@
   if(q==='here'){const r=find(id);if(!r)return;r.status='here';r.hereAt=new Date().toISOString();save();toast('Marked: the item is here.'+(r.phone?' Tell the customer on WhatsApp.':''));return draw();}
   if(q==='wa'){const r=find(id);if(!r)return;const num=window.burhanWhatsAppNumber?.(r.phone||'');if(!num)return toast('This phone number does not look right.');
    const msg=r.status==='here'?`Hello ${r.customer||''}, good news from BURHAN Business Store. The ${r.title}${r.size?' (size '+r.size+')':''} you asked for is here.${n(r.deposit)>0?` You paid ${cash(r.deposit)} deposit${r.price?`, the balance is ${cash(Math.max(0,n(r.price)-n(r.deposit)))}`:''}.`:''} You can come and collect it.`:`Hello ${r.customer||''}, this is BURHAN Business Store about the ${r.title}${r.size?' (size '+r.size+')':''} you asked for.`;
-   return window.burhanOpenWhatsApp?.(num,msg);}
+   return window.burhanOpenWhatsApp?.(num,window.burhanWithHub(msg));}
   if(q==='sell')return sell(id);
   if(q==='askSup'){st.stack.push({v:'sup',id,num:''});return draw();}
   if(q==='supSend'){const r=find(v?.id);if(!r)return;const i=Number(b.dataset.i);const x=i>=0?suppliers()[i]:null;const ph=x?x.phone:String(v.num||'').trim();if(!ph)return toast('Choose a supplier or type a number.');

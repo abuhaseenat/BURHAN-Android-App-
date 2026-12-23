@@ -340,8 +340,8 @@
     b.closest('.bzx-dbtns').insertAdjacentHTML('afterend',`<div class="bzx-wabox"><label>Customer's WhatsApp number<input id="bzxWaNum" type="tel" inputmode="tel" placeholder="080…" autocomplete="off"></label><div class="bzx-two"><button type="button" class="bzx-btn wa" data-d="wasend">${ic('whatsapp')}Send</button><button type="button" class="bzx-btn ghost" data-d="wapick">Pick contact</button></div></div>`);
     setTimeout(()=>el.querySelector('#bzxWaNum')?.focus(),50);
    }
-   else if(a==='wasend'){const num=window.burhanWhatsAppNumber(el.querySelector('#bzxWaNum')?.value||'');if(!num){toast('Enter a valid phone number, like 0803 123 4567.');return;}window.burhanOpenWhatsApp(num,window.receiptText(s));}
-   else if(a==='wapick'){window.burhanOpenWhatsApp('',window.receiptText(s));}
+   else if(a==='wasend'){const num=window.burhanWhatsAppNumber(el.querySelector('#bzxWaNum')?.value||'');if(!num){toast('Enter a valid phone number, like 0803 123 4567.');return;}window.burhanOpenWhatsApp(num,window.burhanWithHub(window.receiptText(s)));}
+   else if(a==='wapick'){window.burhanOpenWhatsApp('',window.burhanWithHub(window.receiptText(s)));}
    else{el.remove();step='pick';tab='sell';if(!$('bzSale')?.classList.contains('hidden'))renderPick();}
   });
   document.body.appendChild(el);

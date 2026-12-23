@@ -101,7 +101,7 @@
       'Due date: ' + (debt.dueDate || 'Not set') + '\n' +
       '────────────────────\nPAYMENT HISTORY\n' + paymentLines +
       '\n────────────────────\nThank you for doing business with BURHAN BUSINESS STORE.';
-    return openWhatsApp(debt.phone, message);
+    return openWhatsApp(debt.phone, window.burhanWithHub(message));
   }
   function creditReminder(id) {
     if (!ownerAllowed()) return say('This feature is available to the business owner only.');
@@ -110,7 +110,7 @@
     var message = 'BURHAN BUSINESS STORE\n\nHello ' + (debt.customer || 'there') + ',\nThis is a friendly reminder about your outstanding shop credit of ' + amount(debt.balance) + '.';
     if (debt.dueDate) message += '\nDue date: ' + debt.dueDate + '.';
     message += '\n\nWhenever convenient, please arrange payment. If you have already paid, kindly disregard this reminder.\nThank you.';
-    return openWhatsApp(debt.phone, message);
+    return openWhatsApp(debt.phone, window.burhanWithHub(message));
   }
   function creditPaymentNotice(id, index) {
     if (!ownerAllowed()) return say('This feature is available to the business owner only.');
@@ -124,7 +124,7 @@
     var fullyPaid = remaining <= 0;
     var notice = receiptMessage('Customer', debt.customer, debt.saleId || debt.id,
       { amount: payment.amount, date: payment.date, method: payment.method }, remaining, fullyPaid);
-    return askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', notice, debt.phone);
+    return askToShare(fullyPaid ? 'Credit fully settled' : 'Credit payment recorded', window.burhanWithHub(notice), debt.phone);
   }
   function loanData() {
     return (db.moneyLent && typeof db.moneyLent === 'object') ? db.moneyLent : {};

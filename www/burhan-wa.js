@@ -4,6 +4,9 @@
  * phone: international digits or '' (WhatsApp then lets you pick the chat). */
 (function(){
  'use strict';
+ // The shop website goes on every message to a customer (owner, 23 Dec). Not on supplier messages.
+ const HUB='https://burhan-style-hub.pages.dev';
+ window.burhanWithHub=function(text){const t=String(text||'');return t.includes(HUB)?t:t.replace(/\s+$/,'')+'\n\nSee our shop online: '+HUB;};
  window.burhanOpenWhatsApp=function(phone,text){
   const num=String(phone||'').replace(/\D/g,''),msg=String(text||'');
   if(typeof window.BURHAN_ANDROID_WA_OPEN==='function'){

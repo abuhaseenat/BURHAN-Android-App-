@@ -188,7 +188,7 @@
    if(e.target===el||e.target.closest('[data-cu=close]'))return el.remove();
    const s=e.target.closest('[data-q=sale]');if(s){el.remove();close();setTimeout(()=>window.showReceiptModal?.(s.dataset.id),80);return;}
    const a=e.target.closest('[data-cu]')?.dataset.cu;
-   if(a==='wa'){const first=String(c.name).split(' ')[0];window.burhanOpenWhatsApp(intl,`Hello ${first}, new arrivals are in at BURHAN Business Store! Come and see the latest shoes and bags. 🛍️`);}
+   if(a==='wa'){const first=String(c.name).split(' ')[0];window.burhanOpenWhatsApp(intl,`Hello ${first}, new arrivals are in at BURHAN Business Store! Come and see the latest shoes and bags. 🛍️\n\nSee our shop online: https://burhan-style-hub.pages.dev`);}
    if(a==='credit'){el.remove();close();window.BURHAN_CREDIT?.open?.();}
    if(a==='star'){
     if(!c.v90&&c.v90!==0)markRegulars([c]);
