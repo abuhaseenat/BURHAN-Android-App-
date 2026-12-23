@@ -2,7 +2,7 @@
 
 This is the single source of truth for continuing the work. A new session should
 read this whole file first, then continue from **"Where we are now"**.
-Last updated: 15 Dec 2026.
+Last updated: 23 Dec 2026. **Newest state: the last section (84) and `CLAUDE.md`.** Section 11 below is old history.
 
 ---
 
@@ -1412,3 +1412,12 @@ Next steps, safest first (measure each before doing it):
   sale's item ids (uuid of sale_items). Now id/sale_id/line_number are removed when the cart is refilled (fixsale-test checks it).
 - Requests & needs (and the return / payment-fix windows) did not scroll: their `.bzd-body` inside `.bzk-sheet` had no
   scroll rule. Now it scrolls; Requests is 92vh tall like Market trip. Test: reqscroll-test.
+
+## 84. One eye on each money card (2026-12-23)
+- Owner asked for it like OPay: every money card has its own eye. Hiding one card leaves the others showing.
+- Each card remembers its choice, also after the app is closed. This REPLACES "every opening starts hidden"
+  (section 83). A card never touched starts showing. The floating eye on Home was removed.
+- Code: `www/burhan-home.js` ("Hide amounts"), saved in localStorage `burhan_card_eyes`. To give a new kind of card an
+  eye, add its class to `CARDS`. Count-up animation (`burhan-polish.js`) skips hidden cards. Test: hideamt-test.
+- Amounts outside the cards (product prices, receipts, pop-up windows) are always shown.
+- Tests run on 2026-12-23: run-all, except the Back test (esbuild could not be installed in that session).

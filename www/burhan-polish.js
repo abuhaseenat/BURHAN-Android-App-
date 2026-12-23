@@ -43,9 +43,9 @@
  const RE=/^([−\-+]?)₦([\d,]+)$/;
  const SEL='.bzm-tile b,.bzq-sum b,.bz3-big,.bzq-stats b,.bzh2-score b,.bzx-receipt strong,.bzr-big,.bzr-hero strong';
  function countUp(scope){
-  if(!scope||html.classList.contains('bz-hide-amounts'))return;
+  if(!scope)return;
   scope.querySelectorAll(SEL).forEach(el=>{
-   if(el.children.length||el._bzCounting||el._bzCounted===el.textContent||!el.offsetParent)return;
+   if(window.BURHAN_EYES?.isHidden(el)||el.children.length||el._bzCounting||el._bzCounted===el.textContent||!el.offsetParent)return;
    const t=el.textContent.trim(),m=t.match(RE);if(!m)return;
    const target=+m[2].replace(/,/g,'');if(target<100){el._bzCounted=t;return;}
    const sign=m[1],start=performance.now(),dur=600;el._bzCounting=true;let last=null;

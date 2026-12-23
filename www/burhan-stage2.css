@@ -2506,11 +2506,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bz-num-down{filt
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-big.bz-num-up{filter:brightness(1.18) drop-shadow(0 0 10px rgba(242,194,91,.45))!important}
 
 /* Hide-amounts eye: round button above the bottom bar, by Reports (thumb reach) */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab{position:fixed!important;right:16px!important;bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;z-index:899!important;width:46px!important;height:46px!important;margin:0!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:linear-gradient(180deg,rgba(24,44,66,.9),rgba(11,22,34,.94))!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(217,162,74,.35)!important;box-shadow:0 8px 22px rgba(0,0,0,.38)!important;color:#F2C25B!important;opacity:1!important;transform:none!important;transition:opacity .2s ease,transform .2s ease!important}
-html[data-bz-theme="day"] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab{background:#FFFFFF!important;border-color:#E8D3B0!important;box-shadow:0 8px 22px rgba(14,33,51,.16)!important;color:#B8661A!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab.off{opacity:0!important;transform:scale(.7)!important;pointer-events:none!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab:active{transform:scale(.92)!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzEye.bz-eye-fab svg.bzi{width:22px!important;height:22px!important}
 
 /* Product page: one overview (funds merged in); the separate Product Funds tab is gone */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #productOverview [data-lux-module="productOverview"][data-lux-tab="funds"]{display:none!important}
@@ -3302,9 +3297,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet.bzrq
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet.bzrq>.bzd-body{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet>.bzd-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
 
-/* OPay-style eye beside the main balance */
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero-top button.bz-eyein{display:inline-grid!important;place-items:center!important;width:36px!important;height:36px!important;min-height:0!important;margin:-9px auto -9px 2px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;opacity:.8!important;flex:0 0 36px!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero-top button.bz-eyein svg.bzi{width:18px!important;height:18px!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) button.bz-eyein{display:inline-grid!important;place-items:center!important;width:40px!important;height:32px!important;min-height:0!important;margin:-6px 0 -6px 6px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;opacity:.8!important;vertical-align:middle!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) button.bz-eyein svg.bzi{width:20px!important;height:20px!important}
-html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) h2{display:inline-block!important;vertical-align:middle!important}
+/* One eye on each money card, beside the card's title */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) span.bz-eyein{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:30px!important;height:24px!important;margin:-6px 0 -6px 2px!important;padding:0!important;vertical-align:middle!important;opacity:.85!important;cursor:pointer!important;position:relative!important;z-index:3!important;flex:0 0 30px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) span.bz-eyein::after{content:"";position:absolute;inset:-8px -4px}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) span.bz-eyein svg.bzi{width:17px!important;height:17px!important;margin:0!important}

@@ -408,52 +408,56 @@
   const hide=id==='websiteCloud'&&!access().userId;nav.classList.toggle('bz-gone',hide);
  }
 
- /* ---------- Hide amounts (eye button) ---------- */
- const HKEY='burhan_hide_amounts';
- // every time the app opens, amounts start hidden (owner, 23 Dec); the eye shows them until the next opening
- try{if(!navigator.webdriver)localStorage.setItem(HKEY,'1');}catch(e){} // test browsers (webdriver) keep the last choice so tests can read amounts
- const hidden=()=>localStorage.getItem(HKEY)==='1';
- // amounts show as ₦**** (like a bank app) instead of a blur; the real text comes back when shown again.
- // Only the text on screen changes, never the records; typing boxes are never touched.
+ /* ---------- Hide amounts: one eye on each money card (owner, 23 Dec) ---------- */
+ // Each card remembers its own choice, also after the app is closed. Nothing hides or shows by itself.
+ const EKEY='burhan_card_eyes';
+ const CARDS='.bzh-hero,.bzh-card,.bzh-mini,.bzh-target,.bza-home,.bz3-hero,.bz3-card,.bz3-pair>*,.bzr-tile,.bzm-tile,.bzm-list,.bzm-prow';
+ const TITLES=['.bzh-kicker','.bz3-kicker','.bzh-cl','.bzh-ct','h3','small','b'];
+ let shut={};try{shut=JSON.parse(localStorage.getItem(EKEY))||{};}catch(e){}
+ // amounts show as ₦**** like a bank app. Only the text on screen changes, never the records; typing boxes are never touched.
  const MASKED=new Map();const MRE=/([−\-+]?\s?₦)\s?\d[\d,]*(\.\d+)?(?:[kKmM]\b)?/g;
- function tagMoney(scope){
-  if(!hidden())return;const w=document.createTreeWalker(scope||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦\s?\d/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,[contenteditable],#bzEye')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+ const titleOf=c=>{for(const q of TITLES){const t=c.querySelector(q);if(t)return t;}return null;};
+ const cardOf=el=>{let c=null;for(let x=el;x&&x!==document.body;x=x.parentElement)if(x.matches(CARDS))c=x;return c&&!c.querySelector('.bzx-receipt')?c:null;};
+ function keyOf(c){
+  const box=c.closest('section.view,#bzHome,#bzMoney,#bzStock,#bzSale,#bzBiz,#bzOrders');const where=box?box.id:'';
+  if(c.matches('.bzm-list'))return where+'|tile|'+mtab; // the list under a Money tile follows that tile's eye
+  if(c.matches('.bzm-tile'))return where+'|tile|'+c.dataset.mt;
+  const own=c.dataset.bzh||c.dataset.card||c.dataset.worth;if(own)return where+'|'+own;
+  const t=titleOf(c);
+  const name=(t?t.textContent:c.className).toLowerCase().replace(/january|february|march|april|may\b|june|july|august|september|october|november|december|today|this week|this month|[\d₦*,.]+/g,'').replace(/\s+/g,' ').trim();
+  return where+'|'+name;
+ }
+ const isHidden=el=>{const c=cardOf(el);return !!(c&&shut[keyOf(c)]);};
+ function mask(c){
+  const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦\s?\d/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,[contenteditable]')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
   const list=[];while(w.nextNode())list.push(w.currentNode);
   list.forEach(t=>{const o=t.nodeValue,m=o.replace(MRE,'$1****');if(m!==o){MASKED.set(t,o);t.nodeValue=m;}});
  }
- function unmaskAll(){MASKED.forEach((o,t)=>{if(t.isConnected&&/₦\*{4}/.test(t.nodeValue))t.nodeValue=o;});MASKED.clear();}
- function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);if(!h)unmaskAll();const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);pageEyes();}
- // OPay style: a small eye beside the main balance on the other money pages. All eyes share one setting.
- const eyeState=b=>{const h=hidden();if(b.dataset.h===String(h))return;b.dataset.h=String(h);b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');};
- const toggleHidden=()=>{localStorage.setItem(HKEY,hidden()?'0':'1');applyHidden();if(typeof window.toast==='function')window.toast(hidden()?'Amounts hidden':'Amounts shown');};
- function pageEyes(){
-  document.querySelectorAll('.bz3-hero:not(.bzu-ohero) .bz3-hero-top .bz3-kicker,#summary .bz3-pagehead h2,.bzm-head h2').forEach(k=>{
-   let b=k.nextElementSibling;
-   if(!b||!b.classList.contains('bz-eyein')){b=document.createElement('button');b.type='button';b.className='bz-eyein';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleHidden();});k.after(b);}
-   eyeState(b);
+ function syncEyes(){
+  MASKED.forEach((o,t)=>{if(!t.isConnected){MASKED.delete(t);return;}if(!isHidden(t.parentElement)){if(/₦\*{4}/.test(t.nodeValue))t.nodeValue=o;MASKED.delete(t);}});
+  document.querySelectorAll(CARDS).forEach(c=>{
+   if(cardOf(c)!==c||!/₦/.test(c.textContent))return;
+   const title=c.matches('.bzm-list')?null:titleOf(c),h=!!shut[keyOf(c)];
+   if(title){
+    let b=title.querySelector(':scope>.bz-eyein');
+    if(!b){b=document.createElement('span');b.className='bz-eyein';b.setAttribute('role','button');b.tabIndex=0;title.appendChild(b);}
+    if(b.dataset.h!==String(h)){b.dataset.h=String(h);b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}
+   }
+   if(h)mask(c);
   });
  }
- function buildEye(){
-  if($('bzEye')||!document.body)return;
-  // a round button just above the bottom bar, by Reports: easy for the thumb to reach
-  const b=document.createElement('button');b.type='button';b.id='bzEye';b.className='bz-eye bz-eye-fab off';
-  b.addEventListener('click',e=>{e.stopPropagation();toggleHidden();});
-  document.body.appendChild(b);applyHidden();placeEye();setInterval(placeEye,400);
- }
- // shown on pages with money on them, hidden when a window is open over the page
- const EYE_PAGES=['home']; // Home only, so it never covers anything on the other pages
- const EYE_COVER='.bzk-back:not(.closing):not(.bzh2-away),[role="dialog"]:not([hidden]),.modal-backdrop,#burhanTopMenu.open,#burhanTopMenu.is-open,#burhanExitDialog,#burhanAndroidLock,#burhanAndroidReveal,.bzq-open,#bzQ:not(.hidden),#burhanTopNotifications.open';
- function placeEye(){
-  const b=$('bzEye');if(!b)return;const nav=$('bzNav');
-  const page=EYE_PAGES.some(id=>{const v=$(id);return v&&v.offsetParent;});
-  let covered=false;try{covered=[...document.querySelectorAll(EYE_COVER)].some(el=>el.offsetParent||getComputedStyle(el).position==='fixed'&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden');}catch(e){}
-  const show=!!(nav&&nav.getClientRects().length&&getComputedStyle(nav).visibility!=='hidden'&&page&&!covered);
-  b.classList.toggle('off',!show);
- }
+ // caught first, so tapping an eye never also opens the card under it
+ const eyeTap=e=>{
+  const b=e.target.closest?.('.bz-eyein');if(!b||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const c=cardOf(b);if(!c)return;const k=keyOf(c);if(shut[k])delete shut[k];else shut[k]=1;
+  try{localStorage.setItem(EKEY,JSON.stringify(shut));}catch(err){}
+  syncEyes();
+ };
+ window.addEventListener('click',eyeTap,true);window.addEventListener('keydown',eyeTap,true);
+ window.BURHAN_EYES={isHidden};
  let eyePending=false;
- new MutationObserver(()=>{if(eyePending)return;eyePending=true;requestAnimationFrame(()=>{eyePending=false;pageEyes();});}).observe(document.documentElement,{childList:true,subtree:true});
- let tagPending=false;
- new MutationObserver(ms=>{if(!hidden()||tagPending)return;if(MASKED.size>400)MASKED.forEach((o,t)=>{if(!t.isConnected)MASKED.delete(t);});tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(()=>{if(eyePending)return;eyePending=true;requestAnimationFrame(()=>{eyePending=false;syncEyes();});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
  /* ---------- Clicks, wiring ---------- */
  document.addEventListener('click',e=>{
@@ -546,7 +550,7 @@
   if(typeof ra==='function'&&!ra.__bzh){const w=function(){const r=ra.apply(this,arguments);refresh();return r;};w.__bzh=true;window.renderAll=w;}
  }
  function start(){
-  buildNav();buildEye();ensureMoney();wrap();setTimeout(wrap,800);refresh();
+  buildNav();ensureMoney();wrap();setTimeout(wrap,800);refresh();
   ['burhan-sync-state','burhan-orders-updated','burhan-owner-ready','burhan-staff-access-ready','online','offline','focus','burhan-stock-updated'].forEach(ev=>window.addEventListener(ev,refresh));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   setInterval(()=>{if(!document.hidden&&!$('home')?.classList.contains('hidden'))refresh();},30000);

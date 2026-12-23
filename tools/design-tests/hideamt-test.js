@@ -10,22 +10,18 @@ const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.messag
 await p.goto("file://"+HTML);await p.waitForTimeout(4500);
 const log=(...a)=>console.log(...a);
 await p.evaluate(()=>window.BURHAN_HOME.go('home'));await p.waitForTimeout(600);
-const before=await p.evaluate(()=>document.body.innerText.match(/₦\s?\d[\d,]*/g)?.length||0);
-await p.evaluate(()=>document.getElementById('bzEye').click());await p.waitForTimeout(400);
-const hid=await p.evaluate(()=>({left:(document.body.innerText.match(/₦\s?\d[\d,]*/g)||[]).slice(0,5),stars:(document.body.innerText.match(/₦\*{4}/g)||[]).length}));
-await p.screenshot({path:process.argv[3]+'/home-hidden.png'});
-await p.evaluate(()=>{window.BURHAN_BANK.open();});await p.waitForTimeout(500);
-const lab=await p.evaluate(()=>document.getElementById('bzbAmt').closest('label').textContent.trim().slice(0,20));
-await p.locator('#bzbAmt').click();await p.keyboard.type('5000');
-const v=await p.evaluate(()=>document.getElementById('bzbAmt').value);
-await p.screenshot({path:process.argv[3]+'/move-hidden.png'});
-await p.evaluate(()=>{document.querySelector('#bzBankMove .bzd-x').click();});await p.waitForTimeout(400);
-await p.evaluate(()=>document.getElementById('bzEye').click());await p.waitForTimeout(400);
-const after=await p.evaluate(()=>({nums:document.body.innerText.match(/₦\s?\d[\d,]*/g)?.length||0,stars:(document.body.innerText.match(/₦\*{4}/g)||[]).length}));
-log(JSON.stringify({before,hid,lab,v,after}));
-const ok=before>3&&hid.left.length===0&&hid.stars>3&&v.replace(/,/g,'')==='5000'&&after.stars===0&&after.nums>=before;
+const home=async()=>{await p.evaluate(()=>window.BURHAN_HOME.go('home'));await p.waitForTimeout(900);};
+const read=()=>p.evaluate(()=>{const f=q=>{const c=document.querySelector(q);return c?{stars:/₦\*{4}/.test(c.textContent),nums:/₦\s?\d/.test(c.textContent),eye:!!c.querySelector('.bz-eyein')}:null;};return {hero:f('#bzHome .bzh-hero'),lent:f('#bzHome [data-bzh=lent]'),credit:f('#bzHome [data-bzh=credit]')};});
+const tap=async q=>{await p.evaluate(q=>document.querySelector(q+' .bz-eyein').click(),q);await p.waitForTimeout(500);};
+const reopen=async()=>{await p.reload();await p.waitForTimeout(4500);await home();};
+await home();const open0=await read();
+await tap('#bzHome [data-bzh=credit]');const one=await read();
+const windows=await p.evaluate(()=>document.querySelectorAll('.bzk-back').length);
+await p.screenshot({path:OUT+'/one-hidden.png',fullPage:true});
+await reopen();const again=await read();
+await tap('#bzHome [data-bzh=credit]');await reopen();const back=await read();
+log(JSON.stringify({open0,one,windows,again,back}));
+const shown=c=>c&&c.eye&&c.nums&&!c.stars,gone=c=>c&&c.eye&&c.stars&&!c.nums;
+const ok=shown(open0.hero)&&shown(open0.credit)&&gone(one.credit)&&shown(one.hero)&&shown(one.lent)&&windows===0&&gone(again.credit)&&shown(again.hero)&&shown(back.credit);
 log('hideamt',ok?'PASS':'FAIL');if(!ok)errs.unshift('hideamt FAIL');
-// a real phone (no webdriver) opens with amounts hidden
-{const p2=await ctx.newPage();await p2.addInitScript(()=>{Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false});localStorage.setItem('burhan_hide_amounts','0');});
- await p2.goto(p.url());await p2.waitForTimeout(3500);const h=await p2.evaluate(()=>localStorage.getItem('burhan_hide_amounts'));log('first open hidden',h);if(h!=='1')errs.unshift('hidden at open FAIL');await p2.close();}
 console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();
