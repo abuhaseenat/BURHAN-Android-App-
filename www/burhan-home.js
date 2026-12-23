@@ -413,7 +413,9 @@
  const hidden=()=>localStorage.getItem(HKEY)==='1';
  function tagMoney(scope){
   if(!hidden())return;const w=document.createTreeWalker(scope||document.body,NodeFilter.SHOW_TEXT,{acceptNode:t=>/₦/.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest('script,style,textarea,option,select,#bzEye')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
-  const list=[];while(w.nextNode())list.push(w.currentNode.parentElement);list.forEach(el=>el.setAttribute('data-bz-m',''));
+  const list=[];while(w.nextNode())list.push(w.currentNode.parentElement);
+  // never blur a box you type in (labels like "Amount (₦)" hold the input): the eye must not block recording
+  list.forEach(el=>{if(el.matches('label,[contenteditable]')||el.querySelector('input,textarea,select,[contenteditable]'))return;el.setAttribute('data-bz-m','');});
  }
  function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
  function buildEye(){

@@ -115,6 +115,7 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz-eye svg.bzi{width:22p
 /* Hide amounts */
 html.bz-hide-amounts body [data-bz-m]:not(input):not(textarea){filter:blur(7px)!important;-webkit-user-select:none!important;user-select:none!important}
 html.bz-hide-amounts body #bzEye [data-bz-m]{filter:none!important}
+html.bz-hide-amounts body label[data-bz-m],html.bz-hide-amounts body [data-bz-m]:has(input,textarea,select){filter:none!important;-webkit-user-select:auto!important;user-select:auto!important}
 
 /* Light press feedback */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-card:active,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-mini:active,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-qa button:active,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzHome .bzh-hero:active,html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzMoney .bzm-row:active{transform:scale(.98)!important}
