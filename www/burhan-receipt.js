@@ -21,12 +21,19 @@
   const bal=n(s.balance),paid=n(s.paid),cancelled=!!s.cancelled;
   const rets=Array.isArray(s.returns)?s.returns:[];
   const state=cancelled?{t:rets.length?'Returned':'Cancelled',k:'bad'}:rets.length?{t:'Part returned',k:'part'}:bal>0?(paid>0?{t:'Part paid',k:'part'}:{t:'On credit',k:'part'}):{t:'Successful',k:'ok'};
-  const items=(Array.isArray(s.items)?s.items:[]).map(x=>{const q=n(x.qty),u=n(x.unitPrice),dsc=n(x.discount);return {name:String(x.name||'Product')+(x.variantLabel?' · '+x.variantLabel:''),q,u,dsc,amt:q*(u-dsc)};});
-  const rows=[['Receipt no.',s.receiptNo||s.id],['Date',stamp(s.date)],['Customer',s.customer||'Walk-in customer'],...(s.phone?[['Phone',s.phone]]:[]),['Payment method',s.method||'—'],
+  // a product saved without a title shows its category instead of the word "Product"
+  const kind=x=>(DB().products||[]).find(z=>String(z.id)===String(x.productId))?.category;
+  const items=(Array.isArray(s.items)?s.items:[]).map(x=>{const q=n(x.qty),u=n(x.unitPrice),dsc=n(x.discount);return {name:String(x.name||kind(x)||'Product')+(x.variantLabel?' · '+x.variantLabel:''),q,u,dsc,amt:q*(u-dsc)};});
+  // each fact once: the receipt number is at the top, the date is under the amount
+  const day=v=>{const d=new Date(String(v).slice(0,10)+'T12:00:00');return isNaN(d)?String(v):`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;};
+  const credit=String(s.method||'').match(/^Credit(?:\s*\(deposit:\s*([^)]+)\))?/);
+  const method=credit?(credit[1]?`Credit · first payment by ${credit[1]}`:'Credit'):(s.method||'—');
+  const rows=[['Customer',s.customer||'Walk-in customer'],...(s.phone?[['Phone',s.phone]]:[]),['Payment',method],
    ...(s.source==='Website Order'?[['Sales channel','Website order'],['Online order',s.orderNumber||'—'],...(s.deliveryAddress?[['Delivery address',s.deliveryAddress]]:[])]:[]),
    ['Served by',s.performedBy||(s.performedByRole==='owner'?'Owner':'Staff')]];
-  const sums=[['Subtotal',s.subtotal??s.total],...(n(s.discount)?[['Discount','−'+cash(s.discount)]]:[]),['Amount paid',s.paid],...(bal>0?[['Balance to pay',s.balance],['Due date',s.dueDate?(()=>{const d=new Date(String(s.dueDate).slice(0,10)+'T12:00:00');return isNaN(d)?String(s.dueDate):`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;})():'Not set']]:[])];
-  return {state,items,rows,sums,bal};
+  const sums=[...(n(s.discount)?[['Subtotal',s.subtotal??s.total],['Discount','−'+cash(s.discount)]]:[])];
+  const after=[['Amount paid',s.paid],...(bal>0?[['Balance to pay',s.balance],...(s.dueDate?[['Due date',day(s.dueDate)]]:[])]:[])];
+  return {state,items,rows,sums,after,bal};
  }
 
  // ---- in-app receipt ------------------------------------------------------------
@@ -44,7 +51,7 @@
     <div class="bzrc-sec">${I.rows.map(([k,x])=>`<div class="bzrc-row"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}</div>
     <div class="bzrc-sec"><h4>Items · ${I.items.length}</h4>${I.items.map(x=>`<div class="bzrc-item"><div><b>${esc(x.name)}</b><small>${x.q} × ${cash(x.u)}${x.dsc?` · ${cash(x.dsc)} off each`:''}</small></div><strong>${cash(x.amt)}</strong></div>`).join('')||'<small class="bzrc-none">No items</small>'}</div>
     ${(Array.isArray(s.returns)&&s.returns.length)?`<div class="bzrc-sec bzrc-rets"><h4>Returned</h4>${s.returns.map(r=>`<div class="bzrc-item"><div><b>${esc((r.items||[]).map(x=>`${x.qty} × ${x.name||'Product'}${x.variantLabel?' · '+x.variantLabel:''}`).join(', '))}</b><small>${esc(stamp(r.date))}${r.reason?' · '+esc(r.reason):''}${n(r.debtCut)?` · debt −${cash(r.debtCut)}`:''}</small></div><strong>${n(r.refund)?'−'+cash(r.refund):'—'}</strong></div>`).join('')}</div>`:''}
-    <div class="bzrc-sec bzrc-sum">${I.sums.map(([k,x],i)=>`<div class="bzrc-row${k==='Balance to pay'?' due':''}"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}<div class="bzrc-row total"><span>Total</span><b>${cash(s.total)}</b></div></div>
+    <div class="bzrc-sec bzrc-sum">${I.sums.map(([k,x])=>`<div class="bzrc-row"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}<div class="bzrc-row total"><span>Total</span><b>${cash(s.total)}</b></div>${I.after.map(([k,x])=>`<div class="bzrc-row${k==='Balance to pay'?' due':''}"><span>${esc(k)}</span><b>${v(x)}</b></div>`).join('')}</div>
     <div class="bzrc-foot"><p>${esc(c.footer)}</p>${c.phone||c.address?`<small>${esc([c.phone,c.address].filter(Boolean).join(' · '))}</small>`:''}</div>
     <i class="bzrc-edge" aria-hidden="true"></i>
    </div>
@@ -71,7 +78,7 @@
   const meas=document.createElement('canvas').getContext('2d');
   const wrap=(t,max,font)=>{meas.font=font;const out=[];let line='';String(t||'').split(/\s+/).forEach(w=>{const tt=line?line+' '+w:w;if(meas.measureText(tt).width>max&&line){out.push(line);line=w;}else line=tt;});if(line)out.push(line);return out;};
   const rowH=64,itemH=96;
-  const H=640+I.rows.length*rowH+110+I.items.length*itemH+60+(I.sums.length+1)*rowH+100+wrap(c.footer,W-2*P-80,`600 30px ${F}`).length*42+(c.phone||c.address?50:0)+60;
+  const H=640+I.rows.length*rowH+110+I.items.length*itemH+60+(I.sums.length+I.after.length+1)*rowH+10+wrap(c.footer,W-2*P-80,`600 30px ${F}`).length*42+(c.phone||c.address?50:0)+20;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const rr=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();};
   const T=(t,x,y,font,col,al='left',max)=>{g.font=font;g.fillStyle=col;g.textAlign=al;max?g.fillText(String(t??''),x,y,max):g.fillText(String(t??''),x,y);};
@@ -104,12 +111,12 @@
   y+=24;rule(y);y+=62;T(`Items · ${I.items.length}`,L,y,`800 29px ${F}`,ink);y+=10;
   I.items.forEach(x=>{y+=itemH-40;T(x.name,L,y,`700 28px ${F}`,ink,'left',cw*0.62);T(cash(x.amt),R,y,`800 28px ${F}`,ink,'right');y+=36;T(`${x.q} × ${cash(x.u)}${x.dsc?` · ${cash(x.dsc)} off each`:''}`,L,y,`500 24px ${F}`,muted);y+=4;});
   y+=28;rule(y);y+=12;
-  I.sums.forEach(([k,v])=>row(k,v,k==='Balance to pay'?'#C0392B':ink));
-  y+=14;rule(y,ink,3);y+=56;T('Total',L,y,`800 32px ${F}`,ink);T(cash(s.total),R,y,`900 38px ${F}`,gold,'right');y+=30;rule(y,ink,3);y+=78;
+  I.sums.forEach(([k,v])=>row(k,v));
+  y+=14;rule(y,ink,3);y+=56;T('Total',L,y,`800 32px ${F}`,ink);T(cash(s.total),R,y,`900 38px ${F}`,gold,'right');y+=30;rule(y,ink,3);
+  I.after.forEach(([k,v])=>k==='Balance to pay'?row(k,v,'#C0392B',`900 34px ${F}`):row(k,v));
+  y+=78;
   wrap(c.footer,W-2*P,`600 29px ${F}`).forEach(ln=>{T(ln,W/2,y,`600 29px ${F}`,ink,'center');y+=42;});
   if(c.phone||c.address){T([c.phone,c.address].filter(Boolean).join(' · '),W/2,y+4,`500 24px ${F}`,muted,'center',cw);y+=50;}
-  g.fillStyle='#F6F8FA';g.fillRect(0,H-64,W,64);
-  T(`${store()} · ${s.receiptNo||s.id}`,W/2,H-24,`600 21px ${F}`,'#8A97A6','center',W-2*P);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
  }
 

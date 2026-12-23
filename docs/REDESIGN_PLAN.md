@@ -1423,3 +1423,13 @@ Next steps, safest first (measure each before doing it):
 - Tests run on 2026-12-23: run-all, except the Back test (esbuild could not be installed in that session).
 - Customer WhatsApp messages (receipts, credit statement/reminder/payment notice, order updates, requests, new
   arrivals) now end with the Hub link (`burhanWithHub` in `www/burhan-wa.js`). Not supplier or money-lent messages.
+
+## 85. Doubled credit payment, clean receipt, one eye for the same money (2026-12-23)
+- Bug: a part-paid credit sale synced back showed the payment twice (₦5,000 paid showed ₦10,000, nothing owed). The phone's
+  payment id is short, the cloud row id is a uuid made from it, and the pull treated them as two payments. Now the pull keeps
+  the app's id (`legacy_data.id`), and already doubled phones are repaired quietly (`BURHAN_PAYMENT_REPAIR` in
+  `record-sync-processor.js`). Cloud data was right and was not changed. Test: twinpay-test.
+- Receipt: number and date no longer repeated; order is Total, Amount paid, Balance to pay. A product with no title shows its category.
+- Eyes: POS, Charging, Products, Expenses, Money lent and Credit share one eye between Home, their page and Money
+  (`burhan_card_eyes` keys `money|...`). Test: hideamt-test.
+

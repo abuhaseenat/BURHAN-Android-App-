@@ -45,6 +45,7 @@ Back-button simulator in `tools/design-tests/sim/back.js`). `opening-record.js` 
 - Work on a separate `claude/...` branch. Latest work branch: `claude/sharp-noether-0w2et9`.
 
 ## State on 20 Dec 2026
+- 23 Dec (later): doubled credit payment fixed, cleaner receipt, eyes joined between Home and business pages (plan section 85). Not yet checked on the phone.
 - 23 Dec: **one eye on each money card**, choice remembered after closing (plan section 84). APK 430 built (also adds the shop website link to customer messages); not yet checked on the phone.
 - Previous app: **APK 427** (in use since 406; 407 reminders, 408 partner share, 409 empty-shop fix, 410–413 card animations).
 - Decided: stay on the testing Supabase project; Hub home delivery stays "Coming soon";

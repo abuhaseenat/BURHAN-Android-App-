@@ -418,7 +418,20 @@
  const MASKED=new Map();const MRE=/([−\-+]?\s?₦)\s?\d[\d,]*(\.\d+)?(?:[kKmM]\b)?/g;
  const titleOf=c=>{for(const q of TITLES){const t=c.querySelector(q);if(t)return t;}return null;};
  const cardOf=el=>{let c=null;for(let x=el;x&&x!==document.body;x=x.parentElement)if(x.matches(CARDS))c=x;return c&&!c.querySelector('.bzx-receipt')?c:null;};
- function keyOf(c){
+ // The same money shown in two places (Home card, business page, Money page) shares one eye (owner, 23 Dec).
+const PAGE={posOverview:'pos',chargingOverview:'charging',productOverview:'products',expenses:'expenses',moneyLent:'lent',creditOverview:'credit'};
+const CARDKEY={pos:'pos',charging:'charging',products:'products',funds:'products',expenses:'expenses',lent:'lent',credit:'credit',loans:'lent'};
+function moneyOf(c){
+  if(c.matches('.bz3-hero'))return PAGE[c.closest('section.view')?.id]||'';
+  if(c.matches('.bzm-tile'))return CARDKEY[c.dataset.mt]||'';
+  if(c.matches('.bzm-list'))return CARDKEY[mtab]||'';
+  if(c.matches('.bzh-card,.bzh-mini,.bzm-prow'))return CARDKEY[c.dataset.card||c.dataset.bzh]||'';
+  return '';
+}
+function keyOf(c){
+  const money=moneyOf(c);return money?'money|'+money:placeKey(c);
+}
+function placeKey(c){
   const box=c.closest('section.view,#bzHome,#bzMoney,#bzStock,#bzSale,#bzBiz,#bzOrders');const where=box?box.id:'';
   if(c.matches('.bzm-list'))return where+'|tile|'+mtab; // the list under a Money tile follows that tile's eye
   if(c.matches('.bzm-tile'))return where+'|tile|'+c.dataset.mt;
@@ -454,7 +467,11 @@
   try{localStorage.setItem(EKEY,JSON.stringify(shut));}catch(err){}
   syncEyes();
  };
- window.addEventListener('click',eyeTap,true);window.addEventListener('keydown',eyeTap,true);
+ // keep what was hidden before the eyes were joined: hidden in either place stays hidden in both
+{const OLD={'bzHome|pos':'pos','bzHome|charging':'charging','bzHome|products':'products','bzHome|expenses':'expenses','bzHome|lent':'lent','bzHome|credit':'credit','bzMoney|tile|loans':'lent','bzMoney|tile|credit':'credit','bzMoney|expenses':'expenses','bzMoney|funds':'products','bzMoney|lent':'lent','bzMoney|credit':'credit','posOverview|current float':'pos','chargingOverview|available balance':'charging','productOverview|product balance':'products','expenses|spent in':'expenses','moneyLent|people owe you':'lent','creditOverview|customers owe you':'credit'};
+ let moved=false;for(const k in OLD)if(shut[k]){shut['money|'+OLD[k]]=1;delete shut[k];moved=true;}
+ if(moved)try{localStorage.setItem(EKEY,JSON.stringify(shut));}catch(err){}}
+window.addEventListener('click',eyeTap,true);window.addEventListener('keydown',eyeTap,true);
  window.BURHAN_EYES={isHidden};
  let eyePending=false;
  new MutationObserver(()=>{if(eyePending)return;eyePending=true;requestAnimationFrame(()=>{eyePending=false;syncEyes();});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});

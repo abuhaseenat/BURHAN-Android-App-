@@ -232,10 +232,14 @@
         byId.set(String(id),{...payment,id});
       });
       (result.data||[]).forEach(payment=>{
+        // The app's own short id is kept inside legacy_data; the cloud row has a uuid made from it.
+        // Same payment, so it must not be counted twice.
+        const own=payment.legacy_data?.id;
+        const id=byId.has(String(payment.id))?payment.id:(own||payment.id);
         const value=payment.legacy_data&&Object.keys(payment.legacy_data).length
-          ?{...payment.legacy_data,id:payment.id}
-          :{id:payment.id,amount:Number(payment.amount)||0,method:payment.method||'',date:payment.paid_at||''};
-        byId.set(String(payment.id),value);
+          ?{...payment.legacy_data,id}
+          :{id,amount:Number(payment.amount)||0,method:payment.method||'',date:payment.paid_at||''};
+        byId.set(String(id),value);
       });
       base.payments=[...byId.values()];
       if((result.data||[]).length){
@@ -279,6 +283,10 @@
     const legacy=row.legacy_data&&typeof row.legacy_data==='object'?{...row.legacy_data,id:row.id}:
       {id:row.id,amount:row.amount,method:row.method,date:row.paid_at};
     let index=debt.payments.findIndex(x=>idText(x.id)===idText(row.id));
+    const own=row.legacy_data?.id;
+    if(index<0&&own)index=debt.payments.findIndex(x=>idText(x.id)===idText(own));
+    if(index>=0)legacy.id=debt.payments[index].id;
+    else if(own)legacy.id=own;
     if(index<0)index=debt.payments.findIndex(x=>!x.id&&Number(x.amount)===Number(legacy.amount)&&String(x.method||'')===String(legacy.method||'')&&
       (debt.source==='Website Order'||String(x.date||x.paidAt||'')===String(legacy.date||legacy.paidAt||'')));
     if(operation==='DELETE'){if(index>=0)debt.payments.splice(index,1);}
@@ -296,6 +304,35 @@
     }
     return true;
   };
+  // Phones that already counted a payment twice: same time, amount and method, one with the app's id and one
+  // with the cloud's uuid. Drop the cloud copy and put paid/balance right. Nothing is sent to the cloud.
+  const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const twinKey=p=>JSON.stringify([String(p.date||p.paidAt||''),Number(p.amount)||0,String(p.method||'')]);
+  const dropTwinPayments = d => {
+    let fixed=0;
+    (d?.debts||[]).forEach(debt=>{
+      const list=Array.isArray(debt.payments)?debt.payments:[];
+      const own=new Map();
+      list.forEach(p=>{if(p.id&&!UUID.test(p.id)&&(p.date||p.paidAt))own.set(twinKey(p),(own.get(twinKey(p))||0)+1);});
+      const keep=list.filter(p=>{const k=twinKey(p);if(UUID.test(p.id||'')&&own.get(k)>0){own.set(k,own.get(k)-1);return false;}return true;});
+      if(keep.length===list.length)return;
+      debt.payments=keep;debt.paid=keep.reduce((sum,p)=>sum+(Number(p.amount)||0),0);debt.balance=Math.max(0,(Number(debt.total)||0)-debt.paid);
+      const sale=(d.sales||[]).find(x=>idText(x.id)===idText(debt.saleId));
+      if(sale){sale.paid=debt.paid;sale.balance=debt.balance;}
+      fixed++;
+    });
+    return fixed;
+  };
+  const repairTwinPayments = () => {
+    try{
+      const d=typeof db!=='undefined'?db:window.db;
+      if(!d||!window.burhanRestoreQuietly)return;
+      window.burhanRestoreQuietly(()=>{if(dropTwinPayments(d)){window.save?.();window.renderAll?.();}});
+    }catch(e){console.warn('BURHAN payment repair skipped',e);}
+  };
+  setTimeout(repairTwinPayments,2500);
+  window.addEventListener('burhan-sync-state',repairTwinPayments);
+  window.BURHAN_PAYMENT_REPAIR=repairTwinPayments;
   const dateKey = value => {
     if(!value)return '';
     const time=Date.parse(value);return Number.isNaN(time)?String(value):new Date(time).toISOString();

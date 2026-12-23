@@ -20,7 +20,21 @@ const windows=await p.evaluate(()=>document.querySelectorAll('.bzk-back').length
 await p.screenshot({path:OUT+'/one-hidden.png',fullPage:true});
 await reopen();const again=await read();
 await tap('#bzHome [data-bzh=credit]');await reopen();const back=await read();
-log(JSON.stringify({open0,one,windows,again,back}));
+// one eye for the same money: Home and the business page follow each other, both ways
+const PAGES=[['pos','posOverview','[data-card=pos]'],['charging','chargingOverview','[data-card=charging]'],['products','productOverview','[data-card=products]'],['expenses','expenses','[data-card=expenses]'],['lent','moneyLent','[data-bzh=lent]'],['credit','creditOverview','[data-bzh=credit]']];
+const go=async v=>{await p.evaluate(v=>window.BURHAN_HOME.go(v),v);await p.waitForTimeout(1200);};
+const state=q=>p.evaluate(q=>{const c=[...document.querySelectorAll(q)].find(e=>e.offsetParent!==null);return c?{stars:/₦\*{4}/.test(c.textContent),nums:/₦\s?\d/.test(c.textContent),eye:!!c.querySelector('.bz-eyein')}:null;},q);
+const sync={};
+for(const [n,view,hq] of PAGES){
+ const h='#bzHome '+hq,inner='#'+view+' .bz3-hero';
+ await home();await tap(h);await go(view);const a=await state(inner);
+ await tap(inner);await home();const b=await state(h);
+ await go(view);await tap(inner);await home();const c=await state(h);
+ await tap(h);await go(view);const d=await state(inner);
+ sync[n]=!!(a&&a.stars&&!a.nums&&b&&b.nums&&!b.stars&&c&&c.stars&&d&&d.nums&&!d.stars);
+ if(!sync[n])errs.unshift('hideamt sync FAIL '+n+' '+JSON.stringify({a,b,c,d}));
+}
+log(JSON.stringify({open0,one,windows,again,back,sync}));
 const shown=c=>c&&c.eye&&c.nums&&!c.stars,gone=c=>c&&c.eye&&c.stars&&!c.nums;
 const ok=shown(open0.hero)&&shown(open0.credit)&&gone(one.credit)&&shown(one.hero)&&shown(one.lent)&&windows===0&&gone(again.credit)&&shown(again.hero)&&shown(back.credit);
 log('hideamt',ok?'PASS':'FAIL');if(!ok)errs.unshift('hideamt FAIL');
