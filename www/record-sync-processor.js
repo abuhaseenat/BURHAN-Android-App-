@@ -323,11 +323,39 @@
     });
     return fixed;
   };
+  // A cancelled sale owes nothing. If "Fix this sale" ran while the payment was still doubled, it also gave back
+  // more than was ever paid: that wrong line leaves the products money statement. Only for fixes (no cash was handed out).
+  const num=v=>Number(v)||0;
+  const settleCancelled = d => {
+    let fixed=0;
+    (d?.sales||[]).filter(s=>s.cancelled).forEach(sale=>{
+      const debt=(d.debts||[]).find(x=>idText(x.saleId)===idText(sale.id)); if(!debt)return;
+      let changed=false;
+      const rets=Array.isArray(sale.returns)?sale.returns:[], ret=rets[0];
+      const real=(debt.payments||[]).reduce((sum,p)=>sum+num(p.amount),0);
+      if(rets.length===1&&ret.reason==='Fixing the sale'&&ret.refundFrom==='products'&&real>0&&num(ret.refund)>real){
+        const pf=d.productFinance, list=pf?.movements||[];
+        const got=list.find(m=>m.type==='sale_receipt'&&idText(m.refId)===idText(sale.id));
+        const back=list.find(m=>m.type==='sale_refund'&&idText(m.refId)===idText(ret.id));
+        if(back){
+          if(got&&num(got.amount)===real)pf.movements=list.filter(m=>m!==got&&m!==back);
+          else back.amount=-real;
+          ret.refund=real;ret.debtCut=Math.max(0,num(ret.value)-real);changed=true;
+        }
+      }
+      if(num(debt.balance)>0||num(sale.balance)>0){
+        debt.balance=0;debt.total=num(debt.paid);sale.balance=0;
+        sale.paid=Math.max(0,num(debt.paid)-rets.reduce((sum,r)=>sum+num(r.refund),0));changed=true;
+      }
+      if(changed)fixed++;
+    });
+    return fixed;
+  };
   const repairTwinPayments = () => {
     try{
       const d=typeof db!=='undefined'?db:window.db;
       if(!d||!window.burhanRestoreQuietly)return;
-      window.burhanRestoreQuietly(()=>{if(dropTwinPayments(d)){window.save?.();window.renderAll?.();}});
+      window.burhanRestoreQuietly(()=>{const n=dropTwinPayments(d)+settleCancelled(d);if(n){window.save?.();window.renderAll?.();}});
     }catch(e){console.warn('BURHAN payment repair skipped',e);}
   };
   setTimeout(repairTwinPayments,2500);

@@ -1433,3 +1433,11 @@ Next steps, safest first (measure each before doing it):
 - Eyes: POS, Charging, Products, Expenses, Money lent and Credit share one eye between Home, their page and Money
   (`burhan_card_eyes` keys `money|...`). Test: hideamt-test.
 
+## 86. Fix after APK 431: cancelled sale still owing (2026-12-23)
+- "Fix this sale" had run while the payment was doubled: it gave back ₦7,000 for ₦3,500 paid, and after the repair the
+  cancelled sale showed ₦3,500 owing. The repair now settles cancelled sales (owes nothing) and removes the wrong
+  statement lines (fixes only). Recent payments and Payment history leave out money paid at the time of the sale.
+- Open question for the owner: "Miscalculated" keeps the short on its day; they expect it to come off the day they
+  settle it, not stay on the short day. Not changed yet.
+- hideamt-test waits before reload (the test browser could drop the last saved value).
+

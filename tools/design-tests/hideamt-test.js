@@ -13,7 +13,7 @@ await p.evaluate(()=>window.BURHAN_HOME.go('home'));await p.waitForTimeout(600);
 const home=async()=>{await p.evaluate(()=>window.BURHAN_HOME.go('home'));await p.waitForTimeout(900);};
 const read=()=>p.evaluate(()=>{const f=q=>{const c=document.querySelector(q);return c?{stars:/₦\*{4}/.test(c.textContent),nums:/₦\s?\d/.test(c.textContent),eye:!!c.querySelector('.bz-eyein')}:null;};return {hero:f('#bzHome .bzh-hero'),lent:f('#bzHome [data-bzh=lent]'),credit:f('#bzHome [data-bzh=credit]')};});
 const tap=async q=>{await p.evaluate(q=>document.querySelector(q+' .bz-eyein').click(),q);await p.waitForTimeout(500);};
-const reopen=async()=>{await p.reload();await p.waitForTimeout(4500);await home();};
+const reopen=async()=>{await p.waitForTimeout(2500);await p.reload();await p.waitForTimeout(4500);await home();};
 await home();const open0=await read();
 await tap('#bzHome [data-bzh=credit]');const one=await read();
 const windows=await p.evaluate(()=>document.querySelectorAll('.bzk-back').length);

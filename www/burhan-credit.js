@@ -22,9 +22,12 @@
  const nice=s=>{const d=day(s);if(!d)return esc(s||'');const k=ymd(d),t=ymd(new Date()),y=ymd(new Date(Date.now()-864e5));return k===t?'Today':k===y?'Yesterday':`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;};
  const between=(a,b)=>Math.round((b-a)/864e5);
  const initial=s=>esc((String(s||'?').trim().charAt(0)||'?').toUpperCase());
- const debts=()=>Array.isArray(DB().debts)?DB().debts:[];
+ // a cancelled sale is not a credit account any more
+ const debts=()=>{const off=new Set((DB().sales||[]).filter(x=>x.cancelled).map(x=>String(x.id)));return (Array.isArray(DB().debts)?DB().debts:[]).filter(d=>!off.has(String(d.saleId)));};
  const bal=d=>Math.max(0,n(d.balance));
- const payments=()=>debts().flatMap(d=>(Array.isArray(d.payments)?d.payments:[]).map(p=>({...p,customer:d.customer||'Customer',saleId:d.saleId||d.id||''})));
+ const payments=()=>debts().flatMap(d=>(Array.isArray(d.payments)?d.payments:[]).map(p=>({...p,customer:d.customer||'Customer',saleId:d.saleId||d.id||'',atSale:!!p.date&&p.date===d.date})));
+ // money paid while buying is not a later payment: the payment lists leave it out (it stays on the customer's card)
+ const repayments=()=>payments().filter(p=>!p.atSale);
  let show='open',q='',openId=null,openCount=0,drawing=false;
  const payCount=id=>{const d=debts().find(x=>String(x.id)===String(id));return Array.isArray(d?.payments)?d.payments.length:0;};
 
@@ -74,7 +77,7 @@
  function overview(){
   const T=totals(),lateList=T.open.filter(late),lateSum=lateList.reduce((s,d)=>s+bal(d),0);
   const owing=T.open.slice().sort((a,b)=>(late(b)-late(a))||(bal(b)-bal(a)));
-  const recent=payments().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
+  const recent=repayments().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
   return `<section class="bz3-hero bzl-hero">
     <div class="bz3-hero-top"><span class="bz3-kicker">CUSTOMERS OWE YOU</span><span class="bzl-count">${T.open.length} ${T.open.length===1?'customer':'customers'}</span></div>
     <strong class="bz3-big">${cash(T.owed)}</strong>
@@ -109,7 +112,7 @@
    ${list.length?list.map(card).join(''):`<p class="bz3-empty bzl-emptycard">${all.length?'No customer matches.':'No credit sales yet.'}</p>`}`;
  }
  function paymentsTab(){
-  const rows=payments().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const rows=repayments().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   if(!rows.length)return `<div class="bzl-top"><div><h3>Payments</h3></div></div><p class="bz3-empty bzl-emptycard">No repayments recorded yet.</p>`;
   const g={};rows.forEach(r=>{const k=String(r.date||'').slice(0,7);(g[k]=g[k]||[]).push(r);});
   return `<div class="bzl-top"><div><h3>Payments</h3><small>${rows.length} payments · ${cash(rows.reduce((s,r)=>s+n(r.amount),0))} in total</small></div></div>`+

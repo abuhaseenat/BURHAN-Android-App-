@@ -34,4 +34,26 @@ await p.evaluate(()=>window.showReceiptModal('s1'));await p.waitForTimeout(900);
 await p.locator('.bzrc-paper').screenshot({path:OUT+'/receipt-app.png'});
 const url=await p.evaluate(async()=>{const s=(window.db||db).sales.find(z=>z.id==='s1');const blob=await window.makeReceiptImage(s);return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});});
 fs.writeFileSync(OUT+'/receipt-share.png',Buffer.from(url.split(',')[1],'base64'));
+// 3. "Fix this sale" done while the payment was doubled (what happened to Maryam)
+const t1='2026-12-23T05:14:26.629Z',t2='2026-12-23T12:45:09.918Z';
+for(const already of [false,true]){
+ const m=JSON.parse(JSON.stringify(require('./seed.js').db));
+ const a={id:'oldpay',date:t1,amount:3500,method:'Cash'},nw={id:'newpay',date:t2,amount:3500,method:'Cash'};
+ m.sales=[{id:'S1',date:t1,items:[],total:7500,paid:already?3500:0,balance:already?3500:0,cancelled:true,customer:'Maryam',returns:[{id:'r1',value:7500,refund:7000,debtCut:500,refundFrom:'products',reason:'Fixing the sale'}]},{id:'S2',date:t2,items:[],total:7500,paid:3500,balance:4000,customer:'Maryam'}];
+ m.debts=[{id:'D1',saleId:'S1',customer:'Maryam',date:t1,total:7000,paid:already?3500:7000,balance:already?3500:0,payments:already?[a]:[a,{...a,id:UU}]},{id:'D2',saleId:'S2',customer:'Maryam',date:t2,total:7500,paid:3500,balance:4000,payments:[nw]}];
+ m.productFinance={openingBalance:119323,movements:[{id:'m1',type:'sale_receipt',refId:'S1',amount:3500,date:t1},{id:'m2',type:'sale_refund',refId:'r1',amount:-7000,date:t2},{id:'m3',type:'sale_receipt',refId:'S2',amount:3500,date:t2}]};
+ const c2=await b.newContext({viewport:{width:390,height:844}});
+ await c2.route(/cdn\.jsdelivr\.net|vendor\/supabase/,r=>r.fulfill({status:200,contentType:'text/javascript',body:'window.supabase=undefined;'}));
+ await c2.route(/supabase\.co/,r=>r.abort());
+ await c2.addInitScript(d=>{if(!localStorage.getItem('burhan_business_build1'))localStorage.setItem('burhan_business_build1',d);window.BURHAN_ACCESS={userId:'u1',displayName:'Abdulhalim',businessId:'11111111-1111-4111-8111-111111111111',role:'owner',permissions:{}};},JSON.stringify(m));
+ const q=await c2.newPage();q.on('pageerror',e=>errs.push(e.message.slice(0,200)));
+ await q.goto('file://'+HTML);await q.waitForTimeout(5500);
+ await q.evaluate(()=>window.BURHAN_PAYMENT_REPAIR());
+ const g=await q.evaluate(()=>{const D=window.db||db;return {owe:D.debts.map(x=>x.balance),money:D.productFinance.openingBalance+D.productFinance.movements.reduce((s,x)=>s+x.amount,0),lines:D.productFinance.movements.map(x=>x.id)};});
+ check('maryam '+already,String(g.owe)==='0,4000'&&g.money===122823&&String(g.lines)==='m3',g);
+ await q.evaluate(()=>window.BURHAN_HOME.go('creditOverview'));await q.waitForTimeout(1500);
+ const txt=await q.evaluate(()=>document.querySelector('#creditOverview').innerText);
+ check('no deposits in recent payments '+already,/No payments yet/.test(txt)&&!/3,500/.test(txt.split('Recent payments')[1]||''),txt.slice(0,600));
+ await c2.close();
+}
 console.log('errors',JSON.stringify(errs.slice(0,8)));await b.close();})();
