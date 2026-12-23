@@ -3364,3 +3364,4 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bzrc-fixrow{display:flex;gap:8px;margin:4px 16px 16px}
 @P :not(#bz4) .bzrc-fixrow .bzrc-return{flex:1;width:auto;margin:0;padding:0 8px;font-size:14px}
 @P :not(#bz4) .bzrc-fixrow .bzrc-fix{color:var(--bz-gold);border-color:var(--bz-gold)}
+@P :not(#bz4) .bzc-hrow .bzc-pfix{flex:none;min-height:30px;margin:0 0 0 8px;padding:0 10px;border-radius:9px;font-size:12px;font-weight:700;background:transparent;color:var(--bz-gold);border:1px solid var(--bz-gold)}

@@ -194,7 +194,7 @@
  }
 
  // ---- statement ---------------------------------------------------------------------
- const KIND={sale_receipt:'Sale',credit_repayment:'Credit paid',restock:'Restock',manual_add:'Money added',manual_adjust:'Balance adjusted',deposit:'Put in',withdraw:'Taken out',transfer_in:'Moved in',transfer_out:'Moved out',supplier_pay:'Supplier paid',new_stock:'New product',sale_refund:'Money given back',customer_deposit:'Customer deposit',deposit_refund:'Deposit given back',deposit_used:'Deposit used in a sale',trip_undo:'Sort undone',expense:'Expense',loan_out:'Money lent',repayment_in:'Loan repaid',funds_held_received:'Funds held',credit_collected:'Held funds paid out',borrower_credit_received:'Credit received'};
+ const KIND={sale_receipt:'Sale',credit_repayment:'Credit paid',restock:'Restock',manual_add:'Money added',manual_adjust:'Balance adjusted',deposit:'Put in',withdraw:'Taken out',transfer_in:'Moved in',transfer_out:'Moved out',supplier_pay:'Supplier paid',new_stock:'New product',sale_refund:'Money given back',customer_deposit:'Customer deposit',deposit_refund:'Deposit given back',deposit_used:'Deposit used in a sale',credit_payment_fix:'Credit payment fixed',trip_undo:'Sort undone',expense:'Expense',loan_out:'Money lent',repayment_in:'Loan repaid',funds_held_received:'Funds held',credit_collected:'Held funds paid out',borrower_credit_received:'Credit received'};
  function rows(){
   const all=typeof window.BURHAN_productFinanceRows==='function'?window.BURHAN_productFinanceRows():[];
   const sales=new Map((DB().sales||[]).map(s=>[String(s.id),s]));

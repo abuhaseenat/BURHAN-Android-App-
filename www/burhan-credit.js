@@ -67,7 +67,7 @@
      <div class="bzc-btns"><button type="button" class="bzc-cancel" data-toggle="${id}">Cancel</button><button type="button" class="bzc-save" data-bc-pay="${id}">${ic('check')}Save payment</button></div>
     </div>`:`<div class="bzc-btns"><button type="button" class="bzc-share" data-bc-share="${id}">${ic('whatsapp')}Statement</button><button type="button" class="bzc-save" data-toggle="${id}">${ic('plus')}Record payment</button></div>`)
    :`<div class="bzc-btns"><button type="button" class="bzc-share" data-bc-share="${id}">${ic('whatsapp')}Statement</button></div>`}
-   ${pays.length?`<details class="bzc-hist"><summary>${pays.length} payment${pays.length===1?'':'s'}</summary>${pays.map(p=>`<div class="bzc-hrow"><span>${nice(p.date)} · ${esc(p.method||'—')}</span><b class="gain">+${cash(p.amount)}</b></div>`).join('')}</details>`:''}
+   ${pays.length?`<details class="bzc-hist"><summary>${pays.length} payment${pays.length===1?'':'s'}</summary>${pays.map(p=>`<div class="bzc-hrow"><span>${nice(p.date)} · ${esc(p.method||'—')}</span><b class="gain">+${cash(p.amount)}</b>${window.BURHAN_PAYFIX?.canEdit?.()?`<button type="button" class="bzc-pfix" data-pfix="${id}" data-pid="${esc(p.id)}">Fix</button>`:''}</div>`).join('')}</details>`:''}
   </article>`;
  }
 
@@ -153,6 +153,7 @@
   if(!e.target.closest('#creditOverviewBody'))return;
   const r=e.target.closest('.bzc-row');if(r){openId=String(r.dataset.cid);openCount=payCount(openId);show='all';q='';setTab('credits');setTimeout(()=>document.querySelector(`#creditOverviewBody [data-card="${CSS.escape(openId)}"]`)?.scrollIntoView({block:'center'}),60);return;}
   const tg=e.target.closest('[data-toggle]');if(tg){openId=openId===String(tg.dataset.toggle)?null:String(tg.dataset.toggle);openCount=openId?payCount(openId):0;draw();if(openId)setTimeout(()=>$('bc-amt-'+openId)?.focus(),30);return;}
+  const pf=e.target.closest('[data-pfix]');if(pf){window.BURHAN_PAYFIX?.open?.(pf.dataset.pfix,pf.dataset.pid);return;}
   const f=e.target.closest('[data-fill]');if(f){const i=$('bc-amt-'+f.dataset.fill);if(i)i.value=f.dataset.amt;return;}
   const m=e.target.closest('[data-m]');if(m){const sel=$('bc-method-'+m.dataset.for);if(sel)sel.value=m.dataset.m;m.parentElement.querySelectorAll('.bzc-m').forEach(x=>x.classList.toggle('on',x===m));return;}
   const sh=e.target.closest('[data-show]');if(sh){show=sh.dataset.show;if(active()!=='credits')setTab('credits');else draw();return;}
