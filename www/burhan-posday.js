@@ -3,7 +3,7 @@
  * (posExpected / posResult in index.html). When the closing is below it, the day is "to check" until the owner
  * chooses: I found it (fix the closing), Loss with a reason, or Missing (no reason). Loss and missing both reduce
  * that day's gain. Records keep: missingStatus ('check' | 'loss' | 'missing' | 'miscalc' | ''), missingAmount, missingReason.
- * Miscalculated (APK 425): 'miscalc' keeps the short as less gain; 'clean' lowers the opening by the short
+ * Miscalculated (APK 427): 'miscalc' keeps the short as less gain; 'clean' lowers the opening by the short
  * (it was counted wrong), keeps the first opening in openingWas, and the day is no longer short.
  */
 (function(){

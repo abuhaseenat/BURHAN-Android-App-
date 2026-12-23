@@ -1379,7 +1379,7 @@ Next steps, safest first (measure each before doing it):
   Test: `tools/design-tests/lendfix-test.js` (in run-all).
 - Charging reminder moved from 5 PM to 9 PM (owner, APK 424).
 
-## 82. Returns, full-screen photos, customer requests and shop needs (2026-12-22, APK 425)
+## 82. Returns, full-screen photos, customer requests and shop needs (2026-12-22, APK 427)
 - Return items or cancel a sale (`www/burhan-return.js`), from the receipt. Owner: part or full return, money back
   from products, POS or charging. Staff: only cancel a whole sale they made (the cloud accepts a staff stock
   return only when the sale is cancelled). Part returns go to the cloud as a plain owner product_write.
@@ -1392,5 +1392,5 @@ Next steps, safest first (measure each before doing it):
   the full price), then 'deposit_used' takes the deposit back out of products money so it is not counted twice.
   Cancel: give all back / part back ('deposit_refund') / keep. Bell + 11 AM reminder (id 7080) for requests
   waiting 3+ days or items here not collected 2+ days. Owner chose phone-only (not shared with staff) for now.
-- POS short money: new choice "Miscalculated" (APK 425): take it off today's gain (status 'miscalc', shown in Reports)
+- POS short money: new choice "Miscalculated" (APK 427): take it off today's gain (status 'miscalc', shown in Reports)
   or clean the record (opening lowered by the short; first opening kept in `openingWas`; day not short, gain unchanged).
