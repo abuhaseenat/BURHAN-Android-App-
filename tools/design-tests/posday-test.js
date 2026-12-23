@@ -70,5 +70,20 @@ eq('miscalc gain',await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt
 await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt');r.missingStatus='check';window.BURHAN_POSDAY.openShort('pt');});await p.waitForTimeout(400);
 await p.locator('#bzPosShort [data-p="mis"]').click();await p.waitForTimeout(200);await p.locator('#bzPosShort [data-p="misClean"]').click();await p.waitForTimeout(500);
 eq('miscalc clean',await p.evaluate(()=>{const r=db.posRecords.find(r=>r.id==='pt');return [r.missingStatus,r.missingAmount,posResult(r),r.openingWas-r.opening,r.closing];}),['',0,0,5000,90000]);
+// owner's numbers: a short marked Miscalculated today leaves its own day and comes off today
+const own=await p.evaluate(()=>{const pad=x=>String(x).padStart(2,'0'),f=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const T=f(new Date()),S=f(new Date(Date.now()-2*864e5)),Y=f(new Date(Date.now()-864e5));
+ db.expenses=[];if(db.moneyLent)db.moneyLent.sourceMoves=[];
+ db.posRecords=[{id:'s',date:S,opening:131948,closing:130102,added:0,withdrawn:0,missingStatus:'check',missingAmount:1846},{id:'y',date:Y,opening:130102,closing:130905,added:0,withdrawn:0},{id:'t',date:T,opening:100000,closing:null,added:0,withdrawn:0}];
+ const g=()=>db.posRecords.map(posResult),sum=()=>g().reduce((a,x)=>a+(x||0),0);
+ window.BURHAN_POSDAY.settle('s','miscalc');const open=g(),openSum=sum();
+ db.posRecords[2].closing=104201;const done=g(),doneSum=sum(),short=posShortResult(db.posRecords[0]);
+ window.BURHAN_POSDAY.settle('s','loss','bank');const back=g();
+ return {open,openSum,done,doneSum,short,back};});
+eq('miscalc waits for today to close (yesterday closed before it was settled)',own.open,[-1846,803,null]);
+eq('miscalc comes off today',own.done,[0,803,2355]);
+eq('month total unchanged',[own.openSum,own.doneSum],[-1043,3158]);
+eq('still knows it was short',own.short,-1846);
+eq('changed to loss goes back',own.back,[-1846,803,4201]);
 log('errors',JSON.stringify(errs.concat(bad)));
 await b.close();})();

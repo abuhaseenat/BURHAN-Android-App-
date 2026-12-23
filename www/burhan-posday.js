@@ -16,6 +16,8 @@
  const $=id=>document.getElementById(id);
  const closed=r=>!!r&&r.closing!==null&&r.closing!==undefined&&r.closing!=='';
  const dayName=d=>{const x=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(x)?String(d):x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});};
+ const short0=r=>typeof window.posShortResult==='function'?window.posShortResult(r):window.posResult?.(r);
+ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
  const flows=r=>typeof window.posDayFlows==='function'?window.posDayFlows(r):{spent:0,moved:0};
  const expected=r=>typeof window.posExpected==='function'?window.posExpected(r):n(r.opening)+n(r.added)-n(r.withdrawn);
 
@@ -52,15 +54,15 @@
   if(how==='found'){
    const f=n(extra);if(f<=0)return false;
    r.closing=n(r.closing)+f;
-   const res=window.posResult?.(r);
+   const res=short0(r);
    if(res!==null&&res<-0.5){r.missingAmount=n(-res);r.missingStatus='check';}else{r.missingAmount=0;r.missingStatus='';r.missingReason='';}
   }else if(how==='loss'){r.missingStatus='loss';r.missingReason=String(extra||'').trim().slice(0,120);}
   else if(how==='missing'){r.missingStatus='missing';r.missingReason='';}
-  else if(how==='miscalc'){r.missingStatus='miscalc';r.missingReason='Miscalculated';}
+  else if(how==='miscalc'){r.miscalcOn=r.missingStatus==='miscalc'?window.posMiscOn?.(r):today();r.missingStatus='miscalc';r.missingReason='Miscalculated';}
   else if(how==='clean'){
-   const res=window.posResult?.(r);const short=res!==null&&res<-0.5?n(-res):0;if(!short)return false;
+   const res=short0(r);const short=res!==null&&res<-0.5?n(-res):0;if(!short)return false;
    if(n(r.opening)-short<0)return false;
-   if(r.openingWas===undefined||r.openingWas===null)r.openingWas=n(r.opening);
+   delete r.miscalcOn;if(r.openingWas===undefined||r.openingWas===null)r.openingWas=n(r.opening);
    r.opening=n(n(r.opening)-short);r.openingFixedAt=new Date().toISOString();
    r.missingAmount=0;r.missingStatus='';r.missingReason='';
   }
@@ -76,14 +78,14 @@
   const shut=()=>{el.classList.add('closing');setTimeout(()=>el.remove(),180);};
   let mode='';
   function draw(){
-   const res=window.posResult?.(r),short=res!==null&&res<-0.5?n(-res):0;
+   const res=short0(r),short=res!==null&&res<-0.5?n(-res):0;
    const head=`<div class="bzd-grab"></div><div class="bzd-head"><div><small>POS · ${esc(dayName(r.date))}</small><b>${short?`${cash(short)} short`:'POS settled'}</b></div><button type="button" class="bzd-x" data-p="close" aria-label="Close">✕</button></div>`;
    let body=`<div class="bzk-body">${breakdownHTML(r)}<div class="bzpd-exp"><div><span>You counted</span><b>${cash(r.closing)}</b></div><div class="tot ${short?'short':''}"><span>${short?'Short by':'Difference'}</span><b>${short?'−'+cash(short):cash(n(res))}</b></div></div>`;
    if(!short){body+=`<p class="bzk-intro">The money is all there. Nothing to settle.</p></div><div class="bzd-quick"><button type="button" class="bzt-save" data-p="close">Done</button></div>`;}
    else if(mode==='found'){body+=`<label class="bzc-f big"><span>How much did you find? (₦)</span><input id="bzpdFound" inputmode="numeric" placeholder="0"></label><small class="bzk-note">It is added back to this day's closing.</small></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button><button type="button" class="bzt-save" data-p="foundSave">Save</button></div>`;}
    else if(mode==='mis'){body+=`<p class="bzk-intro">A counting or typing mistake. What should happen to the ${cash(short)}?</p>
      <div class="bzpd-choices">
-      <button type="button" data-p="misGain"><b>Take it off today's gain</b><small>The day shows ${cash(short)} less gain. No more reminders.</small></button>
+      <button type="button" data-p="misGain"><b>Take it off today's gain</b><small>${String(r.date).slice(0,10)>=today()?`Today shows ${cash(short)} less gain.`:`${cash(short)} comes off today's gain, not ${esc(dayName(r.date))}. If today is not closed yet, it comes off when you close it.`} No more reminders.</small></button>
       <button type="button" data-p="misClean"${n(r.opening)-short<0?' disabled':''}><b>Clean the record</b><small>${n(r.opening)-short<0?'Not possible: the opening is smaller than the short amount.':`The opening float is corrected from ${cash(r.opening)} to ${cash(n(r.opening)-short)}. The day is not short and the gain does not change.`}</small></button>
      </div></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button></div>`;}
    else if(mode==='loss'){body+=`<label class="bzc-f"><span>Why was it lost?</span><input id="bzpdWhy" maxlength="120" placeholder="e.g. bank charges, failed transfer, wrong change" value="${esc(r.missingReason||'')}"></label></div><div class="bzd-quick"><button type="button" class="ghost" data-p="back">Back</button><button type="button" class="bzt-save" data-p="lossSave">Save as loss</button></div>`;}
@@ -108,13 +110,13 @@
    if(p==='again'){shut();opts.onDone?.('again');return;}
    if(p==='later'){shut();window.toast?.('Saved as "to check". The app will remind you in the morning.');opts.onDone?.('later');return;}
    if(p==='found'||p==='loss'||p==='mis'){mode=p;draw();return;}
-   if(p==='misGain'){settle(r.id,'miscalc');window.toast?.('Saved as miscalculated. Taken off the gain.');shut();opts.onDone?.('miscalc');return;}
+   if(p==='misGain'){settle(r.id,'miscalc');window.toast?.("Saved as miscalculated. It comes off today's gain.");shut();opts.onDone?.('miscalc');return;}
    if(p==='misClean'){if(!settle(r.id,'clean')){window.toast?.('This could not be cleaned. Choose "Take it off today\'s gain".');return;}window.toast?.('Record cleaned. The opening float was corrected.');shut();opts.onDone?.('clean');return;}
    if(p==='back'){mode='';draw();return;}
    if(p==='missing'){settle(r.id,'missing');window.toast?.('Saved as missing money');shut();opts.onDone?.('missing');return;}
    if(p==='lossSave'){const why=String($('bzpdWhy')?.value||'').trim();if(why.length<2){window.toast?.('Type the reason, e.g. bank charges.');return;}settle(r.id,'loss',why);window.toast?.('Saved as a loss');shut();opts.onDone?.('loss');return;}
    if(p==='foundSave'){const f=n($('bzpdFound')?.value);if(f<=0){window.toast?.('Type the amount you found.');return;}settle(r.id,'found',f);mode='';
-    const res=window.posResult?.(r);if(res!==null&&res<-0.5){window.toast?.(`Added. Still ${cash(-res)} short.`);draw();}else{window.toast?.('Found. The POS is settled.');shut();opts.onDone?.('found');}return;}
+    const res=short0(r);if(res!==null&&res<-0.5){window.toast?.(`Added. Still ${cash(-res)} short.`);draw();}else{window.toast?.('Found. The POS is settled.');shut();opts.onDone?.('found');}return;}
   });
   document.body.appendChild(el);draw();
  }

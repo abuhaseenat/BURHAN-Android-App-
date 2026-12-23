@@ -83,8 +83,9 @@
   // expected = opening + float added − taken out − POS expenses today ± money moves (shared rule in index.html)
   const prev=todayRecs(st.day).pos,tmp={date:st.day,opening:n(st.opening),added:n(st.added),withdrawn:n(st.withdrawn),closing:c,closedAt:prev&&prev.closing!==null&&prev.closing!==undefined&&prev.closing!==''?prev.closedAt:''};
   const PD=window.BURHAN_POSDAY,exp=typeof window.posExpected==='function'?window.posExpected(tmp):n(st.opening)+n(st.added)-n(st.withdrawn),g=Math.round((c-exp)*100)/100;
-  el.className='bzc-res '+(g<-0.5?'loss':'gain');
-  el.innerHTML=(PD?PD.breakdownHTML(tmp):'')+`<div class="bzc-resline"><span>${g<-0.5?'Short by':'POS gain today'}</span><b>${g<-0.5?'−'+cash(-g):cash(g)}</b></div>`;
+  const moved=(window.posMovedShorts?.(tmp).into||[]),gain=Math.round((g-moved.reduce((a,x)=>a+x.amount,0))*100)/100;
+  el.className='bzc-res '+(g<-0.5||gain<0?'loss':'gain');
+  el.innerHTML=(PD?PD.breakdownHTML(tmp):'')+`<div class="bzc-resline"><span>${g<-0.5?'Short by':'POS gain today'}</span><b>${g<-0.5?'−'+cash(-g):(gain<0?'−'+cash(-gain):cash(gain))}</b></div>`+(g>=-0.5?moved.map(x=>`<div class="bzc-resline"><small>Includes −${cash(x.amount)} miscalculated on ${x.date}</small></div>`).join(''):'');
   const sum=$('bzcSum');if(sum)sum.textContent=cash(c);
  }
  function onInput(e){

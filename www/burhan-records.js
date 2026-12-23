@@ -94,7 +94,7 @@
    <section class="bz3-card"><div class="bz3-head"><h3>Last 7 days</h3><small>Gain or loss each day</small></div>${bars(week(dayNet,true))}</section>
    <section class="bz3-pair"><div class="bz3-mini"><small>Gains this month</small><b class="gain">${cash(gains)}</b></div><div class="bz3-mini"><small>Losses this month</small><b class="${losses<0?'loss':'zero'}">${cash(Math.abs(losses))}</b></div></section>
    <section class="bz3-card"><div class="bz3-head"><h3>Recent records</h3><button type="button" class="bz3-link" data-bz3="records">See all ${ic('chev')}</button></div>
-    ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}${r.missingStatus?' · '+esc(window.BURHAN_POSDAY?.label(r.missingStatus)||''):''}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
+    ${recent.length?`<div class="bz3-list">${recent.map(r=>{const g=posResult(r);return `<div class="bz3-row"><span><b>${nice(r.date)}</b><small>Opening ${cash(r.opening)} · ${g===null?'Closing pending':'Closing '+cash(r.closing)}${r.missingStatus?' · '+esc(window.BURHAN_POSDAY?.label(r.missingStatus)||''):''}${(window.posMovedShorts?.(r).into||[]).map(x=>` · includes −${cash(x.amount)} miscalculated on ${nice(x.date)}`).join('')}</small></span><b class="bz3-amt ${g===null?'wait':tone(g)}">${g===null?'Open':signed(g)}</b></div>`;}).join('')}</div>`:`<p class="bz3-empty">No POS records yet. Tap Record opening to start.</p>`}
    </section>
   </div>`;
  }

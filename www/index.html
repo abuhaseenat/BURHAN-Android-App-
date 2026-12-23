@@ -3602,7 +3602,24 @@ function posDayFlows(r){
  out.spent=Math.round(out.spent*100)/100;out.moved=Math.round(out.moved*100)/100;return out;
 }
 function posExpected(r){const f=posDayFlows(r);return Math.round(((Number(r?.opening)||0)+(Number(r?.added)||0)-(Number(r?.withdrawn)||0)-f.spent+f.moved)*100)/100;}
-function posResult(r){if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return Math.round(((Number(r.closing)||0)-posExpected(r))*100)/100;}
+// posShortResult: counted minus expected (is money short?). posResult: the gain shown for a day.
+// A "Miscalculated" short (owner, 23 Dec) leaves its own day and comes off the day it was settled, or the first
+// closed day after that. The month total is the same; until that day is closed the short stays where it is.
+function posClosed(r){return !(r?.closing===null||r?.closing===undefined||r?.closing==='');}
+function posShortResult(r){return posClosed(r)?Math.round(((Number(r.closing)||0)-posExpected(r))*100)/100:null;}
+function posMiscOn(r){if(r.miscalcOn)return r.miscalcOn;const d=new Date(r.updatedAt||'');return isNaN(d)?r.date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function posMovedShorts(r){
+ const out={away:0,into:[]},all=db.posRecords||[];
+ all.forEach(s=>{
+  if(s.missingStatus!=='miscalc'||!posClosed(s))return;
+  const on=posMiscOn(s),amt=Number(s.missingAmount)||0;if(!amt||!(String(on)>String(s.date)))return;
+  if(s.id===r.id){if(all.some(t=>t.id!==s.id&&posClosed(t)&&String(t.date)>=on))out.away=amt;}
+  else if(String(r.date)>=on&&!all.some(t=>t.id!==s.id&&t.id!==r.id&&posClosed(t)&&String(t.date)>=on&&String(t.date)<String(r.date)))out.into.push({date:s.date,amount:amt});
+ });
+ return out;
+}
+function posResult(r){const raw=posShortResult(r);if(raw===null)return null;const m=posMovedShorts(r);return Math.round((raw+m.away-m.into.reduce((a,x)=>a+x.amount,0))*100)/100;}
+window.posShortResult=posShortResult;window.posMiscOn=posMiscOn;window.posMovedShorts=posMovedShorts;
 window.posCut=posCut;window.posDayFlows=posDayFlows;window.posExpected=posExpected;window.posResult=posResult;
 
 
@@ -6425,9 +6442,10 @@ window.BURHAN_V3_NAV={history:function(){
    const existing=db.posRecords.find(x=>x.id===edit)||db.posRecords.find(x=>x.date===date),stamp=new Date().toISOString();
    const wasClosed=!!existing&&existing.closing!==null&&existing.closing!==undefined&&existing.closing!=='';
    const rec={id:existing?.id||uid(),date,opening,closing,added,withdrawn,notes:document.getElementById('posNotes')?.value.trim()||'',savedAt:existing?.savedAt||stamp,updatedAt:stamp,closedAt:closing===null?null:(wasClosed&&existing.closedAt?existing.closedAt:stamp),...(burhanCurrentActor()||{})};
+   if(existing&&existing.missingStatus==='miscalc'&&!existing.miscalcOn)existing.miscalcOn=posMiscOn(existing);
    if(existing)Object.assign(existing,rec);else db.posRecords.push(rec);
    { // money missing: a closing below the expected amount is "to check" until it is found or saved as missing
-     const t=existing||rec,res=posResult(t);
+     const t=existing||rec,res=posShortResult(t);
      if(res!==null&&res<-0.5){const amt=Math.round(-res*100)/100,keep=(t.missingStatus==='loss'||t.missingStatus==='missing'||t.missingStatus==='miscalc')&&Math.abs((Number(t.missingAmount)||0)-amt)<0.5;t.missingAmount=amt;if(!keep)t.missingStatus='check';}
      else{t.missingStatus='';t.missingAmount=0;t.missingReason='';}
    }

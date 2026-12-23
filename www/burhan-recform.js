@@ -39,8 +39,8 @@
   if(String(cl).trim()===''){res=`<div class="bzrf-res wait">${ic('pos')}<span><b>Gain or loss shows here</b><small>Type the closing float in the evening.</small></span></div>`;}
   else{const ed=$('posRecordEditId')?.value,old=ed?(DB().posRecords||[]).find(x=>x.id===ed):null;
    const tmp={date,opening:op,added:ad,withdrawn:wd,closing:n(cl),closedAt:old&&closed(old)?old.closedAt:''};
-   const exp=typeof window.posExpected==='function'?window.posExpected(tmp):op+ad-wd,g=Math.round((n(cl)-exp)*100)/100,t=g>0?'gain':g<0?'loss':'zero';
-   res=`<div class="bzrf-res ${t}"><small>${g>0?'Gain':g<-0.5?'Short':'No gain or loss'} ${esc(dayName(date).toLowerCase()==='today'?'today':'this day')}</small><b>${g<0?'−':''}${cash(Math.abs(g))}</b><span>Closing ${cash(cl)} − expected ${cash(exp)}</span></div>`+(window.BURHAN_POSDAY?window.BURHAN_POSDAY.breakdownHTML(tmp):'');}
+   const exp=typeof window.posExpected==='function'?window.posExpected(tmp):op+ad-wd,short=Math.round((n(cl)-exp)*100)/100,moved=(window.posMovedShorts?.(tmp).into||[]),g=short<-0.5?short:Math.round((short-moved.reduce((a,x)=>a+x.amount,0))*100)/100,t=g>0?'gain':g<0?'loss':'zero';
+   res=`<div class="bzrf-res ${t}"><small>${g>0?'Gain':g<-0.5?'Short':'No gain or loss'} ${esc(dayName(date).toLowerCase()==='today'?'today':'this day')}</small><b>${g<0?'−':''}${cash(Math.abs(g))}</b><span>Closing ${cash(cl)} − expected ${cash(exp)}${short>=-0.5?moved.map(x=>` − ${cash(x.amount)} miscalculated on ${esc(dayName(x.date))}`).join(''):''}</span></div>`+(window.BURHAN_POSDAY?window.BURHAN_POSDAY.breakdownHTML(tmp):'');}
   const float=ad||wd?`<p class="bzrf-float">${ic('pos')}<span>Float this day: added <b>${cash(ad)}</b> · taken out <b>${cash(wd)}</b></span></p>`:'';
   box.innerHTML=prevHtml+float+res;head();
  }

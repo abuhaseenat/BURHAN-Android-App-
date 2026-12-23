@@ -1441,3 +1441,9 @@ Next steps, safest first (measure each before doing it):
   settle it, not stay on the short day. Not changed yet.
 - hideamt-test waits before reload (the test browser could drop the last saved value).
 
+## 87. Miscalculated comes off the day it is settled (2026-12-24, APK 433)
+- Before: "Miscalculated" only labelled the short day. The short stayed there and the settle day did not change.
+- Now: the short day shows 0 and the short comes off the day it was settled (`miscalcOn`), or the first closed day
+  after it. Until then it stays where it is. Same day: no change. Month totals stay the same inside one month.
+- One shared function: `posResult` in `index.html` (`posShortResult` is the raw closing - expected). Records marked
+  before this use the date they were last changed. Test: `tools/design-tests/posday-test.js`.
