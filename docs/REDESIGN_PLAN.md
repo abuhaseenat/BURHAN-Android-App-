@@ -1408,3 +1408,7 @@ Next steps, safest first (measure each before doing it):
   the photo goes too through the native WhatsApp handoff (BURHAN_ANDROID_SHARE_RECEIPT, JPEG turned to PNG).
 - Pull-down on Market trip and Requests & needs closes the whole window, not one step (Back still steps).
 - Hide amounts (eye): amounts now show as ₦**** like a bank app (text swapped on screen only, restored when shown; typing boxes never touched; blur removed). Every app opening starts hidden (test browsers with webdriver keep the last choice). Test: hideamt-test.
+- After APK 428: "Fix this sale" failed in the cloud with 'Sale item ID conflict': the reopened cart kept the old
+  sale's item ids (uuid of sale_items). Now id/sale_id/line_number are removed when the cart is refilled (fixsale-test checks it).
+- Requests & needs (and the return / payment-fix windows) did not scroll: their `.bzd-body` inside `.bzk-sheet` had no
+  scroll rule. Now it scrolls; Requests is 92vh tall like Market trip. Test: reqscroll-test.

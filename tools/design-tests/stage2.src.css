@@ -3367,3 +3367,6 @@ html body bz-comet{display:none}
 @P :not(#bz4) .bzsh-fix button{min-height:30px;margin:0;padding:0 9px;border-radius:9px;font-size:12px;font-weight:700;background:transparent;color:var(--bz-gold);border:1px solid var(--bz-gold)}
 @P :not(#bz4) .bzsh-fix button.del{color:var(--bz-loss);border-color:var(--bz-loss)}
 @P :not(#bz4) .bzrq-row[disabled]{opacity:.5}
+@P :not(#bz4) .bzk-sheet.bzrq{height:92vh;max-height:92vh}
+@P :not(#bz4) .bzk-sheet.bzrq>.bzd-body{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@P :not(#bz4) .bzk-sheet>.bzd-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}

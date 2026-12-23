@@ -203,7 +203,7 @@ async function commit(opt){
   if(!ok){st=null;return;}
   st=null;
   const set=(fid,v,ev='input')=>{const e=$(fid);if(e){e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}));}};
-  try{cart.length=0;items.forEach(x=>{const it={...x};delete it.surplus;cart.push(it);});}catch(e){return toast('The sale was cancelled, but the cart could not be filled. Sell it again from Sell.');}
+  try{cart.length=0;items.forEach(x=>{const it={...x};delete it.surplus;delete it.id;delete it.sale_id;delete it.line_number;delete it.saleItemId;cart.push(it);});}catch(e){return toast('The sale was cancelled, but the cart could not be filled. Sell it again from Sell.');}
   set('saleCustomer',keep.customer);set('salePhone',keep.phone);set('cartDiscount',keep.discount?String(keep.discount):'');
   set('salePayment',f.pay,'change');
   if(f.pay==='Credit'){set('creditDeposit',String(f.deposit||''));set('creditDepositMethod',f.depMethod,'change');set('creditDue',f.due||'');}

@@ -14,7 +14,7 @@ echo "views $(node views.js $H $OUT/v 2>&1 | grep -i 'error' | head -2)"; echo "
 for r in owner staff; do echo "audit $r $(timeout 400 node audit.js $H $OUT/au $r night 2>&1 | grep -i 'error' | tail -1)"; done
 echo "audit 360 $(VW=360 timeout 400 node audit.js $H $OUT/au owner day 2>&1 | grep -i 'error' | tail -1)"
 echo "journey $(timeout 300 node journey.js $H $OUT/j night 2>&1 | grep -i 'error' | tail -1)"
-for f in trip-test float-test charts-test reports-filter-test storage-test share-test posday-test notitle-test worth-test extras-test discount-test codes-test resort-test refused-sale-test lendfix-test return-test photoview-test requests-test paybar-test fixsale-test payfix-test movefix-test hideamt-test; do echo "$f $(timeout 300 node $f.js $H $OUT/x night 2>&1 | grep -i 'error' | tail -1)"; done
+for f in trip-test float-test charts-test reports-filter-test storage-test share-test posday-test notitle-test worth-test extras-test discount-test codes-test resort-test refused-sale-test lendfix-test return-test photoview-test requests-test paybar-test fixsale-test payfix-test movefix-test hideamt-test reqscroll-test; do echo "$f $(timeout 300 node $f.js $H $OUT/x night 2>&1 | grep -i 'error' | tail -1)"; done
 echo "home return $(timeout 120 node home-return.js $H 2>&1 | grep -A2 'from sell' | tail -1)"
 echo "empty start $(timeout 120 node empty-start-test.js $H 2>&1 | tail -1) $(timeout 120 node empty-start-test.js $H none 2>&1 | tail -1)"
 echo "bell zero $(timeout 150 node bellzero-test.js $H 2>&1 | tail -1)"

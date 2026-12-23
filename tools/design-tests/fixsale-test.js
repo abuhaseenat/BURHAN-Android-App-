@@ -13,7 +13,7 @@ await p.evaluate(()=>{window.burhanConfirm=async()=>true;});
 const r=await p.evaluate(async()=>{
  const pr=db.products.find(x=>x.id==='p1');const v=(pr.variants||[]).find(x=>Number(x.qty)>=2);
  v.qty-=1;pr.qty-=1;
- db.sales.unshift({id:'FX-1',date:new Date().toISOString(),items:[{productId:pr.id,variantId:v.id,variantLabel:'Black / 38',name:pr.name,qty:1,unitPrice:8500,unitCost:4000,discount:0}],subtotal:8500,discount:1000,total:7500,paid:7000,balance:500,method:'Credit (deposit: Cash)',customer:'Maryam',phone:'',dueDate:'',cancelled:false,performedByUserId:'u1'});
+ db.sales.unshift({id:'FX-1',date:new Date().toISOString(),items:[{id:'56c7cfef-5479-44a9-a5f1-5a21c54b1b3c',productId:pr.id,variantId:v.id,variantLabel:'Black / 38',name:pr.name,qty:1,unitPrice:8500,unitCost:4000,discount:0}],subtotal:8500,discount:1000,total:7500,paid:7000,balance:500,method:'Credit (deposit: Cash)',customer:'Maryam',phone:'',dueDate:'',cancelled:false,performedByUserId:'u1'});
  db.debts.unshift({id:'D-FX',saleId:'FX-1',customer:'Maryam',total:7500,paid:7000,balance:500,payments:[],date:new Date().toISOString()});
  window.BURHAN_addProductMoneyMovement(7000,'sale_receipt','Sale received · FX-1','FX-1');save();
  const pm0=window.BURHAN_productAvailableBalance(),q0=pr.qty,vq0=v.qty;
@@ -22,9 +22,10 @@ const r=await p.evaluate(async()=>{
  document.querySelector('#saleReceiptModal [data-r="fix"]').click();await new Promise(r=>setTimeout(r,1500));
  const s=db.sales.find(x=>x.id==='FX-1');
  const co={step:!!document.getElementById('bzxComplete'),cart:cart.map(x=>[x.productId,x.variantId,x.qty,x.unitPrice]),cust:document.getElementById('saleCustomer').value,disc:document.getElementById('cartDiscount').value,pay:document.getElementById('salePayment').value,dep:document.getElementById('creditDeposit').value,depIn:document.getElementById('bzxDeposit')?.value,total:document.querySelector('#bzxComplete span')?.textContent};
- return {btn,cancelled:s.cancelled,paid:s.paid,debt:db.debts.find(d=>d.id==='D-FX').balance,stock:[pr.qty-q0,v.qty-vq0],pm:window.BURHAN_productAvailableBalance()-pm0,co,vid:v.id};
+ co.ids=cart.filter(x=>x.id).length;return {btn,cancelled:s.cancelled,paid:s.paid,debt:db.debts.find(d=>d.id==='D-FX').balance,stock:[pr.qty-q0,v.qty-vq0],pm:window.BURHAN_productAvailableBalance()-pm0,co,vid:v.id};
 });
 log(JSON.stringify(r));
 await p.screenshot({path:OUT+'/fix-checkout.png'});
 const ok=r.btn&&r.cancelled===true&&r.paid===0&&r.debt===0&&r.stock[0]===1&&r.stock[1]===1&&r.pm===-7000&&r.co.step&&r.co.cart.length===1&&r.co.cart[0][1]===r.vid&&r.co.cart[0][3]===8500&&r.co.cust==='Maryam'&&Number(String(r.co.disc).replace(/,/g,""))===1000&&r.co.pay==='Credit'&&Number(String(r.co.dep).replace(/,/g,""))===7000&&/7,500/.test(r.co.total||'');
+if(r.co.ids)errs.unshift('fixsale item id kept FAIL');
 log('fixsale',ok?'PASS':'FAIL');if(!ok)errs.unshift('fixsale FAIL');console.log('errors',JSON.stringify(errs.slice(0,10)));await b.close();})();
