@@ -783,6 +783,7 @@
  // Phone space: photos of fully sorted trips that are safely in the cloud can leave this phone (they open from the cloud).
  function phoneFreeable(){const out=[];trips().filter(t=>!tripLeft(t)).forEach(t=>(t.shops||[]).forEach(s=>{(s.items||[]).forEach(i=>{if(i.pic&&i.picPath)out.push(i);});if(s.receipt?.pic&&s.receipt.picPath)out.push(s.receipt);}));return out;}
  async function freePhone(){const list=phoneFreeable();if(!list.length)return 0;await picDel(list.map(o=>o.pic));list.forEach(o=>{o.pic='';});saveDb();return list.length;}
- window.BURHAN_TRIP={open,resumeSort,newSaved,phoneBytes,oldCloudTrips,clearCloud,phoneFreeable:()=>phoneFreeable().length,freePhone,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
+ function closeEvery(){draft=null;if(sortSt&&sortSt.mode&&sortSt.mode!=='view')sortSt.mode='';document.querySelectorAll('.bzk-back.bzmk:not(.closing)').forEach(el=>close(el));return true;}
+ window.BURHAN_TRIP={closeEvery,open,resumeSort,newSaved,phoneBytes,oldCloudTrips,clearCloud,phoneFreeable:()=>phoneFreeable().length,freePhone,toSort:toSortAll,_test:{trips,sums,shopTotal,owed,toTake,paidAtShop,suggest,calc:()=>draft&&calc(),state:()=>({cur,draft,sortSt}),openTrip:openTripSheet,openShop:openShopSheet,sortSheet}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

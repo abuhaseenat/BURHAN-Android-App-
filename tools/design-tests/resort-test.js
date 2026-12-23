@@ -89,5 +89,10 @@ const stay=await p.locator('#bzmShop:not(.closing)').count();log('open after pul
 await p.evaluate(()=>{document.querySelector('#bzmShop .bzk-body').scrollTop=0;});await p.waitForTimeout(200);
 await pull(sb.x+sb.width/2,sb.y+sb.height/2);
 log('shop open after pull',await p.locator('#bzmShop:not(.closing)').count());if(await p.locator('#bzmShop:not(.closing)').count())errs.push('pull down did not close');
-log('trip still open',await p.locator('#bzmTrip').count());
+await p.waitForTimeout(300);const tripLeft=await p.locator('.bzk-back.bzmk').count();log('trip windows left after pull',tripLeft);if(tripLeft)errs.push('pull down did not close the whole trip');
+// Requests & needs: pulling down on a step closes the whole window
+await p.evaluate(()=>{window.BURHAN_REQUESTS.open('need');});await p.waitForTimeout(300);
+await p.evaluate(()=>{document.querySelector('#bzReq [data-q="new"]').click();});await p.waitForTimeout(300);
+const rb=await p.locator('#bzReq .bzd-head').boundingBox();await pull(rb.x+rb.width/2,rb.y+rb.height/2);
+const reqLeft=await p.locator('#bzReq').count();log('requests open after pull',reqLeft);if(reqLeft)errs.push('pull down did not close requests');
 console.log('errors',JSON.stringify(errs.slice(0,15)));await b.close();})();

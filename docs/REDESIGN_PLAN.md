@@ -1394,3 +1394,16 @@ Next steps, safest first (measure each before doing it):
   waiting 3+ days or items here not collected 2+ days. Owner chose phone-only (not shared with staff) for now.
 - POS short money: new choice "Miscalculated" (APK 427): take it off today's gain (status 'miscalc', shown in Reports)
   or clean the record (opening lowered by the short; first opening kept in `openingWas`; day not short, gain unchanged).
+
+## 83. Edit everywhere, checkout button, sharing requests, pull-down closes (2026-12-23, APK 428)
+- Checkout: the Complete Sale bar was hidden while a box stayed focused after Android closed the keyboard
+  (Back/swipe). Now "typing" also ends when the screen grows back (visualViewport). Test: paybar-test.
+- Fix this sale (receipt, `BURHAN_RETURN.fix`): cancels the sale through the tested return path, then the same
+  items/prices/customer/discount/payment (credit deposit, split) open in checkout. Not for website orders or part-returned sales.
+- Credit payments: Fix / Delete per payment (`www/burhan-payfix.js`, owner only). Debt, sale paid/balance and
+  products money ('credit_payment_fix') stay in step; the cloud gets the debt's full payment list.
+- Money moves and supplier payments: change the amount (`BURHAN_BANK.fixMove/fixPay/openFix`); cancel/delete as before.
+- Partner share payments: Fix / Delete open the charging expense edit / delete.
+- Requests & needs: "Ask a supplier" (supplier list with phone, or a typed number) and "Share on WhatsApp";
+  the photo goes too through the native WhatsApp handoff (BURHAN_ANDROID_SHARE_RECEIPT, JPEG turned to PNG).
+- Pull-down on Market trip and Requests & needs closes the whole window, not one step (Back still steps).

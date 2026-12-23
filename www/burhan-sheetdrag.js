@@ -2,7 +2,8 @@
  * Works on every bottom window with a handle bar (.bzd-grab, .bzx-grab, .bzlf-grab, .bzrf-grab).
  * Start the drag on the handle, the title row, or anywhere in the window when it is scrolled to the top. The window follows the finger;
  * let go after about a third of a finger length (or a quick flick) and it closes the same way
- * as its own ✕ button, so every window keeps its own closing rules. Otherwise it springs back.
+ * as its own ✕ button, so every window keeps its own closing rules (Market trip and Requests & needs close
+ * completely, all steps). Otherwise it springs back.
  * Changes no data. Only transform is animated (smooth on the phone).
  */
 (function(){
@@ -23,6 +24,11 @@
   return false;
  }
  function closeSheet(sh){
+  // windows that open more steps on top (Market trip, Requests & needs): pulling down closes the whole thing,
+  // not just one step (owner, 23 Dec). Back still goes one step at a time.
+  const host=sh.closest('.bzk-back');
+  if(host?.classList.contains('bzmk')&&window.BURHAN_TRIP?.closeEvery)return window.BURHAN_TRIP.closeEvery();
+  if(host?.id==='bzReq'&&window.BURHAN_REQUESTS?.close){window.BURHAN_REQUESTS.close();return true;}
   const x=sh.querySelector('.bzd-x,[data-a="sclose"],[aria-label="Close"],.lux-record-modal-close,.modal-close');
   if(x){x.click();return true;}
   const back=sh.parentElement;if(back){back.dispatchEvent(new MouseEvent('click',{bubbles:true}));return true;}
