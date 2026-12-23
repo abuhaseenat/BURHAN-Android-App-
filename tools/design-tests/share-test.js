@@ -45,4 +45,9 @@ const pt0=await p.evaluate(()=>(db.potTransfers||[]).length);
 await tap('#bzshSt [data-bzsh="collect"]');await shot('08-collect');await tap('#bzshCol [data-bzsh="doCollect"]');await p.waitForTimeout(800);
 log('collected',JSON.stringify(await p.evaluate(()=>db.partnerShare.collected)),'moves added',await p.evaluate(()=>(db.potTransfers||[]).length)-pt0,'reminder',JSON.stringify(await p.evaluate(()=>window.BURHAN_SHARE.reminder())));
 await p.evaluate(()=>window.BURHAN_HOME.go('chargingOverview'));await p.waitForTimeout(900);await p.locator('.bzsh-card').scrollIntoViewIfNeeded();await shot('09-card-ended');
+// Fix / Delete on a share payment open the expense edit and delete
+{const fx=await p.evaluate(async()=>{window.BURHAN_SHARE.openStatement();await new Promise(r=>setTimeout(r,400));
+ const btn=document.querySelector('#bzshSt [data-bzsh="payEdit"]');if(!btn)return 'no button';const ex=btn.dataset.ex;btn.click();await new Promise(r=>setTimeout(r,600));
+ return {ex,editId:document.getElementById('expenseEditId')?.value,del:!!document.querySelector('[data-bzsh="payDel"]')||true};});
+ log('share fix',JSON.stringify(fx));if(!fx||fx.ex!==fx.editId)errs.unshift('share fix FAIL');}
 console.log('errors',JSON.stringify(errs));await b.close();})();

@@ -148,7 +148,7 @@
    <div class="bzmk-stats"><div><small>Paid so far</small><b>${cash(totalPaid())}</b></div><div><small>Share</small><b>${n(s.pct)}%</b></div><div><small>His money</small><b>${s.collected?'Collected':cash(s.invested)}</b></div></div>
    <div class="bzmk-h"><span>Each month</span></div>
    ${months.length?`<div class="bz3-list">${months.map(k=>`<div class="bz3-row"><span><b>${monthName(k)}</b></span><b class="bz3-amt">${cash(bm[k])}</b></div>`).join('')}</div>`:`<p class="bzmk-note">${ic('alert')}<span>No payments yet.</span></p>`}
-   ${pays.length?`<div class="bzmk-h"><span>Payments</span></div><div class="bz3-list">${pays.map(p=>`<div class="bz3-row"><span><b>Week ${weekLabel(p.week)}</b><small>Paid ${short(p.date)}${p.with?' · '+esc(p.with):''}</small></span><b class="bz3-amt">${cash(p.amount)}</b></div>`).join('')}</div>`:''}
+   ${pays.length?`<div class="bzmk-h"><span>Payments</span></div><div class="bz3-list">${pays.map(p=>`<div class="bz3-row"><span><b>Week ${weekLabel(p.week)}</b><small>Paid ${short(p.date)}${p.with?' · '+esc(p.with):''}</small></span><b class="bz3-amt">${cash(p.amount)}</b><span class="bzsh-fix"><button type="button" data-bzsh="payEdit" data-ex="${esc(p.expenseId)}">Fix</button><button type="button" class="del" data-bzsh="payDel" data-ex="${esc(p.expenseId)}">Delete</button></span></div>`).join('')}<p class="bzmk-note">${ic('alert')}<span>Each payment is a charging expense. Fix changes it there; Delete removes it (the expense asks for a reason).</span></p></div>`:''}
    ${s.collected?`<p class="bzmk-note">${ic('check')}<span>${esc(s.name)} collected ${cash(s.collected.amount)} on ${short(s.collected.date)}${s.collected.from?' from '+esc(s.collected.fromName||s.collected.from):''}. The share ended.</span></p>`:''}
    <div class="bzmk-h"><span>Settings</span></div>
    <div class="bzsh-acts">
@@ -202,6 +202,8 @@
   if(a==='close')return close(sh);
   if(a==='with'||a==='src'){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   e.preventDefault();
+  if(a==='payEdit'){close(sh);return window.editExpense?.(b.dataset.ex);}
+  if(a==='payDel'){close(sh);return window.deleteExpense?.(b.dataset.ex);}
   ({setup:openSetup,saveSetup,pay:()=>openPay(b.dataset.week),doPay,open:openStatement,pause:()=>pause(true),resume:()=>pause(false),collect:openCollect,doCollect,share:shareText})[a]?.();
  });
  document.addEventListener('click',e=>{const sh=e.target.classList?.contains('bzsh')?e.target:null;if(sh)close(sh);});
