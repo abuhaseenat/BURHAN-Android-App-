@@ -3301,3 +3301,10 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzrq-row[disab
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet.bzrq{height:92vh!important;max-height:92vh!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet.bzrq>.bzd-body{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3):not(#bz4) .bzk-sheet>.bzd-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
+
+/* OPay-style eye beside the main balance */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero-top button.bz-eyein{display:inline-grid!important;place-items:center!important;width:36px!important;height:36px!important;min-height:0!important;margin:-9px auto -9px 2px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;opacity:.8!important;flex:0 0 36px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero-top button.bz-eyein svg.bzi{width:18px!important;height:18px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) button.bz-eyein{display:inline-grid!important;place-items:center!important;width:40px!important;height:32px!important;min-height:0!important;margin:-6px 0 -6px 6px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;opacity:.8!important;vertical-align:middle!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) button.bz-eyein svg.bzi{width:20px!important;height:20px!important}
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) :is(.bzm-head,.bz3-pagehead) h2{display:inline-block!important;vertical-align:middle!important}

@@ -422,12 +422,22 @@
   list.forEach(t=>{const o=t.nodeValue,m=o.replace(MRE,'$1****');if(m!==o){MASKED.set(t,o);t.nodeValue=m;}});
  }
  function unmaskAll(){MASKED.forEach((o,t)=>{if(t.isConnected&&/₦\*{4}/.test(t.nodeValue))t.nodeValue=o;});MASKED.clear();}
- function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);if(!h)unmaskAll();const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);}
+ function applyHidden(){const h=hidden();document.documentElement.classList.toggle('bz-hide-amounts',h);if(!h)unmaskAll();const b=$('bzEye');if(b){b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');}if(h)tagMoney(document.body);pageEyes();}
+ // OPay style: a small eye beside the main balance on the other money pages. All eyes share one setting.
+ const eyeState=b=>{const h=hidden();if(b.dataset.h===String(h))return;b.dataset.h=String(h);b.innerHTML=ic(h?'eyeOff':'eye');b.setAttribute('aria-pressed',String(h));b.setAttribute('aria-label',h?'Show amounts':'Hide amounts');};
+ const toggleHidden=()=>{localStorage.setItem(HKEY,hidden()?'0':'1');applyHidden();if(typeof window.toast==='function')window.toast(hidden()?'Amounts hidden':'Amounts shown');};
+ function pageEyes(){
+  document.querySelectorAll('.bz3-hero:not(.bzu-ohero) .bz3-hero-top .bz3-kicker,#summary .bz3-pagehead h2,.bzm-head h2').forEach(k=>{
+   let b=k.nextElementSibling;
+   if(!b||!b.classList.contains('bz-eyein')){b=document.createElement('button');b.type='button';b.className='bz-eyein';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleHidden();});k.after(b);}
+   eyeState(b);
+  });
+ }
  function buildEye(){
   if($('bzEye')||!document.body)return;
   // a round button just above the bottom bar, by Reports: easy for the thumb to reach
   const b=document.createElement('button');b.type='button';b.id='bzEye';b.className='bz-eye bz-eye-fab off';
-  b.addEventListener('click',e=>{e.stopPropagation();localStorage.setItem(HKEY,hidden()?'0':'1');applyHidden();if(typeof window.toast==='function')window.toast(hidden()?'Amounts hidden':'Amounts shown');});
+  b.addEventListener('click',e=>{e.stopPropagation();toggleHidden();});
   document.body.appendChild(b);applyHidden();placeEye();setInterval(placeEye,400);
  }
  // shown on pages with money on them, hidden when a window is open over the page
@@ -440,6 +450,8 @@
   const show=!!(nav&&nav.getClientRects().length&&getComputedStyle(nav).visibility!=='hidden'&&page&&!covered);
   b.classList.toggle('off',!show);
  }
+ let eyePending=false;
+ new MutationObserver(()=>{if(eyePending)return;eyePending=true;requestAnimationFrame(()=>{eyePending=false;pageEyes();});}).observe(document.documentElement,{childList:true,subtree:true});
  let tagPending=false;
  new MutationObserver(ms=>{if(!hidden()||tagPending)return;if(MASKED.size>400)MASKED.forEach((o,t)=>{if(!t.isConnected)MASKED.delete(t);});tagPending=true;requestAnimationFrame(()=>{tagPending=false;tagMoney(document.body);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
