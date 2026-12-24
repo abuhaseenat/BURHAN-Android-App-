@@ -705,7 +705,7 @@
     if(!p)throw new Error('The product record needed for synchronisation is missing.');
     let prior={data:{photo_path:null,photos:[]},error:null};
     if(!checkoutMode&&op.operation!=='INSERT'&&hasPermission(a,'products.read')){
-      prior=await c.from('products').select('photo_path,photos').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
+      prior=await c.from('products').select(op.operation==='DELETE'?'*':'photo_path,photos').eq('business_id',businessId).eq('id',String(op.record_id)).maybeSingle();
       if(prior.error)throw prior.error;
     }
     const toCloudRow=(product,photoPaths,photoPath)=>{
@@ -722,7 +722,8 @@
     let row,baseRow=null;
     if(op.operation==='DELETE'){
       row=toCloudRow(p,prior.data?.photos||[],prior.data?.photo_path||null);
-      baseRow=row;
+      // The cloud deletes only if this matches its own row exactly, so send that row, not the phone's rebuilt copy.
+      baseRow=prior.data||row;
     }else{
       const photoChanged=!base||String(p.photoRevision||'')!==String(base.photoRevision||'');
       let photoPaths=prior.data?.photos||[],photoPath=prior.data?.photo_path||null;
