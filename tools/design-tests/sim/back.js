@@ -3,7 +3,7 @@
 // scenario.js exports an array of steps: "js string" (run in page), {back:N}, {shot:'file.png'}, {wait:ms}, {log:'label'}
 // Needs www/android-shell.bundle.js built with stubs.js (window.__nativeBack = the Back handler).
 const {chromium}=require('playwright');
-const {db}=require('/home/user/BURHAN-Android-App-/tools/design-tests/seed.js');
+const {db}=require('../seed.js');
 const [,,HTML,SCEN,THEME,ROLE]=process.argv;
 const steps=require(require('path').resolve(SCEN));
 const STATE=()=>{
