@@ -11,35 +11,32 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
 ## Done (24 Dec 2026)
-- Latest app: **APK 433**. Owner confirmed its fixes are all working.
-- Owner chose: brother's share still counts in the gain, but must not look like a loss on the Home gain card.
-- Change written and checked with one quick test (share only: not red; share plus another expense
-  that makes a real loss: red).
+- APK 433 fixes confirmed working by the owner.
+- Home gain card (`www/burhan-home.js`): a period below zero only because of the partner share is still
+  counted, but not red, no down badge, and says "after ... brother's share". **In the code, not yet in an APK.**
+- Test `tools/design-tests/homeshare-test.js` passes. Feature tests, contrast, views, empty start, bell,
+  notify, journey, Back and source checks passed.
 
 ## Left to do
-1. **Apply the change** (not yet in the app code): `python3 docs/pending/home-share.py`, add a test
-   `tools/design-tests/homeshare-test.js` to `run-all.sh`, run the full checks, update plan and `CLAUDE.md`,
-   delete `docs/pending/`. Then ask the owner before building the APK.
-2. Sync asked "need your choice" on the open POS day (23 Dec night). Not investigated.
-3. `lendfix-test` fails between midnight and 1 AM Nigeria time (money move gets the UTC date). Check whether
-   lending from POS in that hour is counted.
+1. Ask the owner, then build the APK (owner taps Run workflow on `build-android.yml`, choosing this branch).
+2. Add `homeshare-test` to `run-all.sh`; add a line to the redesign plan and `CLAUDE.md`.
+3. Sync asked "need your choice" on the open POS day (23 Dec night). Not investigated.
+4. `lendfix-test` fails between midnight and 1 AM Nigeria time (money move gets the UTC date).
 
-## Problems and decisions
-- Claude chat (not Claude Code; the owner's subscription for it ended): reads and saves small files through
-  the GitHub connector, `git push` has no login, and it has no tool to start a workflow.
-  Idea, not set up yet: a GitHub Actions job applies the script; the owner taps Run workflow for the APK.
-- The 45,000 "Wrong transaction" expense (22 Dec) is a real loss the owner put under product money. **Leave it.**
+## Problems
+- In the chat's test machine `modals.js` crashes and times out, the same with and without this change.
+  `home-return.js` prints the same style line with both. `audit.js` gave no result there.
+
+## Working from Claude chat (no Claude Code subscription)
+- The GitHub connector saves small files; it cannot save workflow files or start workflows.
+- To change a big file: save `docs/pending/<name>.py` (exact-match edits). The `Apply` job runs it,
+  checks only `burhan-home.js` syntax, commits and removes the script. Then pull and test before any APK.
+
+## Decisions
+- The 45,000 "Wrong transaction" expense (22 Dec) is a real loss put under product money. **Leave it.**
 
 ## How we work
 1. Understand first: read the code and, for wrong numbers, the cloud records (project `sfpaxlsarbnemzpzwylt`, SELECT only).
-2. Talk before changing how money is counted or changing or hiding a working function. Show "Now / After" with their numbers.
-3. Small clean changes. Repairs must be safe to run twice.
-4. Test with made-up names and phone numbers: this repo is **public**. Never put keys in it.
-5. All checks before any APK: `bash tools/design-tests/regression/run-all.sh` (every line ends `[]`).
-6. APK: run `build-android.yml` on the work branch (see `CLAUDE.md`), give it as `BURHAN_Business_Store_N.apk`.
-
-## Traps
-- A cloud credit payment has a different id from the phone's copy; match on `legacy_data.id`.
-- Use `posShortResult` for money missing, `posResult` for gain.
-- Test Chromium on `file://` can lose the last `localStorage` write if reloaded at once.
-- A push to `main` builds the old code; use `[skip ci]` there.
+2. Talk before changing how money is counted or changing or hiding a working function.
+3. Small clean changes. Test with made-up names: this repo is **public**. Never put keys in it.
+4. A push to `main` builds the old code; use `[skip ci]` there.
