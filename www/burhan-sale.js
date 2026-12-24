@@ -231,10 +231,19 @@
    <div id="bzxTotals" class="bzx-card bzx-totals"></div>
    <div class="bzx-card"><h3>Payment</h3><div class="bzx-pay">${PAY.map(([v,l])=>`<button type="button" data-pay="${v}" class="${pay===v?'on':''}">${l}</button>`).join('')}</div><div id="bzxPayFields"></div></div>
    <div class="bzx-card"><h3>Customer <small>${pay==='Credit'?'(required for credit)':'(optional, for WhatsApp receipt)'}</small></h3>
-    <div class="bzx-two"><label>Name<input id="bzxCust" value="${esc(field('saleCustomer')?.value||'')}" placeholder="Walk-in customer" autocomplete="off"${web?' readonly':''}></label><label>Phone<input id="bzxPhone" inputmode="tel" value="${esc(field('salePhone')?.value||'')}" placeholder="080…" autocomplete="off"${web?' readonly':''}></label></div></div>
+    <div class="bzx-two"><label>Name<input id="bzxCust" value="${esc(field('saleCustomer')?.value||'')}" placeholder="Walk-in customer" autocomplete="off"${web?' readonly':''}></label><label>Phone<input id="bzxPhone" inputmode="tel" value="${esc(field('salePhone')?.value||'')}" placeholder="080…" autocomplete="off"${web?' readonly':''}></label></div>${!web&&window.BURHAN_ANDROID_PICK_CONTACT?`<button type="button" class="bzx-addmore" data-a="contact">${ic('user')}Choose from phone book</button>`:''}</div>
    <div class="bzx-actions">${web?`<button type="button" class="bzx-btn ghost danger" data-a="clear">Remove order from cart</button>`:`<button type="button" class="bzx-btn ghost" data-a="hold">${ic('clock')}Hold</button><button type="button" class="bzx-btn ghost danger" data-a="clear">Clear</button>`}</div>
    <div class="bzx-paybar"><button type="button" class="bzx-main" data-a="complete" id="bzxComplete">${ic('check')}<span>${doneLabel()} · ${cash(t)}</span></button></div>`;
   items();totals();payFields();mirrorButton();slide(sec,'checkout');
+ }
+ async function pickContact(){
+  try{
+   const c=await window.BURHAN_ANDROID_PICK_CONTACT();if(!c?.phone)return;
+   let num=String(c.phone).replace(/[^0-9+]/g,'');num=num.replace(/^\+?234/,'0');
+   const ph=$('bzxPhone'),nm=$('bzxCust');
+   if(ph){ph.value=num;setField('salePhone',num);}
+   if(nm&&c.name){nm.value=c.name;nm.dispatchEvent(new Event('input',{bubbles:true}));setField('saleCustomer',c.name);}
+  }catch(e){console.warn(e);window.toast?.('Could not open your phone book.');}
  }
  function items(){
   const box=$('bzxItems');if(!box)return;const prof=showProfit(),web=!!window.BURHAN_ACTIVE_WEBSITE_ORDER;
@@ -365,6 +374,7 @@
   if(a==='held'){step='pick';tab='held';return renderPick();}
   if(a==='recent')return window.BURHAN_HOME?.product('sales');
   if(a==='checkout'){step='checkout';receivedTouched=false;return renderCheckout();}
+  if(a==='contact')return pickContact();
   if(a==='nodep'){window.BURHAN_REQUESTS?.clearPending?.();receivedTouched=false;return renderCheckout();}
   if(a==='sheet'&&prod)return openSheet(prod);
   if(a==='cminus'&&prod){const c=CART();let i=-1;for(let k=c.length-1;k>=0;k--)if(String(c[k].productId)===String(prod)){i=k;break;}if(i>=0){window.changeCartQty?.(i,-1);refresh();}return;}

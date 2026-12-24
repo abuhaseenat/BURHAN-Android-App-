@@ -12,6 +12,8 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { Clipboard } from '@capacitor/clipboard';
 
 const WhatsAppReceipt = registerPlugin('WhatsAppReceipt');
+const ContactPicker = registerPlugin('ContactPicker');
+if (Capacitor.isNativePlatform()) window.BURHAN_ANDROID_PICK_CONTACT = () => ContactPicker.pick();
 
 /* BURHAN Android shell: native back navigation and branded first-frame reveal.
    This file is Android-only and does not change browser HTML behaviour. */

@@ -75,7 +75,7 @@
  const onlyShare=o=>o.net<0&&o.net+o.share>=0;
  const short=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1e6)return sg+'₦'+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'m';if(a>=1e3)return sg+'₦'+(a/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';return sg+'₦'+Math.round(a);};
  function chart(kind,m,now){
-  now=now||new Date();const bars=[];const barOf=(a,b)=>{const o=sum(m,a,b);return {v:o.net,calm:onlyShare(o)};};
+  now=now||new Date();const bars=[];const barOf=(a,b)=>{const o=sum(m,a,b);if(kind!=='week'&&kind!=='month')return {v:o.net+o.share};return {v:o.net,calm:onlyShare(o)};};
   if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],...(k<=ymd(now)?barOf(k,k):{v:null}),cur:k===ymd(now)});}}
   else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],...barOf(ymd(f),ymd(l)),cur:i===0});}}
   else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],...barOf(k,k),cur:i===0});}}
@@ -173,11 +173,12 @@
   let html=`<section class="bzh-greet"><div><span class="bzh-hello">${greet},</span><div class="bzh-name"><b>${esc(name())}</b><span class="bzh-role">${esc(role)}</span></div></div><div class="bzh-greet-right"><button type="button" class="bzh-sync ${sync.cls}" data-bzh="${sync.act==='sync'?'syncfix':'signin'}"><i></i>${sync.txt}</button><span class="bzh-date">${dateTxt}</span></div></section>`;
   if(!staff){
    const r=periodRange(period,now),cur=sum(m,r.from,r.to),prev=sum(m,r.prevFrom,r.prevTo);
+   const sent=period==='today'?cur.share:0;if(period==='today'){cur.net+=cur.share;prev.net+=prev.share;cur.exp-=cur.share;cur.share=0;}
    const calm=onlyShare(cur),other=cur.exp-cur.share,after=[other?`${cash(other)} expenses`:'',cur.share?`${cash(cur.share)} brother's share`:''].filter(Boolean).join(' and ');
    let badge='';if(!calm&&(prev.net!==0||cur.net!==0)){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
    html+=`<div class="bzh-period" role="tablist">${[['today','Today'],['week','This week'],['month','This month']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===period}" class="${k===period?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>
    <button type="button" class="bzh-hero" data-bzh="breakdown"><span class="bzh-fx" aria-hidden="true"></span><span class="bzh-shine" aria-hidden="true"></span><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span><span class="bzh-live"><i></i>LIVE</span></div>
-    <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${calm?'zero':tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${after?` · after ${after}`:''}</small>${badge}</div>${chart(period,m,now)}</div>
+    <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${calm?'zero':tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${after?` · after ${after}`:''}</small>${sent?`<small>Brother's share sent: ${cash(sent)}</small>`:''}${badge}</div>${chart(period,m,now)}</div>
     <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
    html+=target(m,now);
   }

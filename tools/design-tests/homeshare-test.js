@@ -13,6 +13,6 @@ const run=list=>p.evaluate(async list=>{const t=new Date(),k=`${t.getFullYear()}
  window.BURHAN_HOME.render();await new Promise(r=>setTimeout(r,1500));const h=document.querySelector('#bzHome .bzh-hero-left');
  return {big:h.querySelector('.bzh-big').className,text:h.innerText.replace(/\s+/g,' '),redToday:!!document.querySelector('#bzHome .bzh-bars2 span.cur.neg')};},list);
 const a=await run([['Partner share',3500]]),c=await run([['Partner share',3500],['Food',500]]);
-if(/loss/.test(a.big)||a.redToday||!a.text.includes("brother's share"))errs.push('share only FAIL');
+if(/loss/.test(a.big)||a.redToday||!a.text.startsWith('₦0')||!a.text.includes('share sent'))errs.push('share only FAIL');
 if(!/loss/.test(c.big)||!c.redToday)errs.push('real loss FAIL');
 console.log('errors',JSON.stringify(errs));await b.close();})();
