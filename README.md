@@ -1,5 +1,7 @@
 # BURHAN Business Store — Android preparation
 
+> **Current work is on branch `claude/sharp-noether-0w2et9`. Read `CLAUDE.md`.**
+
 This repository contains the Capacitor Android wrapper scaffold for the approved BURHAN Business Store HTML app.
 
 ## Frozen source versions
