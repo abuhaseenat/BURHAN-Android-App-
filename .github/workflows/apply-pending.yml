@@ -1,0 +1,20 @@
+name: Apply
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['docs/pending/*.py','.github/workflows/apply-pending.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          for f in docs/pending/*.py; do [ -e "$f" ] || exit 0; python3 "$f"; rm "$f"; done
+          node --check www/burhan-home.js
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git commit -am 'Apply pending change'
+          git push
