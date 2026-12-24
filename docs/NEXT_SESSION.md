@@ -10,28 +10,28 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Check the existing code before changing it; don't break what works.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
-## Done (24 Dec 2026), in the code, **not yet in an APK**
-- Home Today card shows normal daily income (partner share not taken off), with one small line
-  "Brother's share sent" on the day it is paid. Week and month still take it off.
-- Sell checkout: small phone book button beside the Phone box (new plugin `native/contact-picker`,
-  no contacts permission).
-- `homeshare-test`, `paybar-test`, `fixsale-test` pass.
+## Done (24 Dec 2026), in the code
+- Home Today card shows normal daily income, with a small "Brother's share sent" line on the day it is paid.
+  Week and month still take the share off.
+- Sell checkout: small phone book button beside the Phone box (`native/contact-picker`).
+
+## Waiting: APK
+- First build failed at `assembleRelease`. Likely cause (error text not seen): the contact picker lacked
+  the appcompat library. Added; owner to run `build-android.yml` on this branch again.
+- If it fails again, ask for a screenshot of the lines under "What went wrong".
 
 ## Left to do
-1. Ask the owner, then build the APK (owner taps Run workflow on `build-android.yml`, choosing this branch).
-   The contact picker's Java is compiled for the first time there; if the build fails, look there first.
-2. Owner checks on the phone: Today card, and picking a number from the phone book.
-3. Run the full `run-all.sh`; add `homeshare-test` to it; add a line to the redesign plan and `CLAUDE.md`.
+1. After install, owner checks: Today card, phone book button, eye buttons on the Money screen.
+2. `hideamt-test` passes sometimes and fails sometimes (sync credit). Look into it.
+3. Add `homeshare-test` to `run-all.sh`; add a line to the redesign plan and `CLAUDE.md`.
 4. Sync asked "need your choice" on the open POS day (23 Dec night). Not investigated.
 5. `lendfix-test` fails between midnight and 1 AM Nigeria time (money move gets the UTC date).
-
-## Problems
-- In the chat's test machine `modals.js` crashes and times out, also with the old code. `audit.js` gave no result.
 
 ## Working from Claude chat (no Claude Code subscription)
 - The GitHub connector saves small files; it cannot save workflow files or start workflows.
 - To change a big file: save `docs/pending/<name>.py` (exact-match edits). The `Apply` job runs it,
   commits and removes the script. Then pull and test before any APK.
+- Build the test bundle `www/android-shell.bundle.js` first, or tests report "file not found".
 
 ## Decisions
 - The 45,000 "Wrong transaction" expense (22 Dec) is a real loss put under product money. **Leave it.**

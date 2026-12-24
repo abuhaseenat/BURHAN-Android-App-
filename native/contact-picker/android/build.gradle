@@ -19,4 +19,6 @@ repositories {
 
 dependencies {
     implementation project(':capacitor-android')
+    // Brings androidx.activity (ActivityResult), which capacitor-android does not pass on.
+    implementation "androidx.appcompat:appcompat:${project.hasProperty('androidxAppCompatVersion') ? rootProject.ext.androidxAppCompatVersion : '1.7.1'}"
 }
