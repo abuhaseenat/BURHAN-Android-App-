@@ -53,16 +53,16 @@
  const posResult=r=>{if(r?.closing===null||r?.closing===undefined||r?.closing==='')return null;return (typeof window.posResult==='function'?n(window.posResult(r)):n(r.closing)-n(r.opening)-n(r.added)+n(r.withdrawn));};
  const saleProfit=s=>s.cancelled?0:n(s.total)-(s.items||[]).reduce((a,x)=>a+n(x.qty)*n(x.unitCost),0);
  function daily(){
-  const m={};const at=k=>m[k]||(m[k]={p:0,pos:0,ch:0,exp:0,sales:0,paid:0,posRec:null,chRec:false});
+  const m={};const at=k=>m[k]||(m[k]={p:0,pos:0,ch:0,exp:0,sales:0,paid:0,share:0,posRec:null,chRec:false});
   arr('sales').forEach(s=>{if(s.cancelled)return;const d=at(dayOf(s.date));d.p+=saleProfit(s);d.sales++;d.paid+=n(s.paid);});
   arr('posRecords').forEach(r=>{const d=at(dayOf(r.date));const g=posResult(r);if(g!==null)d.pos+=g;d.posRec=d.posRec||{closed:g!==null};if(g!==null)d.posRec.closed=true;});
   arr('chargingRecords').forEach(r=>{const d=at(dayOf(r.date));d.ch+=n(r.income);d.chRec=true;});
-  arr('expenses').forEach(e=>{at(dayOf(e.date)).exp+=n(e.amount);});
+  arr('expenses').forEach(e=>{const d=at(dayOf(e.date));d.exp+=n(e.amount);if(e.category==='Partner share')d.share+=n(e.amount);});
   return m;
  }
  function sum(m,from,to){
-  const o={p:0,pos:0,ch:0,exp:0,sales:0,paid:0};
-  for(const k in m){if(k>=from&&k<=to){const d=m[k];o.p+=d.p;o.pos+=d.pos;o.ch+=d.ch;o.exp+=d.exp;o.sales+=d.sales;o.paid+=d.paid;}}
+  const o={p:0,pos:0,ch:0,exp:0,sales:0,paid:0,share:0};
+  for(const k in m){if(k>=from&&k<=to){const d=m[k];o.p+=d.p;o.pos+=d.pos;o.ch+=d.ch;o.exp+=d.exp;o.sales+=d.sales;o.paid+=d.paid;o.share+=d.share;}}
   o.gain=o.p+o.pos+o.ch;o.net=o.gain-o.exp;return o;
  }
  function periodRange(kind,now){
@@ -71,14 +71,16 @@
   if(kind==='month'){const first=new Date(now.getFullYear(),now.getMonth(),1);const pf=new Date(now.getFullYear(),now.getMonth()-1,1);const pl=new Date(now.getFullYear(),now.getMonth(),0);const same=new Date(pf.getFullYear(),pf.getMonth(),Math.min(now.getDate(),pl.getDate()));return {from:ymd(first),to:t,prevFrom:ymd(pf),prevTo:ymd(same),label:'THIS MONTH',vs:'last month'};}
   const y=ymd(addDays(now,-1));return {from:t,to:t,prevFrom:y,prevTo:y,label:"TODAY'S",vs:'yesterday'};
  }
+ // below zero only because the partner share was paid: still counted, but not shown as a loss
+ const onlyShare=o=>o.net<0&&o.net+o.share>=0;
  const short=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1e6)return sg+'₦'+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'m';if(a>=1e3)return sg+'₦'+(a/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';return sg+'₦'+Math.round(a);};
  function chart(kind,m,now){
-  now=now||new Date();const bars=[];
-  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],v:k<=ymd(now)?sum(m,k,k).net:null,cur:k===ymd(now)});}}
-  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],v:sum(m,ymd(f),ymd(l)).net,cur:i===0});}}
-  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],v:sum(m,k,k).net,cur:i===0});}}
+  now=now||new Date();const bars=[];const barOf=(a,b)=>{const o=sum(m,a,b);return {v:o.net,calm:onlyShare(o)};};
+  if(kind==='week'){const back=(now.getDay()+6)%7;const mon=addDays(now,-back);for(let i=0;i<7;i++){const d=addDays(mon,i),k=ymd(d);bars.push({label:'MTWTFSS'[i],...(k<=ymd(now)?barOf(k,k):{v:null}),cur:k===ymd(now)});}}
+  else if(kind==='month'){for(let i=5;i>=0;i--){const f=new Date(now.getFullYear(),now.getMonth()-i,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);bars.push({label:MON[f.getMonth()][0],...barOf(ymd(f),ymd(l)),cur:i===0});}}
+  else{for(let i=6;i>=0;i--){const d=addDays(now,-i),k=ymd(d);bars.push({label:WD[d.getDay()][0],...barOf(k,k),cur:i===0});}}
   const max=Math.max(1,...bars.map(b=>Math.abs(b.v||0)));
-  return `<div class="bzh-bars2" aria-hidden="true">${bars.map((b,i)=>`<span class="${b.cur?'cur':''}${(b.v||0)<0?' neg':''}${b.v===null||!b.v?' zero':''}"><i style="height:${b.v===null?10:Math.max(14,Math.round(Math.abs(b.v)/max*100))}%;animation-delay:${i*70}ms"></i><em>${b.label}</em></span>`).join('')}</div>`;
+  return `<div class="bzh-bars2" aria-hidden="true">${bars.map((b,i)=>`<span class="${b.cur?'cur':''}${(b.v||0)<0&&!b.calm?' neg':''}${b.v===null||!b.v||b.calm?' zero':''}"><i style="height:${b.v===null?10:Math.max(14,Math.round(Math.abs(b.v)/max*100))}%;animation-delay:${i*70}ms"></i><em>${b.label}</em></span>`).join('')}</div>`;
  }
  const tone=v=>v>0?'gain':v<0?'loss':'zero';
  const balance=k=>typeof window.BURHAN_financeBalance==='function'?n(window.BURHAN_financeBalance(k)):0;
@@ -171,10 +173,11 @@
   let html=`<section class="bzh-greet"><div><span class="bzh-hello">${greet},</span><div class="bzh-name"><b>${esc(name())}</b><span class="bzh-role">${esc(role)}</span></div></div><div class="bzh-greet-right"><button type="button" class="bzh-sync ${sync.cls}" data-bzh="${sync.act==='sync'?'syncfix':'signin'}"><i></i>${sync.txt}</button><span class="bzh-date">${dateTxt}</span></div></section>`;
   if(!staff){
    const r=periodRange(period,now),cur=sum(m,r.from,r.to),prev=sum(m,r.prevFrom,r.prevTo);
-   let badge='';if(prev.net!==0||cur.net!==0){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
+   const calm=onlyShare(cur),other=cur.exp-cur.share,after=[other?`${cash(other)} expenses`:'',cur.share?`${cash(cur.share)} brother's share`:''].filter(Boolean).join(' and ');
+   let badge='';if(!calm&&(prev.net!==0||cur.net!==0)){if(prev.net===0)badge='';else{const pct=Math.round((cur.net-prev.net)/Math.abs(prev.net)*100);badge=`<span class="bzh-trend ${pct>=0?'up':'down'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% <small>vs ${r.vs}</small></span>`;}}
    html+=`<div class="bzh-period" role="tablist">${[['today','Today'],['week','This week'],['month','This month']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===period}" class="${k===period?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>
    <button type="button" class="bzh-hero" data-bzh="breakdown"><span class="bzh-fx" aria-hidden="true"></span><span class="bzh-shine" aria-hidden="true"></span><div class="bzh-hero-top"><span class="bzh-kicker">${r.label} GAIN · ALL 3 BUSINESSES</span><span class="bzh-live"><i></i>LIVE</span></div>
-    <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${cur.exp?` · after ${cash(cur.exp)} expenses`:''}</small>${badge}</div>${chart(period,m,now)}</div>
+    <div class="bzh-hero-main"><div class="bzh-hero-left"><strong class="bzh-big bzh-money ${calm?'zero':tone(cur.net)}">${cash(cur.net)}</strong><small>${prev.net||cur.net?`${cash(prev.net)} ${r.vs}`:'No records yet'}${after?` · after ${after}`:''}</small>${badge}</div>${chart(period,m,now)}</div>
     <div class="bzh-split"><span><small>Products</small><b class="bzh-money ${tone(cur.p)}">${cash(cur.p)}</b></span><span><small>POS</small><b class="bzh-money ${tone(cur.pos)}">${cash(cur.pos)}</b></span><span><small>Charging</small><b class="bzh-money ${tone(cur.ch)}">${cash(cur.ch)}</b></span></div><small class="bzh-tap">Tap for full breakdown ›</small></button>`;
    html+=target(m,now);
   }
