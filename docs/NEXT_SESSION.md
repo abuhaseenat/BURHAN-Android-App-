@@ -1,69 +1,45 @@
 # Continue from here (new session, any account)
 
-This file is complete on its own. The owner should not have to explain anything.
+The owner should not have to explain anything. Read `CLAUDE.md`, then this file.
+Work on branch `claude/sharp-noether-0w2et9` only. `main` is old.
+Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 
-**The owner only needs to say:** "Continue BURHAN. Read CLAUDE.md in my GitHub repo abuhaseenat/BURHAN-Android-App-."
+## Owner's standing rules
+- Read these notes at the start of each chat.
+- Owner builds on a phone: simple English, one step at a time.
+- Check the existing code before changing it; don't break what works.
+- After each job, ask before building the APK, and update these notes (done, left, problems).
 
-**You (new session): do this first**
-1. Use branch `claude/sharp-noether-0w2et9`. `main` is old: never build from it or work on it.
-2. Read `CLAUDE.md`, then this file. Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
-3. Greet the owner with what is open, in 3 or 4 short, simple sentences. Do not ask them to explain the past.
+## Done (24 Dec 2026)
+- Latest app: **APK 433**. Owner confirmed its fixes are all working.
+- Owner chose: brother's share still counts in the gain, but must not look like a loss on the Home gain card.
+- Change written and checked with one quick test (share only: not red; share plus another expense
+  that makes a real loss: red).
 
-## Where we stopped (24 Dec 2026)
-- Latest app: **APK 433** (release `apk-build-433`). The owner has not yet confirmed it on the phone.
-- 431: each eye shared between Home and its business page; a synced credit payment counted once; cleaner receipt.
-- 432: cancelled sales owe nothing; wrong give-back line gone; payment lists show only money paid after the sale.
-- 433: POS "Miscalculated" comes off the day it is settled (plan section 87).
-- The 23 Dec POS closing is now in the cloud.
+## Left to do
+1. **Apply the change** (not yet in the app code): `python3 docs/pending/home-share.py`, add a test
+   `tools/design-tests/homeshare-test.js` to `run-all.sh`, run the full checks, update plan and `CLAUDE.md`,
+   delete `docs/pending/`. Then ask the owner before building the APK.
+2. Sync asked "need your choice" on the open POS day (23 Dec night). Not investigated.
+3. `lendfix-test` fails between midnight and 1 AM Nigeria time (money move gets the UTC date). Check whether
+   lending from POS in that hour is counted.
 
-Everything asked for up to 24 Dec is built. Nothing is half done in the code.
+## Problems and decisions
+- Claude chat (not Claude Code; the owner's subscription for it ended): reads and saves small files through
+  the GitHub connector, `git push` has no login, and it has no tool to start a workflow.
+  Idea, not set up yet: a GitHub Actions job applies the script; the owner taps Run workflow for the APK.
+- The 45,000 "Wrong transaction" expense (22 Dec) is a real loss the owner put under product money. **Leave it.**
 
-## Open work, in this order
-1. **Check APK 433 with the owner.** POS 21 Dec should show 0 and 23 Dec about +₦2,355. The customer fixed on
-   23 Dec should owe ₦4,000 only, with no Recent payments.
-2. **Sync asked "need your choice" on the open POS day** (23 Dec night). It looked like the phone's own earlier
-   upload coming back while a newer edit waited. Not yet investigated.
-3. **Midnight to 1 AM:** `lendfix-test` fails in that hour (Nigeria time) and passes with `TZ=UTC`. A money move is
-   stamped with the UTC date (still the day before) while the POS record uses the local date. Check whether lending
-   from POS in that hour is counted on the phone.
+## How we work
+1. Understand first: read the code and, for wrong numbers, the cloud records (project `sfpaxlsarbnemzpzwylt`, SELECT only).
+2. Talk before changing how money is counted or changing or hiding a working function. Show "Now / After" with their numbers.
+3. Small clean changes. Repairs must be safe to run twice.
+4. Test with made-up names and phone numbers: this repo is **public**. Never put keys in it.
+5. All checks before any APK: `bash tools/design-tests/regression/run-all.sh` (every line ends `[]`).
+6. APK: run `build-android.yml` on the work branch (see `CLAUDE.md`), give it as `BURHAN_Business_Store_N.apk`.
 
-## How we work (please keep doing this)
-1. **Understand first.** Read the code and, when a number looks wrong, the real records in the cloud project
-   (read only). Compare with the owner's screenshot. Find the cause before changing anything.
-2. **Talk before changing how money is counted**, or changing, replacing or hiding a working function. Show a small
-   "Now / After" table with their own numbers and wait for "yes". Clear bugs can be fixed straight away.
-3. **Make a small, clean change** on the work branch. No piles of patches. If stored data is already wrong, add a
-   repair that is safe to run twice and does not send anything wrong to the cloud.
-4. **Write a test with the owner's real numbers** (made-up names and phone numbers: this repo is public).
-5. **Run all checks:** `bash tools/design-tests/regression/run-all.sh` (about 20 minutes; every line should end `[]`).
-   If the shell has no internet, the Back test line needs esbuild from a local install. "File not found" console
-   lines only mean the shell bundle was not built. Never commit the bundle or APKs.
-6. **Save:** update `docs/REDESIGN_PLAN.md`, this file and `CLAUDE.md`, commit, push.
-7. **Build the APK** (`build-android.yml`, see `CLAUDE.md`), download it and give it to the owner as
-   `BURHAN_Business_Store_N.apk`.
-8. **Report in short, simple sentences:** what changed for them, what to check, and anything not done. Say honestly
-   if the mistake was ours.
-
-## Commands that work here
-- Build: `gh api -X POST repos/abuhaseenat/BURHAN-Android-App-/actions/workflows/build-android.yml/dispatches -f ref=claude/sharp-noether-0w2et9`,
-  then `gh run list -w build-android.yml -L 1` and `gh run watch <id>`.
-- Download APK N: `gh api repos/abuhaseenat/BURHAN-Android-App-/releases/tags/apk-build-N -q '.assets[].id'`, then
-  `gh api -H "Accept: application/octet-stream" repos/abuhaseenat/BURHAN-Android-App-/releases/assets/<id> > BURHAN_Business_Store_N.apk`.
-  (`gh release list` does not work in cloud sessions; use `gh api`.)
-- One test: see the loop in `tools/design-tests/regression/run-all.sh`. Run a long full check in the background.
-- Cloud records: Supabase project `sfpaxlsarbnemzpzwylt`, tables such as `pos_records` (app fields are in
-  `legacy_data`). SELECT only unless the owner agrees to a change.
-
-## Traps already met
-- A credit payment from the cloud has a different id from the phone's copy; match on `legacy_data.id`.
-- POS "short" (closing - expected) and the day's gain (`posResult`) are now different numbers. Use
-  `posShortResult` for what is missing and `posResult` for gain.
-- Test Chromium on `file://` can lose the last `localStorage` write if reloaded at once; wait before reload.
-- A push to `main` starts an APK build of the old code. Use `[skip ci]` for notes on `main`.
-- This repo is **public**. Never put real names, phone numbers or keys in it. Some older test files and history
-  still hold a real name and number. The owner was told on 24 Dec and has not decided about making it private.
-
-## New account checklist (for the owner)
-- Connect GitHub with push access to this repo. Without it nothing can be saved or built.
-- Connect Supabase ("BURHAN testing") so records can be checked.
-- Never paste keys or passwords in chat.
+## Traps
+- A cloud credit payment has a different id from the phone's copy; match on `legacy_data.id`.
+- Use `posShortResult` for money missing, `posResult` for gain.
+- Test Chromium on `file://` can lose the last `localStorage` write if reloaded at once.
+- A push to `main` builds the old code; use `[skip ci]` there.
