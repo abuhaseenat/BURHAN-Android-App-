@@ -10,28 +10,26 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Check the existing code before changing it; don't break what works.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
-## Done (24 Dec 2026), in the code
-- Home Today card shows normal daily income, with a small "Brother's share sent" line on the day it is paid.
-  Week and month still take the share off.
-- Sell checkout: small phone book button beside the Phone box (`native/contact-picker`).
+## Done (24 Dec 2026)
+- APK 435: Today card shows normal income with "Brother's share sent"; phone book button on Sell.
+  Owner installed it; phone checks not yet reported.
+- Product delete fix (`www/record-sync-processor.js`), **in the code, not yet in an APK**: deletes were
+  refused as `product_changed_before_delete`; the phone now sends the cloud's own row as the base.
+  Syntax, `check-*.mjs` passed. Not tried on a phone.
 
-## Waiting: APK
-- First build failed at `assembleRelease`. Likely cause (error text not seen): the contact picker lacked
-  the appcompat library. Added; owner to run `build-android.yml` on this branch again.
-- If it fails again, ask for a screenshot of the lines under "What went wrong".
-
-## Left to do
-1. After install, owner checks: Today card, phone book button, eye buttons on the Money screen.
-2. `hideamt-test` passes sometimes and fails sometimes (sync credit). Look into it.
-3. Add `homeshare-test` to `run-all.sh`; add a line to the redesign plan and `CLAUDE.md`.
-4. Sync asked "need your choice" on the open POS day (23 Dec night). Not investigated.
-5. `lendfix-test` fails between midnight and 1 AM Nigeria time (money move gets the UTC date).
+## Waiting / left
+1. Ask the owner, then build the APK. After install: delete the Two-Tone Ladies Handbag again.
+2. Hub shows old pictures for some products even after sync. Cloud has the newest upload saved for all
+   products with uploads. Need a product name from the owner; check whether that change left the phone.
+3. Owner checks: phone book button, eye buttons on the Money screen.
+4. `hideamt-test` is flaky. Add `homeshare-test` to `run-all.sh`; update plan and `CLAUDE.md`.
+5. `lendfix-test` fails between midnight and 1 AM Nigeria time.
 
 ## Working from Claude chat (no Claude Code subscription)
 - The GitHub connector saves small files; it cannot save workflow files or start workflows.
 - To change a big file: save `docs/pending/<name>.py` (exact-match edits). The `Apply` job runs it,
   commits and removes the script. Then pull and test before any APK.
-- Build the test bundle `www/android-shell.bundle.js` first, or tests report "file not found".
+- The chat's machine cannot open the Supabase web address, so the Hub cannot be viewed from it.
 
 ## Decisions
 - The 45,000 "Wrong transaction" expense (22 Dec) is a real loss put under product money. **Leave it.**
