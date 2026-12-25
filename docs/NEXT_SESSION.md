@@ -10,20 +10,21 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Check the existing code before changing it; don't break what works.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
-## Done (24 Dec 2026)
-- APK 435: Today card shows normal income with "Brother's share sent"; phone book button on Sell.
-  Owner installed it; phone checks not yet reported.
-- Product delete fix (`www/record-sync-processor.js`), **in the code, not yet in an APK**: deletes were
-  refused as `product_changed_before_delete`; the phone now sends the cloud's own row as the base.
-  Syntax, `check-*.mjs` passed. Not tried on a phone.
+## Done, **in the code, not yet in an APK** (25 Dec 2026)
+- Product delete: was refused as `product_changed_before_delete`; phone now sends the cloud's own row.
+- Changed pictures were never uploaded (edit form set `product.photos` before the change check, so
+  `photoRevision` stayed old). `burhanPersistProductPhotos` now compares with the stored pictures;
+  removing all pictures also marks a change. Reproduced and tested in a headless browser.
+- APK 435 (installed) has the Today card share line and the phone book button.
 
 ## Waiting / left
-1. Ask the owner, then build the APK. After install: delete the Two-Tone Ladies Handbag again.
-2. Hub shows old pictures for some products even after sync. Cloud has the newest upload saved for all
-   products with uploads. Need a product name from the owner; check whether that change left the phone.
-3. Owner checks: phone book button, eye buttons on the Money screen.
-4. `hideamt-test` is flaky. Add `homeshare-test` to `run-all.sh`; update plan and `CLAUDE.md`.
-5. `lendfix-test` fails between midnight and 1 AM Nigeria time.
+1. Ask the owner, then build the APK.
+2. After install: pictures changed earlier were never sent. For each (e.g. Rubber Shoes 122, Foreign
+   Shoes 128): remove the picture, Update, add it again, Update. Then check the Hub.
+3. After install: delete the Two-Tone Ladies Handbag again.
+4. Owner checks: phone book button, eye buttons on the Money screen.
+5. `hideamt-test` is flaky. Add `homeshare-test` to `run-all.sh`; update plan and `CLAUDE.md`.
+6. `lendfix-test` fails between midnight and 1 AM Nigeria time.
 
 ## Working from Claude chat (no Claude Code subscription)
 - The GitHub connector saves small files; it cannot save workflow files or start workflows.
