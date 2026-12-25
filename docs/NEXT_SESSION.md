@@ -11,14 +11,12 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
 ## Done (25 Dec 2026)
-- APK 437 installed: share line, phone book button, delete fix, picture upload fix.
-- **In the code, not yet in an APK:** Stock keeps the owner's place (after leaving, after the app lock,
-  after saving an edit, after restart) and has a "By category" grouped view. Tested in a headless
-  browser with a simulated lock (script in the chat: scroll, leave, lock, edit, reload).
+- **APK 438** given to the owner (contents checked): everything in 437 plus Stock keeps your place
+  (leave, app lock, after edit, restart) and the "By category" grouped view.
 
 ## Waiting / left
-1. Ask the owner, then build the APK. Then owner checks place-keeping with the real app lock.
-2. Owner to confirm: new picture on Rubber Shoes 122 reached the cloud and Hub; then redo others
+1. Owner installs 438 (check Synced first) and tries the real app lock while in Stock.
+2. Owner to confirm: new picture on Rubber Shoes 122 reached the Hub; then redo others
    (remove picture, Update, add, Update). Delete the Two-Tone Ladies Handbag again.
 3. Owner checks: phone book button, eye buttons on the Money screen.
 4. `hideamt-test` is flaky. Add `homeshare-test` to `run-all.sh`; update plan and `CLAUDE.md`.
