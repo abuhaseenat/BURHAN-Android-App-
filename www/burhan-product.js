@@ -397,7 +397,7 @@ async function pasteDesc(){
    if(ok&&canPay(w)&&w.payPf!==false){try{window.BURHAN_BANK.payNewStock(w.name.trim(),stockCost(w),w.supplier.trim());}catch(e){console.warn('Product money payment skipped',e);}}
    if(ok&&w.trip&&!w.editId){const np=(DB().products||[]).find(p=>!idsBefore.has(String(p.id)));try{window.BURHAN_TRIP?.newSaved?.(w.trip,np||null);}catch(e){console.warn('Market trip sort failed',e);}}
    if(ok&&!w.editId){const np=(DB().products||[]).find(p=>!idsBefore.has(String(p.id)));try{window.BURHAN_CODES?.ensure?.();}catch(e){}const lb=np&&window.BURHAN_CODES?.label?.(np);if(lb)setTimeout(()=>toast(`Product saved · number ${lb}. Write ${lb} on the box.`),400);}
-   if(ok){slot[slotName]=null;if(slotName==='edit')cur='new';store();shown={};}
+   if(ok){slot[slotName]=null;if(slotName==='edit')cur='new';store();shown={};if(slotName==='edit')setTimeout(()=>window.BURHAN_STOCK?.open?.(),60);}
   }catch(err){console.warn('BURHAN product wizard save failed',err);toast('Product could not be saved. What you typed is still here; please try again.');}
   finally{saving=false;if($('bzAdd')&&isOpen())render();}
  }
