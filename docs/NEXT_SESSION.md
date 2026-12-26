@@ -10,24 +10,37 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Check the existing code before changing it; don't break what works.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 
-## Done (25 Dec 2026)
-- **APK 438** given to the owner (contents checked): everything in 437 plus Stock keeps your place
-  (leave, app lock, after edit, restart) and the "By category" grouped view.
+## Where we are (25 Dec 2026)
+- **APK 438** is installed. It has: brother's share line, phone book button, delete fix, picture upload
+  fix, Stock place-keeping (first version) and a "By category" button.
+- **In the code, not in an APK yet:** Stock holds your place after saving an edit (something else scrolls
+  to the top about a second later) and opens Stock again after the lock even without a touch; "By category"
+  replaced by a small **sub category** picker (what the owner meant). Tested in a headless browser with an
+  imitated lock. **Next: ask the owner before building.**
 
-## Waiting / left
-1. Owner installs 438 (check Synced first) and tries the real app lock while in Stock.
-2. Owner to confirm: new picture on Rubber Shoes 122 reached the Hub; then redo others
-   (remove picture, Update, add, Update). Delete the Two-Tone Ladies Handbag again.
-3. Owner checks: phone book button, eye buttons on the Money screen.
+## Left to do
+1. **Online order checkout: discount box closes the keyboard.** Cause found: it is `readonly` on purpose
+   when `BURHAN_ACTIVE_WEBSITE_ORDER` is set (`www/burhan-sale.js` ~line 269; per-item box in `index.html`).
+   The cloud function `complete_public_online_order_sale` takes discount and total from the order row, so
+   unlocking the box alone would record wrong money. Needs a database function change: explain
+   "Now / After" and get the owner's yes first.
+2. Owner to confirm: new picture on Rubber Shoes 122 reached the Hub; then redo others (remove picture,
+   Update, add, Update). Delete the Two-Tone Ladies Handbag again.
+3. Owner checks: phone book button, eye buttons on the Money screen, real app lock while in Stock.
 4. `hideamt-test` is flaky. Add `homeshare-test` to `run-all.sh`; update plan and `CLAUDE.md`.
 5. `lendfix-test` fails between midnight and 1 AM Nigeria time.
 
 ## Working from Claude chat (no Claude Code subscription)
 - The GitHub connector saves small files; it cannot save workflow files or start workflows.
+  If saving fails with 403, the owner must install "Claude Github MCP Connector" on the repo.
 - To change a big file: save `docs/pending/<name>.py` (exact-match edits). The `Apply` job runs it,
-  commits and removes the script. Then pull, run `scripts/check-*.mjs` and tests before any APK.
-- The chat can download release APKs; check their contents (build 436 was old code, don't install).
-- It cannot open the Supabase web address, so the Hub cannot be viewed from it.
+  commits and removes the script (wait about a minute). Then pull, run `scripts/check-*.mjs` and tests.
+- Tests need `www/android-shell.bundle.js` built first (esbuild with the stubs in `tools/design-tests/sim`),
+  or they report "file not found". Do not commit it.
+- APK: owner opens Actions > build-android.yml > Run workflow and **picks this branch**, not main.
+  Then download it from Releases here, check the changes are inside it, and give it to the owner
+  as `BURHAN_Business_Store_N.apk` (build 436 was old code).
+- The chat cannot open the Supabase web address, so the Hub cannot be viewed from it.
 
 ## Decisions
 - The 45,000 "Wrong transaction" expense (22 Dec) is a real loss put under product money. **Leave it.**
