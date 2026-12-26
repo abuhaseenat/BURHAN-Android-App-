@@ -39,7 +39,7 @@
  function calc(){
   const lent=lentBySource(),rows=BIZ.map(([k,name])=>{
    const r={key:k,name,inHand:inHand(k),lent:n(lent[k]),credit:k==='products'?credit():0,held:heldFor(k)};
-   r.total=n(r.inHand+r.lent+r.credit-r.held);return r;});
+   r.total=n(r.inHand+r.lent+r.credit);return r;});
   const other=Object.entries(lent).filter(([k])=>!BIZ.some(([b])=>b===k)).reduce((a,[,v])=>a+v,0);
   const business=n(rows.reduce((a,r)=>a+r.total,0));
   return {rows,otherLent:n(other),business,grand:n(business+other)};
@@ -48,7 +48,7 @@
 
  function linesHTML(r){
   const L=(t,v,cls='')=>`<div class="${cls}"><span>${t}</span><b>${v}</b></div>`;
-  return `<div class="bzpd-exp bzw-lines">${L('Money in it now',cash(r.inHand))}${L('Lent out, still owed',(r.lent?'+':'')+cash(r.lent))}${r.key==='products'?L('Credit customers owe',(r.credit?'+':'')+cash(r.credit)):''}${r.held>0?L('Kept for other people (not yours)','−'+cash(r.held)):''}${L('Total '+esc(r.name)+' money',cash(r.total),'tot')}</div>`;
+  return `<div class="bzpd-exp bzw-lines">${L('Money in it now',cash(r.inHand+r.held))}${L('Lent out, still owed',(r.lent?'+':'')+cash(r.lent))}${r.key==='products'?L('Credit customers owe',(r.credit?'+':'')+cash(r.credit)):''}${r.held>0?L('Kept for other people (not yours)','−'+cash(r.held)):''}${L('Total '+esc(r.name)+' money',cash(r.total),'tot')}</div>`;
  }
 
  /** Small button for a business page overview. */

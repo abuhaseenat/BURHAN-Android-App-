@@ -23,6 +23,14 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Online order: extra whole-order discount box unlocked. The database change is applied (26 Dec) and
   tested with a rolled-back order. Item 1 below is done.
 
+## Saved, waiting for the next APK (owner: do not build for this alone)
+- Total business money took "kept for others" off twice (POS showed 46,158 instead of 146,158). Fixed in
+  `www/burhan-worth.js`. APK 439 still has the old total. Remind the owner when the next APK is built.
+
+## Also 26 Dec (done, live)
+- Staff password link: Supabase `staff-invite-accept` redirects to the Cloudflare Worker `burhan-staff`.
+- "POS/charging entry only" still lets staff see old entries (cloud: write means read). Owner: leave for now.
+
 ## Left to do
 1. **Online order checkout: discount box closes the keyboard.** Cause found: it is `readonly` on purpose
    when `BURHAN_ACTIVE_WEBSITE_ORDER` is set (`www/burhan-sale.js` ~line 269; per-item box in `index.html`).
