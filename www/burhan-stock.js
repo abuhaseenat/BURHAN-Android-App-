@@ -50,12 +50,14 @@
   const meta=`${esc(mainCat(p))}${p.category&&p.category!==mainCat(p)?' · '+esc(p.category):''}${own&&!sup?` · Cost ${cash(p.cost)}`:''}`;
   return `<article class="bzs-card ${st==='out'&&!sup?'is-out':''}" data-id="${esc(p.id)}"><div class="bzs-photo" data-act="photo">${photo}${flags}</div><div class="bzs-body" data-act="open"><b class="bzs-name">${window.BURHAN_CODES?.label?.(p)?`<span class="bzx-code">${window.BURHAN_CODES.label(p)}</span> `:''}${esc(p.name)}</b><small class="bzs-meta">${meta}</small><div class="bzs-price"><strong>${cash(p.price)}</strong>${chip}</div>${sizeRow}</div>${actions}</article>`;
  }
+ let sub='';
  function render(){
   const sec=$('stock');if(!sec)return;
   let root=$('bzStock');
   if(!root){root=document.createElement('div');root.id='bzStock';sec.insertBefore(root,sec.firstChild);
    root.addEventListener('input',e=>{if(e.target.id==='bzsSearch'){q=e.target.value;list();}});
-   root.addEventListener('click',onClick);}
+   root.addEventListener('click',onClick);
+   root.addEventListener('change',e=>{if(e.target.id==='bzsSub'){sub=e.target.value;render();mine=true;note();}});}
   sec.classList.add('bzs-on');
   const all=(DB().products||[]);
   const stockable=all.filter(p=>p.productType!=='supplier');
@@ -65,9 +67,12 @@
   const low=stockable.filter(p=>state(p)==='low').length,out=stockable.filter(p=>state(p)==='out').length;
   const value=stockable.reduce((a,p)=>a+n(p.qty)*n(p.cost),0);
   const fs=$('filterState')?.value||'';
+  const subs={};all.forEach(p=>{const m=mainCat(p);if((!cat||m===cat)&&p.category&&p.category!==m)subs[p.category]=(subs[p.category]||0)+1;});
+  if(sub&&!subs[sub])sub='';
+  const subPick=Object.keys(subs).length?`<select id="bzsSub" aria-label="Sub category" style="width:auto;max-width:100%;justify-self:start;align-self:flex-start;margin:6px 0;padding:6px 10px;font-size:.85rem"><option value="">All sub categories</option>${Object.keys(subs).sort().map(c=>`<option value="${esc(c)}" ${sub===c?'selected':''}>${esc(c)} (${subs[c]})</option>`).join('')}</select>`:'';
   const head=`<div class="bzs-head"><h2>Stock</h2><div class="bzs-head-btns"><button type="button" class="bzs-ghost" data-act="categories">${ic('tag')}<span>Categories</span></button>${canWrite()?`<button type="button" class="bzs-add" data-act="add" aria-label="Add product">${ic('plus')}</button>`:''}</div></div>
    <label class="bzs-search">${ic('search')}<input id="bzsSearch" type="search" placeholder="Search name, ID, colour, size…" value="${esc(q)}" autocomplete="off"></label>
-   <div class="bzs-chips" role="tablist"><button type="button" data-sort class="${byCat()?'on':''}" aria-pressed="${byCat()}">⇅ By category</button><button type="button" data-cat="" class="${!cat?'on':''}">All ${all.length}</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>
+   <div class="bzs-chips" role="tablist"><button type="button" data-cat="" class="${!cat?'on':''}">All ${all.length}</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?'on':''}">${esc(c)} ${counts[c]}</button>`).join('')}</div>${subPick}
    <div class="bzs-strip">${owner()?`<div><small>Stock value</small><b>${cash(value)}</b></div>`:''}<button type="button" data-state="low" class="${fs==='low'?'on':''}"><small>Low stock</small><b class="low">${low}</b></button><button type="button" data-state="out" class="${fs==='out'?'on':''}"><small>Out of stock</small><b class="out">${out}</b></button></div>
    <div class="bzs-tools"><button type="button" data-act="buy">${ic('cart')}<span>What to buy</span>${low+out?`<em>${low+out}</em>`:''}</button><button type="button" data-act="slow">${ic('clock')}<span>Slow movers</span></button>${(window.BURHAN_ACCESS||{}).role==='owner'&&window.BURHAN_TRIP?(()=>{const k=window.BURHAN_TRIP.toSort();return `<button type="button" data-act="trip">${ic('bag')}<span>Market trip</span>${k?`<em>${k}</em>`:''}</button>`;})():''}${canWrite()?`<button type="button" data-act="count">${ic('check')}<span>Count stock</span>${localStorage.getItem('burhan_stock_count_v1')?'<em class="go">•</em>':''}</button>`:''}</div>
    ${fs?`<button type="button" class="bzs-filter-note" data-state="">Showing: ${fs==='attention'?'low or out of stock':fs==='low'?'low stock':'out of stock'} · <u>Show all</u></button>`:''}
@@ -78,12 +83,12 @@
   root.__h=head;root.innerHTML=head;if(keep){const i=$('bzsSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length);}
   list();
  }
- function byCat(){try{return localStorage.getItem('burhan_stock_sort')==='cat';}catch(e){return false;}}
  function list(){
   const box=$('bzsList');if(!box)return;
   const fs=$('filterState')?.value||'';const qq=q.trim().toLowerCase();
   let ps=(DB().products||[]).filter(p=>{
    if(cat&&mainCat(p)!==cat)return false;
+   if(sub&&p.category!==sub)return false;
    if(fs&&(fs==='attention'?state(p)==='ok'||p.productType==='supplier':state(p)!==fs||p.productType==='supplier'))return false;
    if(!qq)return true;
    const cd=window.BURHAN_CODES?.asCode?.(qq);if(cd)return String(window.BURHAN_CODES.num(p))===String(parseInt(cd,10));
@@ -91,17 +96,11 @@
    return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);
   });
   ps=ps.map((p,i)=>({p,i,t:Date.parse(p.createdAt||p.savedAt||p.timestamp||p.date||'')||0})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.p);
-  let cards=ps.map(cardHTML);
-  if(byCat()){
-   const groups=new Map();ps.forEach(p=>{const c=mainCat(p);if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p);});
-   cards=[...groups.keys()].sort((a,b)=>String(a).localeCompare(String(b))).map(c=>`<h3 class="bzs-group" style="grid-column:1/-1;margin:10px 2px 0;font-size:1rem">${esc(c)} · ${groups.get(c).length}</h3>`+groups.get(c).map(cardHTML).join(''));
-  }
-  const html=ps.length?cards.join(''):'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
+  const html=ps.length?ps.map(cardHTML).join(''):'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
   if(box.__h===html&&box.childElementCount)return;box.__h=html;box.innerHTML=html;
  }
  function call(name,...a){const f=window[name];if(typeof f==='function')return f(...a);if(typeof window.toast==='function')window.toast('This action is not available.');}
  function onClick(e){
-  if(e.target.closest('[data-sort]')){try{localStorage.setItem('burhan_stock_sort',byCat()?'':'cat');}catch(err){}render();return;}
   const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;render();return;}
   const s=e.target.closest('[data-state]');if(s){const f=$('filterState');const v=s.dataset.state;if(f){f.value=f.value===v?'':v;}render();return;}
   const fl=e.target.closest('[data-flag]');
@@ -129,26 +128,30 @@
  function start(){wrap();setTimeout(wrap,900);render();window.addEventListener('burhan-stock-updated',()=>render());}
  window.BURHAN_STOCK={open,render};
  // Continue where the owner stopped: the place in the list, the filters, and Stock itself after the app lock.
- const KEY='burhan_stock_place';let place={y:0,cat:'',q:'',inside:false},was=false,busy=false,locked=false;
+ const KEY='burhan_stock_place';let place={y:0,cat:'',q:'',inside:false},was=false,busy=false,locked=false,mine=false,hold=0;
  try{Object.assign(place,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){}
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(place));}catch(e){}};
  const seen=()=>!!$('bzStock')?.offsetParent;
  const isLocked=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock');
- function note(){if(busy||isLocked()||!seen()||getComputedStyle(document.body).position==='fixed')return;place.y=window.scrollY;place.cat=cat;place.q=q;place.inside=true;keep();}
+ function note(){if(!mine||busy||isLocked()||!seen()||getComputedStyle(document.body).position==='fixed')return;place.y=window.scrollY;place.cat=cat;place.sub=sub;place.q=q;place.inside=true;keep();}
  function back(){
-  busy=true;const y=place.y;if(place.cat)cat=place.cat;if(place.q)q=place.q;render();
+  clearInterval(hold);busy=true;mine=false;const y=place.y;if(place.cat)cat=place.cat;if(place.q)q=place.q;if(place.sub)sub=place.sub;render();
   const box=$('bzsSearch');if(box&&q)box.value=q;
-  let n=0;const go=()=>{window.scrollTo(0,y);if(++n<5&&Math.abs(window.scrollY-y)>2)setTimeout(go,150);else busy=false;};setTimeout(go,120);
+  // something scrolls to the top a moment after saving, so keep the place until the owner touches the screen
+  const until=Date.now()+4000;
+  hold=setInterval(()=>{if(Date.now()>until||!busy){clearInterval(hold);busy=false;return;}if(seen()&&Math.abs(window.scrollY-y)>2)window.scrollTo({top:y,behavior:'instant'});},60);
  }
+ const touched=()=>{if(busy){busy=false;clearInterval(hold);}mine=seen();if(mine)note();};
+ ['touchstart','pointerdown','wheel'].forEach(k=>window.addEventListener(k,touched,{capture:true,passive:true}));
  function watch(){
   if(isLocked()){locked=true;return;}
   if(locked){locked=false;was=false;if(place.inside){busy=true;open();setTimeout(back,250);was=true;}return;}
-  const now=seen();if(now&&!was)back();
+  const now=seen();if(!now)mine=false;if(now&&!was)back();
+  if(now&&!place.inside){place.inside=true;keep();}
   if(!now&&was&&place.inside){place.inside=false;keep();}
   was=now;
  }
  let t=0;window.addEventListener('scroll',()=>{if(t)return;t=setTimeout(()=>{t=0;note();},120);},{passive:true});
- document.addEventListener('click',e=>{if(e.target.closest?.('#bzStock'))note();},true);
  setInterval(watch,250);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
