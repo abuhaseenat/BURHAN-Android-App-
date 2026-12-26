@@ -20,10 +20,8 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 
 ## 26 Dec: in the code, not in an APK yet
 - Owner can change the selling price per item at checkout (receipt shows only that price). Not for staff or online orders.
-- Online order: extra whole-order discount box unlocked. **Needs the database change first**
-  (adds `p_extra_discount` to `complete_public_online_order_sale`). Not applied yet: the approval timed out.
-  Until then an online order with an extra discount is refused; without one it works as before.
-  This replaces item 1 below.
+- Online order: extra whole-order discount box unlocked. The database change is applied (26 Dec) and
+  tested with a rolled-back order. Item 1 below is done.
 
 ## Left to do
 1. **Online order checkout: discount box closes the keyboard.** Cause found: it is `readonly` on purpose
