@@ -224,7 +224,7 @@
  function renderCheckout(){
   const sec=ensure();if(!CART().length){step='pick';return renderPick();}
   const pay=payment();const t=total();const web=window.BURHAN_ACTIVE_WEBSITE_ORDER;webWas=!!web;
-  sec.innerHTML=header(web?'Online order':'Checkout','pick')+offlineNote()+(()=>{const rq=window.BURHAN_REQUESTS?.pendingInfo?.();return rq&&!web?`<div class="bzx-weborder bzx-reqdep">${ic('tag')}<span><b>${esc(rq.customer||'Customer')}'s request</b>${rq.deposit>0?` · ${cash(rq.deposit)} deposit already paid. It is taken off what they pay now.`:' · this sale finishes the request.'}</span><button type="button" data-a="nodep">Not this sale</button></div>`:'';})()+(web?`<div class="bzx-weborder">${ic('cart')}<span><b>Order ${esc(web.order_number||'')}</b> · ${esc(web.customer_name||'Customer')}. Items and prices are locked as the customer ordered them.</span></div>`:'')+`
+  sec.innerHTML=header(web?'Online order':'Checkout','pick')+offlineNote()+(()=>{const rq=window.BURHAN_REQUESTS?.pendingInfo?.();return rq&&!web?`<div class="bzx-weborder bzx-reqdep">${ic('tag')}<span><b>${esc(rq.customer||'Customer')}'s request</b>${rq.deposit>0?` · ${cash(rq.deposit)} deposit already paid. It is taken off what they pay now.`:' · this sale finishes the request.'}</span><button type="button" data-a="nodep">Not this sale</button></div>`:'';})()+(web?`<div class="bzx-weborder">${ic('cart')}<span><b>Order ${esc(web.order_number||'')}</b> · ${esc(web.customer_name||'Customer')}. Items and prices are locked as the customer ordered them. You can add a discount.</span></div>`:'')+`
    <div class="bzx-steps"><span class="done">${ic('check')}Cart</span><i></i><span class="on">Payment</span><i></i><span>Done</span></div>
    <div id="bzxItems" class="bzx-items"></div>
    ${web?'':`<button type="button" class="bzx-addmore" data-a="pick">${ic('plus')}Add more products</button>`}
@@ -258,7 +258,7 @@
      ${below?`<span class="bzx-warn">${ic('alert')}Selling ${cash(below)} below cost</span>`:''}</div>
     <div class="bzx-icol">${web?`<b class="bzx-qty">× ${x.qty}</b>`:`<button type="button" class="bzx-x" data-a="remove" aria-label="Remove">${ic('close')}</button><div class="bzx-step sm"><button type="button" data-a="qminus" aria-label="Less">${ic('minus')}</button><b>${x.qty}</b><button type="button" data-a="qplus" aria-label="More">${ic('plus')}</button></div>`}</div>
     ${web&&x.isSupplierSourced?`<div class="bzx-supcost"><label>What you paid the supplier, per unit (₦) <em>*</em><input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label></div>`:''}
-    ${web?'':`<details class="bzx-more"${n(x.discount)||x.isSupplierSourced?' open':''}><summary>Item discount${x.isSupplierSourced?' and supplier cost':''}</summary><div class="bzx-two"><label>Discount per unit (₦)<input class="bzx-idisc" inputmode="numeric" value="${n(x.discount)||''}" placeholder="0"></label>${x.isSupplierSourced?`<label>Supplier cost per unit (₦)<input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label>`:''}</div>${x.isSupplierSourced?`<label class="bzx-check"><input type="checkbox" class="bzx-iexp" ${x.recordPurchaseExpense?'checked':''}> Record purchase as expenditure</label>`:''}</details>`}</div>`;
+    ${web?'':`<details class="bzx-more"${n(x.discount)||x.isSupplierSourced?' open':''}><summary>${staff()?'Item discount':'Change price or discount'}${x.isSupplierSourced?' · supplier cost':''}</summary>${staff()?'':`<label>Selling price per unit (₦)<input class="bzx-iprice" inputmode="numeric" value="${n(x.unitPrice)||''}"></label>`}<div class="bzx-two"><label>Discount per unit (₦)<input class="bzx-idisc" inputmode="numeric" value="${n(x.discount)||''}" placeholder="0"></label>${x.isSupplierSourced?`<label>Supplier cost per unit (₦)<input class="bzx-icost" inputmode="numeric" value="${x.unitCost??''}" placeholder="Enter cost"></label>`:''}</div>${x.isSupplierSourced?`<label class="bzx-check"><input type="checkbox" class="bzx-iexp" ${x.recordPurchaseExpense?'checked':''}> Record purchase as expenditure</label>`:''}</details>`}</div>`;
   }).join('');
  }
  function totals(){
@@ -266,7 +266,7 @@
   if(!$('bzxDiscount')){
    const disc=field('cartDiscount')?.value||'0';
    box.innerHTML=`<div class="bzx-line"><span id="bzxSubL"></span><b id="bzxSub"></b></div>
-    <div class="bzx-line bzx-dline"><span>Discount</span><label class="bzx-mini">−₦<input id="bzxDiscount" inputmode="numeric" value="${esc(n(disc)?disc:'')}" placeholder="0" ${window.BURHAN_ACTIVE_WEBSITE_ORDER?'readonly':''}></label></div>
+    <div class="bzx-line bzx-dline"><span>Discount</span><label class="bzx-mini">−₦<input id="bzxDiscount" inputmode="numeric" value="${esc(n(disc)?disc:'')}" placeholder="0"></label></div>
     ${showProfit()?`<div class="bzx-line"><span>Your profit <small>(owner only)</small></span><b id="bzxProfit"></b></div><div id="bzxBelow"></div>`:''}
     <div class="bzx-line bzx-total"><span>Total</span><strong id="bzxTot"></strong></div>`;
   }
@@ -402,7 +402,13 @@
   const t=e.target,row=t.closest('.bzx-item'),i=row?+row.dataset.i:-1;
   if(t.id==='bzxDepMethod')return syncPay();
   if(i<0)return;
-  if(t.classList.contains('bzx-idisc')){window.setCartValue?.(i,'discount',t.value===''?'0':t.value);items();afterCartChange(true);}
+  if(t.classList.contains('bzx-iprice')){
+   const c=CART()[i],v=n(t.value);if(!c||staff())return;
+   if(!(v>0)){toast('Enter a selling price.');return items();}
+   if(n(c.discount)>v)c.discount=0;
+   window.setCartValue?.(i,'unitPrice',String(v));window.persistSaleDraft?.();items();afterCartChange(true);
+  }
+  else if(t.classList.contains('bzx-idisc')){window.setCartValue?.(i,'discount',t.value===''?'0':t.value);items();afterCartChange(true);}
   else if(t.classList.contains('bzx-icost')){window.setCartValue?.(i,'unitCost',t.value);items();afterCartChange(true);}
   else if(t.classList.contains('bzx-iexp')){const c=CART()[i];if(c){c.recordPurchaseExpense=t.checked;window.persistSaleDraft?.();}}
  }

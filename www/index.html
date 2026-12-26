@@ -7835,12 +7835,17 @@ async function saveSettings(){
   msg('Website order opened directly in the normal payment checkout.');
  }
 
+// extra discount typed at checkout, on top of what the order already had
+function websiteExtraDiscount(order){const sum=(Array.isArray(cart)?cart:[]).reduce((a,x)=>a+x.qty*x.unitPrice,0);return num('cartDiscount')-Math.max(0,sum-(Number(order.total)||0));}
+function websiteDiscountProblem(order,extra){if(extra<0)return 'The discount cannot be less than the order already had.';if(extra>(Number(order.total)||0)-(Number(order.delivery_fee)||0))return 'The discount cannot be more than the order.';return '';}
 function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toast==='function')toast(message);}
  async function completeFromSaleCart(confirmed=false){
   const order=window.BURHAN_ACTIVE_WEBSITE_ORDER;
   if(!order)return;
   if(!Array.isArray(cart)||!cart.length){websiteOrderFeedback('The website order cart is empty. Reopen the order and try again.',true);return;}
-  const total=Number(order.total)||0;
+  const extra=websiteExtraDiscount(order),problem=websiteDiscountProblem(order,extra);
+  if(problem){websiteOrderFeedback(problem,true);return;}
+  const total=(Number(order.total)||0)-extra;
   const selected=document.getElementById('salePayment')?.value||'Cash';
   if(!confirmed){
    const old=document.getElementById('saleConfirmModal');if(old)old.remove();
@@ -7869,7 +7874,9 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
  }
  async function completeWebsiteOrder(backdrop,order,payments,method,normalDueDate=''){
   if(websitePaymentBusy)return;
-  const total=Number(order.total)||0,paid=payments.reduce((a,x)=>a+Number(x.amount||0),0),balance=total-paid;
+  const extra=websiteExtraDiscount(order),problem=websiteDiscountProblem(order,extra);
+  if(problem){websiteOrderFeedback(problem,true);return;}
+  const total=(Number(order.total)||0)-extra,paid=payments.reduce((a,x)=>a+Number(x.amount||0),0),balance=total-paid;
   if(paid>total){websiteOrderFeedback('Amount received cannot exceed the order total.',true);return;}
   if(paid<=0&&method!=='Credit'){websiteOrderFeedback('Enter the amount received or choose Credit for an unpaid order.',true);return;}
   if(method==='Split payment'&&payments.length<2){websiteOrderFeedback('Enter at least two payment methods for a split payment.',true);return;}
@@ -7902,7 +7909,7 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
    websiteOrderFeedback('Saving sale, stock and payment records…');
    const {data,error}=await client().rpc('complete_public_online_order_sale',{
     p_order_id:order.id,p_payment_method:method,p_payments:payments,
-    p_sale_id:saleId,p_receipt_no:receiptNo,p_due_date:dueDate||null
+    p_sale_id:saleId,p_receipt_no:receiptNo,p_due_date:dueDate||null,...(extra>0?{p_extra_discount:extra}:{})
    });
    if(error)throw error;
    // From this point the database transaction has committed. Any later device-side error
@@ -7953,7 +7960,7 @@ function websiteOrderFeedback(message,bad=false){msg(message,bad);if(typeof toas
    const cloudSalePayments=Array.isArray(data?.sale_payments)?data.sale_payments:[];
    const usedSalePaymentIndexes=new Set();
    const salePaymentRows=payments.map(payment=>{const index=cloudSalePayments.findIndex((row,i)=>!usedSalePaymentIndexes.has(i)&&Number(row.amount)===Number(payment.amount)&&String(row.method||'')===String(payment.method||''));if(index<0)return {...payment,date:now};usedSalePaymentIndexes.add(index);return {...payment,id:cloudSalePayments[index].id,date:cloudSalePayments[index].date||now};});
-   const sale={id:saleId,receiptNo,date:now,items:lineItems,subtotal:Number(order.subtotal)||total,discount:Number(order.discount)||0,total,paid,balance,method,customer:order.customer_name,phone:order.customer_phone,dueDate,grossProfit,cancelled:false,source:'Website Order',orderNumber:order.order_number,orderId:order.id,deliveryAddress:order.delivery_address||'',customerNote:order.customer_note||'',paymentBreakdown:salePaymentRows,...(burhanCurrentActor()||{})};
+   const sale={id:saleId,receiptNo,date:now,items:lineItems,subtotal:Number(order.subtotal)||total,discount:(Number(order.discount)||0)+extra,total,paid,balance,method,customer:order.customer_name,phone:order.customer_phone,dueDate,grossProfit,cancelled:false,source:'Website Order',orderNumber:order.order_number,orderId:order.id,deliveryAddress:order.delivery_address||'',customerNote:order.customer_note||'',paymentBreakdown:salePaymentRows,...(burhanCurrentActor()||{})};
    db.sales=Array.isArray(db.sales)?db.sales:[];
    db.sales.unshift(sale);
    db.expenses=Array.isArray(db.expenses)?db.expenses:[];
