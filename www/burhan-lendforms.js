@@ -56,9 +56,38 @@
   const prev=card.querySelector('.ml-preview');if(prev){const tone=()=>{const t=prev.textContent.toLowerCase();prev.classList.toggle('ok',/matches|allocation matches/.test(t)&&!/only|exceeds/.test(t));prev.classList.toggle('bad',/exceeds|has only|does not/.test(t));};tone();new MutationObserver(tone).observe(prev,{childList:true,subtree:true,characterData:true});}
   if(kind==='loan')autoFill('mlLoanAmount','#mlFundingRows');
   if(kind==='held')autoFill('mlHeldAmount','#mlHeldRows');
-  if(kind==='detail')person(card);
+  if(kind==='detail'){person(card);actions(card);}
+  if(kind==='loan'||kind==='held')newPerson(card);
   if(kind==='repay'){const pv=$('mlRepayPreview');if(pv)new MutationObserver(repayChips).observe(pv,{childList:true,subtree:true,characterData:true});$('mlRepayLoan')?.addEventListener('change',()=>setTimeout(repayChips,0));setTimeout(repayChips,0);setTimeout(repayChips,300);}
   drag(back,card);
+ }
+ // add a new person without leaving the loan or money-kept form
+ function newPerson(card){
+  const sel=card.querySelector('#mlLoanBorrower,#mlHeldBorrower'),lab=sel?.closest('label');if(!lab)return;
+  lab.insertAdjacentHTML('afterend',`<button type="button" class="ml-outline ml-wide bzlf-np">${ic('plus')}New person</button><div class="bzlf-npbox" hidden><label>Full name<input class="bzlf-npname" maxlength="80" autocomplete="off"></label><label>Phone number (optional)<input class="bzlf-npphone" inputmode="tel" maxlength="30"></label><button type="button" class="ml-outline ml-wide bzlf-npadd">Add this person</button></div>`);
+  const open=card.querySelector('.bzlf-np'),box=card.querySelector('.bzlf-npbox'),name=box.querySelector('.bzlf-npname'),phone=box.querySelector('.bzlf-npphone');
+  const add=()=>{
+   const nm=name.value.trim(),ph=phone.value.trim();if(!nm){window.toast?.('Enter the name.');return;}
+   const D=typeof db!=='undefined'?db:window.db,list=D.moneyLent.borrowers;
+   let b=list.find(x=>String(x.name).toLowerCase()===nm.toLowerCase()&&(x.phone||'')===ph);
+   if(!b){b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:nm,phone:ph,note:'',createdAt:new Date().toISOString(),creditLots:[]};list.push(b);if(window.save?.()===false){list.pop();return;}}
+   if(![...sel.options].some(o=>o.value===b.id))sel.add(new Option(b.name,b.id));
+   sel.value=b.id;fire(sel);box.hidden=true;open.hidden=false;name.value=phone.value='';window.toast?.(b.name+' is selected.');
+  };
+  open.addEventListener('click',()=>{box.hidden=false;open.hidden=true;name.focus();});
+  box.querySelector('.bzlf-npadd').addEventListener('click',add);
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add();}});
+ }
+ // a person's page: only offer what can be done for them
+ function actions(card){
+  const row=card.querySelector('.ml-detail-actions'),rb=row?.querySelector('.ml-secondary');if(!rb)return;
+  const bid=(/openRepaymentFor\('([^']+)'\)/.exec(rb.getAttribute('onclick')||'')||[])[1];if(!bid)return;
+  const D=typeof db!=='undefined'?db:window.db;
+  const owes=(D?.moneyLent?.loans||[]).some(l=>l.borrowerId===bid&&window.ML._test.loanOutstanding(l)>0);
+  if(!owes)rb.remove();
+  const backs=[...card.querySelectorAll('button[onclick^="ML.collectCredit"]')];
+  backs.forEach(b=>b.textContent='Give back');
+  if(backs.length===1){const g=document.createElement('button');g.type='button';g.className='ml-secondary';g.textContent='Give money back';g.addEventListener('click',()=>backs[0].click());row.appendChild(g);}
  }
  function chipsFor(kind){
   if(kind==='loan'||kind==='held')return `<div class="bzlf-chips">${[5000,10000,20000,50000].map(v=>`<button type="button" data-lf-add="${v}">+${v>=1000?v/1000+'k':v}</button>`).join('')}<button type="button" data-lf-clear>Clear</button></div>`;

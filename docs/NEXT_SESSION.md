@@ -27,6 +27,9 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Total business money took "kept for others" off twice (POS showed 46,158 instead of 146,158). Fixed in
   `www/burhan-worth.js`. APK 439 still has the old total. Remind the owner when the next APK is built.
 
+- Money lent: "New person" inside the loan and money-kept forms; a person's page hides "Record repayment"
+  when they owe nothing (it used to close the page) and offers "Give money back" for kept money.
+
 ## Also 26 Dec (done, live)
 - Staff password link: Supabase `staff-invite-accept` redirects to the Cloudflare Worker `burhan-staff`.
 - "POS/charging entry only" still lets staff see old entries (cloud: write means read). Owner: leave for now.
