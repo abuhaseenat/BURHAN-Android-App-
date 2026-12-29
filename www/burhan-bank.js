@@ -79,18 +79,20 @@
  function applyPos(t,sign,rec){
   // sign +1: money comes into POS (float added); -1: goes out (withdrawn)
   const amt=n(t.amount),closed=rec.closing!==null&&rec.closing!==undefined&&rec.closing!=='';
-  const field=sign>0?'added':'withdrawn';
-  rec[field]=n(rec[field])+amt;
+  // a loan or pay-back changes the opening float itself (never below zero)
+  const float=(t.loan||t.payback)&&(sign>0||n(rec.opening)>=amt);
+  const field=float?'opening':sign>0?'added':'withdrawn';
+  rec[field]=n(rec[field])+(float?sign*amt:amt);
   if(closed)rec.closing=Math.max(0,n(rec.closing)+sign*amt);
   const line=sign>0?`${plain(amt)} moved in from ${POTS[t.from]}`:`${plain(amt)} moved out to ${POTS[t.to]}`;
   rec.notes=[String(rec.notes||'').trim(),line].filter(Boolean).join(' · ');
   rec.updatedAt=new Date().toISOString();
-  t.pos={id:rec.id,field,closing:closed};
+  t.pos={id:rec.id,field,closing:closed,sign};
  }
  function undoPos(t){
   if(!t.pos)return;const rec=(DB().posRecords||[]).find(r=>String(r.id)===String(t.pos.id));if(!rec)return;
-  const amt=n(t.amount),sign=t.pos.field==='added'?1:-1;
-  rec[t.pos.field]=Math.max(0,n(rec[t.pos.field])-amt);
+  const amt=n(t.amount),sign=t.pos.sign||(t.pos.field==='added'?1:-1);
+  rec[t.pos.field]=Math.max(0,n(rec[t.pos.field])-(t.pos.field==='opening'?sign*amt:amt));
   if(t.pos.closing&&rec.closing!==null&&rec.closing!==undefined&&rec.closing!=='')rec.closing=Math.max(0,n(rec.closing)-sign*amt);
   rec.notes=[String(rec.notes||'').trim(),`${plain(amt)} move cancelled`].filter(Boolean).join(' · ');
   rec.updatedAt=new Date().toISOString();
@@ -181,7 +183,7 @@
   const delta=amount-n(t.amount);const snap=JSON.stringify(t);
   const rec=t.pos?(DB().posRecords||[]).find(r=>String(r.id)===String(t.pos.id)):null;const recSnap=rec?JSON.stringify(rec):null;
   const m=pf().movements.find(x=>x.refId===t.id);const mSnap=m?JSON.stringify(m):null;
-  if(rec){const sign=t.pos.field==='added'?1:-1;rec[t.pos.field]=Math.max(0,n(rec[t.pos.field])+delta);
+  if(rec){const sign=t.pos.sign||(t.pos.field==='added'?1:-1);rec[t.pos.field]=Math.max(0,n(rec[t.pos.field])+(t.pos.field==='opening'?sign*delta:delta));
    if(t.pos.closing&&rec.closing!==null&&rec.closing!==undefined&&rec.closing!=='')rec.closing=Math.max(0,n(rec.closing)+sign*delta);
    rec.notes=[String(rec.notes||'').trim(),`move changed ${plain(t.amount)} → ${plain(amount)}`].filter(Boolean).join(' · ');rec.updatedAt=new Date().toISOString();}
   if(m)m.amount=t.from==='products'?-amount:amount;
@@ -313,7 +315,7 @@
    <label class="bzsu-f">Amount (₦)<input id="bzbAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amt)}"></label>
    <label class="bzsu-f">Note <small>optional</small><input id="bzbNote" maxlength="120" autocomplete="off" placeholder="e.g. Sent to my Opay account" value="${esc(note)}"></label>
    ${form.payback?`<small class="bzk-note">Paying back money borrowed from ${POTS[form.to]}. You can pay part of it.</small>`:`<label class="bza-switch"><span><b>Borrowed, pay back later</b><small>BURHAN keeps count of what is still owed.</small></span><input type="checkbox" id="bzbLoan" ${loan?'checked':''}><i></i></label>${debtHTML()}`}
-   ${form.from==='pos'||form.to==='pos'?`<small class="bzk-note">POS: it is written into today's POS record as float ${form.to==='pos'?'added':'withdrawn'}, so the POS gain stays right.</small>`:''}
+   ${form.from==='pos'||form.to==='pos'?`<small class="bzk-note">POS: it is written into today's POS record as float ${form.to==='pos'?'added':'withdrawn'}, so the POS gain stays right. Borrowed or paid-back money changes today\'s opening float instead.</small>`:''}
    ${recentMoves()}`;
   shell('bzBankMove',`<div><small>Product account</small><b>${form.title}</b></div>`,body,`<div class="bzd-quick"><button type="button" class="bzt-save" data-bk="doMove">${ic('check')}Move money</button></div>`);
  }
