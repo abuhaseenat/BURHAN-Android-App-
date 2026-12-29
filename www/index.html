@@ -7058,7 +7058,7 @@ window.BURHAN_V3_NAV={history:function(){
   wrapped.__v41323TimeAware=true;window.phase51EventList=wrapped;
  }
  window.renderGeneralActivity=function(){
-  const el=$('generalActivity');if(!el)return;
+  const el=$('generalActivity');if(!el||el.closest('.bza-old'))return;
   let events=[];try{events=typeof window.phase51EventList==='function'?window.phase51EventList():[];}catch(err){console.warn('General activity could not be assembled',err)}
   const type=$('activityTypeFilter')?.value||'all',from=$('activityFromFilter')?.value||'',to=$('activityToFilter')?.value||'';
   const filtered=events.filter(e=>{

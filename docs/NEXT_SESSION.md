@@ -15,7 +15,8 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - **Sync fixed in the cloud** (website-order sale merge, migration 20261229090000). Owner confirmed all 26 changes uploaded.
 - Saved, **not yet in an APK**: "All money in it now" on Product page; same Product tab after unlock; lock after 20 minutes (was 1).
 - Saved, not yet in an APK: a refused record no longer holds back unrelated uploads (tested with a mocked cloud).
-- Left: slow return to Sort after adding a product (cause not found); short freeze after sale/edit (measure first).
+- Saved, not yet in an APK: saving is faster (hidden old activity list no longer rebuilt).
+- Ask before building the APK. Still to check on the phone: slow return to Sort after adding a product (cause not found); short freeze after sale/edit (measure first).
 
 ## Where we are (29 Dec 2026)
 - **APK 440** was built and given to the owner. **Not yet confirmed installed.**
