@@ -12,6 +12,8 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
 ## Latest (29 Dec 2026, Claude chat)
+- **Owner confirmed APK 441:** everything works, sync fine, much faster (stock list too), borrow recorded and showing.
+  Not asked yet: which day the borrowed POS money left POS (if earlier than the day recorded, that day's gain is off).
 - **APK 441 given to the owner** (has every "not yet in an APK" item below). Waiting for the owner to check it on the phone.
 - Borrowed or paid-back POS money changes that day's opening float.
 - **Sync fixed in the cloud** (website-order sale merge, migration 20261229090000). Owner confirmed all 26 changes uploaded.
