@@ -17,6 +17,9 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Saved, not yet in an APK: a refused record no longer holds back unrelated uploads (tested with a mocked cloud).
 - Saved, not yet in an APK: POS/Charging money cards no longer squeezed. Owner asked about borrowing between
   businesses (e.g. POS to Product, pay back later): offered, waiting for yes.
+- Saved, not yet in an APK: borrow between businesses in Move money ("Borrowed, pay back later", owes line, pay back).
+  Owner has ₦11,500 POS money used to restock Product, **not recorded yet**: record it after the new APK. Ask which
+  day the money left POS (Move money writes into today's POS record).
 - Saved, not yet in an APK: saving is faster (hidden old activity list no longer rebuilt).
 - Ask before building the APK. Still to check on the phone: slow return to Sort after adding a product (cause not found); short freeze after sale/edit (measure first).
 

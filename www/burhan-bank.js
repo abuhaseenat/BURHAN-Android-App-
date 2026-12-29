@@ -96,12 +96,32 @@
   rec.updatedAt=new Date().toISOString();
  }
 
+ // ---- borrowing between businesses: a move marked "loan", paid back by moves marked "payback" ----
+ function owed(lender,borrower){return Math.max(0,n(list().reduce((a,t)=>a+(t.loan&&t.from===lender&&t.to===borrower?n(t.amount):0)-(t.payback&&t.from===borrower&&t.to===lender?n(t.amount):0),0)));}
+ function debts(){const out=[];Object.keys(POTS).forEach(l=>Object.keys(POTS).forEach(b=>{const a=l===b?0:owed(l,b);if(a>0)out.push({lender:l,borrower:b,amount:a});}));return out;}
+ function debtHTML(k){
+  if(!owner())return '';
+  return debts().filter(x=>!k||x.lender===k||x.borrower===k).map(x=>`<button type="button" class="bzw-line" data-bkpay="${x.lender}:${x.borrower}"><span>${POTS[x.borrower]} owes ${POTS[x.lender]}<small style="display:block;opacity:.75">Tap to pay back</small></span><b>${cash(x.amount)}</b><i>›</i></button>`).join('');
+ }
+ function openPayBack(lender,borrower){
+  const a=owed(lender,borrower);if(!owner()||!a)return;
+  form={from:borrower,to:lender,title:'Pay back',payback:true,amt:String(a)};drawMove();
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-bkpay]');if(!b)return;e.preventDefault();e.stopPropagation();const [l,w]=b.dataset.bkpay.split(':');openPayBack(l,w);},true);
+ function wrapPageLine(){
+  const w=window.BURHAN_WORTH,f=w?.pageLine;if(typeof f!=='function'||f.__debts)return;
+  const g=function(k){return (f.apply(this,arguments)||'')+debtHTML(k);};g.__debts=true;
+  try{w.pageLine=g;}catch(e){}if(w.pageLine!==g)window.BURHAN_WORTH={...w,pageLine:g};
+ }
+ wrapPageLine();document.addEventListener('DOMContentLoaded',wrapPageLine);setTimeout(wrapPageLine,1500);
+
  // ---- moves -------------------------------------------------------------------------
- async function move(from,to,amount,note){
+ async function move(from,to,amount,note,flag){
   if(!owner())return toast('Only the owner can move money.');
   amount=n(amount);
   if(!POTS[from]||!POTS[to]||from===to)return toast('Choose where the money comes from and where it goes.');
   if(!(amount>0))return toast('Type an amount above ₦0.');
+  if(flag==='payback'&&amount>owed(to,from))return toast(`${POTS[from]} owes ${POTS[to]} only ${cash(owed(to,from))}.`);
   const bal=balance(from);
   if(bal!==null&&amount>bal){
    const ok=await window.burhanConfirm?.({title:'Not enough money?',message:`${POTS[from]} shows ${cash(bal)}. Moving ${cash(amount)} will leave it below zero. Move anyway?`,confirmText:'Move anyway'});
@@ -122,6 +142,7 @@
    }
   }
   const t={id:uid(),date:new Date().toISOString(),from,to,amount,note:String(note||'').trim().slice(0,120),...actor()};
+  if(flag==='loan'||flag==='payback')t[flag]=true;
   const before=JSON.stringify({p:pf().movements.length,pos:posRec?{...posRec}:null});
   if(posRec)applyPos(t,to==='pos'?1:-1,posRec);
   if(from==='products'||to==='products'){
@@ -284,12 +305,14 @@
   drawMove();
  }
  function drawMove(keep){
-  const amt=keep?($('bzbAmt')?.value||''):'',note=keep?($('bzbNote')?.value||''):'';
+  const loan=keep&&$('bzbLoan')?.checked;
+  const amt=keep?($('bzbAmt')?.value||''):(form.amt||''),note=keep?($('bzbNote')?.value||''):'';
   const body=`<p class="bzk-intro">Record money you moved. <b>It is not income and not an expense</b>; it only changes where the money is.</p>
    <div class="bza-label">From</div>${potChips('from')}
    <div class="bza-label">To</div>${potChips('to')}
    <label class="bzsu-f">Amount (₦)<input id="bzbAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amt)}"></label>
    <label class="bzsu-f">Note <small>optional</small><input id="bzbNote" maxlength="120" autocomplete="off" placeholder="e.g. Sent to my Opay account" value="${esc(note)}"></label>
+   ${form.payback?`<small class="bzk-note">Paying back money borrowed from ${POTS[form.to]}. You can pay part of it.</small>`:`<label class="bza-switch"><span><b>Borrowed, pay back later</b><small>BURHAN keeps count of what is still owed.</small></span><input type="checkbox" id="bzbLoan" ${loan?'checked':''}><i></i></label>${debtHTML()}`}
    ${form.from==='pos'||form.to==='pos'?`<small class="bzk-note">POS: it is written into today's POS record as float ${form.to==='pos'?'added':'withdrawn'}, so the POS gain stays right.</small>`:''}
    ${recentMoves()}`;
   shell('bzBankMove',`<div><small>Product account</small><b>${form.title}</b></div>`,body,`<div class="bzd-quick"><button type="button" class="bzt-save" data-bk="doMove">${ic('check')}Move money</button></div>`);
@@ -324,10 +347,10 @@
   if(e.target===el)return close(el);
   const b=e.target.closest('[data-bk]');if(!b||b.disabled)return;const a=b.dataset.bk;
   if(a==='close')return close(el);
-  if(a==='pot'){form[b.dataset.which]=b.dataset.pot;
+  if(a==='pot'){form.payback=false;form.amt='';form[b.dataset.which]=b.dataset.pot;
    if(form.from===form.to){const keys=Object.keys(POTS).filter(k=>k!==form[b.dataset.which]);if(b.dataset.which==='from')form.to=keys[0];else form.from=keys[0];}
    return drawMove(true);}
-  if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value);b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
+  if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value,form.payback?'payback':$('bzbLoan')?.checked?'loan':'');b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
   if(a==='undo'){close(el);return openFix('move',b.dataset.id);}
   if(a==='fixSave'&&fixing){const amt=$('bzbFixAmt')?.value;const why=fixing.kind==='move'?fixMove(fixing.id,amt,$('bzbFixNote')?.value):fixPay(fixing.id,amt,$('bzbFixName')?.value);if(why)return toast(why);close(el);fixing=null;window.BURHAN_HOME?.refresh?.();return toast('Saved.');}
   if(a==='fixUndo'&&fixing){if(await undoMove(fixing.id)){close(el);fixing=null;window.BURHAN_HOME?.refresh?.();}return;}
@@ -440,7 +463,7 @@
   }catch(e){if(e&&e.name==='AbortError')return;console.warn('Statement PDF failed',e);toast('The PDF could not be made. Please try again.');}
  }
 
- window.BURHAN_BANK={fixMove,fixPay,openFix,personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
+ window.BURHAN_BANK={owed,debts,openPayBack,fixMove,fixPay,openFix,personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
   _test:{makePdf,rows,buildPdf,drawPages}};
  window.BURHAN_BANK_BACK=()=>{for(const id of ['bzBankMove','bzBankPay','bzBankSt']){const el=$(id);if(el&&!el.classList.contains('closing')){close(el);return true;}}return false;};
 })();
