@@ -1142,6 +1142,12 @@
         flush();
       }
       const blockedAtomicRecords=new Map();
+      // Records of a refused save: later saves touching them wait, everything else still uploads.
+      const refusedKeys=new Set();
+      const linkKeys=command=>{
+        const sale=command.command_type==='sale_commit'?command.payload?.sale?.id||command.local_record_id:command.payload?.source_sale_id;
+        return sale?[recordKey(command),'sales:'+String(sale)]:[recordKey(command)];
+      };
       for(const [version,allVersionCommands] of sendGroups){
         const versionCommands=allVersionCommands.filter(command=>{
           const blocker=blockedAtomicRecords.get(recordKey(command));
@@ -1152,6 +1158,14 @@
           return false;
         });
         if(!versionCommands.length)continue;
+        if(versionCommands.some(command=>linkKeys(command).some(key=>refusedKeys.has(key)))){
+          versionCommands.forEach(command=>{
+            linkKeys(command).forEach(key=>refusedKeys.add(key));
+            (command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'pending',last_error:'Waiting for an earlier save of the same record.'}));
+          });
+          blocked+=versionCommands.length;
+          continue;
+        }
         if(versionCommands.length>SEND_LIMIT){
           const message='One sale or record has more than 100 linked changes. The complete save remains queued safely.';
           versionCommands.forEach(command=>(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:message})));
@@ -1260,8 +1274,10 @@
             for(const command of versionCommands)(command.local_operation_ids||[]).forEach(id=>q.markOperation(id,{state:'failed',last_error:String(error?.message||error).slice(0,500),last_attempt_at:new Date().toISOString()}));
           }
           failed+=versionCommands.length;
-          // Non-stock failures keep the existing conservative stop behaviour.
-          break;
+          // No answer from the cloud (network): stop and retry later. A real refusal
+          // carries a database error code: hold only its records and keep uploading.
+          if(!/^[0-9A-Z]{5}$/.test(String(error?.code||'')))break;
+          versionCommands.forEach(command=>linkKeys(command).forEach(key=>refusedKeys.add(key)));
         }
       }
       q.updateState({conflicts,status:conflicts.length?'conflicts':failed?'partial':'uploaded'});
