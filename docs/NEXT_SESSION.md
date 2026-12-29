@@ -12,6 +12,8 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
 ## Latest (29 Dec 2026, Claude chat)
+- **APK 441 given to the owner** (has every "not yet in an APK" item below). Waiting for the owner to check it on the phone.
+- Borrowed or paid-back POS money changes that day's opening float.
 - **Sync fixed in the cloud** (website-order sale merge, migration 20261229090000). Owner confirmed all 26 changes uploaded.
 - Saved, **not yet in an APK**: "All money in it now" on Product page; same Product tab after unlock; lock after 20 minutes (was 1).
 - Saved, not yet in an APK: a refused record no longer holds back unrelated uploads (tested with a mocked cloud).
