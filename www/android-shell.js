@@ -738,6 +738,7 @@ if (Capacitor.isNativePlatform()) window.BURHAN_ANDROID_PICK_CONTACT = () => Con
   let locked = false;
   let lockCheckPromise = null;
   let returnRoute = 'home';
+  let returnProductTab = null;
   let backgroundAt = 0;
   let failedPasswordAttempts = 0;
   let retryAfter = 0;
@@ -1066,6 +1067,10 @@ if (Capacitor.isNativePlatform()) window.BURHAN_ANDROID_PICK_CONTACT = () => Con
       locked=false;
       currentRoute=restoredRoute;
       history.length=0;
+      if(restoredRoute==='productOverview'&&returnProductTab&&returnProductTab!=='overview'){
+        try{window.BURHAN_PRODUCT_WORKSPACE_V4?.activate?.(returnProductTab);}catch(error){console.warn('BURHAN saved tab could not be opened:',error);}
+      }
+      returnProductTab=null;
       const leaving=document.getElementById('burhanAndroidLock');
       if(leaving){
         // fade the lock away so Home (and its rolling amounts) shows through
@@ -1097,7 +1102,9 @@ if (Capacitor.isNativePlatform()) window.BURHAN_ANDROID_PICK_CONTACT = () => Con
       if(preserveRoute){
         const route=visibleRoute()||currentRoute;
         if(route&&route!=='websiteCloud')returnRoute=route;
+        returnProductTab=returnRoute==='productOverview'?window.BURHAN_PRODUCT_WORKSPACE_V4?.activeTab||null:null;
       }else{
+        returnProductTab=null;
         returnRoute='home';
       }
       locked=true;
@@ -1203,7 +1210,7 @@ if (Capacitor.isNativePlatform()) window.BURHAN_ANDROID_PICK_CONTACT = () => Con
       }
       App.addListener('appStateChange',event=>{
         if(!event.isActive){backgroundAt=Date.now();return;}
-        if(backgroundAt&&Date.now()-backgroundAt>60000)lockIfSignedIn(true).catch(()=>{});
+        if(backgroundAt&&Date.now()-backgroundAt>1200000)lockIfSignedIn(true).catch(()=>{});
         backgroundAt=0;
       });
     }

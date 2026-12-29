@@ -54,7 +54,8 @@
  /** Small button for a business page overview. */
  function pageLine(k){
   if(isStaff())return '';const r=one(k);if(!r)return '';
-  return `<button type="button" class="bzw-line" data-worth="${k}"><span>Total with money lent${k==='products'?' and credit':''}</span><b>${cash(r.total)}</b><i>›</i></button>`;
+  const all=k==='products'&&r.held>0?`<button type="button" class="bzw-line" data-worth="${k}"><span>All money in it now<small style="display:block;opacity:.75">${cash(r.inHand)} yours + ${cash(r.held)} kept for others</small></span><b>${cash(r.inHand+r.held)}</b><i>›</i></button>`:'';
+  return all+`<button type="button" class="bzw-line" data-worth="${k}"><span>Total with money lent${k==='products'?' and credit':''}</span><b>${cash(r.total)}</b><i>›</i></button>`;
  }
  /** Home card (owner). */
  function homeCard(){

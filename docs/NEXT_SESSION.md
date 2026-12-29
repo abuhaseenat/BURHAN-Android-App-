@@ -11,6 +11,12 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - After each job, ask before building the APK, and update these notes (done, left, problems).
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
+## Latest (29 Dec 2026, Claude chat)
+- **Sync fixed in the cloud** (website-order sale merge, migration 20261229090000). Owner confirmed all 26 changes uploaded.
+- Saved, **not yet in an APK**: "All money in it now" on Product page; same Product tab after unlock; lock after 20 minutes (was 1).
+- Left: one refused record must not hold back unrelated uploads (`record-sync-processor.js`, the `break` after a failed batch);
+  slow return to Sort after adding a product (cause not found); short freeze after sale/edit (measure first).
+
 ## Where we are (29 Dec 2026)
 - **APK 440** was built and given to the owner. **Not yet confirmed installed.**
   First check: Product page, "Total with money lent and credit" (about 213,723 from the owner's last photo).
