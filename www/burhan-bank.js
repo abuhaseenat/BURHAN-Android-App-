@@ -118,7 +118,9 @@
  wrapPageLine();document.addEventListener('DOMContentLoaded',wrapPageLine);setTimeout(wrapPageLine,1500);
 
  // ---- moves -------------------------------------------------------------------------
- async function move(from,to,amount,note,flag){
+ async function move(from,to,amount,note,flag,day){
+  const today=ymd(new Date());day=/^\d{4}-\d{2}-\d{2}$/.test(day||'')?day:today;
+  if(day>today)return toast('The date cannot be after today.');
   if(!owner())return toast('Only the owner can move money.');
   amount=n(amount);
   if(!POTS[from]||!POTS[to]||from===to)return toast('Choose where the money comes from and where it goes.');
@@ -131,7 +133,8 @@
   }
   const d=DB();let posRec=null,created=null;
   if(from==='pos'||to==='pos'){
-   posRec=posToday();
+   posRec=(DB().posRecords||[]).find(r=>dayOf(r.date)===day)||null;
+   if(!posRec&&day!==today)return toast(`There is no POS record for ${niceDay(day)}. Add that day in POS first.`),false;
    if(!posRec){
     const start=Math.max(0,n(balance('pos'))+held('pos'));
     const ok=await window.burhanConfirm?.({title:'Start today\'s POS record?',message:`There is no POS record for today yet. BURHAN will start one with the opening float ${cash(start)} and add this move to it. You still enter the closing total tonight as normal.`,confirmText:'Start and move'});
@@ -143,7 +146,7 @@
     posRec=created;
    }
   }
-  const t={id:uid(),date:new Date().toISOString(),from,to,amount,note:String(note||'').trim().slice(0,120),...actor()};
+  const t={id:uid(),date:day===today?new Date().toISOString():new Date(day+'T12:00:00').toISOString(),from,to,amount,note:String(note||'').trim().slice(0,120),...actor()};
   if(flag==='loan'||flag==='payback')t[flag]=true;
   const before=JSON.stringify({p:pf().movements.length,pos:posRec?{...posRec}:null});
   if(posRec)applyPos(t,to==='pos'?1:-1,posRec);
@@ -152,7 +155,7 @@
    const other=from==='products'?to:from;
    const text=type==='withdraw'?'Taken out to personal':type==='deposit'?'Put in from personal':from==='products'?`Moved to ${POTS[other]}`:`Moved in from ${POTS[other]}`;
    window.BURHAN_addProductMoneyMovement?.(from==='products'?-amount:amount,type,t.note?`${text} · ${t.note}`:text,t.id);
-   const m=pf().movements.find(x=>x.refId===t.id);if(m)m.pot=other;
+   const m=pf().movements.find(x=>x.refId===t.id);if(m){m.pot=other;if(day!==today){m.date=t.date;if(m.createdAt)m.createdAt=t.date;}}
   }
   list().unshift(t);
   if(!saveOk()){
@@ -174,6 +177,23 @@
   DB().potTransfers=list().filter(x=>x!==t);
   if(!saveOk())return false;
   refresh();toast('Move cancelled. The money is back where it was.');return true;
+ }
+
+ // edit a move: take the old one out, record the new one; if that fails, put everything back
+ async function editMove(id,next){
+  const t=list().find(x=>String(x.id)===String(id));if(!t||!owner())return false;
+  const d=DB(),snap=JSON.stringify([d.posRecords||[],list(),pf().movements]);
+  const back=()=>{const [p,l,m]=JSON.parse(snap);d.posRecords=p;d.potTransfers=l;pf().movements=m;saveOk();refresh();};
+  const rec=t.pos?(d.posRecords||[]).find(r=>String(r.id)===String(t.pos.id)):null;
+  if(rec){const notes=String(rec.notes||'').split(' · ');undoPos(t);
+   const line=(t.pos.sign||(t.pos.field==='added'?1:-1))>0?`${plain(t.amount)} moved in from ${POTS[t.from]}`:`${plain(t.amount)} moved out to ${POTS[t.to]}`;
+   const i=notes.lastIndexOf(line);if(i>=0)notes.splice(i,1);rec.notes=notes.join(' · ');}
+  pf().movements=pf().movements.filter(x=>x.refId!==t.id);
+  d.potTransfers=list().filter(x=>x!==t);
+  let made=false;
+  try{made=await move(next.from,next.to,next.amount,next.note,next.flag,next.day);}catch(e){console.warn('Edit move failed',e);}
+  if(!made){back();return false;}
+  return made;
  }
 
  // change the amount of a move: only the difference is applied (POS record and product money stay in step)
@@ -203,6 +223,7 @@
  let fixing=null;
  function openFix(kind,id){
   if(!owner())return toast('Only the owner can change money records.');
+  if(kind==='move')return openEdit(id);
   if(kind==='move'){const t=list().find(x=>String(x.id)===String(id));if(!t)return;fixing={kind,id};
    shell('bzBankFix',`<div><small>${niceDay(dayOf(t.date))}</small><b>${POTS[t.from]} → ${POTS[t.to]}</b></div>`,
     `<label class="bzsu-f">Right amount (₦)<input id="bzbFixAmt" inputmode="decimal" autocomplete="off" value="${esc(String(n(t.amount)))}"></label>
@@ -293,13 +314,17 @@
  function close(el){if(!el||el.classList.contains('closing'))return;el.classList.add('closing');setTimeout(()=>el.remove(),180);}
 
  let form={from:'personal',to:'products',title:'Move money'};
+ function openEdit(id){
+  const t=list().find(x=>String(x.id)===String(id));if(!t||!owner())return;
+  form={from:t.from,to:t.to,title:'Edit move',edit:t.id,amt:plain(t.amount).replace(/[^0-9.,]/g,''),note:t.note||'',day:dayOf(t.date),loan:!!t.loan,payback:!!t.payback};drawMove();
+ }
  function potChips(which){
   const other=which==='from'?form.to:form.from;
   return `<div class="bzb-pots" role="group" aria-label="${which==='from'?'From':'To'}">${Object.keys(POTS).map(k=>{const b=balance(k);const on=form[which]===k;return `<button type="button" class="${on?'on':''}" data-bk="pot" data-which="${which}" data-pot="${k}" ${k===other?'disabled':''}>${ic(POT_IC[k])}<b>${POTS[k]}</b><small>${b===null?'Your money':cash(b)}</small></button>`;}).join('')}</div>`;
  }
  function recentMoves(){
-  const l=list().slice(0,6);if(!l.length)return '';
-  return `<h4 class="bzq-h4">Recent moves</h4>${l.map(t=>`<button type="button" class="bzk-row" data-bk="undo" data-id="${esc(t.id)}"><div><b>${POTS[t.from]} → ${POTS[t.to]}</b><small>${niceDay(dayOf(t.date))}${time(t.date)?' · '+time(t.date):''}${t.note?' · '+esc(t.note):''}</small></div><strong>${cash(t.amount)}</strong></button>`).join('')}<small class="bzk-note">Tap a move to cancel it.</small>`;
+  const l=moves().slice(0,12);if(!l.length)return '';
+  return `<h4 class="bzq-h4">Recent moves · tap one to edit</h4>${l.map(t=>`<button type="button" class="bzk-row bzmv-row" data-bk="edit" data-id="${esc(t.id)}"><div><b>${POTS[t.from]} → ${POTS[t.to]}</b><small>${niceDay(dayOf(t.date))}${t.loan?' · Borrowed':t.payback?' · Paid back':''}${t.note?' · '+esc(t.note):''}</small></div><strong>${cash(t.amount)}</strong></button>`).join('')}`;
  }
  function openMove(preset){
   if(!owner())return;
@@ -307,17 +332,21 @@
   drawMove();
  }
  function drawMove(keep){
-  const loan=keep&&$('bzbLoan')?.checked;
-  const amt=keep?($('bzbAmt')?.value||''):(form.amt||''),note=keep?($('bzbNote')?.value||''):'';
-  const body=`<p class="bzk-intro">Record money you moved. <b>It is not income and not an expense</b>; it only changes where the money is.</p>
+  const loan=keep?!!$('bzbLoan')?.checked:!!form.loan;
+  const amt=keep?($('bzbAmt')?.value||''):(form.amt||''),note=keep?($('bzbNote')?.value||''):(form.note||'');
+  const day=(keep&&$('bzbDay')?.value)||form.day||ymd(new Date());
+  const owes=form.edit||form.payback?'':debtHTML();
+  const body=`<p class="bzk-intro">Moving money is not income or expense. It only changes where the money is.</p>
    <div class="bza-label">From</div>${potChips('from')}
    <div class="bza-label">To</div>${potChips('to')}
    <label class="bzsu-f">Amount (₦)<input id="bzbAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amt)}"></label>
-   <label class="bzsu-f">Note <small>optional</small><input id="bzbNote" maxlength="120" autocomplete="off" placeholder="e.g. Sent to my Opay account" value="${esc(note)}"></label>
-   ${form.payback?`<small class="bzk-note">Paying back money borrowed from ${POTS[form.to]}. You can pay part of it.</small>`:`<label class="bza-switch"><span><b>Borrowed, pay back later</b><small>BURHAN keeps count of what is still owed.</small></span><input type="checkbox" id="bzbLoan" ${loan?'checked':''}><i></i></label>${debtHTML()}`}
-   ${form.from==='pos'||form.to==='pos'?`<small class="bzk-note">POS: it is written into today's POS record as float ${form.to==='pos'?'added':'withdrawn'}, so the POS gain stays right. Borrowed or paid-back money changes today\'s opening float instead.</small>`:''}
-   ${recentMoves()}`;
-  shell('bzBankMove',`<div><small>Product account</small><b>${form.title}</b></div>`,body,`<div class="bzd-quick"><button type="button" class="bzt-save" data-bk="doMove">${ic('check')}Move money</button></div>`);
+   <label class="bzsu-f">Date<input id="bzbDay" type="date" max="${ymd(new Date())}" value="${esc(day)}"></label>
+   <label class="bzsu-f">Note <small>optional</small><input id="bzbNote" maxlength="120" autocomplete="off" placeholder="e.g. Borrowed for restock" value="${esc(note)}"></label>
+   ${form.payback?`<small class="bzk-note">This is a pay-back to ${POTS[form.to]}. You can pay part of it.</small>`:`<label class="bzm-borrow"><input type="checkbox" id="bzbLoan" ${loan?'checked':''}><span><b>Borrowed, pay back later</b><small>BURHAN keeps count of what is still owed.</small></span></label>`}
+   ${form.from==='pos'||form.to==='pos'?`<small class="bzk-note">This changes the POS record of the date above. Borrowed or paid-back money changes that day's opening float.</small>`:''}
+   ${owes?`<h4 class="bzq-h4">Still owed</h4><div class="bzm-owes">${owes}</div>`:''}
+   ${form.edit?'':recentMoves()}`;
+  shell('bzBankMove',`<div><small>Money between businesses</small><b>${form.title}</b></div>`,body,`<div class="bzd-quick">${form.edit?`<button type="button" class="ghost danger" data-bk="editDel">Delete</button>`:''}<button type="button" class="bzt-save" data-bk="doMove">${ic('check')}${form.edit?'Save changes':'Move money'}</button></div>`);
  }
  function openPay(name){
   if(!owner())return;
@@ -352,8 +381,10 @@
   if(a==='pot'){form.payback=false;form.amt='';form[b.dataset.which]=b.dataset.pot;
    if(form.from===form.to){const keys=Object.keys(POTS).filter(k=>k!==form[b.dataset.which]);if(b.dataset.which==='from')form.to=keys[0];else form.from=keys[0];}
    return drawMove(true);}
-  if(a==='doMove'){b.disabled=true;const r=await move(form.from,form.to,$('bzbAmt')?.value,$('bzbNote')?.value,form.payback?'payback':$('bzbLoan')?.checked?'loan':'');b.disabled=false;if(r){close(el);done(`${cash(r.amount)} moved`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
-  if(a==='undo'){close(el);return openFix('move',b.dataset.id);}
+  if(a==='doMove'){b.disabled=true;const next={from:form.from,to:form.to,amount:$('bzbAmt')?.value,note:$('bzbNote')?.value,flag:form.payback?'payback':$('bzbLoan')?.checked?'loan':'',day:$('bzbDay')?.value};
+   const r=form.edit?await editMove(form.edit,next):await move(next.from,next.to,next.amount,next.note,next.flag,next.day);b.disabled=false;if(r){close(el);done(`${cash(r.amount)} ${form.edit?'saved':'moved'}`,`${POTS[r.from]} → ${POTS[r.to]}`);}return;}
+  if(a==='edit')return openEdit(b.dataset.id);
+  if(a==='editDel'){if(await undoMove(form.edit)){close(el);window.BURHAN_HOME?.refresh?.();}return;}
   if(a==='fixSave'&&fixing){const amt=$('bzbFixAmt')?.value;const why=fixing.kind==='move'?fixMove(fixing.id,amt,$('bzbFixNote')?.value):fixPay(fixing.id,amt,$('bzbFixName')?.value);if(why)return toast(why);close(el);fixing=null;window.BURHAN_HOME?.refresh?.();return toast('Saved.');}
   if(a==='fixUndo'&&fixing){if(await undoMove(fixing.id)){close(el);fixing=null;window.BURHAN_HOME?.refresh?.();}return;}
   if(a==='fixDel'&&fixing){if(await deleteMovement(fixing.id)){close(el);fixing=null;window.BURHAN_HOME?.refresh?.();}return;}
@@ -465,7 +496,7 @@
   }catch(e){if(e&&e.name==='AbortError')return;console.warn('Statement PDF failed',e);toast('The PDF could not be made. Please try again.');}
  }
 
- window.BURHAN_BANK={owed,debts,openPayBack,fixMove,fixPay,openFix,personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
+ window.BURHAN_BANK={editMove,openEdit,owed,debts,openPayBack,fixMove,fixPay,openFix,personalBalance,setPersonal,moves,POTS,open:openMove,openPay,openStatement,move,undoMove,paySupplier,payNewStock,supplierPayments,statement,chargingNet,balance,
   _test:{makePdf,rows,buildPdf,drawPages}};
  window.BURHAN_BANK_BACK=()=>{for(const id of ['bzBankMove','bzBankPay','bzBankSt']){const el=$(id);if(el&&!el.classList.contains('closing')){close(el);return true;}}return false;};
 })();

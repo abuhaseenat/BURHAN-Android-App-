@@ -15,10 +15,10 @@ const r=await p.evaluate(async()=>{
  const t=await B.move('products','pos',10000,'test');await new Promise(r=>setTimeout(r,200));
  const a=[B.balance('pos')-pos0,B.balance('products')-pm0];
  B.openFix('move',t.id);await new Promise(r=>setTimeout(r,200));
- const sheet=!!document.getElementById('bzBankFix');
- document.getElementById('bzbFixAmt').value='7000';document.querySelector('#bzBankFix [data-bk="fixSave"]').click();await new Promise(r=>setTimeout(r,300));
+ const sheet=!!document.getElementById('bzBankMove');
+ document.getElementById('bzbAmt').value='7000';document.querySelector('#bzBankMove [data-bk="doMove"]').click();await new Promise(r=>setTimeout(r,2000));
  const b=[B.balance('pos')-pos0,B.balance('products')-pm0];
- B.openFix('move',t.id);await new Promise(r=>setTimeout(r,200));document.querySelector('#bzBankFix [data-bk="fixUndo"]').click();await new Promise(r=>setTimeout(r,400));
+ B.openFix('move',B.moves()[0].id);await new Promise(r=>setTimeout(r,200));document.querySelector('#bzBankMove [data-bk="editDel"]').click();await new Promise(r=>setTimeout(r,400));
  const c=[B.balance('pos')-pos0,B.balance('products')-pm0];
  await B.paySupplier('Ali',5000,'',false);const m=db.productFinance.movements.find(x=>x.type==='supplier_pay');
  const d=B.balance('products')-pm0;
