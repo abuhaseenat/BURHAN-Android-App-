@@ -77,5 +77,20 @@
  // edit/clear change the fields without input events: refresh the cards
  function hook(){['editPOSRecord','editChargingRecord','resetPOSForm','resetChargingForm'].forEach(fn=>{const f=window[fn];if(typeof f==='function'&&!f.__bzrf){const g=function(){const r=f.apply(this,arguments);setTimeout(()=>{check();if($('luxRecordEntryModal')?.classList.contains('bzrf'))live();},0);return r;};g.__bzrf=true;window[fn]=g;}});}
  hook();setTimeout(hook,800);setTimeout(hook,2500);
+ // A new date shows that day's saved figures. With no record that day, a form that was editing
+ // another day is emptied; figures typed for a new record are kept.
+ function dayChanged(e){
+  const pos=e.target?.id==='posRecordDate';if(!pos&&e.target?.id!=='chargingDate')return;
+  const date=e.target.value;if(!date)return;
+  const id=$(pos?'posRecordEditId':'chargingEditId');if(!id)return;
+  const rec=(DB()[pos?'posRecords':'chargingRecords']||[]).find(r=>dayOf(r.date)===date);
+  if(rec?id.value===String(rec.id):!id.value)return;
+  const put=(k,v)=>{const el=$(k);if(el)el.value=v===null||v===undefined?'':v;};
+  id.value=rec?rec.id:'';
+  if(pos){put('posOpening',rec?rec.opening:'');put('posClosing',rec?rec.closing:'');put('posAdded',rec?rec.added||0:0);put('posWithdrawn',rec?rec.withdrawn||0:0);put('posNotes',rec?rec.notes:'');window.renderPOSCalc?.();}
+  else{put('chargingIncome',rec?rec.income:'');put('chargingNotes',rec?rec.notes:'');}
+  setTimeout(()=>{if($('luxRecordEntryModal')?.classList.contains('bzrf'))live();},0);
+ }
+ document.addEventListener('input',dayChanged,true);document.addEventListener('change',dayChanged,true);
  window.BURHAN_RECFORM={live};
 })();
