@@ -443,9 +443,11 @@
     body+=`<label class="bzsu-f">Find the product<input id="bzmFind" autocomplete="off" value="${esc(st.find)}" placeholder="Type a name"></label>
      <div class="bzmk-list" id="bzmFindList">${list.map(x=>`<button type="button" class="bzmk-prow" data-m="pickP" data-id="${esc(x.id)}">${prodPic(x)}<span><b>${esc(x.name)}</b><small>${esc(x.category||'')} · ${n(x.qty)} in stock · cost ${cash(x.cost)}</small></span>${ic('chev')}</button>`).join('')||'<p class="bzmk-empty small">No product found.</p>'}</div>`;
    }else{
-    const vars=Array.isArray(p.variants)&&p.variants.length?p.variants:null,sum=vars?vars.reduce((a,v)=>a+Math.round(n(st.q[v.id])),0):n(i.qty);
+    const vars=Array.isArray(p.variants)&&p.variants.length?p.variants:null,sum=vars?vars.reduce((a,v)=>a+Math.round(n(st.q[v.id])),0)+newSum(st):n(i.qty);
     body+=`<button type="button" class="bzmk-prow on" data-m="pickP" data-id="">${prodPic(p)}<span><b>${esc(p.name)}</b><small>${n(p.qty)} in stock · cost ${cash(p.cost)} · price ${cash(p.price)}</small></span><em>Change</em></button>
-     ${vars?`<div class="bzmk-h"><span>Which sizes / colours? (${sum} of ${n(i.qty)})</span></div><div class="bzmk-vars">${vars.map(v=>`<label><span>${esc([v.color,v.size].filter(Boolean).join(' / ')||'One')}</span><input inputmode="numeric" data-v="${esc(v.id)}" value="${st.q[v.id]?esc(st.q[v.id]):''}" placeholder="0"></label>`).join('')}</div>`:`<p class="bzmk-sub">Adds ${n(i.qty)} to stock (now ${n(p.qty)}).</p>`}
+     ${vars?`<div class="bzmk-h"><span>Which sizes / colours? (${sum} of ${n(i.qty)})</span></div><div class="bzmk-vars">${vars.map(v=>`<label><span>${esc([v.color,v.size].filter(Boolean).join(' / ')||'One')}</span><input inputmode="numeric" data-v="${esc(v.id)}" value="${st.q[v.id]?esc(st.q[v.id]):''}" placeholder="0"></label>`).join('')}</div>
+     ${(st.nv||[]).map((r,k)=>`<div class="bzmk-vars">${[['color','New colour','Red'],['size','New size','42'],['qty','How many','0']].map(([f,t,ph])=>`<label><span>${t}</span><input ${f==='color'?'':'inputmode="numeric" '}autocomplete="off" data-nv="${k}" data-k="${f}" value="${esc(r[f]||'')}" placeholder="${ph}"></label>`).join('')}</div>`).join('')}
+     <div class="bzmk-acts"><button type="button" data-m="addVar">+ New colour or size</button></div>`:`<p class="bzmk-sub">Adds ${n(i.qty)} to stock (now ${n(p.qty)}).</p>`}
      <label class="bza-switch bzb-once bzmk-sw"><span><b>Change cost to ${cash(i.cost)}</b><small>Now ${cash(p.cost)} each.</small></span><input type="checkbox" data-f="newCost" ${st.newCost?'checked':''}><i></i></label>
      <label class="bza-switch bzb-once bzmk-sw"><span><b>Change selling price</b><small>Now ${cash(p.price)}.</small></span><input type="checkbox" data-f="newPrice" ${st.newPrice?'checked':''}><i></i></label>
      ${st.newPrice?`<label class="bzsu-f">New selling price (₦)<input class="bzmk-price" id="bzmSPrice" inputmode="decimal" value="${esc(st.price)}"></label><div class="bzmk-chips">${[30,50,80,100].map(m=>`<button type="button" class="${st.m===m?'on':''}" data-m="mk" data-mo="${m}">+${m}%</button>`).join('')}</div>`:''}
@@ -556,17 +558,27 @@
   if(Array.isArray(sortSt.queue)){const k=sortSt.queue.indexOf(i.id);sortSt.queue.splice(k>=0?k+1:sortSt.queue.length,0,...add.map(x=>x.id));}
   upSoon();sortSt.split=null;close('bzmSplit');toast(`Split into ${rows.length} styles. Sort each one now.`);sortSheet(i.id,sortSt.queue);drawShop();drawTrip();
  }
+ const newSum=st=>(st?.nv||[]).reduce((a,r)=>a+Math.round(n(r.qty)),0);
  async function doRestock(btn){
   const t=T(cur.trip),s=S(t,cur.shop),i=I(s,sortSt.item),p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));if(!i||!p)return;
   const vars=Array.isArray(p.variants)&&p.variants.length?p.variants:null;let qty=Math.round(n(i.qty)),label='';
-  if(vars){const parts=vars.map(v=>[v,Math.round(n(sortSt.q[v.id]))]).filter(([,q])=>q>0);const sum=parts.reduce((a,[,q])=>a+q,0);
+  const fresh=[];
+  if(vars){const parts=vars.map(v=>[v,Math.round(n(sortSt.q[v.id]))]).filter(([,q])=>q>0);
+   for(const r of sortSt.nv||[]){const color=String(r.color||'').trim(),size=String(r.size||'').trim(),q=Math.round(n(r.qty));if(!(q>0))continue;
+    if(!color&&!size)return toast('Type the new colour or size.');
+    const same=v=>low(v.color||'')===low(color)&&low(v.size||'')===low(size);
+    const old=vars.find(same)||fresh.find(same);
+    const v=old||{id:window.uid?window.uid():Date.now().toString(36)+Math.random().toString(36).slice(2,7),color,size,qty:0};
+    if(!old)fresh.push(v);
+    const at=parts.find(x=>x[0]===v);if(at)at[1]+=q;else parts.push([v,q]);}
+   const sum=parts.reduce((a,[,q])=>a+q,0);
    if(sum!==qty)return toast(`Share all ${qty} across the sizes (now ${sum}).`);label=parts.map(([v,q])=>`${[v.color,v.size].filter(Boolean).join('/')} ×${q}`).join(', ');}
   let price=null;if(sortSt.newPrice){price=n($('bzmSPrice')?.value);if(!(price>0))return toast('Type the new selling price.');}
   const amt=toTake(s,i);btn.disabled=true;
   localStorage.setItem('burhan_trip_src',sortSt.src);
   const ok=await takeMoney(sortSt.src,amt,p.name);if(!ok){btn.disabled=false;return;}
   const old=n(p.qty),prevCost=n(p.cost),prevPrice=n(p.price),varAdds={};
-  if(vars)vars.forEach(v=>{const q=Math.round(n(sortSt.q[v.id]));if(q>0){v.qty=n(v.qty)+q;varAdds[v.id]=q;}});
+  if(vars){p.variants.push(...fresh);vars.forEach(v=>{let q=Math.round(n(sortSt.q[v.id]));(sortSt.nv||[]).forEach(r=>{if(low(v.color||'')===low(String(r.color||'').trim())&&low(v.size||'')===low(String(r.size||'').trim()))q+=Math.max(0,Math.round(n(r.qty)));});if(q>0){v.qty=n(v.qty)+q;varAdds[v.id]=q;}});}
   p.qty=old+qty;if(sortSt.newCost)p.cost=n(i.cost);if(price!==null)p.price=price;
   if(amt>0)window.BURHAN_addProductMoneyMovement?.(-amt,'restock',`Restock: ${p.name} · ${qty} units · ${cash(i.cost)} each · market trip, ${s.name}`);
   if(typeof window.log==='function')window.log(p,'Restock',qty,`Added ${qty} units from market trip (${s.name}). Previous qty ${old}, new qty ${p.qty}; unit cost ${cash(i.cost)}; restock total ${cash(itemTotal(i))}; Product Balance contribution ${cash(amt)}${label?'; '+label:''}${sortSt.newCost&&prevCost!==n(i.cost)?`; cost changed ${cash(prevCost)} → ${cash(i.cost)}`:''}${price!==null?`; selling price changed ${cash(prevPrice)} → ${cash(price)}`:''}`);
@@ -714,7 +726,8 @@
   if(a==='mk'){const i=I(S(T(cur.trip),cur.shop),sortSt.item);sortSt.m=Number(b.dataset.mo);sortSt.price=String(suggest(n(i.cost),sortSt.m));return drawSort();}
   if(a==='src'){sortSt.src=b.dataset.mo;return drawSort();}
   if(a==='goNew')return goNew();
-  if(a==='pickP'){sortSt.pid=b.dataset.id||'';sortSt.q={};const p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));const i=I(S(T(cur.trip),cur.shop),sortSt.item);if(p){sortSt.price=String(Math.max(n(p.price),suggest(n(i.cost),sortSt.m)));if(Array.isArray(p.variants)&&p.variants.length===1)sortSt.q[p.variants[0].id]=n(i.qty);}return drawSort();}
+  if(a==='addVar'){(sortSt.nv=sortSt.nv||[]).push({color:'',size:'',qty:''});return drawSort();}
+  if(a==='pickP'){sortSt.pid=b.dataset.id||'';sortSt.q={};sortSt.nv=[];const p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));const i=I(S(T(cur.trip),cur.shop),sortSt.item);if(p){sortSt.price=String(Math.max(n(p.price),suggest(n(i.cost),sortSt.m)));if(Array.isArray(p.variants)&&p.variants.length===1)sortSt.q[p.variants[0].id]=n(i.qty);}return drawSort();}
   if(a==='doRestock')return doRestock(b);
   if(a==='unsort')return unsort();
   if(a==='skipSort'){const q=sortSt?.queue;if(q){const k=q.indexOf(sortSt.item);if(k>=0)q.splice(k,1);}toast('Skipped. It stays in the list to sort later.');return nextInQueue();}
@@ -749,7 +762,8 @@
   if(f.closest('#bzmSort')&&sortSt){
    if(f.id==='bzmFind'){sortSt.find=f.value;const box=$('bzmFindList');if(box){const q=low(f.value),list=(DB().products||[]).filter(x=>x.productType!=='supplier'&&(!q||low(x.name).includes(q)||low(x.category).includes(q))).slice(0,40);box.innerHTML=list.map(x=>`<button type="button" class="bzmk-prow" data-m="pickP" data-id="${esc(x.id)}">${prodPic(x)}<span><b>${esc(x.name)}</b><small>${esc(x.category||'')} · ${n(x.qty)} in stock · cost ${cash(x.cost)}</small></span>${ic('chev')}</button>`).join('')||'<p class="bzmk-empty small">No product found.</p>';}return;}
    if(f.id==='bzmSPrice'){sortSt.price=f.value;const i=I(S(T(cur.trip),cur.shop),sortSt.item),pr=n(f.value),el=$('bzmProfit');if(el&&i)el.innerHTML=pr>0?`Profit on one: <b class="${pr-n(i.cost)<0?'loss':'gain'}">${cash(pr-n(i.cost))}</b>`:'';return;}
-   if(f.dataset.v!==undefined){sortSt.q[f.dataset.v]=f.value;const p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));const i=I(S(T(cur.trip),cur.shop),sortSt.item);const sum=(p?.variants||[]).reduce((a,v)=>a+Math.round(n(sortSt.q[v.id])),0);const h=f.closest('.bzk-body').querySelector('.bzmk-vars')?.previousElementSibling?.querySelector('span');if(h)h.textContent=`Which sizes / colours? (${sum} of ${n(i?.qty)})`;return;}
+   if(f.dataset.nv!==undefined){sortSt.nv[+f.dataset.nv][f.dataset.k]=f.value;}
+   if(f.dataset.v!==undefined||f.dataset.nv!==undefined){if(f.dataset.v!==undefined)sortSt.q[f.dataset.v]=f.value;const p=(DB().products||[]).find(x=>String(x.id)===String(sortSt.pid));const i=I(S(T(cur.trip),cur.shop),sortSt.item);const sum=(p?.variants||[]).reduce((a,v)=>a+Math.round(n(sortSt.q[v.id])),0)+newSum(sortSt);const h=f.closest('.bzk-body').querySelector('.bzmk-vars')?.previousElementSibling?.querySelector('span');if(h)h.textContent=`Which sizes / colours? (${sum} of ${n(i?.qty)})`;return;}
    if(f.dataset.f==='newCost'){sortSt.newCost=f.checked;return;}
    if(f.dataset.f==='newPrice'){sortSt.newPrice=f.checked;return drawSort();}
   }
