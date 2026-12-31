@@ -12,6 +12,8 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
 ## Latest (29 Dec 2026, Claude chat)
+- **APK 444 given to the owner (31 Dec)**: has every "not yet in an APK" item below. Waiting for phone check.
+  Also waiting: owner's correction of the 29 and 30 Dec POS records.
 - Saved, **not yet in an APK**: Move money redesigned (pick the date; tap any move to edit or delete, borrow included).
 - Saved, not yet in an APK: market-trip "Add to a product I have" can add a new colour/size.
 - Saved, not yet in an APK: POS/Charging form loads the chosen date's record when the date changes.
