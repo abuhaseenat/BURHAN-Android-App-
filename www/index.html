@@ -2172,8 +2172,6 @@ async function burhanPersistProductPhotos(product,photos,originals=[]){
  if(!unchanged)product.photoRevision=new Date().toISOString();
  return true;
 }
-// the database without photos; the photos are never copied
-function burhanCompactDb(){return JSON.parse(JSON.stringify(db,(k,v)=>k==='photo'||k==='photos'||k==='photosOriginal'?undefined:v));}
 function burhanStripPhotoPayloads(value){
  if(Array.isArray(value)){value.forEach(burhanStripPhotoPayloads);return value;}
  if(value&&typeof value==='object'){
@@ -2182,6 +2180,8 @@ function burhanStripPhotoPayloads(value){
  }
  return value;
 }
+// the database without photos; the photos are never copied
+function burhanCompactDb(){return JSON.parse(JSON.stringify(db,(k,v)=>k==='photo'||k==='photos'||k==='photosOriginal'?undefined:v));}
 async function burhanHydrateProductPhotos(){
  const products=db.products||[];
  const hasPhotoRecords=products.some(product=>(Array.isArray(product.photos)&&product.photos.some(Boolean))||!!product.photo||(Array.isArray(product.photoKeys)&&product.photoKeys.length>0)||(Array.isArray(product.photosOriginal)&&product.photosOriginal.some(Boolean))||(Array.isArray(product.photoOriginalKeys)&&product.photoOriginalKeys.some(Boolean)));
