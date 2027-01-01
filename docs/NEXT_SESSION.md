@@ -12,6 +12,9 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
 ## Latest (29 Dec 2026, Claude chat)
+- Saved, **not yet in an APK**: faster saves (photos no longer copied), hidden old stock list skipped, stock cards in
+  batches of 24, big balance = own money + money kept for others. Owner's videos showed ~40 s stall after adding a
+  product from a market trip: not reproduced, needs checking on the phone after the next APK.
 - **APK 444 given to the owner (31 Dec)**: has every "not yet in an APK" item below. Waiting for phone check.
   Also waiting: owner's correction of the 29 and 30 Dec POS records.
 - Saved, **not yet in an APK**: Move money redesigned (pick the date; tap any move to edit or delete, borrow included).

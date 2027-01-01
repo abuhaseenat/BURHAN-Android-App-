@@ -2172,6 +2172,8 @@ async function burhanPersistProductPhotos(product,photos,originals=[]){
  if(!unchanged)product.photoRevision=new Date().toISOString();
  return true;
 }
+// the database without photos; the photos are never copied
+function burhanCompactDb(){return JSON.parse(JSON.stringify(db,(k,v)=>k==='photo'||k==='photos'||k==='photosOriginal'?undefined:v));}
 function burhanStripPhotoPayloads(value){
  if(Array.isArray(value)){value.forEach(burhanStripPhotoPayloads);return value;}
  if(value&&typeof value==='object'){
@@ -2207,7 +2209,7 @@ async function burhanHydrateProductPhotos(){
   if(originals.length)window.BURHAN_PRODUCT_PHOTO_ORIGINALS.set(String(product.id),originals);
  }
  if(changed){
-  const compact=burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
+  const compact=burhanCompactDb();
   localStorage.setItem(KEY,JSON.stringify(compact));
  }
  window.BURHAN_PHOTO_STORAGE_READY_DONE=true;
@@ -2255,7 +2257,7 @@ function save(){
   (db.products||[]).forEach(product=>{
    if(Array.isArray(product.photosOriginal)&&product.photosOriginal.length&&originalCache instanceof Map)originalCache.set(String(product.id),product.photosOriginal.slice(0,4));
   });
-  const compact=burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db)));
+  const compact=burhanCompactDb();
   localStorage.setItem(KEY,JSON.stringify(compact));
  }catch(error){
   console.error('BURHAN local save failed:',error);
@@ -2388,7 +2390,7 @@ function itemHTML(p){
   </div>
  </article>`;
 }
-function renderStock(){let q=(document.getElementById("search")?.value||"").trim().toLowerCase(),cat=document.getElementById("filterCat")?.value||"",state=document.getElementById("filterState")?.value||"";let ps=db.products.filter(p=>{const variants=Array.isArray(p.variants)?p.variants.map(v=>`${v.color||''} ${v.size||''}`).join(' '):'',searchable=[p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,variants].map(x=>String(x||'').toLowerCase()).join(' ');const categoryMatch=!cat||(cat.startsWith('main:')?String(p.mainCategory||burhanGuessMainCategory(p.category))===cat.slice(5):String(p.category||'')===cat.slice(4));return searchable.includes(q)&&categoryMatch&&(!state||(state==='attention'?stockState(p)!=='ok':stockState(p)===state))});ps=ps.map((p,i)=>({p,i,stamp:Date.parse(p.createdAt||p.savedAt||p.timestamp||p.date||'')||0})).sort((a,b)=>(b.stamp-a.stamp)||(a.i-b.i)).map(x=>x.p);document.getElementById("stockList").innerHTML=ps.length?ps.map(itemHTML).join(""):'<div class="empty">No products found. Try another name, product ID, colour, size or category.</div>'}
+function renderStock(){let q=(document.getElementById("search")?.value||"").trim().toLowerCase(),cat=document.getElementById("filterCat")?.value||"",state=document.getElementById("filterState")?.value||"";let ps=db.products.filter(p=>{const variants=Array.isArray(p.variants)?p.variants.map(v=>`${v.color||''} ${v.size||''}`).join(' '):'',searchable=[p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,variants].map(x=>String(x||'').toLowerCase()).join(' ');const categoryMatch=!cat||(cat.startsWith('main:')?String(p.mainCategory||burhanGuessMainCategory(p.category))===cat.slice(5):String(p.category||'')===cat.slice(4));return searchable.includes(q)&&categoryMatch&&(!state||(state==='attention'?stockState(p)!=='ok':stockState(p)===state))});ps=ps.map((p,i)=>({p,i,stamp:Date.parse(p.createdAt||p.savedAt||p.timestamp||p.date||'')||0})).sort((a,b)=>(b.stamp-a.stamp)||(a.i-b.i)).map(x=>x.p);const list=document.getElementById("stockList");if(list.closest('.bzs-on')){list.textContent='';return;}list.innerHTML=ps.length?ps.map(itemHTML).join(""):'<div class="empty">No products found. Try another name, product ID, colour, size or category.</div>'}
 function renderCategories(){burhanEnsureCategoryTree();document.getElementById('categoryList').innerHTML=BURHAN_MAIN_CATEGORIES.map(main=>{
  let names=db.categories.filter(c=>db.subcategoryParents[c]===main),direct=db.products.filter(p=>p.mainCategory===main&&!p.category).length,total=db.products.filter(p=>p.mainCategory===main).length;
  return `<div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px">${esc(main)} <small class="meta">(${total} products)</small></h3>${main==='Other Products'?'<small class="meta">Publishable online · no main dashboard shortcut</small>':''}${names.map(c=>{let count=db.products.filter(p=>p.category===c).length;return `<div class="item"><div class="iteminfo"><div class="itemname">${esc(c)}</div><div class="meta">${count} product(s)</div></div><button class="btn secondary small fit" onclick="renameCategory('${encodeURIComponent(c)}')">Rename</button><button class="btn danger small fit" onclick="deleteCategory('${encodeURIComponent(c)}')">Delete</button></div>`}).join('')||'<div class="meta">No subcategories yet.</div>'}${direct?`<div class="meta">${direct} product(s) without subcategory</div>`:''}<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:650">View ${total} product(s) in ${esc(main)}</summary><div style="padding-top:8px">${db.products.filter(p=>p.mainCategory===main).map(p=>`<div class="item"><div class="iteminfo"><div class="itemname">${esc(p.name)}</div><div class="meta">${esc(p.category||'No subcategory')} · ${Number(p.qty||0)} in stock</div></div></div>`).join('')||'<div class="meta">No products in this category.</div>'}</div></details></div>`}).join('')}
@@ -6515,7 +6517,7 @@ window.BURHAN_V3_NAV={history:function(){
    saving=true;
    let before=null,candidate=null;
    try{before=localStorage.getItem(typeof KEY==='string'?KEY:'burhan_business_build1');}catch(e){}
-   try{candidate=JSON.stringify(burhanStripPhotoPayloads(JSON.parse(JSON.stringify(db))));}catch(e){saving=false;console.error('BURHAN save blocked: business data could not be serialized.',e);return false;}
+   try{candidate=JSON.stringify(burhanCompactDb());}catch(e){saving=false;console.error('BURHAN save blocked: business data could not be serialized.',e);return false;}
    try{
      const result=previousSave.apply(this,arguments);
      if(result===false){if(before!==null)restoreObject(before);return false;}

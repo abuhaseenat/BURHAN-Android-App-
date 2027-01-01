@@ -96,9 +96,17 @@
    return [p.name,p.id,p.productCode,p.sku,p.category,p.mainCategory,p.supplierName,v].map(x=>String(x||'').toLowerCase()).join(' ').includes(qq);
   });
   ps=ps.map((p,i)=>({p,i,t:Date.parse(p.createdAt||p.savedAt||p.timestamp||p.date||'')||0})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.p);
-  const html=ps.length?ps.map(cardHTML).join(''):'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
+  // only a batch of cards is drawn; more appear as the list is scrolled
+  const key=[cat,sub,qq,fs].join('|');if(key!==listKey){listKey=key;limit=24;}
+  const more=ps.length>limit?`<button type="button" class="bzs-ghost bzs-more" style="grid-column:1/-1;justify-content:center">Show more (${ps.length-limit})</button>`:'';
+  const html=ps.length?ps.slice(0,limit).map(cardHTML).join('')+more:'<div class="bzs-empty">No products found. Try another name, colour, size or category.</div>';
   if(box.__h===html&&box.childElementCount)return;box.__h=html;box.innerHTML=html;
+  const b=box.querySelector('.bzs-more');if(!b)return;
+  const grow=()=>{if(!b.isConnected)return;limit+=24;list();};
+  b.addEventListener('click',e=>{e.stopPropagation();grow();});
+  if(window.IntersectionObserver){const o=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting)){o.disconnect();grow();}},{rootMargin:'900px 0px'});o.observe(b);}
  }
+ let limit=24,listKey='';
  function call(name,...a){const f=window[name];if(typeof f==='function')return f(...a);if(typeof window.toast==='function')window.toast('This action is not available.');}
  function onClick(e){
   const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;render();return;}
@@ -133,10 +141,11 @@
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(place));}catch(e){}};
  const seen=()=>!!$('bzStock')?.offsetParent;
  const isLocked=()=>document.body.classList.contains('burhan-lock-active')||!!document.getElementById('burhanAndroidLock');
- function note(){if(!mine||busy||isLocked()||!seen()||getComputedStyle(document.body).position==='fixed')return;place.y=window.scrollY;place.cat=cat;place.sub=sub;place.q=q;place.inside=true;keep();}
+ function note(){if(!mine||busy||isLocked()||!seen()||getComputedStyle(document.body).position==='fixed')return;place.y=window.scrollY;place.n=limit;place.cat=cat;place.sub=sub;place.q=q;place.inside=true;keep();}
  function back(){
   clearInterval(hold);busy=true;mine=false;const y=place.y;if(place.cat)cat=place.cat;if(place.q)q=place.q;if(place.sub)sub=place.sub;render();
   const box=$('bzsSearch');if(box&&q)box.value=q;
+  if(place.n>limit){limit=place.n;list();}
   // something scrolls to the top a moment after saving, so keep the place until the owner touches the screen
   const until=Date.now()+4000;
   hold=setInterval(()=>{if(Date.now()>until||!busy){clearInterval(hold);busy=false;return;}if(seen()&&Math.abs(window.scrollY-y)>2)window.scrollTo({top:y,behavior:'instant'});},60);
