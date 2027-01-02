@@ -117,6 +117,8 @@
  }
  wrapPageLine();document.addEventListener('DOMContentLoaded',wrapPageLine);setTimeout(wrapPageLine,1500);
 
+ // money that can be used: the balance plus money kept for others
+ function spend(k){const b=balance(k);return b===null||k==='personal'?b:Math.round((b+Math.max(0,n(window.BURHAN_fundsHeldBySource?.(k))))*100)/100;}
  // ---- moves -------------------------------------------------------------------------
  async function move(from,to,amount,note,flag,day){
   const today=ymd(new Date());day=/^\d{4}-\d{2}-\d{2}$/.test(day||'')?day:today;
@@ -126,7 +128,7 @@
   if(!POTS[from]||!POTS[to]||from===to)return toast('Choose where the money comes from and where it goes.');
   if(!(amount>0))return toast('Type an amount above ₦0.');
   if(flag==='payback'&&amount>owed(to,from))return toast(`${POTS[from]} owes ${POTS[to]} only ${cash(owed(to,from))}.`);
-  const bal=balance(from);
+  const bal=spend(from);
   if(bal!==null&&amount>bal){
    const ok=await window.burhanConfirm?.({title:'Not enough money?',message:`${POTS[from]} shows ${cash(bal)}. Moving ${cash(amount)} will leave it below zero. Move anyway?`,confirmText:'Move anyway'});
    if(!ok)return false;
@@ -253,7 +255,7 @@
   if(!name&&!oneTime)return toast('Type the supplier name, or turn on One-time supplier.');
   if(!name)name='One-time supplier'; // owner 2026-12-19: no name needed for a one-time supplier
   if(!(amount>0))return toast('Type an amount above ₦0.');
-  const bal=balance('products');
+  const bal=spend('products');
   if(amount>bal){const ok=await window.burhanConfirm?.({title:'Not enough product money?',message:`Product money is ${cash(bal)}. Paying ${cash(amount)} will leave it below zero. Pay anyway?`,confirmText:'Pay anyway'});if(!ok)return false;}
   const id=uid();note=String(note||'').trim().slice(0,120);
   window.BURHAN_addProductMoneyMovement?.(-amount,'supplier_pay',`Paid ${name}${note?' · '+note:''}`,id);
@@ -320,7 +322,7 @@
  }
  function potChips(which){
   const other=which==='from'?form.to:form.from;
-  return `<div class="bzb-pots" role="group" aria-label="${which==='from'?'From':'To'}">${Object.keys(POTS).map(k=>{const b=balance(k);const on=form[which]===k;return `<button type="button" class="${on?'on':''}" data-bk="pot" data-which="${which}" data-pot="${k}" ${k===other?'disabled':''}>${ic(POT_IC[k])}<b>${POTS[k]}</b><small>${b===null?'Your money':cash(b)}</small></button>`;}).join('')}</div>`;
+  return `<div class="bzb-pots" role="group" aria-label="${which==='from'?'From':'To'}">${Object.keys(POTS).map(k=>{const b=spend(k);const on=form[which]===k;return `<button type="button" class="${on?'on':''}" data-bk="pot" data-which="${which}" data-pot="${k}" ${k===other?'disabled':''}>${ic(POT_IC[k])}<b>${POTS[k]}</b><small>${b===null?'Your money':cash(b)}</small></button>`;}).join('')}</div>`;
  }
  function recentMoves(){
   const l=moves().slice(0,12);if(!l.length)return '';

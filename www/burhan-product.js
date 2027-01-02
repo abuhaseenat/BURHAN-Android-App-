@@ -203,7 +203,7 @@
  const canPay=w=>owner()&&!w.editId&&!w.trip&&!sup(w)&&stockCost(w)>0&&!!window.BURHAN_BANK;
  function payHTML(w){
   if(!canPay(w))return '';
-  const amt=stockCost(w),on=w.payPf!==false,bal=typeof window.BURHAN_productAvailableBalance==='function'?n(window.BURHAN_productAvailableBalance()):0;
+  const amt=stockCost(w),on=w.payPf!==false,bal=window.BURHAN_spendable?n(window.BURHAN_spendable('products')):0;
   return `<section class="bzx-card"><h3>Product money</h3>
    <label class="bza-switch"><span><b>Pay ${cash(amt)} from product money</b><small>${total(w)} × ${cash(w.cost)}. Turn off if this stock was already paid for.</small></span><input type="checkbox" data-k="payPf" ${on?'checked':''}><i></i></label>
    ${on?`<div class="bzx-line"><span>Product money after</span><b class="${bal-amt<0?'neg':''}">${cash(bal-amt)}</b></div>`:''}</section>`;

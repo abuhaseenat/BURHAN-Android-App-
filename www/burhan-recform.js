@@ -36,7 +36,9 @@
   const pr=prevPos(date);
   const prevHtml=pr&&closed(pr)?`<div class="bzrf-prev"><span>${ic('clock')}<span>Last day (${esc(dayName(dayOf(pr.date)))}): closed at <b>${cash(pr.closing)}</b> · ${gainOf(pr)>=0?'gain':'loss'} ${cash(Math.abs(gainOf(pr)))}</span></span>${!String($('posOpening')?.value||'').trim()?`<button type="button" data-rf="useLast">Use as opening</button>`:''}</div>`:'';
   let res;
-  if(String(cl).trim()===''){res=`<div class="bzrf-res wait">${ic('pos')}<span><b>Gain or loss shows here</b><small>Type the closing float in the evening.</small></span></div>`;}
+  if(String(cl).trim()===''){
+   const tmp={date,opening:op,added:ad,withdrawn:wd,closing:null},exp=typeof window.posExpected==='function'?window.posExpected(tmp):op+ad-wd;
+   res=String($('posOpening')?.value||'').trim()?`<div class="bzrf-res wait">${ic('pos')}<span><b>Expected closing ${cash(exp)}</b><small>After float moves, expenses and money lent. Type the real closing in the evening.</small></span></div>`+(window.BURHAN_POSDAY?window.BURHAN_POSDAY.breakdownHTML(tmp):''):`<div class="bzrf-res wait">${ic('pos')}<span><b>Gain or loss shows here</b><small>Type the closing float in the evening.</small></span></div>`;}
   else{const ed=$('posRecordEditId')?.value,old=ed?(DB().posRecords||[]).find(x=>x.id===ed):null;
    const tmp={date,opening:op,added:ad,withdrawn:wd,closing:n(cl),closedAt:old&&closed(old)?old.closedAt:''};
    const exp=typeof window.posExpected==='function'?window.posExpected(tmp):op+ad-wd,short=Math.round((n(cl)-exp)*100)/100,moved=(window.posMovedShorts?.(tmp).into||[]),g=short<-0.5?short:Math.round((short-moved.reduce((a,x)=>a+x.amount,0))*100)/100,t=g>0?'gain':g<0?'loss':'zero';

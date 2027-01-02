@@ -401,7 +401,7 @@
  const SRC={products:'Product money',pos:'POS',charging:'Charging',personal:'Personal'};
  const SRC_IC={products:'products',pos:'pos',charging:'charging',personal:'user'};
  const srcName=k=>({products:'Product money',pos:'POS',charging:'Charging',personal:'Personal',Product:'Product money',POS:'POS',Charging:'Charging',Other:'Other money'})[k]||k;
- const bal=k=>{try{const b=BANK()?.balance?BANK().balance(k):null;if(b!==null&&b!==undefined)return b;}catch(e){}if(k==='products'&&typeof window.BURHAN_productAvailableBalance==='function')return n(window.BURHAN_productAvailableBalance());if(typeof window.BURHAN_financeBalance==='function'&&k!=='personal')return n(window.BURHAN_financeBalance(k));return null;};
+ const bal=k=>{if(k!=='personal'&&window.BURHAN_spendable)return n(window.BURHAN_spendable(k));try{const b=BANK()?.balance?BANK().balance(k):null;if(b!==null&&b!==undefined)return b;}catch(e){}if(k==='products'&&typeof window.BURHAN_productAvailableBalance==='function')return n(window.BURHAN_productAvailableBalance());if(typeof window.BURHAN_financeBalance==='function'&&k!=='personal')return n(window.BURHAN_financeBalance(k));return null;};
  const markup=()=>{const v=n(localStorage.getItem('burhan_trip_markup'));return v>0?v:50;};
  const suggest=(cost,m)=>cost>0?Math.ceil(cost*(1+m/100)/100)*100:0;
  let sortSt=null; // {item, mode:'', src:'products', price:'', m, pid:'', q:{}, newCost:true, newPrice:false, find:''}

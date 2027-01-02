@@ -3315,3 +3315,6 @@ html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) #bzBankMove .bzm-owes but
 
 /* small lines on the dark balance card must be readable */
 html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bz3-hero .bzw-line small{color:rgba(255,255,255,.78)!important;text-align:left!important}
+
+/* Reports: four periods */
+html[data-bz-theme] body:not(#bz1):not(#bz2):not(#bz3) .bzr-periods{grid-template-columns:repeat(4,1fr)!important}

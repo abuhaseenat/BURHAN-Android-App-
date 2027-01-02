@@ -12,6 +12,10 @@ Read `docs/REDESIGN_PLAN.md` only for the part you are working on.
 - Small fixes can be saved and wait; the owner does not want to update the app for one small fix.
 
 ## Latest (29 Dec 2026, Claude chat)
+- Saved, not yet in an APK (2 Jan): credit "Remind" on WhatsApp with days, expected closing on the POS day form,
+  out-of-stock no longer in the bell or the 12:30 reminder. Asked: hide long-finished items after 90 days (not delete)?
+- Saved, **not yet in an APK** (1 Jan 2027): kept money can be spent (reminder stays), Reports has a Year view,
+  Home cards include the kept money. Owner does not want a separate monthly report card.
 - Saved, **not yet in an APK**: faster saves (photos no longer copied), hidden old stock list skipped, stock cards in
   batches of 24, big balance = own money + money kept for others. Owner's videos showed ~40 s stall after adding a
   product from a market trip: not reproduced, needs checking on the phone after the next APK.

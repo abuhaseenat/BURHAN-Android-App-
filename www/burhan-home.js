@@ -185,18 +185,19 @@
   // 2x2 cards
   const cards=[];
   // order: Products, POS, Charging, Expenses (owner's choice 2026-12-18)
+  const held=k=>staff?0:Math.max(0,n(window.BURHAN_fundsHeldBySource?.(k)));
   if(can('products.read','products.write')){
    const tdy=td.sales?`${signed(td.paid)} today · ${td.sales} sale${td.sales===1?'':'s'}`:'No sales yet today';
-   cards.push(card('products','products','Products / Shoes',cash(productBalance()),'Available balance',tdy,td.sales?'gain':'muted','products'));
+   cards.push(card('products','products','Products / Shoes',cash(productBalance()+held('products')),'Available balance',tdy,td.sales?'gain':'muted','products'));
   }
   if(can('pos.read','pos.write')){
-   let amt=cash(balance('pos')),lab='Current float',tdy='Not recorded today',tone='muted';
+   let amt=cash(balance('pos')+held('pos')),lab='Current float',tdy='Not recorded today',tone='muted';
    if(td.posRec){if(td.posRec.closed){tdy=signed(td.pos)+' today';tone=td.pos<0?'loss':'gain';}else{tdy='Opened · not closed';tone='wait';}}
    if(staff&&P['pos.read']!==true){const r=newest(arr('posRecords'));const closed=r&&posResult(r)!==null;amt=r?cash(closed?r.closing:r.opening):'No entry';lab=r?(closed?'Last closing':'Last opening'):'Last saved entry';}
    cards.push(card('pos','pos','POS Float',amt,lab,tdy,tone,'pos'));
   }
   if(can('charging.read','charging.write')){
-   let amt=cash(balance('charging')),lab='Available balance',tdy=td.chRec?signed(td.ch)+' today':'Not recorded today',tone=td.chRec?'gain':'muted';
+   let amt=cash(balance('charging')+held('charging')),lab='Available balance',tdy=td.chRec?signed(td.ch)+' today':'Not recorded today',tone=td.chRec?'gain':'muted';
    if(staff&&P['charging.read']!==true){const r=newest(arr('chargingRecords'));amt=r?cash(r.income):'No entry';lab='Last saved income';}
    cards.push(card('charging','charging','Charging',amt,lab,tdy,tone,'charging'));
   }

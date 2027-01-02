@@ -28,7 +28,7 @@
  const list=()=>Array.isArray(DB().expenses)?DB().expenses:[];
  const SRC=[['POS','POS Float','pos'],['Charging','Charging','charging'],['Product','Product money','products'],['Other','Other money','']];
  const srcName=k=>(SRC.find(s=>s[0]===k)||[k,k])[1];
- const avail=k=>{const s=SRC.find(x=>x[0]===k);if(!s||!s[2]||typeof window.BURHAN_financeBalance!=='function')return null;return n(window.BURHAN_financeBalance(s[2]));};
+ const avail=k=>{const s=SRC.find(x=>x[0]===k);if(!s||!s[2]||typeof window.BURHAN_financeBalance!=='function')return null;return n(window.BURHAN_spendable?window.BURHAN_spendable(s[2]):window.BURHAN_financeBalance(s[2]));};
  // small category pictures (stroke icons)
  const P={
   electricity:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',

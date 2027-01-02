@@ -4,7 +4,7 @@
  *  - 7:30 AM: good morning: record today's POS opening (and yesterday's closing / charging if missing).
  *  - 9:00, 12:00, 15:00, 18:00 and 20:30: pending website orders, until they are answered.
  *    (A brand-new website order rings at once through the cloud: Order alerts.)
- *  - 12:30 PM: products that are low or out of stock.
+ *  - 12:30 PM: products that are low in stock.
  *  - 9:00 PM: today's charging income not recorded yet.
  *  - 9:30 PM: close the day (POS closing and charging income) if still open.
  *  - 10:00 PM (owner): today's summary.
@@ -62,7 +62,7 @@
   }
   // 12:30 PM: low or out of stock (id 7040, 7041 tomorrow)
   if(typeof window.stockState==='function'){
-   const low=(d.products||[]).filter(p=>p.productType!=='supplier'&&window.stockState(p)!=='ok');
+   const low=(d.products||[]).filter(p=>p.productType!=='supplier'&&window.stockState(p)==='low');
    if(low.length){const outN=low.filter(p=>window.stockState(p)==='out').length;
     const body=low.slice(0,3).map(p=>p.name||'Product').join(', ')+(low.length>3?` and ${low.length-3} more`:'')+'. Tap to see your stock.';
     const title=outN?`${plural(outN,'product')} out of stock`+(low.length>outN?`, ${low.length-outN} low`:''):`${plural(low.length,'product')} low in stock`;

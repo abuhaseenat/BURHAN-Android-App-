@@ -53,6 +53,16 @@
    <span class="bzl-pamt">${bal(d)>0?`<b>${cash(bal(d))}</b><small>still owing</small>`:'<b class="done">Settled</b>'}</span>
   </button>`;
  }
+ // WhatsApp reminder: what is still owed and how many days it has been
+ function remind(id){
+  const d=debts().find(x=>String(x.id)===String(id));if(!d||bal(d)<=0)return;
+  const from=day(d.date),days=from?Math.max(0,between(from,day(ymd(new Date())))):null;
+  const ago=days===null?'':days===0?' (today)':` (${days} day${days===1?'':'s'} ago)`;
+  let phone=String(d.phone||'').replace(/\D/g,'');if(phone.startsWith('0'))phone='234'+phone.slice(1);
+  const text=`Assalamu alaikum ${d.customer||''}. This is a reminder from BURHAN Business Store. You still owe ${cash(bal(d))} for the credit of ${nice(d.date)}${ago}. Kindly pay when you can. Thank you.`;
+  window.burhanOpenWhatsApp?.(phone,window.burhanWithHub?window.burhanWithHub(text):text);
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-remind]');if(!b)return;e.preventDefault();e.stopPropagation();remind(b.dataset.remind);},true);
  function card(d){
   const t=n(d.total),pd=n(d.paid),b=bal(d),pct=t>0?Math.round(pd/t*100):0,u=due(d),open=openId===String(d.id);
   const id=esc(d.id),pays=(Array.isArray(d.payments)?d.payments:[]).slice().reverse();
@@ -67,8 +77,8 @@
      <button type="button" class="bzc-full" data-fill="${id}" data-amt="${b}">Full ${cash(b)}</button>
      <div class="bzc-methods" role="group" aria-label="How they paid">${['Cash','Transfer / OPay','POS'].map((m,i)=>`<button type="button" class="bzc-m ${i===0?'on':''}" data-m="${esc(m)}" data-for="${id}">${esc(m==='Transfer / OPay'?'Transfer':m)}</button>`).join('')}</div>
      <input type="hidden" id="bc-method-${id}" value="Cash">
-     <div class="bzc-btns"><button type="button" class="bzc-cancel" data-toggle="${id}">Cancel</button><button type="button" class="bzc-save" data-bc-pay="${id}">${ic('check')}Save payment</button></div>
-    </div>`:`<div class="bzc-btns"><button type="button" class="bzc-share" data-bc-share="${id}">${ic('whatsapp')}Statement</button><button type="button" class="bzc-save" data-toggle="${id}">${ic('plus')}Record payment</button></div>`)
+     <div class="bzc-btns"><button type="button" class="bzc-share" data-remind="${id}">${ic('whatsapp')}Remind</button><button type="button" class="bzc-cancel" data-toggle="${id}">Cancel</button><button type="button" class="bzc-save" data-bc-pay="${id}">${ic('check')}Save payment</button></div>
+    </div>`:`<div class="bzc-btns"><button type="button" class="bzc-share" data-bc-share="${id}">${ic('whatsapp')}Statement</button><button type="button" class="bzc-share" data-remind="${id}">${ic('whatsapp')}Remind</button><button type="button" class="bzc-save" data-toggle="${id}">${ic('plus')}Record payment</button></div>`)
    :`<div class="bzc-btns"><button type="button" class="bzc-share" data-bc-share="${id}">${ic('whatsapp')}Statement</button></div>`}
    ${pays.length?`<details class="bzc-hist"><summary>${pays.length} payment${pays.length===1?'':'s'}</summary>${pays.map(p=>`<div class="bzc-hrow"><span>${nice(p.date)} · ${esc(p.method||'—')}</span><b class="gain">+${cash(p.amount)}</b>${window.BURHAN_PAYFIX?.canEdit?.()?`<button type="button" class="bzc-pfix" data-pfix="${id}" data-pid="${esc(p.id)}">Fix</button>`:''}</div>`).join('')}</details>`:''}
   </article>`;

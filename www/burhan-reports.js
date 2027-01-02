@@ -42,14 +42,18 @@
  const charts={};let cid=0;
 
  // ---- periods -------------------------------------------------------------
- function win(p,r){const d=D(r);let from,to;if(p==='daily')from=to=ymd(d);else if(p==='weekly'){d.setDate(d.getDate()-((d.getDay()+6)%7));from=ymd(d);d.setDate(d.getDate()+6);to=ymd(d);}else{from=ymd(new Date(d.getFullYear(),d.getMonth(),1));to=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));}return {from,to};}
- function shift(p,r,k){const d=D(r);if(p==='daily')d.setDate(d.getDate()+k);else if(p==='weekly')d.setDate(d.getDate()+7*k);else{d.setDate(1);d.setMonth(d.getMonth()+k);}return ymd(d);}
- function title(p,w){const a=D(w.from),b=D(w.to),t=today();if(p==='daily'){const y=ymd(new Date(Date.now()-864e5));return w.from===t?'Today':w.from===y?'Yesterday':`${WD[a.getDay()]}, ${a.getDate()} ${MON[a.getMonth()]}`;}if(p==='weekly')return win('weekly',t).from===w.from?'This week':`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}`;return win('monthly',t).from===w.from?'This month':`${FULL[a.getMonth()]} ${a.getFullYear()}`;}
+ function win(p,r){const d=D(r);let from,to;if(p==='daily')from=to=ymd(d);else if(p==='weekly'){d.setDate(d.getDate()-((d.getDay()+6)%7));from=ymd(d);d.setDate(d.getDate()+6);to=ymd(d);}else if(p==='yearly'){from=d.getFullYear()+'-01-01';to=d.getFullYear()+'-12-31';}else{from=ymd(new Date(d.getFullYear(),d.getMonth(),1));to=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));}return {from,to};}
+ function shift(p,r,k){const d=D(r);if(p==='daily')d.setDate(d.getDate()+k);else if(p==='weekly')d.setDate(d.getDate()+7*k);else if(p==='yearly'){d.setDate(1);d.setFullYear(d.getFullYear()+k);}else{d.setDate(1);d.setMonth(d.getMonth()+k);}return ymd(d);}
+ function title(p,w){const a=D(w.from),b=D(w.to),t=today();if(p==='daily'){const y=ymd(new Date(Date.now()-864e5));return w.from===t?'Today':w.from===y?'Yesterday':`${WD[a.getDay()]}, ${a.getDate()} ${MON[a.getMonth()]}`;}if(p==='weekly')return win('weekly',t).from===w.from?'This week':`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}`;if(p==='yearly')return w.from.slice(0,4)===t.slice(0,4)?'This year':w.from.slice(0,4);return win('monthly',t).from===w.from?'This month':`${FULL[a.getMonth()]} ${a.getFullYear()}`;}
  const nice=s=>{const d=D(s);return `${pad(d.getDate())} ${MON[d.getMonth()]}`;};
- const prevWord={daily:'yesterday',weekly:'last week',monthly:'last month'};
+ const prevWord={daily:'yesterday',weekly:'last week',monthly:'last month',yearly:'last year'};
+ // in the Year view each chart point is a month ('YYYY-MM'), otherwise a day
+ const Q=d=>d.length===7?P(d+'-01',win('monthly',d+'-01').to):P(d,d);
+ const tipName=d=>d.length===7?`${FULL[Number(d.slice(5))-1]} ${d.slice(0,4)}`:nice(d);
+ const isNow=d=>d===today().slice(0,d.length);
  // days drawn in the daily charts: the period's days up to today (a single day shows its last 7 days)
- function chartDays(w){const out=[];let a=D(period==='daily'?shift('daily',w.from,-6):w.from);const end=D(w.to<today()?w.to:today());while(a<=end){out.push(ymd(a));a.setDate(a.getDate()+1);}return out.length?out:[w.from];}
- const dayLabel=k=>{const d=D(k);return period==='monthly'?pad(d.getDate()):WD[d.getDay()];};
+ function chartDays(w){if(period==='yearly'){const y=w.from.slice(0,4),last=y===today().slice(0,4)?Number(today().slice(5,7)):12;return Array.from({length:last},(_,i)=>y+'-'+pad(i+1));}const out=[];let a=D(period==='daily'?shift('daily',w.from,-6):w.from);const end=D(w.to<today()?w.to:today());while(a<=end){out.push(ymd(a));a.setDate(a.getDate()+1);}return out.length?out:[w.from];}
+ const dayLabel=k=>{if(k.length===7)return MON[Number(k.slice(5))-1][0];const d=D(k);return period==='monthly'?pad(d.getDate()):WD[d.getDay()];};
 
  // ---- data ----------------------------------------------------------------
  let cache=new Map();
@@ -115,12 +119,12 @@
    <div class="bzr-dleg">${list.map((e,i)=>`<div><i class="sw ${swc(colors[i])}"></i><span>${esc(e[0])}</span><b>${cash(e[1])}</b><em>${Math.round(e[1]/tot*1000)/10}%</em></div>`).join('')}</div></div>`;
  }
  function hbars(entries,colorFn){const max=Math.max(1,...entries.map(e=>Math.abs(e[1])));return entries.map(([k,v],i)=>`<div class="bzr-hb"><span>${esc(k)}</span><span class="bzr-hbt"><i class="sw ${swc(colorFn?colorFn(v,i):col(i%5))}" style="width:${Math.max(v?3:0,Math.round(Math.abs(v)/max*100))}%"></i></span><b class="${v<0?'loss':''}">${signed(v)}</b></div>`).join('');}
- const histLabel=ww=>period==='monthly'?MON[D(ww.from).getMonth()]:period==='weekly'?nice(ww.from):WD[D(ww.from).getDay()];
- const unitWord=()=>period==='daily'?'days':period==='weekly'?'weeks':'months';
+ const histLabel=ww=>period==='yearly'?ww.from.slice(0,4):period==='monthly'?MON[D(ww.from).getMonth()]:period==='weekly'?nice(ww.from):WD[D(ww.from).getDay()];
+ const unitWord=()=>period==='daily'?'days':period==='weekly'?'weeks':period==='yearly'?'years':'months';
 
  // ---- tabs ------------------------------------------------------------------
  function overview(w,f,pf,S,PS){
-  const days=chartDays(w),dd=days.map(d=>P(d,d));
+  const days=chartDays(w),dd=days.map(d=>Q(d));
   return `<div class="bzr-tiles">
     ${tile('sales','Total sales',cash(f.revenue),'',chip(f.revenue,pf.revenue))}
     ${tile('exp','Total expenses',cash(f.expenseTotal),f.expenseTotal?'loss':'',chip(f.expenseTotal,pf.expenseTotal,false))}
@@ -128,7 +132,7 @@
     ${tile('items','Items sold',S.qty.toLocaleString('en-NG'),'',chip(S.qty,PS.qty))}
    </div>
    <section class="bz3-card">${head('reports','Sales and expenses')}
-    ${lines([{name:'Sales',color:col(0),vals:dd.map(x=>x.revenue),area:true},{name:'Expenses',color:col(1),vals:dd.map(x=>x.expenseTotal)}],days.map(dayLabel),{label:'Sales and expenses by day',tipLabels:days.map(nice)})}
+    ${lines([{name:'Sales',color:col(0),vals:dd.map(x=>x.revenue),area:true},{name:'Expenses',color:col(1),vals:dd.map(x=>x.expenseTotal)}],days.map(dayLabel),{label:'Sales and expenses by day',tipLabels:days.map(tipName)})}
    </section>
    <section class="bz3-card">${head('tag','Sales by category')}${S.byCat.length?donut(S.byCat,f.revenue,'Total sales'):empty('No sales in this period.')}</section>
    <section class="bz3-card">${head('pos','Where the profit came from')}
@@ -141,7 +145,7 @@
   return `<section class="bz3-card">${head('cart','Sales summary',chip(f.revenue,pf.revenue))}
     <div class="bzr-trio"><span><small>Total sales</small><b>${cash(f.revenue)}</b></span><span><small>Items sold</small><b>${S.qty.toLocaleString('en-NG')}</b></span><span><small>Average sale</small><b>${cash(Math.round(S.avg))}</b></span></div>
     <div class="bzr-foot">${S.count} sale${S.count===1?'':'s'} · ${esc(title(period,w).toLowerCase())}</div></section>
-   <section class="bz3-card">${head('reports','Daily sales')}${bars(days.map(d=>{const x=P(d,d),c=(x.sales||[]).length;return {l:dayLabel(d),v:x.revenue,on:d===today(),tip:`<b>${nice(d)}</b><span>${cash(x.revenue)} · ${c} sale${c===1?'':'s'}</span>`};}),{label:'Sales by day'})}</section>
+   <section class="bz3-card">${head('reports',period==='yearly'?'Sales by month':'Daily sales')}${bars(days.map(d=>{const x=Q(d),c=(x.sales||[]).length;return {l:dayLabel(d),v:x.revenue,on:isNow(d),tip:`<b>${tipName(d)}</b><span>${cash(x.revenue)} · ${c} sale${c===1?'':'s'}</span>`};}),{label:'Sales by day'})}</section>
    <section class="bz3-card">${head('tag','Best-selling products',`<button type="button" class="bz3-link" data-rgo="stock">Stock ${ic('chev')}</button>`)}
     ${S.top.length?`<div class="bzr-top">${S.top.slice(0,5).map((p,i)=>`<div class="bzr-trow"><span class="bzr-rank r${i}">${i+1}</span><span class="bzr-ph">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:ic('products')}</span><span class="bzr-tm"><b>${esc(p.name)}</b><small>${esc(p.cat)}</small></span><span class="bzr-tv"><small>${p.qty} sold</small><b>${cash(p.rev)}</b></span></div>`).join('')}</div>`:empty('No sales in this period.')}</section>
    <section class="bz3-card">${head('tag','Sales by category')}${S.byCat.length?donut(S.byCat,f.revenue,'Total sales'):empty('No sales in this period.')}</section>
@@ -155,12 +159,12 @@
     <div class="bzr-trio"><span><small>Float gain</small><b class="${tone(f.posGain)}">${signed(f.posGain)}</b></span><span><small>POS expenses</small><b class="${pe?'loss':''}">${pe?'−':''}${cash(pe)}</b></span><span class="hl"><small>POS profit</small><b class="${tone(f.posNet)}">${signed(f.posNet)}</b></span></div>
     ${(()=>{const t=window.BURHAN_POSDAY?.totals?.(f.posRecords)||{};return (t.loss||t.missing||t.check||t.miscalc)?`<div class="bzr-short">${t.loss?`<div class="bzr-line"><span>POS losses (reason known)</span><b class="loss">−${cash(t.loss)}</b></div>`:''}${t.missing?`<div class="bzr-line"><span>Missing money</span><b class="loss">−${cash(t.missing)}</b></div>`:''}${t.miscalc?`<div class="bzr-line"><span>Miscalculated</span><b class="loss">−${cash(t.miscalc)}</b></div>`:''}${t.check?`<div class="bzr-line"><span>Short, still to check</span><b class="loss">−${cash(t.check)}</b></div>`:''}</div>`:'';})()}
     <div class="bzr-sub">Gain or loss each day</div>
-    ${bars(days.map(d=>{const x=P(d,d),has=(x.posRecords||[]).length>0;return {l:dayLabel(d),v:x.posGain,on:d===today(),tip:`<b>${nice(d)}</b><span>${has?signed(x.posGain):'Not closed'}</span>`};}),{signed:true,label:'POS gain or loss by day'})}
+    ${bars(days.map(d=>{const x=Q(d),has=(x.posRecords||[]).length>0;return {l:dayLabel(d),v:x.posGain,on:isNow(d),tip:`<b>${tipName(d)}</b><span>${has?signed(x.posGain):'Not closed'}</span>`};}),{signed:true,label:'POS gain or loss by day'})}
     <div class="bzr-foot">${pr} day${pr===1?'':'s'} closed</div></section>
    <section class="bz3-card">${head('charging','Charging performance',chip(f.chargingNet,pf.chargingNet))}
     <div class="bzr-trio"><span><small>Income</small><b class="${f.chargingIncome?'gain':''}">${cash(f.chargingIncome)}</b></span><span><small>Expenses</small><b class="${ce?'loss':''}">${ce?'−':''}${cash(ce)}</b></span><span class="hl"><small>Charging profit</small><b class="${tone(f.chargingNet)}">${signed(f.chargingNet)}</b></span></div>
     <div class="bzr-sub">Income each day</div>
-    ${bars(days.map(d=>{const x=P(d,d);return {l:dayLabel(d),v:x.chargingIncome,on:d===today(),tip:`<b>${nice(d)}</b><span>${cash(x.chargingIncome)}</span>`};}),{color:col(3),label:'Charging income by day'})}
+    ${bars(days.map(d=>{const x=Q(d);return {l:dayLabel(d),v:x.chargingIncome,on:isNow(d),tip:`<b>${tipName(d)}</b><span>${cash(x.chargingIncome)}</span>`};}),{color:col(3),label:'Charging income by day'})}
     <div class="bzr-foot">${cr} record${cr===1?'':'s'}</div></section>
    <section class="bz3-card">${head('history',`Last 6 ${unitWord()}`)}
     <div class="bzr-table"><div class="th"><span></span><span>POS</span><span>Charging</span><span>Total</span></div>${hist.slice().reverse().map(h=>`<div class="${h.on?'on':''}"><span>${esc(histLabel(h.w))}</span><b class="${tone(h.x.posNet)}">${signed(h.x.posNet)}</b><b class="${tone(h.x.chargingNet)}">${signed(h.x.chargingNet)}</b><b class="${tone(h.x.posNet+h.x.chargingNet)}">${signed(h.x.posNet+h.x.chargingNet)}</b></div>`).join('')}</div>
@@ -173,7 +177,7 @@
   const recent=(f.operatingExpenses||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5);
   const label=e=>typeof window.phase51ExpenseLabel==='function'?window.phase51ExpenseLabel(e):(e.name||'Expense');
   return `<section class="bz3-card bzr-big"><span class="bzr-bigic">${ic('expenses')}</span><span class="bzr-bigm"><small>Total expenses</small><b class="${f.expenseTotal?'loss':''}">${cash(f.expenseTotal)}</b>${chip(f.expenseTotal,pf.expenseTotal,false)}</span></section>
-   <section class="bz3-card">${head('reports','Spending each day')}${lines([{name:'Expenses',color:LOSS[mode()],vals:days.map(d=>P(d,d).expenseTotal),area:true}],days.map(dayLabel),{label:'Expenses by day',tipLabels:days.map(nice)})}</section>
+   <section class="bz3-card">${head('reports',period==='yearly'?'Spending each month':'Spending each day')}${lines([{name:'Expenses',color:LOSS[mode()],vals:days.map(d=>Q(d).expenseTotal),area:true}],days.map(dayLabel),{label:'Expenses by day',tipLabels:days.map(tipName)})}</section>
    <section class="bz3-card">${head('tag','Spending by type')}${cats.length?donut(cats,f.expenseTotal,'Total spent'):empty('No running costs in this period.')}
     ${f.restockTotal?`<div class="bzr-line sep"><span>Restocking<small>Counted apart, not taken from profit again</small></span><b>${cash(f.restockTotal)}</b></div>`:''}</section>
    <section class="bz3-card">${head('history','Month by month')}${bars(months,{color:LOSS[mode()],label:'Expenses by month'})}</section>
@@ -181,7 +185,7 @@
     ${recent.length?`<div class="bz3-list">${recent.map(e=>`<div class="bz3-row"><span><b>${esc(label(e))}</b><small>${nice(e.date)} · ${esc(e.category||'Other')}</small></span><b class="bz3-amt loss">−${cash(e.amount)}</b></div>`).join('')}</div>`:empty('No running costs in this period.')}</section>`;
  }
  function profit(w,f,pf,S){
-  const days=chartDays(w),dd=days.map(d=>P(d,d));
+  const days=chartDays(w),dd=days.map(d=>Q(d));
   const six=[];for(let k=5;k>=0;k--){const ww=win(period,shift(period,ref,-k)),x=P(ww.from,ww.to);six.push({l:histLabel(ww),v:x.businessNet,on:k===0,tip:`<b>${esc(title(period,ww))}</b><span>${signed(x.businessNet)}</span>`});}
   const margin=f.revenue>0?Math.round(f.grossProfit/f.revenue*1000)/10:null,prodOther=n(f.bySource.Product)+n(f.bySource.Other);
   const plus=v=>(v>0?'+':'')+signed(v);
@@ -191,7 +195,7 @@
     ${tile('net','Net profit',signed(f.businessNet),tone(f.businessNet),chip(f.businessNet,pf.businessNet))}
    </div>
    ${!f.cogsComplete?`<div class="bzc-alert">${ic('alert')}<span><b>${f.missingCostItems} sold item${f.missingCostItems===1?' has':'s have'} no cost price</b><small>Profit may look higher than it really is. Add the cost price on those products.</small></span></div>`:''}
-   <section class="bz3-card">${head('reports','Profit each day')}${lines([{name:'Sales',color:col(0),vals:dd.map(x=>x.revenue)},{name:'Expenses',color:col(1),vals:dd.map(x=>x.expenseTotal)},{name:'Profit',color:col(2),vals:dd.map(x=>x.businessNet),area:true}],days.map(dayLabel),{label:'Sales, expenses and profit by day',tipLabels:days.map(nice)})}</section>
+   <section class="bz3-card">${head('reports',period==='yearly'?'Profit each month':'Profit each day')}${lines([{name:'Sales',color:col(0),vals:dd.map(x=>x.revenue)},{name:'Expenses',color:col(1),vals:dd.map(x=>x.expenseTotal)},{name:'Profit',color:col(2),vals:dd.map(x=>x.businessNet),area:true}],days.map(dayLabel),{label:'Sales, expenses and profit by day',tipLabels:days.map(tipName)})}</section>
    <section class="bz3-card">${head('alert','Profit breakdown')}
     <div class="bzr-line"><span>Sales</span><b>${cash(f.revenue)}</b></div>
     <div class="bzr-line"><span>Cost of the goods sold</span><b class="${f.cogs?'loss':''}">${f.cogs?'−':''}${cash(f.cogs)}</b></div>
@@ -216,7 +220,7 @@
   const body=tab==='sales'?sales(w,f,pf,S):tab==='service'?service(w,f,pf):tab==='expenses'?expenses(w,f,pf):tab==='profit'?profit(w,f,pf,S):overview(w,f,pf,S,PS);
   const range=w.from===w.to?nice(w.from)+' '+D(w.from).getFullYear():`${nice(w.from)} – ${nice(w.to)} ${D(w.to).getFullYear()}`;
   return `<div class="bzr-tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-rt="${k}">${l}</button>`).join('')}</div>
-   <div class="bzr-when"><div class="bzr-periods">${[['daily','Day'],['weekly','Week'],['monthly','Month']].map(([k,l])=>`<button type="button" class="${period===k?'on':''}" data-rp="${k}">${l}</button>`).join('')}</div>
+   <div class="bzr-when"><div class="bzr-periods">${[['daily','Day'],['weekly','Week'],['monthly','Month'],['yearly','Year']].map(([k,l])=>`<button type="button" class="${period===k?'on':''}" data-rp="${k}">${l}</button>`).join('')}</div>
     <div class="bzr-nav"><button type="button" class="bzr-arrow" data-rstep="-1" aria-label="Earlier">${ic('back')}</button><span><b>${esc(title(period,w))}</b><small>${range}</small></span><button type="button" class="bzr-arrow next" data-rstep="1" aria-label="Later" ${canNext?'':'disabled'}>${ic('chev')}</button></div></div>
    <div class="bzr-body">${body}</div>`;
  }
